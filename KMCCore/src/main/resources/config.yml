@@ -250,8 +250,20 @@ games:
       min-players: 1
       repetitions: 1
 
-    parkour_warrior:
-      display-name: "Parkour Warrior"
+    floor_is_falling:
+      display-name: "Floor Is Falling"
+      icon: RED_CONCRETE_POWDER
+      min-players: 1
+      repetitions: 1
+
+    maze_protocol:
+      display-name: "Maze Protocol"
+      icon: TRIPWIRE_HOOK
+      min-players: 2
+      repetitions: 1
+
+    skybound_sprint:
+      display-name: "Skybound Sprint"
       icon: FEATHER
       min-players: 1
       repetitions: 1

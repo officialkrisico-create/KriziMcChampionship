@@ -614,31 +614,160 @@ mm:
     absorption: "Absorption"
     instant_health: "Healing"
 
-# ── Parkour Warrior ───────────────────────────────────────────────────────────
-pw:
-  intro-sub: "&aRun through the parkour"
+# ── Skybound Sprint (the former Parkour Warrior) ──────────────────────────────
+sprint:
+  intro-sub: "&bRace through the clouds, pick your route"
   tut:
-    "1": "&a&l» &fRun as far as you can through the parkour."
-    "2": "&a&l» &fEvery checkpoint gives points."
-    "3": "&a&l» &fFall? You respawn at your last checkpoint."
-    "4": "&a&l» &fStuck? Enough fails gives you a skip."
-  checkpoint-stage: "&aCheckpoint (stage {0}) +{1} pts"
-  checkpoint: "&aCheckpoint {0} / {1}"
-  boost:
-    speed: "&a✦ Speed Boost!"
-    jump: "&a✦ Jump Boost!"
-  respawned: "&c✘ Respawned!"
-  skip:
-    no-game: "No game active."
-    not-playing: "You are not part of the race."
-    finished: "You have already finished!"
-    need-fails: "You need {0} more fail(s) to skip."
-    none: "No next checkpoint to skip to."
-  skipped: "&7{0} &7skipped stage &e{1} &7(no points)"
-  finished: "&a&l[Parkour] &e{0} &afinished as &6#{1}&a!"
+    "1": "&b&l» &fRun through the floating course as fast as you can and finish first."
+    "2": "&b&l» &fCheckpoints must be taken in order: you cannot skip one and you cannot finish without all of them."
+    "3": "&b&l» &fLaunch pads shoot you over big gaps; jump on and watch where you land."
+    "4": "&b&l» &fThere are short but hard shortcuts and bonus zones. They save time or give points, but falling costs you."
+    "5": "&b&l» &fFall into the void? You go back to your last checkpoint with a time penalty. The feather takes you back yourself."
+    "6": "&b&l» &fYour finishing place decides the points: the fastest time gets the most, then 10 less each place."
+  go:
+    title: "&b&lGO!"
+    sub: "&7{0} checkpoints, in order"
+  cp-title: "&bCheckpoint {0}/{1}"
+  cp: "&b✔ Checkpoint {0}/{1} &8| &f{2}"
+  cp-order: "&c✘ Checkpoint {0} first!"
+  finish-missing: "&c✘ You still miss {0} checkpoint(s) before you may finish!"
+  finished: "&b&l[Sprint] &e{0} &bfinished #{1} &7({2})"
   finish:
-    title: "&a&lFINISHED!"
-    sub: "&7Great run!"
+    title: "&b&lFINISHED! &6#{0}"
+    sub: "&7{0}"
+  shortcut: "&a⚡ Shortcut! &7+{0} pts"
+  bonus: "&e★ Bonus zone! &7+{0} pts"
+  void-msg: "&c✘ You fell! &7Back to your checkpoint (+{0} s penalty)."
+  void-sub: "&c+{0} s penalty"
+  back:
+    name: "&b&l↩ Back to checkpoint"
+    lore: "&7Right-click to go back. Costs {0} s."
+    wait: "&cWait a moment."
+    done: "&7Back at your checkpoint (+{0} s)."
+  sb:
+    time: "&7Time &f{0}"
+    cp: "&7Checkpoint &b{0}&7/&f{1}"
+    place: "&7Place &e{0}&7/&f{1}"
+    penalty: "&7Penalty &c+{0}s"
+    top: "&7{0}. &f{1} &8— &b{2}&7/{3}"
+    top-done: "&7{0}. &f{1} &8— &a{2}"
+  results: "&b&l═══ Skybound Sprint — results ═══"
+  result:
+    done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} fall(s)&8)"
+    dnf: "  &7#{0} &f{1} &8— &cdid not finish &8(&7checkpoint {2}/{3}&8)"
+
+# ── Floor Is Falling ──────────────────────────────────────────────────────────
+floor:
+  intro-sub: "&cThe floor collapses, descend"
+  tut:
+    "1": "&c&l» &fThe floor collapses piece by piece, from the top down."
+    "2": "&c&l» &fDescend through the levels: jump between platforms and pick your route."
+    "3": "&c&l» &fAn orange and then red platform is about to collapse: get off!"
+    "4": "&c&l» &fThe safe route is slower, a shortcut is faster but riskier."
+    "5": "&c&l» &fFall into the void? In Descent you go back to your checkpoint with a time penalty, in Last Survivors you are out."
+    "6": "&c&l» &fDescent: first to the finish at the bottom wins. Survivors: the last one standing wins."
+  go:
+    title: "&c&lDESCEND!"
+    descent: "&7First to the finish at the bottom"
+    survivors: "&7Be the last one left"
+  warn: "&c⚠ The floor of level {0} is about to collapse!"
+  level: "&eLevel {0}/{1}"
+  cp: "&c✔ Checkpoint {0}/{1}"
+  finish-missing: "&c✘ You still miss {0} checkpoint(s) before you may finish!"
+  finished: "&c&l[Floor] &e{0} &cfinished #{1} &7({2})"
+  finish:
+    title: "&c&lFINISHED! &6#{0}"
+    sub: "&7{0}"
+  void-msg: "&c✘ You fell into the void! &7Back to your checkpoint (+{0} s penalty)."
+  void-sub: "&c+{0} s penalty"
+  out: "&c[Floor] &e{0} &7is out!"
+  token: "&e✦ Token! &7+{0} pts"
+  sb:
+    time: "&7Time &f{0}"
+    level: "&7Level &c{0}&7/&f{1}"
+    cp: "&7Checkpoint &c{0}&7/&f{1}"
+    penalty: "&7Penalty &c+{0}s"
+    alive: "&7Left &a{0}&7/&f{1}"
+    next: "&7Collapse in &c{0}s"
+    none: "&7Everything collapsed"
+    top: "&7{0}. &f{1} &8— &clevel {2}"
+    top-done: "&7{0}. &f{1} &8— &a{2}"
+  results: "&c&l═══ Floor Is Falling — results ═══"
+  result:
+    done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} fall(s)&8)"
+    dnf: "  &7#{0} &f{1} &8— &cdid not finish &8(&7level {2}&8)"
+    alive: "  &7#{0} &f{1} &8— &alasted to the end &8(&7level {2}&8)"
+    out: "  &7#{0} &f{1} &8— &cout &8(&7level {2}&8)"
+
+# ── Maze Protocol ─────────────────────────────────────────────────────────────
+maze:
+  intro-sub: "&3Four roles, one maze, talk to each other"
+  tut:
+    "1": "&3&l» &fYour team walks through a maze of its own with several floors. The first team at the exit wins."
+    "2": "&3&l» &fOn the way to the exit there are gates: key locks, code locks, switches, pressure plates and power locks."
+    "3": "&3&l» &fYou each have a different role and see different things. Talk to each other, nobody can do it alone!"
+    "4": "&3&l» &fNavigator: the map (item). Scout: the clues and secret walls. Engineer: switches, levers and the keypad. Runner: keys and energy cells."
+    "5": "&3&l» &fThe code and the switch order are on boards only the Scout sees. The Engineer enters them."
+    "6": "&3&l» &fLifts (blue pads) take you to another floor. A cracked wall hides a bonus room."
+    "7": "&3&l» &fA wrong code or order costs time. First place gets the most points, then 10 less. /mazerole shows your role."
+  map:
+    item: "&3&lMaze map"
+    lore: "&7Right-click to open the map"
+    title: "&3Map — floor {0}/{1}"
+    floor: "&fFloor {0}"
+  role:
+    header: "&3&l[Maze] &fYour role: {0}"
+    sub: "&7Talk to your team, you do not see the same things"
+    navigator:
+      name: "&b&lNavigator"
+      desc: "&7You have the &bmap&7 (right-click the item): routes, lifts, gates and kinds of rooms. You do not know the codes. Guide your team."
+    scout:
+      name: "&a&lScout"
+      desc: "&7You explore. Only you see the &aclues&7 (code digits, switch order, plates) and can open &acracked walls&7 for bonus rooms. Say what you see!"
+    engineer:
+      name: "&e&lEngineer"
+      desc: "&7You operate the &eswitches, levers and the keypad&7. The Scout tells you what to do."
+    runner:
+      name: "&d&lRunner"
+      desc: "&7You see and take the &dkeys and energy cells&7 and bring them to the right lock (right-click the lock)."
+  no-game: "&cNo Maze Protocol is running."
+  lift: "&b↕ Floor {0}"
+  item-taken: "&7You picked up a {0}&7. Bring it to the lock."
+  item:
+    lore: "&7Right-click the matching lock"
+  need-role: "&c✘ Only the {0}&c can do this!"
+  gate:
+    need-key: "&c✘ This lock needs a {0} &ckey (Runner)."
+    need-power: "&c✘ This lock needs an energy cell (Runner)."
+    info-switches: "&7This gate opens with the switches (Engineer), in the right order."
+    info-plates: "&7Two players must stand on the two pressure plates at the same time."
+    info-lever: "&7This gate opens with a lever in another room (Engineer)."
+  wrong-order: "&c✘ Wrong switch order! &7+{0} s penalty. Start again."
+  wrong-code: "&c✘ Wrong code! &7+{0} s penalty."
+  timed-open: "&6⏱ The gate is open for {0} seconds. Hurry through!"
+  timed-closed: "&6The gate is closed again."
+  secret-open: "&7The cracked wall crumbles."
+  gate-open: "&3[Maze] &aGate {0} is open! &7({1}/{2})"
+  gate-open-title: "&aGate {0} open"
+  plates-hold: "&aHold on... {0}%"
+  bonus-found: "&e★ Secret room found!"
+  finished: "&3&l[Maze] {0} &breaches the exit as &6#{1} &7({2})"
+  finish:
+    title: "&3&lEXIT REACHED! &6#{0}"
+    sub: "&7{0}"
+  roles-changed: "&e⚠ A teammate left: the roles were handed out again."
+  sb:
+    time: "&7Time &f{0}"
+    gates: "&7Gates &3{0}&7/&f{1}"
+    bonus: "&7Bonus &e{0}&7/&f{1}"
+    penalty: "&7Penalty &c+{0}s"
+    role: "&7Role {0}"
+    top: "&7{0}. {1} &8— &3{2}&7/{3}"
+    top-done: "&7{0}. {1} &8— &a{2}"
+  results: "&3&l═══ Maze Protocol — results ═══"
+  result:
+    done: "  &7#{0} {1} &8— &a{2} &8(&7{3} mistake(s)&8)"
+    dnf: "  &7#{0} {1} &8— &cdid not reach the exit &8(&7gates {2}/{3}&8)"
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:

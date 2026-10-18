@@ -178,8 +178,32 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 - [ ] Parcours met ringen, boost, finish-cam en baanrecord (`/kmctrack`); finishers krijgen `#n`; `/kmctest elytra_endrium`.
 - [ ] Grace-periode na de eerste finisher; val = respawn bij checkpoint.
 
-### Parkour Warrior
-- [ ] Stages en checkpoints in volgorde, skip-regels, finish toont `#n`, finish-cam en baanrecord; `/kmctest parkour_warrior`.
+### Skybound Sprint (was Parkour Warrior, `/sprint`)
+- [ ] `/kmctest skybound_sprint` bouwt een zwevend parcours: start, 4 checkpoints, een veilige omweg en een risicovolle shortcut (stapstenen), een klim, een launch pad over een gat van 11 blokken, een brug met gaten en de finish; `/sprint validate` zegt "geldig".
+- [ ] Checkpoints alleen in volgorde: een later checkpoint betreden zonder het vorige geeft "Eerst checkpoint n!"; de finish weigert zonder alle checkpoints; elk checkpoint betaalt maar één keer.
+- [ ] Launch pad: erop staan schiet je in de kijkrichting van de pad (cooldown, rook + geluid), je landt op CP4; geen manier om checkpoints over te slaan.
+- [ ] Shortcut (stapstenen) en bonuszone geven elk eenmalig 10 punten; vallen onder het void-niveau → terug naar je laatste checkpoint, 5 s straf, kort stilstaan; de veer (hotbar 9) werkt met 3 s straf en een wachttijd.
+- [ ] Zijbalk: tijd, checkpoint x/N, plek, straf en een top 5; boss bar met tijd en aantal gefinisht; gefinishte spelers worden geest en kijken mee (`/kmcspec`).
+- [ ] Einde: snelste eindtijd (inclusief straf) wint: 320 punten, 10 minder per plek, alleen voor finishers; niet-finishers alleen de checkpoint-punten. Pauze (`/pause`) stopt de klok; opnieuw starten geeft geen dubbele punten.
+- [ ] `/tutorial`/startpresentatie legt de zes punten uit (doel, volgorde, launch pads, shortcuts, vallen, punten).
+
+### Floor Is Falling (`/floor`)
+- [ ] `/kmctest floor_is_falling` bouwt een toren van 5 niveaus (36 instortende secties, 4 poort-checkpoints, finish onderaan, 2 tokens); `/floor info` toont het instortschema.
+- [ ] Na 20 s begint de eerste rij: sectie wordt oranje, daarna rood, dan weg (geluid + deeltjes); de volgende volgt steeds sneller (12 s, 1 s sneller per keer, minimaal 4 s); er verdwijnt nooit een blok buiten de secties.
+- [ ] Descent: je valt van niveau naar niveau, "Niveau x/5" en +3 punten per nieuw niveau; je hoeft geen checkpoint apart te halen: wie erlangs valt telt mee; finish onderaan met alle checkpoints → plek, tijd en +20 zonder te vallen.
+- [ ] Vallen in de leegte: terug naar je laatste checkpoint-spot die nog een vloer heeft (anders een dieper checkpoint, anders het begin), 8 s straf; `game.fall-mode: ELIMINATE` zet je eruit.
+- [ ] `/floor mode survivors`: een val is uit (geest), de vloer van de finish stort 15 s na de laatste instorting; de laatste die overblijft wint; ranglijst op volgorde van uitvallen.
+- [ ] Pauze stopt het instorten; na het einde (ook bij `/floor stop`) staat de hele toren er weer; tokens geven 5 punten eenmalig.
+- [ ] `/floor validate` weigert: secties buiten `/floor bounds`, een sectie onder de finish of een checkpoint, een finish die niet lager ligt dan de start.
+
+### Maze Protocol (`/maze`)
+- [ ] `/kmctest maze_protocol` zet 8 plots in de lucht; `/maze generate` toont een oplosbaar doolhof (poorten, geheime kamers, liften); `/maze validate` meldt te weinig plots of te kleine instellingen.
+- [ ] Start: elk team staat in zijn eigen doolhof (9x5, 3 verdiepingen), kreeg rollen (titel + uitleg in de chat, `/mazerole`); met 1, 2 of 3 spelers worden rollen gecombineerd.
+- [ ] Rolzichtbaarheid: alleen de Scout ziet de codecijfers en de schakelvolgorde; alleen de Engineer ziet de schakelaar-labels en kan het toetsenbord en de hendels gebruiken; alleen de Runner ziet en pakt sleutels en energiecellen; de Navigator opent de kaart met het kaart-item (routes, liften, poorten, soorten kamers, Scouts).
+- [ ] Poorten: sleutel (Runner levert af), code (Engineer toetsenbord, goede code opent, foute kost 5 s), schakelaars (juiste volgorde, fout = reset + straf), energie (Runner), drukplaten (twee spelers tegelijk, 2 s vasthouden), tijdpoort (hendel, 15 s, telt pas als je erdoor bent) en brug (hendel).
+- [ ] Liften (blauwe platen) brengen je een verdieping omhoog/omlaag; een gekraste muur (Scout) opent een bonuskamer (+25, eenmalig); je kunt het doolhof niet uit.
+- [ ] Een teamgenoot die wegvalt: zijn sleutel/cel ligt weer in het doolhof en de rollen worden opnieuw verdeeld.
+- [ ] Einde: eerste team bij de uitgang (na alle poorten) krijgt 320 punten, daarna 10 minder; +30 zonder één foutje; teams die de uitgang niet halen krijgen alleen poort-punten. Na het spel is elk plot weer leeg en zijn alle displays weg.
 
 ### Adventure Escape
 - [ ] Het sleutel-item (Terug naar laatste checkpoint) en een uit-de-baan-reset brengen je naar het LAATSTE checkpoint (benoemd of genummerd, wat je het laatst haalde), niet meer naar het begin; zonder checkpoint nog niet gehaald → het begin.

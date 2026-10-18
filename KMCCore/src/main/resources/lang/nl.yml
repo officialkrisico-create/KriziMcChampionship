@@ -614,31 +614,160 @@ mm:
     absorption: "Absorptie"
     instant_health: "Genezing"
 
-# ── Parkour Warrior ───────────────────────────────────────────────────────────
-pw:
-  intro-sub: "&aRen door het parkour"
+# ── Skybound Sprint (de voormalige Parkour Warrior) ───────────────────────────
+sprint:
+  intro-sub: "&bRace door de wolken, kies je route"
   tut:
-    "1": "&a&l» &fRen zo ver mogelijk door het parkour."
-    "2": "&a&l» &fElk checkpoint geeft punten."
-    "3": "&a&l» &fVal je? Je respawnt bij je laatste checkpoint."
-    "4": "&a&l» &fAls finishen geblokkeerd lijkt: genoeg fails geeft een skip."
-  checkpoint-stage: "&aCheckpoint (stage {0}) +{1} ptn"
-  checkpoint: "&aCheckpoint {0} / {1}"
-  boost:
-    speed: "&a✦ Speed Boost!"
-    jump: "&a✦ Jump Boost!"
-  respawned: "&c✘ Gerespawnd!"
-  skip:
-    no-game: "Geen game actief."
-    not-playing: "Je doet niet mee aan de race."
-    finished: "Je bent al gefinisht!"
-    need-fails: "Je hebt nog {0} meer fail(s) nodig om te skippen."
-    none: "Geen volgend checkpoint om te skippen."
-  skipped: "&7{0} &7sloeg stage &e{1} &7over (geen punten)"
-  finished: "&a&l[Parkour] &e{0} &agefinisht als &6#{1}&a!"
+    "1": "&b&l» &fRen zo snel mogelijk door het zwevende parcours en finish als eerste."
+    "2": "&b&l» &fDe checkpoints moeten in volgorde: je kunt er geen overslaan en niet finishen zonder alle checkpoints."
+    "3": "&b&l» &fLaunch pads schieten je over grote gaten, spring erop en kijk waar je landt."
+    "4": "&b&l» &fEr zijn korte maar moeilijke shortcuts en bonuszones. Ze leveren tijd of punten op, maar vallen kost je."
+    "5": "&b&l» &fVal je in de leegte? Je gaat terug naar je laatste checkpoint en je krijgt een tijdstraf. Met de veer kun je zelf terug."
+    "6": "&b&l» &fJe finishplek bepaalt de punten: de snelste tijd krijgt het meeste, daarna steeds 10 minder."
+  go:
+    title: "&b&lGO!"
+    sub: "&7{0} checkpoints, in volgorde"
+  cp-title: "&bCheckpoint {0}/{1}"
+  cp: "&b✔ Checkpoint {0}/{1} &8| &f{2}"
+  cp-order: "&c✘ Eerst checkpoint {0}!"
+  finish-missing: "&c✘ Je mist nog {0} checkpoint(s) voordat je mag finishen!"
+  finished: "&b&l[Sprint] &e{0} &bfinisht als &6#{1} &7({2})"
   finish:
-    title: "&a&lGEFINISHT!"
-    sub: "&7Mooie run!"
+    title: "&b&lGEFINISHT! &6#{0}"
+    sub: "&7{0}"
+  shortcut: "&a⚡ Shortcut! &7+{0} ptn"
+  bonus: "&e★ Bonuszone! &7+{0} ptn"
+  void-msg: "&c✘ Je viel! &7Terug naar je checkpoint (+{0} s straf)."
+  void-sub: "&c+{0} s straf"
+  back:
+    name: "&b&l↩ Terug naar checkpoint"
+    lore: "&7Rechtsklik om terug te gaan. Kost {0} s."
+    wait: "&cNog even wachten."
+    done: "&7Terug bij je checkpoint (+{0} s)."
+  sb:
+    time: "&7Tijd &f{0}"
+    cp: "&7Checkpoint &b{0}&7/&f{1}"
+    place: "&7Plek &e{0}&7/&f{1}"
+    penalty: "&7Straf &c+{0}s"
+    top: "&7{0}. &f{1} &8— &b{2}&7/{3}"
+    top-done: "&7{0}. &f{1} &8— &a{2}"
+  results: "&b&l═══ Skybound Sprint — uitslag ═══"
+  result:
+    done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} val(len)&8)"
+    dnf: "  &7#{0} &f{1} &8— &cniet gefinisht &8(&7checkpoint {2}/{3}&8)"
+
+# ── Floor Is Falling ──────────────────────────────────────────────────────────
+floor:
+  intro-sub: "&cDe vloer stort in, daal af"
+  tut:
+    "1": "&c&l» &fDe vloer onder je stort stuk voor stuk in, van boven naar beneden."
+    "2": "&c&l» &fDaal af door de niveaus: spring tussen de platforms en kies je route."
+    "3": "&c&l» &fEen oranje en daarna rood platform stort bijna in: weg daar!"
+    "4": "&c&l» &fDe veilige route is langzamer, een shortcut is sneller maar riskanter."
+    "5": "&c&l» &fValt je in de leegte? Bij Descent ga je terug naar je checkpoint met een tijdstraf, bij Last Survivors ben je uit."
+    "6": "&c&l» &fDescent: eerst bij de finish onderaan wint. Survivors: de laatste die overblijft wint."
+  go:
+    title: "&c&lDAAL AF!"
+    descent: "&7Eerst bij de finish onderaan"
+    survivors: "&7Blijf als laatste over"
+  warn: "&c⚠ De vloer van niveau {0} stort zo in!"
+  level: "&eNiveau {0}/{1}"
+  cp: "&c✔ Checkpoint {0}/{1}"
+  finish-missing: "&c✘ Je mist nog {0} checkpoint(s) voordat je mag finishen!"
+  finished: "&c&l[Floor] &e{0} &cfinisht als &6#{1} &7({2})"
+  finish:
+    title: "&c&lGEFINISHT! &6#{0}"
+    sub: "&7{0}"
+  void-msg: "&c✘ Je viel de leegte in! &7Terug naar je checkpoint (+{0} s straf)."
+  void-sub: "&c+{0} s straf"
+  out: "&c[Floor] &e{0} &7is uit!"
+  token: "&e✦ Token! &7+{0} ptn"
+  sb:
+    time: "&7Tijd &f{0}"
+    level: "&7Niveau &c{0}&7/&f{1}"
+    cp: "&7Checkpoint &c{0}&7/&f{1}"
+    penalty: "&7Straf &c+{0}s"
+    alive: "&7Over &a{0}&7/&f{1}"
+    next: "&7Instorting over &c{0}s"
+    none: "&7Alles is ingestort"
+    top: "&7{0}. &f{1} &8— &cniveau {2}"
+    top-done: "&7{0}. &f{1} &8— &a{2}"
+  results: "&c&l═══ Floor Is Falling — uitslag ═══"
+  result:
+    done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} val(len)&8)"
+    dnf: "  &7#{0} &f{1} &8— &cniet gefinisht &8(&7niveau {2}&8)"
+    alive: "  &7#{0} &f{1} &8— &aover tot het eind &8(&7niveau {2}&8)"
+    out: "  &7#{0} &f{1} &8— &cuit &8(&7niveau {2}&8)"
+
+# ── Maze Protocol ─────────────────────────────────────────────────────────────
+maze:
+  intro-sub: "&3Vier rollen, één doolhof, praat met elkaar"
+  tut:
+    "1": "&3&l» &fJe team loopt door een eigen doolhof met meerdere verdiepingen. Het eerste team bij de uitgang wint."
+    "2": "&3&l» &fOp de weg naar de uitgang zitten poorten: sleutelsloten, codeslotten, schakelaars, drukplaten en stroomsloten."
+    "3": "&3&l» &fJullie hebben elk een andere rol en zien andere dingen. Praat met elkaar, want niemand kan het alleen!"
+    "4": "&3&l» &fNavigator: de kaart (item). Scout: de aanwijzingen en geheime muren. Engineer: schakelaars, hendels en toetsenbord. Runner: sleutels en energiecellen."
+    "5": "&3&l» &fDe code en de schakelvolgorde staan op borden die alleen de Scout ziet. De Engineer voert ze in."
+    "6": "&3&l» &fLiften (blauwe platen) brengen je naar een andere verdieping. Een gekraste muur verbergt een bonuskamer."
+    "7": "&3&l» &fEen foute code of volgorde kost tijd. Plaats 1 krijgt de meeste punten, daarna 10 minder. /mazerole toont je rol."
+  map:
+    item: "&3&lKaart van het doolhof"
+    lore: "&7Rechtsklik om de kaart te openen"
+    title: "&3Kaart — verdieping {0}/{1}"
+    floor: "&fVerdieping {0}"
+  role:
+    header: "&3&l[Maze] &fJouw rol: {0}"
+    sub: "&7Praat met je team, jullie zien niet hetzelfde"
+    navigator:
+      name: "&b&lNavigator"
+      desc: "&7Jij hebt de &bkaart&7 (rechtsklik het item): routes, liften, poorten en soorten kamers. De codes ken je niet. Wijs je team de weg."
+    scout:
+      name: "&a&lScout"
+      desc: "&7Jij verkent. Alleen jij ziet de &aaanwijzingen&7 (codecijfers, schakelvolgorde, drukplaten) en kunt &agekraste muren&7 openen voor bonuskamers. Vertel wat je ziet!"
+    engineer:
+      name: "&e&lEngineer"
+      desc: "&7Jij bedient de &eschakelaars, hendels en het toetsenbord&7. Je krijgt van de Scout te horen wat je moet doen."
+    runner:
+      name: "&d&lRunner"
+      desc: "&7Jij ziet en pakt de &dsleutels en energiecellen&7 en brengt ze naar het juiste slot (rechtsklik het slot)."
+  no-game: "&cEr loopt geen Maze Protocol."
+  lift: "&b↕ Verdieping {0}"
+  item-taken: "&7Je hebt een {0} &7opgepakt. Breng hem naar het slot."
+  item:
+    lore: "&7Rechtsklik het bijbehorende slot"
+  need-role: "&c✘ Dit kan alleen de {0}&c!"
+  gate:
+    need-key: "&c✘ Dit slot heeft een {0} &csleutel nodig (Runner)."
+    need-power: "&c✘ Dit slot heeft een energiecel nodig (Runner)."
+    info-switches: "&7Deze poort gaat open met de schakelaars (Engineer), in de goede volgorde."
+    info-plates: "&7Twee spelers moeten tegelijk op de twee drukplaten staan."
+    info-lever: "&7Deze poort gaat open met een hendel in een andere kamer (Engineer)."
+  wrong-order: "&c✘ Verkeerde schakelvolgorde! &7+{0} s straf. Begin opnieuw."
+  wrong-code: "&c✘ Verkeerde code! &7+{0} s straf."
+  timed-open: "&6⏱ De poort is {0} seconden open. Snel erdoor!"
+  timed-closed: "&6De poort is weer dicht."
+  secret-open: "&7De gekraste muur brokkelt af."
+  gate-open: "&3[Maze] &aPoort {0} is open! &7({1}/{2})"
+  gate-open-title: "&aPoort {0} open"
+  plates-hold: "&aHoud vast... {0}%"
+  bonus-found: "&e★ Geheime kamer gevonden!"
+  finished: "&3&l[Maze] {0} &bbereikt de uitgang als &6#{1} &7({2})"
+  finish:
+    title: "&3&lUITGANG BEREIKT! &6#{0}"
+    sub: "&7{0}"
+  roles-changed: "&e⚠ Een teamgenoot is weg: de rollen zijn opnieuw verdeeld."
+  sb:
+    time: "&7Tijd &f{0}"
+    gates: "&7Poorten &3{0}&7/&f{1}"
+    bonus: "&7Bonus &e{0}&7/&f{1}"
+    penalty: "&7Straf &c+{0}s"
+    role: "&7Rol {0}"
+    top: "&7{0}. {1} &8— &3{2}&7/{3}"
+    top-done: "&7{0}. {1} &8— &a{2}"
+  results: "&3&l═══ Maze Protocol — uitslag ═══"
+  result:
+    done: "  &7#{0} {1} &8— &a{2} &8(&7{3} foutje(s)&8)"
+    dnf: "  &7#{0} {1} &8— &cuitgang niet bereikt &8(&7poorten {2}/{3}&8)"
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:

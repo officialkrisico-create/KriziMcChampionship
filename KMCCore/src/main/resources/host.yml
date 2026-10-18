@@ -1003,6 +1003,49 @@ games:
       - "Is de teamgezondheid op en is er geen extra leven meer, dan is de run voorbij."
     duration: "ongeveer 12 minuten"
     closing: "Wie haalt het einde?"
+  skybound_sprint:
+    description: "Race zo snel mogelijk door een zwevend parkourparcours in de lucht."
+    objective: "Haal alle checkpoints in volgorde en finish met de snelste tijd."
+    lore: "Boven de wolken zweven eilanden vol bruggen, sprongen en launch pads, en jullie hebben haast."
+    rules:
+      - "Haal de checkpoints in volgorde: je kunt er geen overslaan."
+      - "Kies je route: veilig en lang, of kort en moeilijk met een shortcut."
+      - "Val je in de leegte, dan ga je terug naar je laatste checkpoint met een tijdstraf."
+    controls:
+      - "Spring op een launch pad om over grote gaten te vliegen."
+      - "Rechtsklik op de veer om zelf naar je laatste checkpoint terug te gaan."
+    warnings:
+      - "Vallen en terugkeren kosten seconden."
+    duration: "ongeveer 5 minuten"
+    closing: "Wie vindt de snelste route?"
+  floor_is_falling:
+    description: "De vloer onder je stort stuk voor stuk in terwijl je naar beneden moet."
+    objective: "Daal als eerste af naar de finish, of blijf als laatste over."
+    lore: "De toren brokkelt af, en de enige weg is naar beneden."
+    rules:
+      - "Platforms worden eerst oranje, dan rood en storten daarna in."
+      - "Spring van niveau naar niveau en kies tussen veilig en snel."
+      - "Val je in de leegte, dan ga je terug naar je checkpoint, of ben je uit bij Last Survivors."
+    controls:
+      - "Loop en spring tussen de platforms."
+    warnings:
+      - "Blijf niet staan: de vloer onder je gaat."
+    duration: "ongeveer 5 minuten"
+    closing: "Hoe lager, hoe dichter bij de winst!"
+  maze_protocol:
+    description: "Een doolhof vol sloten, codes en schakelaars, met vier rollen die elk iets anders zien."
+    objective: "Open als team alle poorten en bereik als eerste de uitgang."
+    lore: "Het protocol is vergrendeld en alleen samen krijgen jullie het open."
+    rules:
+      - "Navigator, Scout, Engineer en Runner zien elk andere dingen: praat met elkaar."
+      - "De Scout vindt de aanwijzingen, de Engineer bedient schakelaars en toetsenbord, de Runner brengt sleutels en energiecellen."
+      - "Een foute code of schakelvolgorde kost tijd."
+    controls:
+      - "Navigator: rechtsklik het kaart-item. Rechtsklik sloten, schakelaars en gekraste muren."
+    warnings:
+      - "Zonder overleg kom je niet verder."
+    duration: "ongeveer 5 minuten"
+    closing: "Samen door het doolhof!"
 
 # ── Menu bij het aanklikken van de host ──────────────────────────────────────
 menu:

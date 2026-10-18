@@ -1,0 +1,22 @@
+name: MazeProtocol
+version: 1.0.0
+main: nl.kmc.maze.MazeProtocolPlugin
+api-version: '1.21'
+authors: [KMC]
+depend: [KMCCore, kmc-game-api]
+description: "Maze Protocol - a cooperative team maze with four roles that each see different things"
+
+commands:
+  maze:
+    description: Maze Protocol control + setup
+    aliases: [mazeprotocol, mzp]
+    usage: /maze <start|stop|status|validate|world|plot|generate|info>
+    permission: maze.admin
+  mazerole:
+    description: Show your role(s) in Maze Protocol again
+    usage: /mazerole
+
+permissions:
+  maze.admin:
+    description: Maze Protocol admin commands
+    default: op

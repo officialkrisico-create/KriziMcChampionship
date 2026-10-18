@@ -29,7 +29,7 @@ as the rotation.
   - [Mob Mayhem](#mob-mayhem)
   - [TNT Tag](#tnt-tag)
   - [Elytra Endrium](#elytra-endrium)
-  - [Parkour Warrior](#parkour-warrior)
+  - [Skybound Sprint (the former Parkour Warrior)](#skybound-sprint)
   - [Adventure Escape](#adventure-escape)
   - [Bingo](#bingo)
   - [Block Party](#block-party)
@@ -85,7 +85,9 @@ as the rotation.
 | **Mob Mayhem** | Co-op wave defense | Teams |
 | **TNT Tag** | Hot-potato with TNT | Solo |
 | **Elytra Endrium** | Elytra checkpoint race | Solo with team scoring |
-| **Parkour Warrior** | Solo parkour with stages and checkpoints | Solo |
+| **Skybound Sprint** | Floating multilevel parkour time trial (checkpoints, shortcuts, launch pads) | Solo with team scoring |
+| **Floor Is Falling** | The floors collapse while you race down (or outlast the others) | Solo with team scoring |
+| **Maze Protocol** | Cooperative maze race, four roles that see different things | Teams |
 | **Adventure Escape** | Puzzle escape room with effect blocks | Teams |
 | **Bingo** | Collect items to complete a bingo card | Teams |
 | **Block Party** | Colour-elimination, last standing | Solo with team scoring |
@@ -298,7 +300,7 @@ If you want to pick games manually instead of voting:
 ```
 
 Available game IDs: `team_skywars`, `survival_games`, `quake_craft`, `spleef_teams`,
-`tgttos`, `mob_mayhem`, `tnt_tag`, `elytra_endrium`, `parkour_warrior`,
+`tgttos`, `mob_mayhem`, `tnt_tag`, `elytra_endrium`, `skybound_sprint`, `floor_is_falling`, `maze_protocol`,
 `adventure_escape`, `bingo_teams`, `block_party`,
 `speed_build`
 
@@ -684,26 +686,60 @@ Elytra-only race through hoops and checkpoints.
 
 ---
 
-### Parkour Warrior
+### Skybound Sprint
 
-Solo parkour with stages and checkpoints.
+The former Parkour Warrior (same module, new game id `skybound_sprint`): a time trial through a floating, multilevel
+parkour course. Everybody runs the same mandatory checkpoints **in order** (no skipping, no finishing without all of them);
+the route is yours to choose: a safe long way, a hard short `shortcut` zone, `bonus` zones, launch pads over big gaps.
+A fall into the void sends you back to your last checkpoint with a time penalty; the feather (hotbar slot 9) takes you back
+yourself. The fastest final time wins: 320 points for first place, 10 less per place (finishers only), plus small extras
+for checkpoints, shortcuts and bonuses. Progress and ranking are plain Java (`RaceLogic` in kmc-game-api, unit-tested).
 
-**Setup:**
 ```
-/parkourwarrior setworld <world-name>
-/parkourwarrior setstart                        ← stand at start
-/parkourwarrior cp <name>                       ← add a checkpoint at your location
-/parkourwarrior difficulty EASY                 ← EASY / MEDIUM / HARD
-/parkourwarrior stage 2                         ← set stage number for the last CP
-/parkourwarrior points 12                       ← override per-CP points (optional)
-/parkourwarrior powerup speed 5                 ← add a powerup (type, strength)
-/parkourwarrior listcp                          ← verify
+/sprint world
+/sprint spawn add                              ← start positions
+/sprint pos1 + pos2, /sprint checkpoint add    ← mandatory checkpoints 1, 2, 3 ... (your spot = its respawn)
+/sprint pos1 + pos2, /sprint finish
+/sprint pos1 + pos2, /sprint shortcut add <id> [points]   /sprint bonus add <id> [points]
+/sprint pad add [h] [v] [cooldown-ticks]       ← stand on a block, look where it must send you
+/sprint voidy [y]    /sprint info    /sprint validate    /sprint start [dry]
 ```
 
-Difficulty point values (EASY +8 / MEDIUM +12 / HARD +15) are in
-`plugins/ParkourWarrior/config.yml` under `points.by-difficulty`.
+Test course: `/kmctest skybound_sprint` (two routes, climb, launch pad, bridge with gaps, bonus platform).
 
-**Run:** `/parkourwarrior start`
+### Floor Is Falling
+
+A tall arena whose floors collapse section by section (warning: orange, then red, then gone). Modes: **DESCENT** (race
+down to the finish, mandatory checkpoints, a fall = back to your last checkpoint with a penalty, or out with
+`game.fall-mode: ELIMINATE`) and **SURVIVORS** (a fall ends your round; the finish floor collapses last). Only blocks of
+configured sections are ever removed, inside the configured bounds; every change is restored afterwards.
+
+```
+/floor world   /floor spawn add   /floor pos1+pos2 → /floor bounds | /floor finish
+/floor pos1+pos2 → /floor section add <id> <order> [level] [extra-seconds]   (same order = together, order 0 = never)
+/floor level add                               ← stand on a floor: its height becomes a level (top first)
+/floor pos1+pos2 → /floor checkpoint add       ← tall enough to catch somebody who falls past it
+/floor token add   /floor voidy [y]   /floor mode descent|survivors   /floor info   /floor validate
+```
+
+Test tower: `/kmctest floor_is_falling` (five levels, 36 sections, gates, two tokens).
+
+### Maze Protocol
+
+A cooperative maze race. Every team plays the same seeded, multilevel maze in a plot of its own; four roles that see
+different things: the **Navigator** (map item), the **Scout** (clue boards, secret walls), the **Engineer** (switches,
+levers, code keypad) and the **Runner** (keys and energy cells). Gates on the way to the exit: KEY, CODE, SWITCHES, PLATES,
+POWER, TIMED, BRIDGE. The maze is generated from a seed and proven solvable (`MazeVerifier`) before it is built; objectives
+are tracked per team by an `ObjectiveBoard` (unlock once, pay once). Smaller teams combine roles (`roles.policy`).
+
+```
+/maze world
+/maze plot add         ← one per team: the north-west bottom corner of an empty plot (size is shown)
+/maze generate [seed]  ← shows a maze and whether it is solvable;   /maze validate   /maze start [dry]
+/mazerole              ← shows your role again
+```
+
+Test: `/kmctest maze_protocol` (eight plots in the sky).
 
 ---
 
@@ -1084,7 +1120,9 @@ and Speed Build**, which don't have a `reload` subcommand yet (change their
 /mm             start | stop | status | reload   (aliases /mobmayhem, /mayhem)
 /tnttag         start | stop | status | reload
 /elytraendrium  start | stop | status | reload
-/parkourwarrior start | stop | status | reload
+/sprint         start | stop | status | validate
+/floor          start | stop | status | validate
+/maze           start | stop | status | validate
 /adventure      start | stop | status | reload
 /bingo          start | stop | status | reload
 /blockparty     start | stop | status              (no reload)
@@ -1336,7 +1374,7 @@ Skip a part with `/kmcauto skip`. Settings: `end-sequence.*`, `awards-ceremony.*
 **Games report highlights and sector times** through `api.games()`:
 `recordHighlight(uuid, "clutch"|"racer"|"parkour"|"teammate", value, gameId)` feeds the awards;
 `recordSector(gameId, trackId, sector, uuid, name, millis)` feeds the track records (sector 0 = whole lap/course).
-Formula MC, Adventure Escape, Elytra Endrium, Parkour Warrior and TGTTOS report sector times.
+Formula MC, Adventure Escape, Elytra Endrium, Skybound Sprint, Floor Is Falling and TGTTOS report sector times.
 
 ## Presentation (wave 3)
 

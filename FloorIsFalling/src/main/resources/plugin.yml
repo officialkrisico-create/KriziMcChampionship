@@ -1,0 +1,19 @@
+name: FloorIsFalling
+version: 1.0.0
+main: nl.kmc.floorfall.FloorIsFallingPlugin
+api-version: '1.21'
+authors: [KMC]
+depend: [KMCCore, kmc-game-api]
+description: "Floor Is Falling - the floors collapse while you race down to the finish (or outlast the others)"
+
+commands:
+  floor:
+    description: Floor Is Falling control + setup
+    aliases: [floorfall, fif]
+    usage: /floor <start|stop|status|validate|world|spawn|pos1|pos2|bounds|finish|section|level|checkpoint|token|voidy|mode|info>
+    permission: floor.admin
+
+permissions:
+  floor.admin:
+    description: Floor Is Falling admin commands
+    default: op

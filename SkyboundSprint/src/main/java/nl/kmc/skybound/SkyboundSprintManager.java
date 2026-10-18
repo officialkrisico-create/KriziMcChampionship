@@ -1,0 +1,383 @@
+package nl.kmc.skybound;
+
+import nl.kmc.core.domain.GameRegistration;
+import nl.kmc.core.domain.PointAward;
+import nl.kmc.game.api.GamePlayerUtil;
+import nl.kmc.game.api.arcade.ArcadeGameManager;
+import nl.kmc.game.api.arcade.ArenaConfig;
+import nl.kmc.game.api.arcade.RaceLogic;
+import nl.kmc.game.api.arcade.RaceLogic.Progress;
+import nl.kmc.game.api.arcade.RaceLogic.Reach;
+import nl.kmc.stats.service.StatisticsService;
+import org.bukkit.*;
+import org.bukkit.boss.BarColor;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.util.Vector;
+
+import java.util.*;
+
+/**
+ * Skybound Sprint: a precision parkour time trial over a floating, multilevel course. Everybody runs the same
+ * mandatory checkpoints in order; safe routes, shortcuts, launch pads and bonus zones decide the time. The fastest
+ * final time (penalties for falls included) wins. All rules for progress and ranking live in {@link RaceLogic};
+ * the course comes from {@link SprintCourse}. There is one game loop for everybody (no per-player tasks).
+ */
+public final class SkyboundSprintManager extends ArcadeGameManager {
+
+    private final SkyboundSprintPlugin plugin;
+    private SprintCourse course;
+    private final Map<UUID, Progress> progress = new LinkedHashMap<>();
+    private final List<UUID> finishOrder = new ArrayList<>();
+    /** Per player and pad: the game tick from which the pad works again. */
+    private final Map<String, Long> padReady = new HashMap<>();
+    private final Map<UUID, Long> hintAt = new HashMap<>();
+    private final Map<UUID, Long> returnReady = new HashMap<>();
+    private final Map<UUID, Long> splitStart = new HashMap<>();
+    private List<Progress> ranking = List.of();
+    private long durationTicks;
+    private NamespacedKey backKey;
+
+    public SkyboundSprintManager(SkyboundSprintPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
+        super(plugin, reg, stats, arena);
+        this.plugin = plugin;
+    }
+
+    // ── Hooks ─────────────────────────────────────────────────────────────────
+
+    @Override protected String titleColored() { return "§b§lSKYBOUND SPRINT"; }
+    @Override protected String introSubKey() { return "@sprint.intro-sub"; }
+    @Override protected List<String> tutorialKeys() {
+        return List.of("@sprint.tut.1", "@sprint.tut.2", "@sprint.tut.3", "@sprint.tut.4", "@sprint.tut.5", "@sprint.tut.6");
+    }
+    @Override protected Combat combat() { return Combat.NONE; }
+
+    @Override
+    protected List<String> arenaProblems() { return SprintCourse.load(arena, gamePlugin.getConfig()).problems; }
+
+    @Override protected List<Location> spawnPoints() { return arena.locs("spawns"); }
+
+    @Override
+    protected Location flyoverCenter() {
+        Location a = arena.loc("cpspawn.1");
+        var fin = arena.region("finish");
+        World w = arena.world();
+        if (w == null) return null;
+        if (fin == null) return a;
+        return new Location(w, fin.centerX(), fin.centerY() + 4, fin.centerZ());
+    }
+
+    @Override
+    protected void prepareGame() {
+        course = SprintCourse.load(arena, gamePlugin.getConfig());
+        backKey = new NamespacedKey(gamePlugin, "sprint_back");
+        progress.clear();
+        finishOrder.clear();
+        padReady.clear();
+        hintAt.clear();
+        returnReady.clear();
+        splitStart.clear();
+        ranking = List.of();
+        for (UUID id : players) progress.put(id, new Progress(id));
+        durationTicks = gamePlugin.getConfig().getInt("game.max-seconds", 600) * 20L;
+    }
+
+    @Override
+    protected void beginPlay() {
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            p.getInventory().clear();
+            p.getInventory().setItem(8, backItem(id));
+            p.setGameMode(GameMode.ADVENTURE);
+            splitStart.put(id, 0L);
+        }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(p.getUniqueId())) continue;
+            p.sendTitle(tr(p.getUniqueId(), "sprint.go.title"), tr(p.getUniqueId(), "sprint.go.sub", course.checkpoints.size()), 0, 30, 10);
+            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.7f, 1.4f);
+        }
+    }
+
+    // ── The loop ──────────────────────────────────────────────────────────────
+
+    @Override
+    protected void playTick() {
+        int total = course.checkpoints.size();
+        for (UUID id : players) {
+            Progress pr = progress.get(id);
+            if (pr == null || pr.finished() || !isActive(id)) continue;
+            Player p = Bukkit.getPlayer(id);
+            Location l = p.getLocation();
+
+            if (l.getY() < course.voidY) { fall(p, pr); continue; }
+
+            // launch pads: the block under the feet
+            if (!course.padAt.isEmpty()) {
+                var pad = course.padAt.get(SprintCourse.key(l.getBlockX(), (int) Math.floor(l.getY() - 0.2), l.getBlockZ()));
+                if (pad != null) launch(p, pad);
+            }
+
+            // the next mandatory checkpoint
+            if (pr.reached() < total) {
+                var next = course.checkpoints.get(pr.reached());
+                if (next.region().contains(l.getX(), l.getY(), l.getZ())) reached(p, pr, next.index(), total);
+                else warnOutOfOrder(p, pr, l, total);
+            }
+
+            for (var z : course.shortcuts)
+                if (z.region().contains(l.getX(), l.getY(), l.getZ()) && pr.takeShortcut(z.id())) optional(p, "shortcut", "sprint.shortcut", z.id(), z.points());
+            for (var z : course.bonuses)
+                if (z.region().contains(l.getX(), l.getY(), l.getZ()) && pr.takeBonus(z.id())) optional(p, "bonus", "sprint.bonus", z.id(), z.points());
+
+            if (course.finish.contains(l.getX(), l.getY(), l.getZ())) tryFinish(p, pr, total);
+        }
+
+        if (ticks % 10 == 0) refreshRanking();
+        long left = Math.max(0, durationTicks - ticks) / 20;
+        long done = progress.values().stream().filter(Progress::finished).count();
+        bar("§b§lSKYBOUND SPRINT §8| §e" + RaceLogic.clock(ticks) + " §8| §a" + done + "/" + players.size() + " ✔",
+                1.0 - (double) ticks / Math.max(1, durationTicks), left <= 30 ? BarColor.RED : BarColor.BLUE);
+
+        boolean allDone = true;
+        for (UUID id : players) {
+            if (gone.contains(id)) continue;
+            Progress pr = progress.get(id);
+            if (pr != null && !pr.finished()) { allDone = false; break; }
+        }
+        if (allDone || ticks >= durationTicks) end();
+    }
+
+    private void refreshRanking() { ranking = RaceLogic.rank(new ArrayList<>(progress.values())); }
+
+    private int placeOf(UUID id) {
+        for (int i = 0; i < ranking.size(); i++) if (ranking.get(i).id.equals(id)) return i + 1;
+        return ranking.size() + 1;
+    }
+
+    // ── Checkpoints, finish ───────────────────────────────────────────────────
+
+    private void reached(Player p, Progress pr, int index, int total) {
+        UUID id = p.getUniqueId();
+        if (pr.reach(index, ticks) != Reach.OK) return;
+        int pts = gamePlugin.getConfig().getInt("points.checkpoint", 5);
+        award("cp:" + id + ":" + index, id, pts, PointAward.Reason.OBJECTIVE, "checkpoint");
+        long from = splitStart.getOrDefault(id, 0L);
+        try {
+            api.games().recordSector(registration.getId(), "Skybound Sprint", index, id, p.getName(), (ticks - from) * 50L);
+        } catch (Throwable ignored) { }
+        splitStart.put(id, ticks);
+        reportObjective(id, teamId(id), nl.kmc.core.event.GameObjectiveEvent.Type.CHECKPOINT_HIT);
+        p.sendTitle("", tr(id, "sprint.cp-title", index, total), 0, 25, 8);
+        actionBar(p, tr(id, "sprint.cp", index, total, RaceLogic.clock(ticks + pr.penaltyTicks())));
+        p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 0.8f + 0.9f * index / Math.max(1, total));
+        p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.05);
+    }
+
+    /** Standing in a later checkpoint without the earlier ones: tell the runner (at most every 3 s). */
+    private void warnOutOfOrder(Player p, Progress pr, Location l, int total) {
+        for (int i = pr.reached() + 1; i < total; i++) {
+            if (!course.checkpoints.get(i).region().contains(l.getX(), l.getY(), l.getZ())) continue;
+            if (hintAt.getOrDefault(p.getUniqueId(), -100L) + 60 > ticks) return;
+            hintAt.put(p.getUniqueId(), ticks);
+            actionBar(p, tr(p.getUniqueId(), "sprint.cp-order", pr.reached() + 1));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.8f, 0.8f);
+            return;
+        }
+    }
+
+    private void tryFinish(Player p, Progress pr, int total) {
+        UUID id = p.getUniqueId();
+        if (!pr.canFinish(total)) {
+            if (hintAt.getOrDefault(id, -100L) + 60 > ticks) return;
+            hintAt.put(id, ticks);
+            actionBar(p, tr(id, "sprint.finish-missing", total - pr.reached()));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.8f, 0.8f);
+            return;
+        }
+        if (!pr.finish(ticks, total)) return;
+        finishOrder.add(id);
+        refreshRanking();
+        int place = placeOf(id);
+        String time = RaceLogic.clock(pr.finalTicks());
+        try {
+            api.games().recordSector(registration.getId(), "Skybound Sprint", 0, id, p.getName(), pr.finalTicks() * 50L);
+            api.games().announceFinish(id, place, players.size(), registration.getId());
+        } catch (Throwable ignored) { }
+        reportObjective(id, teamId(id), nl.kmc.core.event.GameObjectiveEvent.Type.RACE_FINISHED);
+        if (pr.falls() == 0 && pr.penaltyTicks() == 0)
+            reportObjective(id, teamId(id), nl.kmc.core.event.GameObjectiveEvent.Type.PARKOUR_PERFECT_RUN);
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(v.getUniqueId())) continue;
+            v.sendMessage(tr(v.getUniqueId(), "sprint.finished", p.getName(), place, time));
+        }
+        p.sendTitle(tr(id, "sprint.finish.title", place), tr(id, "sprint.finish.sub", time), 5, 50, 15);
+        p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+        p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
+        nl.kmc.core.Ghosts.apply(p);          // finished: float on and watch the others
+    }
+
+    private void optional(Player p, String category, String key, String zoneId, int pts) {
+        UUID id = p.getUniqueId();
+        award(category + ":" + id + ":" + zoneId, id, pts, PointAward.Reason.BONUS, category);
+        actionBar(p, tr(id, key, pts));
+        p.sendMessage(tr(id, key, pts));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, category.equals("shortcut") ? 1.6f : 1.2f);
+        p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 12, 0.4, 0.5, 0.4, 0);
+    }
+
+    // ── Falling, returning, launching ─────────────────────────────────────────
+
+    private Location back(Progress pr) {
+        List<Location> sp = spawnPoints();
+        return course.respawnFor(pr.reached(), sp.isEmpty() ? null : sp.get(0));
+    }
+
+    private void fall(Player p, Progress pr) {
+        UUID id = p.getUniqueId();
+        Location to = back(pr);
+        if (to == null) return;
+        pr.fell();
+        int secs = gamePlugin.getConfig().getInt("penalty.void-seconds", 5);
+        pr.addPenalty(secs * 20L);
+        teleportBack(p, to);
+        p.sendMessage(tr(id, "sprint.void-msg", secs));
+        p.sendTitle("", tr(id, "sprint.void-sub", secs), 0, 25, 8);
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 0.8f, 0.8f);
+    }
+
+    private void teleportBack(Player p, Location to) {
+        p.setFallDistance(0f);
+        p.setVelocity(new Vector(0, 0, 0));
+        GamePlayerUtil.safeTeleport(p, to);
+        int respawnDelay = gamePlugin.getConfig().getInt("penalty.respawn-freeze-ticks", 30);
+        if (respawnDelay > 0) GamePlayerUtil.freezePlayer(p, respawnDelay);
+    }
+
+    private void launch(Player p, SprintCourse.Pad pad) {
+        String k = p.getUniqueId() + ":" + pad.id();
+        if (padReady.getOrDefault(k, 0L) > ticks) return;
+        padReady.put(k, ticks + Math.max(pad.cooldownTicks(), 10));
+        double yaw = Math.toRadians(pad.yaw());
+        Vector v = new Vector(-Math.sin(yaw) * pad.horizontal(), pad.vertical(), Math.cos(yaw) * pad.horizontal());
+        p.setFallDistance(0f);
+        p.setVelocity(v);
+        World w = p.getWorld();
+        w.spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.3, 0), 18, 0.3, 0.1, 0.3, 0.08);
+        w.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 0.8f, 1.2f);
+        w.playSound(p.getLocation(), Sound.BLOCK_PISTON_EXTEND, 0.6f, 1.5f);
+    }
+
+    private ItemStack backItem(UUID id) {
+        ItemStack it = new ItemStack(Material.FEATHER);
+        ItemMeta m = it.getItemMeta();
+        m.setDisplayName(tr(id, "sprint.back.name"));
+        m.setLore(List.of(tr(id, "sprint.back.lore", gamePlugin.getConfig().getInt("penalty.return-seconds", 3))));
+        m.getPersistentDataContainer().set(backKey, PersistentDataType.BYTE, (byte) 1);
+        it.setItemMeta(m);
+        return it;
+    }
+
+    @EventHandler
+    public void onBackItem(PlayerInteractEvent e) {
+        if (!live || !getState().isRunning()) return;
+        if (e.getAction() != Action.RIGHT_CLICK_AIR && e.getAction() != Action.RIGHT_CLICK_BLOCK) return;
+        ItemStack it = e.getItem();
+        if (it == null || it.getType() != Material.FEATHER || backKey == null || !it.hasItemMeta()
+                || !it.getItemMeta().getPersistentDataContainer().has(backKey, PersistentDataType.BYTE)) return;
+        e.setCancelled(true);
+        Player p = e.getPlayer();
+        UUID id = p.getUniqueId();
+        Progress pr = progress.get(id);
+        if (pr == null || pr.finished() || !isActive(id)) return;
+        if (returnReady.getOrDefault(id, 0L) > ticks) { actionBar(p, tr(id, "sprint.back.wait")); return; }
+        returnReady.put(id, ticks + 60);
+        Location to = back(pr);
+        if (to == null) return;
+        int secs = gamePlugin.getConfig().getInt("penalty.return-seconds", 3);
+        pr.addPenalty(secs * 20L);
+        teleportBack(p, to);
+        p.sendMessage(tr(id, "sprint.back.done", secs));
+        p.playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 0.6f, 1.4f);
+    }
+
+    // ── HUD ───────────────────────────────────────────────────────────────────
+
+    @Override
+    protected List<String> sidebar(Player viewer) {
+        UUID id = viewer.getUniqueId();
+        Progress me = progress.get(id);
+        int total = course == null ? 0 : course.checkpoints.size();
+        List<String> l = new ArrayList<>();
+        if (me != null) {
+            long t = me.finished() ? me.finalTicks() : ticks + me.penaltyTicks();
+            l.add(tr(id, "sprint.sb.time", RaceLogic.clock(t)));
+            l.add(tr(id, "sprint.sb.cp", me.reached(), total));
+            l.add(tr(id, "sprint.sb.place", placeOf(id), players.size()));
+            if (me.penaltyTicks() > 0) l.add(tr(id, "sprint.sb.penalty", me.penaltyTicks() / 20));
+            l.add("");
+        }
+        int shown = 0;
+        for (Progress pr : ranking) {
+            if (shown++ >= 5) break;
+            String n = nameOf(pr.id);
+            l.add(pr.finished()
+                    ? tr(id, "sprint.sb.top-done", shown, n, RaceLogic.clock(pr.finalTicks()))
+                    : tr(id, "sprint.sb.top", shown, n, pr.reached(), total));
+        }
+        return l;
+    }
+
+    // ── Result ────────────────────────────────────────────────────────────────
+
+    @Override
+    protected Result finishGame() {
+        refreshRanking();
+        var cfg = gamePlugin.getConfig();
+        int first = cfg.getInt("points.placement-first", 320), step = cfg.getInt("points.placement-step", 10);
+        List<UUID> order = new ArrayList<>();
+        int place = 0;
+        for (Progress pr : ranking) {
+            place++;
+            order.add(pr.id);
+            if (!pr.finished()) continue;              // no placement points without a finish
+            award("place:" + pr.id, pr.id, RaceLogic.placementPoints(place, first, step), PointAward.Reason.PLACEMENT, "placement");
+        }
+        awardTeamPlacements(book.rankTeams(activeTeams()));
+
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            UUID vid = v.getUniqueId();
+            v.sendMessage(tr(vid, "sprint.results"));
+            int i = 1;
+            for (Progress pr : ranking) {
+                if (i > 8) break;
+                v.sendMessage(pr.finished()
+                        ? tr(vid, "sprint.result.done", i, nameOf(pr.id), RaceLogic.clock(pr.finalTicks()), pr.falls())
+                        : tr(vid, "sprint.result.dnf", i, nameOf(pr.id), pr.reached(), course.checkpoints.size()));
+                i++;
+            }
+        }
+        UUID mvp = ranking.isEmpty() ? null : ranking.get(0).id;
+        return new Result(mvp == null ? "-" : nameOf(mvp), mvp, mvp == null ? null : nameOf(mvp), order);
+    }
+
+    @Override
+    protected void cleanupGame() {
+        progress.clear();
+        padReady.clear();
+        hintAt.clear();
+        returnReady.clear();
+        splitStart.clear();
+        finishOrder.clear();
+        ranking = List.of();
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) GamePlayerUtil.unfreezePlayer(p);
+        }
+    }
+}

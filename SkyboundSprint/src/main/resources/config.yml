@@ -1,0 +1,62 @@
+# ================================================================
+# Skybound Sprint — a floating, multilevel parkour time trial
+# ================================================================
+# Setup (or /kmctest skybound_sprint for a complete test course in the sky):
+#   /sprint world
+#   /sprint spawn add                      start positions (teams are spread over them)
+#   /sprint pos1 + pos2, then /sprint checkpoint add [number]    mandatory checkpoints 1, 2, 3 ... IN ORDER;
+#                                          your position becomes the respawn of that checkpoint
+#   /sprint pos1 + pos2, then /sprint finish
+#   /sprint shortcut add <id> [points]     optional zone on a risky route (pays once per runner)
+#   /sprint bonus add <id> [points]        optional collectible zone (pays once per runner)
+#   /sprint pad add [h] [v] [cooldown]     stand on a block: it becomes a launch pad in the direction you look
+#   /sprint voidy [y]                      falling below this height = a fall (default: 12 below the course)
+#   /sprint validate | start [dry] | stop
+# ================================================================
+
+start-flow:
+  introduction: true
+  flyover: true
+  tutorial: true
+  countdown: true
+start-sequence:
+  intro-seconds: 3
+  intro-subtitle: "Race door de wolken, kies je route"
+  flyover-radius: 30
+  tutorial-seconds: 8
+  countdown-seconds: 5
+
+games:
+  skybound_sprint:
+    countdown: 5
+    grace-period: 0
+
+game:
+  # The run ends when everybody finished or this time is up.
+  max-seconds: 600
+
+points:
+  # Placement points for FINISHERS only: first place gets placement-first, every next place placement-step less (min 0).
+  placement-first: 320
+  placement-step: 10
+  # Small extras that must not overpower the placement points; each pays once per runner per run.
+  checkpoint: 5
+  # The points of a shortcut / bonus zone are set per zone (/sprint shortcut add <id> <points>); this is the display value.
+  shortcut: 10
+  # Team placement on top of the player points (off: the players' points already count for the team).
+  team-placement: false
+
+penalty:
+  # Added to the final time when a runner falls into the void or uses the return feather.
+  void-seconds: 5
+  return-seconds: 3
+  # How long a runner stands still after a respawn (ticks).
+  respawn-freeze-ticks: 30
+
+kit:
+  items: []
+  team-armor: false
+
+# Arena data written by /sprint (arena.world, spawns, checkpoints, cpspawn, finish, shortcuts, bonuses, pads, void-y)
+arena:
+  world: ""

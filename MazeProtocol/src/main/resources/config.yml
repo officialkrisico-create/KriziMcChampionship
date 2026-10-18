@@ -1,0 +1,92 @@
+# ================================================================
+# Maze Protocol — a cooperative team maze with four roles
+# ================================================================
+# Every team plays the SAME seeded maze in a plot of its own. The maze is generated when the game starts, proven
+# solvable (every key, clue, switch room, plate and energy cell is reachable BEFORE the gate it opens) and built
+# in each plot; everything is removed again afterwards.
+#
+# Setup (or /kmctest maze_protocol for eight plots in the sky):
+#   /maze world
+#   /maze plot add          stand on the north-west BOTTOM corner of an EMPTY plot. One plot per team.
+#                           A plot is (width*4+1) x (floors*4+1) x (depth*4+1) blocks (x, height, z).
+#   /maze generate [seed]   builds nothing: shows the maze for a seed and whether it is solvable
+#   /maze validate | start [dry] | stop
+#
+# The roles (each sees something the others do not):
+#   NAVIGATOR  the map of the maze (item): routes, lifts, gates, kinds of rooms, where the Scouts are. Not the codes.
+#   SCOUT      the clue boards (code digits, the switch order), the plate labels, the secret walls.
+#   ENGINEER   the switch panels and levers, the code keypad.
+#   RUNNER     the keys and energy cells, which only he can pick up and deliver.
+# ================================================================
+
+start-flow:
+  introduction: true
+  flyover: true
+  tutorial: true
+  countdown: true
+start-sequence:
+  intro-seconds: 3
+  intro-subtitle: "Vier rollen, één doolhof, praat met elkaar"
+  flyover-radius: 30
+  tutorial-seconds: 10
+  countdown-seconds: 5
+
+games:
+  maze_protocol:
+    countdown: 5
+    grace-period: 0
+
+game:
+  # 4-6 minutes is the idea. The game ends when every team is out or this time is up.
+  max-seconds: 330
+  # Both plates of a plate gate have to be held (by two different players) this long.
+  plate-hold-ticks: 40
+
+maze:
+  # The Navigator's map shows at most 9 x 5 cells per floor.
+  width: 9
+  depth: 5
+  floors: 3
+  # The gates on the way to the exit, in the order a team meets them. Types: KEY, CODE, SWITCHES, PLATES, POWER,
+  # TIMED, BRIDGE. PLATES needs two players (a team of one gets a SWITCHES gate instead).
+  gates: [KEY, CODE, SWITCHES, POWER]
+  # Optional rooms behind a cracked wall (a Scout opens it); each pays a bonus once.
+  bonus-rooms: 2
+  # How long a TIMED gate stays open after the Engineer pulls the lever.
+  timed-seconds: 15
+  # 0 = a new random maze every game. Anything else = always that maze.
+  seed: 0
+  # Tries to find a maze that verifies.
+  tries: 80
+
+roles:
+  # Who gets which roles in a team of this size (4 or more: one role each, extra players double up).
+  # Leave a size out for the default: 1 = all four, 2 = Navigator+Engineer / Scout+Runner,
+  # 3 = Navigator+Engineer / Scout / Runner.
+  policy: {}
+
+points:
+  # Teams that reach the exit: placement-first for the first, placement-step less per place (minimum 0).
+  placement-first: 320
+  placement-step: 10
+  # Each gate opened (mandatory), with a small extra when nobody made a mistake at it.
+  gate: 15
+  clean-gate: 5
+  # A secret room found (optional), and a flawless run (no wrong code or switch order at all).
+  bonus-room: 25
+  no-mistakes: 30
+
+penalty:
+  # Added to the team's time for a wrong code or a wrong switch order.
+  wrong-attempt-seconds: 5
+
+finish:
+  # How many members have to stand in the exit room.
+  members-needed: 1
+
+kit:
+  items: []
+  team-armor: false
+
+arena:
+  world: ""

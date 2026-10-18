@@ -18,6 +18,7 @@
         <module name="SurvivalGames" />
         <module name="Blockball" />
         <module name="kmc-core" />
+        <module name="SkyboundSprint" />
         <module name="Bingo" />
         <module name="BlockParty" />
         <module name="FormulaMC" />
@@ -27,8 +28,8 @@
         <module name="Spleef" />
         <module name="CrownControl" />
         <module name="TNTTag" />
-        <module name="ParkourWarrior" />
         <module name="CraftingCountdown" />
+        <module name="FloorIsFalling" />
         <module name="SpeedBuild" />
         <module name="TGTTOS" />
         <module name="Dodgebolt" />
@@ -42,6 +43,7 @@
       <module name="CoreCharge" target="21" />
       <module name="FactoryFrenzy" target="21" />
       <module name="LuckyBlock" target="25" />
+      <module name="ParkourWarrior" target="21" />
       <module name="RocketRush" target="21" />
       <module name="TheBridge" target="21" />
     </bytecodeTargetLevel>

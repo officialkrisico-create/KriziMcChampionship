@@ -63,24 +63,24 @@ achievements:
     progress_target: 3
 
   - id: parkour_champion
-    name: "Parkour Warrior"
-    description: "Win a game of Parkour Warrior"
+    name: "Skybound Sprint"
+    description: "Win a game of Skybound Sprint"
     category: CHAMPIONSHIP
     rarity: RARE
     icon: LEATHER_BOOTS
     hidden: false
     trigger: GAME_WIN_SPECIFIC
-    scope_game_id: parkour_warrior
+    scope_game_id: skybound_sprint
 
   - id: parkour_legend
     name: "Unstoppable Runner"
-    description: "Win 3 games of Parkour Warrior"
+    description: "Win 3 games of Skybound Sprint"
     category: LEGENDARY
     rarity: EPIC
     icon: DIAMOND_BOOTS
     hidden: false
     trigger: GAME_WIN_SPECIFIC
-    scope_game_id: parkour_warrior
+    scope_game_id: skybound_sprint
     progress_target: 3
 
   - id: quake_champion

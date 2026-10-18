@@ -1,36 +1,33 @@
-Doodsysteem met geesten, Zone Zero als Capture the Zone, de stage, en verwijderde games (Factory Frenzy, Core Charge, Rocket Rush, lobbyspelletjes)
+Skybound Sprint (was Parkour Warrior), Floor Is Falling en Maze Protocol
 
-Doodsysteem (niet echt doodgaan)
-- Wie uit een game valt wordt een geest (nl.kmc.core.Ghosts): grote titel "JE BENT DOOD" met zielen-deeltjes en geluid,
-  onzichtbaar, vliegend in creative, onkwetsbaar en niet-solide; nooit op respawn klikken (echte dood wordt direct
-  gerespawnd, en tijdens /kmcauto staat de gamerule immediate_respawn aan)
-- GhostListener: een geest raakt niets aan (geen blokken, interacties, kisten, drukplaten, spelers, mobs, projectielen,
-  voertuigen, items of het creative-inventory); mobs richten zich niet op hem; na elk spel is iedereen weer gewoon
-- Alle games gebruiken Ghosts.apply/isOut in plaats van GameMode.SPECTATOR als "uit" (45 plekken); spectator-modus blijft
-  alleen voor camera's; /kmcspec, volgen (zweven achter het doelwit) en kill-/finish-cam werken voor geesten
-- Config death-screen.enabled / instant-respawn; teksten ghost.* (nl/en)
+Skybound Sprint (de module ParkourWarrior is SkyboundSprint geworden, game-id skybound_sprint)
+- Zwevend, meerlagig parkour-tijdparcours op het arcade-framework: verplichte checkpoints in volgorde (geen overslaan,
+  niet finishen zonder alle checkpoints, elke beloning één keer), veilige en risicovolle routes met shortcut- en
+  bonuszones, launch pads (richting, kracht, cooldown, geluid/deeltjes), void-val = terug naar je laatste checkpoint met
+  tijdstraf, een veer om zelf terug te gaan; eindtijd inclusief straffen bepaalt de plek
+- Punten: 320 voor eerste plek, 10 minder per plek (alleen finishers), kleine extra's voor checkpoints/shortcuts/bonus
+- Setup met /sprint (checkpoint, finish, shortcut, bonus, pad, voidy, info, validate), /kmctest skybound_sprint bouwt een
+  compleet parcours; de parcours-validatie weigert een ongeldige start
+- Voortgang, ranking en plaatspunten staan als RaceLogic in kmc-game-api (met tests) en worden ook door Floor Is Falling gebruikt
 
-Zone Zero als Capture the Zone
-- Zones over de hele map, de hele ronde open (geen rotatie meer); veroveren door als enig team 5 s in de zone te staan,
-  hij blijft van je tot een ander team hem overneemt
-- Elke bezeten zone levert punten per seconde en hoe meer zones, hoe meer elke zone waard is (chain-bonus); uitbetaling
-  elke 5 s; bonus voor alle zones tegelijk; nieuwe sidebar en teksten; /kmctest maakt 7 zones
+Floor Is Falling (nieuwe module FloorIsFalling)
+- Hoge arena waarvan de vloer sectie voor sectie instort (oranje, rood, weg), alleen binnen de ingestelde grenzen, alles
+  wordt hersteld; patroon SEQUENCE of RANDOM per niveau, steeds sneller; checkpoints, tokens, niveaus, void-niveau
+- Modus DESCENT (race naar beneden, val = checkpoint + straf of uit) en SURVIVORS (val = uit, de finish-vloer stort als laatste)
+- Validatie: secties binnen grenzen, geen sectie onder finish/checkpoint, finish lager dan start, veilige start
+- /floor-setup, /kmctest floor_is_falling bouwt een toren van 5 niveaus; FallLogic (plan, schema, niveaus, ranglijst) met tests
 
-Stage in plaats van podiumkolommen
-- /kmcpodium set bouwt een brede, vlakke stage (29 x 9) met een gouden, ijzeren en koperen plek; de host staat links op
-  de stage, de teams en winnaars staan erop; je wordt zelf op de stage gezet
-
-Verwijderd (op verzoek)
-- Modules FactoryFrenzy, CoreCharge en RocketRush (pom, config, host.yml, teksten, README, TESTEN) en de lobbyspelletjes
-  (/ttt, /darts, vissen, lobby-parkour, /lobbyspleef, /lobbygames); lobby anti-grief blijft
-- Verwijder de oude jars FactoryFrenzy, CoreCharge en RocketRush uit plugins/ op de server
-
-Bingo, Laser Logic, Crafting Countdown, Adventure Escape
-- Bingo: /kmctest bingo_teams maakt zelf een template-wereld
-- Laser Logic: hint 1 noemt ontvanger met positie en straalkleur, hint 3 de gekleurde spiegels die nog gedraaid moeten
-- Crafting Countdown: een weggehaald blok komt na 15 s terug (piles.block-respawn-seconds)
-- Adventure Escape: "terug naar laatste checkpoint" en de uit-de-baan-reset gingen naar het begin; nu het laatst gehaalde
-  checkpoint (benoemd of genummerd); bij elk checkpoint verdwijnen elytra, raketten, effecten en speciale laarzen
+Maze Protocol (nieuwe module MazeProtocol)
+- Teamspel in een eigen plot per team: elk team speelt hetzelfde seed-doolhof (meerdere verdiepingen, liften, geheime kamers),
+  gegenereerd en bewezen oplosbaar (MazeVerifier) voor het gebouwd wordt, daarna volledig hersteld
+- Vier rollen die verschillende dingen zien: Navigator (kaart-GUI), Scout (aanwijzingen/geheime muren), Engineer
+  (schakelaars, hendels, toetsenbord), Runner (sleutels/energiecellen); kleinere teams combineren rollen (RoleAssigner,
+  instelbaar), rollen worden herverdeeld als iemand weggaat
+- Poorten: sleutel, code, schakelaars (volgorde), drukplaten (twee spelers), stroom, tijdpoort, brug; ObjectiveBoard
+  (LOCKED/AVAILABLE/DONE, eenmalig) voorkomt dubbele beloningen; bonuskamers achter gekraste muren
+- /maze plot add, /maze generate [seed], /mazerole, /kmctest maze_protocol (8 plots)
 
 Overig
-- docs/TESTEN.md bijgewerkt; volledige build groen (nog niet op een server getest)
+- Registratie in KMCCore (games, nl/en teksten, host.yml uitleg), stats-achievements en StatsGUI verwezen naar skybound_sprint
+- README en docs/TESTEN.md bijgewerkt; `mvn clean verify` groen (nog niet op een server getest)
+- Op de server: verwijder de oude ParkourWarrior-jar en plaats SkyboundSprint, FloorIsFalling en MazeProtocol in plugins/

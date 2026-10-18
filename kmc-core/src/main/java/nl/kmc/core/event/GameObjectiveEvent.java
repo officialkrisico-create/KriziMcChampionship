@@ -29,7 +29,7 @@ public final class GameObjectiveEvent extends Event {
         RACE_FINISHED_FAST,
         /** A team solved a puzzle (Laser Logic). */
         PUZZLE_SOLVED,
-        /** A team completed a production order (Factory Frenzy). */
+        /** A team completed a production order (removed game). */
         ORDER_COMPLETED,
         /** A team cleared a room of its dungeon (Dungeon Draft). */
         ROOM_CLEARED,
@@ -41,7 +41,7 @@ public final class GameObjectiveEvent extends Event {
         BINGO_LINE,
         /** Mob Mayhem: player survived a full wave. */
         WAVE_SURVIVED,
-        /** Generic checkpoint hit (Parkour Warrior, AE, Elytra). */
+        /** Generic checkpoint hit (Skybound Sprint, AE, Elytra). */
         CHECKPOINT_HIT,
         /** TGTTOS: player reached finish in 1st place. */
         TGTTOS_FIRST_FINISH,

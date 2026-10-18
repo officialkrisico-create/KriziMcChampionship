@@ -1,0 +1,19 @@
+name: SkyboundSprint
+version: 1.0.0
+main: nl.kmc.skybound.SkyboundSprintPlugin
+api-version: '1.21'
+authors: [KMC]
+depend: [KMCCore, kmc-game-api]
+description: "Skybound Sprint - a floating, multilevel parkour time trial (the former Parkour Warrior)"
+
+commands:
+  sprint:
+    description: Skybound Sprint control + setup
+    aliases: [skybound, sbs]
+    usage: /sprint <start|stop|status|validate|world|spawn|pos1|pos2|finish|checkpoint|shortcut|bonus|pad|voidy|info>
+    permission: sprint.admin
+
+permissions:
+  sprint.admin:
+    description: Skybound Sprint admin commands
+    default: op

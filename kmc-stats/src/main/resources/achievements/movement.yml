@@ -25,13 +25,13 @@ achievements:
 
   - id: perfect_parkour
     name: "Perfect Run"
-    description: "Complete a Parkour Warrior run without dying"
+    description: "Complete a Skybound Sprint run without dying"
     category: MOVEMENT
     rarity: RARE
     icon: RABBIT_FOOT
     hidden: false
     trigger: GAME_OBJECTIVE
-    scope_game_id: parkour_warrior
+    scope_game_id: skybound_sprint
     objective_type: PARKOUR_PERFECT_RUN
 
   - id: elytra_no_crash
