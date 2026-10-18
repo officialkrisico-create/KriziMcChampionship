@@ -371,7 +371,7 @@ public final class ParkourGameManagerV2 extends BaseGameManager {
         tellKey("pw.finished", player.getName(), finishOrder.size());
         player.sendTitle(api.tr(player.getUniqueId(), "pw.finish.title"),
                 api.tr(player.getUniqueId(), "pw.finish.sub"), 5, 40, 10);
-        player.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(player);
 
         if (plugin.getConfig().getBoolean("game.end-on-first-finish", false)) end();
     }

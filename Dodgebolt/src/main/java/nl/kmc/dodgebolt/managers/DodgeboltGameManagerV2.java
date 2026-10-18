@@ -88,7 +88,7 @@ public final class DodgeboltGameManagerV2 extends BaseGameManager {
                 players.put(p.getUniqueId(), new DbPlayer(p.getUniqueId(), p.getName(), team.getId(), side));
             } else {
                 GamePlayerUtil.resetPlayer(p);
-                p.setGameMode(GameMode.SPECTATOR);
+                nl.kmc.core.Ghosts.apply(p);
                 if (spectator != null) p.teleport(spectator);
             }
         }
@@ -391,7 +391,7 @@ public final class DodgeboltGameManagerV2 extends BaseGameManager {
                 vp.getWorld().dropItem(vp.getLocation().add(0, 0.5, 0), new ItemStack(Material.ARROW, arrows));
             vp.getInventory().clear();
             GamePlayerUtil.unfreezePlayer(vp);
-            vp.setGameMode(GameMode.SPECTATOR);
+            nl.kmc.core.Ghosts.apply(vp);
             vp.sendTitle(api.tr(victimId, "dodgebolt.out.title"), api.tr(victimId, "dodgebolt.out.sub"), 0, 40, 10);
             vp.playSound(vp.getLocation(), Sound.ENTITY_PLAYER_HURT, 1f, 0.8f);
         }

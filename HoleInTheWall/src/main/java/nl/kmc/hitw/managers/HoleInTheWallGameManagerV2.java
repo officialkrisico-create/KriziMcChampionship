@@ -490,7 +490,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         if (!p.isOnline()) return;
         PlayerState ps = players.get(p.getUniqueId());
         if (ps != null && ps.isAlive()) return;                  // a new round already revived them
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         p.teleport(arena.spectatorSpawn());
     }
 

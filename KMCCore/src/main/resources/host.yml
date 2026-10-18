@@ -989,19 +989,6 @@ games:
       - "Rechtsklik om de bal door te geven."
     duration: "een wedstrijd duurt ongeveer 3 minuten"
     closing: "Teamwork maakt het verschil!"
-  factory_frenzy:
-    description: "Haal grondstoffen, laat machines produceren en lever de bestellingen van je fabriek."
-    objective: "Voltooi de meeste bestellingen met je fabriek."
-    lore: "Een fabriek heeft grondstoffen, machines en een deadline nodig, en jullie zijn de arbeiders."
-    rules:
-      - "Haal grondstoffen bij de stations."
-      - "Stop ze in de machines en haal de producten op."
-      - "Lever de producten in bij het goudblok om bestellingen te voltooien."
-    controls:
-      - "Rechtsklik op een station of machine."
-      - "Rechtsklik op het goudblok om af te leveren."
-    duration: "ongeveer 7 minuten"
-    closing: "Een goed georganiseerde fabriek wint!"
   dungeon_draft:
     description: "Kies kamer voor kamer je eigen route door een dungeon en versla de eindbaas."
     objective: "Kom met je team zo ver mogelijk door de dungeon."

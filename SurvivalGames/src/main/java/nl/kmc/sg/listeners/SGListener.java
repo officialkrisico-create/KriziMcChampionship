@@ -47,7 +47,7 @@ public class SGListener implements Listener {
         PlayerStats ps = gm.getStatsMap().get(p.getUniqueId());
         if (ps == null) return;
 
-        if (p.getGameMode() == GameMode.SPECTATOR) {
+        if (nl.kmc.core.Ghosts.isOut(p)) {
             event.setCancelled(true);
             return;
         }
@@ -66,7 +66,7 @@ public class SGListener implements Listener {
         PlayerStats victimStats = gm.getStatsMap().get(victim.getUniqueId());
         if (victimStats == null) return;
 
-        if (victim.getGameMode() == GameMode.SPECTATOR) {
+        if (nl.kmc.core.Ghosts.isOut(victim)) {
             event.setCancelled(true);
             return;
         }
@@ -143,7 +143,7 @@ public class SGListener implements Listener {
 
         Player placer = event.getPlayer();
         if (gm.getStatsMap().get(placer.getUniqueId()) == null) return;
-        if (placer.getGameMode() == GameMode.SPECTATOR) return;
+        if (nl.kmc.core.Ghosts.isOut(placer)) return;
 
         event.setCancelled(true);
 

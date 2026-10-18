@@ -43,9 +43,11 @@ public final class CamService {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             Player victim = Bukkit.getPlayer(victimId), killer = Bukkit.getPlayer(killerId);
             if (victim == null || killer == null || !victim.isOnline() || !killer.isOnline()) return;
-            if (victim.getGameMode() != GameMode.SPECTATOR || busy(victim)) return;
-            if (!victim.getWorld().equals(killer.getWorld()) || killer.getGameMode() == GameMode.SPECTATOR) return;
+            if (!nl.kmc.core.Ghosts.isOut(victim) || busy(victim)) return;
+            if (!victim.getWorld().equals(killer.getWorld()) || nl.kmc.core.Ghosts.isOut(killer)) return;
             try {
+                // a ghost watches through the killer for a moment: real spectator mode, then ghost again
+                if (nl.kmc.core.Ghosts.isGhost(victim)) victim.setGameMode(GameMode.SPECTATOR);
                 victim.setSpectatorTarget(killer);
                 victim.sendActionBar(net.kyori.adventure.text.Component.text(
                         plugin.getLanguageManager().tr(victim, "cams.kill", killer.getName())));
@@ -70,15 +72,18 @@ public final class CamService {
             p.sendActionBar(net.kyori.adventure.text.Component.text(
                     plugin.getLanguageManager().tr(p, "cams.finish", finisher.getName())));
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.5f, 1.6f);
-            if (p.getGameMode() == GameMode.SPECTATOR && !busy(p)) viewers.add(p.getUniqueId());
+            if (nl.kmc.core.Ghosts.isOut(p) && !busy(p)) viewers.add(p.getUniqueId());
         }
         // The finisher is put in spectator by the game a few ticks later — follow them after that.
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             for (UUID v : viewers) {
                 Player vp = Bukkit.getPlayer(v);
-                if (vp == null || vp.getGameMode() != GameMode.SPECTATOR || !finisher.isOnline()) continue;
+                if (vp == null || !nl.kmc.core.Ghosts.isOut(vp) || !finisher.isOnline()) continue;
                 if (!vp.getWorld().equals(finisher.getWorld())) continue;
-                try { vp.setSpectatorTarget(finisher); } catch (Throwable ignored) { }
+                try {
+                    if (nl.kmc.core.Ghosts.isGhost(vp)) vp.setGameMode(GameMode.SPECTATOR);   // ghost watches for a moment
+                    vp.setSpectatorTarget(finisher);
+                } catch (Throwable ignored) { }
             }
             Bukkit.getScheduler().runTaskLater(plugin, () -> viewers.forEach(v -> release(v, finisherId)), seconds * 20L);
         }, 10L);
@@ -92,5 +97,7 @@ public final class CamService {
             var cur = v.getSpectatorTarget();
             if (cur != null && cur.getUniqueId().equals(targetId)) v.setSpectatorTarget(null);
         } catch (Throwable ignored) { }
+        // a ghost that watched through real spectator mode becomes a flying ghost again
+        if (nl.kmc.core.Ghosts.isGhost(v) && v.getGameMode() == GameMode.SPECTATOR) nl.kmc.core.Ghosts.apply(v);
     }
 }

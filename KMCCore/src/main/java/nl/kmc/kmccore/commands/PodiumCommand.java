@@ -10,7 +10,7 @@ import org.bukkit.entity.Player;
 
 import java.util.List;
 
-/** {@code /kmcpodium set | remove | test | info}: the physical podium of the winner ceremony. */
+/** {@code /kmcpodium set | remove | test | info}: the physical stage of the ceremonies. */
 public final class PodiumCommand implements CommandExecutor, TabCompleter {
 
     private final KMCCore plugin;
@@ -31,20 +31,22 @@ public final class PodiumCommand implements CommandExecutor, TabCompleter {
             case "set" -> {
                 if (!(sender instanceof Player p)) { msg(sender, "&cAlleen spelers."); return true; }
                 pm.set(p.getLocation());
-                msg(sender, "&a[KMC] Podium gebouwd. &7Het kijkt naar waar jij keek; de winnaars staan er straks op, "
-                        + "de rest kijkt mee via een camera. Test met &e/kmcpodium test&7.");
+                var top = pm.spot(1);
+                if (top != null) p.teleport(top);          // the stage is built where you stood: step up onto it
+                msg(sender, "&a[KMC] Stage gebouwd (29 breed, 9 diep, met een gouden, ijzeren en koperen plek). &7Hij kijkt naar waar jij keek (op 90 graden afgerond). "
+                        + "De host staat links, de teams en winnaars staan erop, de rest kijkt mee via een camera. Test met &e/kmcpodium test&7.");
             }
-            case "remove" -> msg(sender, pm.remove() ? "&a[KMC] Podium verwijderd." : "&7Er is geen podium.");
+            case "remove" -> msg(sender, pm.remove() ? "&a[KMC] Stage verwijderd." : "&7Er is geen stage.");
             case "test" -> {
                 if (!(sender instanceof Player p)) { msg(sender, "&cAlleen spelers."); return true; }
                 var spot = pm.spot(1);
-                if (spot == null) { msg(sender, "&cEr is nog geen podium: &e/kmcpodium set"); return true; }
+                if (spot == null) { msg(sender, "&cEr is nog geen stage: &e/kmcpodium set"); return true; }
                 p.teleport(spot);
                 msg(sender, "&a[KMC] Je staat op de eerste plek.");
             }
             default -> {
                 var c = pm.getCenter();
-                msg(sender, "&6[KMC] Podium: " + (c == null ? "&7niet ingesteld"
+                msg(sender, "&6[KMC] Stage: " + (c == null ? "&7niet ingesteld"
                         : "&f" + c.getWorld().getName() + " " + c.getBlockX() + ", " + c.getBlockY() + ", " + c.getBlockZ()));
                 msg(sender, "&7/kmcpodium set | remove | test &8— zet je op de plek en kijk naar de toeschouwers.");
             }

@@ -336,7 +336,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
         final int place = (int) stats.values().stream().filter(PlayerStats::isAlive).count();
         ps.eliminate(eliminationCounter++);
-        victim.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(victim);
         victim.getInventory().clear();
         victim.getActivePotionEffects().forEach(e -> victim.removePotionEffect(e.getType()));
         victim.setHealth(20);
@@ -513,7 +513,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             PlayerStats ps = stats.get(uuid);
             if (ps == null || !ps.isAlive()) continue;
             Player p = Bukkit.getPlayer(uuid);
-            if (p == null || p.getGameMode() == GameMode.SPECTATOR) continue;
+            if (p == null || nl.kmc.core.Ghosts.isOut(p)) continue;
             if (p.getLocation().getY() < voidY) handleDeath(p, getRecentAttacker(uuid), "game.reason.void");
         }
     }

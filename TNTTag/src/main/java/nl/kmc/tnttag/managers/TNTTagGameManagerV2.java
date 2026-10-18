@@ -612,7 +612,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     }
 
     private void toSpectator(Player p) {
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         p.getInventory().clear();
         p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType()));
         Location spec = plugin.getArenaManager().getArena().getSpectatorSpawn();

@@ -75,9 +75,6 @@ public final class KMCCore extends JavaPlugin {
     public nl.kmc.kmccore.platform.SafeTeleportGuard getSafeTeleportGuard() { return safeTeleportGuard; }
     public nl.kmc.kmccore.platform.TeamEmblems getTeamEmblems() { return teamEmblems; }
     public nl.kmc.kmccore.presentation.camera.SplineRecorder getSplineRecorder() { return splineRecorder; }
-    private nl.kmc.kmccore.lobbygames.LobbyGamesManager lobbyGames;
-    private nl.kmc.kmccore.lobbygames.LobbyGamesListener lobbyGamesListener;
-    public nl.kmc.kmccore.lobbygames.LobbyGamesManager getLobbyGames() { return lobbyGames; }
 
     /** Lobby presenter that announces games, results and the finale. */
     private nl.kmc.kmccore.npc.PresenterManager presenter;
@@ -168,15 +165,12 @@ public final class KMCCore extends JavaPlugin {
         liveApi = new nl.kmc.kmccore.platform.LiveApiServer(this);
         var platformPm = getServer().getPluginManager();
         platformPm.registerEvents(clipMarkers, this);
-        platformPm.registerEvents(new nl.kmc.kmccore.lobbygames.LobbyArcadeListener(lobbyGames), this);
         platformPm.registerEvents(safeTeleportGuard, this);
         platformPm.registerEvents(storyManager, this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.SpectatorAutoHook(this), this);
+        platformPm.registerEvents(new nl.kmc.kmccore.platform.GhostListener(this), this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.LobbyAntiGriefListener(this), this);
         liveApi.start();
-        lobbyGames = new nl.kmc.kmccore.lobbygames.LobbyGamesManager(this);
-        lobbyGamesListener = new nl.kmc.kmccore.lobbygames.LobbyGamesListener(this, lobbyGames);
-        getServer().getPluginManager().registerEvents(lobbyGamesListener, this);
         // The MCC tab layout shows the live points of the running game, so it keeps moving.
         getServer().getScheduler().runTaskTimer(this, () -> {
             try { getTabListManager().refreshLive(); } catch (Throwable ignored) { }
@@ -229,7 +223,6 @@ public final class KMCCore extends JavaPlugin {
     public void onDisable() {
         if (lobbyMvpCrown != null) lobbyMvpCrown.stop();
         if (rankNpcManager != null) rankNpcManager.shutdown();
-        if (lobbyGames != null) lobbyGames.shutdown();
         if (liveApi != null) liveApi.stop();
         if (splineRecorder != null) splineRecorder.shutdown();
         if (host != null) host.shutdown();
@@ -272,14 +265,9 @@ public final class KMCCore extends JavaPlugin {
         setCmd("resume",         new nl.kmc.kmccore.commands.DirectorCommands.ResumeCommand(this));
         setCmd("kmcdirector",    new nl.kmc.kmccore.commands.DirectorCommands.DirectorCommand(this));
         setCmd("gg",             new nl.kmc.kmccore.commands.HistoryCommands.GgCommand(this));
-        var lobbyGamesCmd = new nl.kmc.kmccore.lobbygames.LobbyGamesCommand(this, lobbyGames, lobbyGamesListener);
-        setCmd("lobbyspleef",    lobbyGamesCmd);
         var platformCmd = new nl.kmc.kmccore.platform.PlatformCommands(this);
         for (String c : new String[] {"clip", "kmcaudit", "kmcapi", "kmchud", "kmcemblem", "teamprofile", "kmcspec"})
             setCmd(c, platformCmd);
-        setCmd("ttt",            lobbyGamesCmd);
-        setCmd("darts",          lobbyGamesCmd);
-        setCmd("lobbygames",     lobbyGamesCmd);
         setCmd("kmcseason",      new nl.kmc.kmccore.commands.HistoryCommands.SeasonCommand(this));
         setCmd("kmctrack",       new nl.kmc.kmccore.commands.HistoryCommands.TrackCommand(this));
         setCmd("kmcfeedback",    new nl.kmc.kmccore.commands.FeedbackCommand(this));

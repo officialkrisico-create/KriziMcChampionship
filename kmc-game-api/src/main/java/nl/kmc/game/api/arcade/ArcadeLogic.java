@@ -3,8 +3,8 @@ package nl.kmc.game.api.arcade;
 import java.util.*;
 
 /**
- * Plain-Java building blocks shared by the six arcade games (Rocket Rush, Knockout Kings, Crafting Countdown,
- * Zone Zero, Crown Control, Core Charge). Nothing in here touches Bukkit, so all of it is unit-tested.
+ * Plain-Java building blocks shared by the arcade games (Knockout Kings, Crafting Countdown,
+ * Zone Zero, Crown Control). Nothing in here touches Bukkit, so all of it is unit-tested.
  */
 public final class ArcadeLogic {
 

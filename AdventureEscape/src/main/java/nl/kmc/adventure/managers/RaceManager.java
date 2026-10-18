@@ -218,7 +218,7 @@ public class RaceManager {
                     + " &7(" + RacerData.formatMs(rd.getTotalTimeMs()) + ")");
 
             // Switch to spectator to watch the rest
-            player.setGameMode(GameMode.SPECTATOR);
+            nl.kmc.core.Ghosts.apply(player);
 
             // End race if all finished
             if (finishOrder.size() >= racers.size()) endRace();

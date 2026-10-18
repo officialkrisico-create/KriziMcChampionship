@@ -11,7 +11,6 @@
         <module name="kmc-tournament-engine" />
         <module name="MobMayhem" />
         <module name="KMCCore" />
-        <module name="RocketRush" />
         <module name="kmc-stats" />
         <module name="LaserLogic" />
         <module name="AdventureEscape" />
@@ -31,10 +30,8 @@
         <module name="ParkourWarrior" />
         <module name="CraftingCountdown" />
         <module name="SpeedBuild" />
-        <module name="CoreCharge" />
         <module name="TGTTOS" />
         <module name="Dodgebolt" />
-        <module name="FactoryFrenzy" />
         <module name="kmc-storage" />
         <module name="ZoneZero" />
         <module name="DungeonDraft" />
@@ -42,7 +39,10 @@
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
+      <module name="CoreCharge" target="21" />
+      <module name="FactoryFrenzy" target="21" />
       <module name="LuckyBlock" target="25" />
+      <module name="RocketRush" target="21" />
       <module name="TheBridge" target="21" />
     </bytecodeTargetLevel>
   </component>

@@ -382,7 +382,7 @@ public abstract class ArcadeGameManager extends BaseGameManager {
     protected final boolean isActive(UUID id) {
         if (!isParticipant(id) || deadUntil.containsKey(id)) return false;
         Player p = Bukkit.getPlayer(id);
-        return p != null && p.isOnline() && p.getGameMode() != GameMode.SPECTATOR && !p.isDead();
+        return p != null && p.isOnline() && !nl.kmc.core.Ghosts.isOut(p) && !p.isDead();
     }
 
     protected final List<Player> activePlayers() {
@@ -603,7 +603,7 @@ public abstract class ArcadeGameManager extends BaseGameManager {
         p.setFireTicks(0);
         p.setFallDistance(0);
         p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType()));
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         deadUntil.put(id, ticks + respawnSeconds() * 20L);
         p.sendTitle(api.tr(id, "arcade.down.title"), api.tr(id, "arcade.down.sub", respawnSeconds()), 0, 30, 10);
     }
@@ -637,7 +637,7 @@ public abstract class ArcadeGameManager extends BaseGameManager {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void arcadeDamage(EntityDamageEvent e) {
         if (!(e.getEntity() instanceof Player victim) || !getState().isRunning() || !isParticipant(victim.getUniqueId())) return;
-        if (victim.getGameMode() == GameMode.SPECTATOR) { e.setCancelled(true); return; }
+        if (nl.kmc.core.Ghosts.isOut(victim)) { e.setCancelled(true); return; }
 
         Player attacker = null;
         if (e instanceof EntityDamageByEntityEvent byEntity) {

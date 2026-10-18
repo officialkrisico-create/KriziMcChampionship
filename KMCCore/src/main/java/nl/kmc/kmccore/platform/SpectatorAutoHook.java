@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.platform;
 
+import nl.kmc.core.Ghosts;
 import nl.kmc.core.event.GameEndEvent;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
@@ -51,7 +52,9 @@ public final class SpectatorAutoHook implements Listener {
     public void onMode(PlayerGameModeChangeEvent e) {
         if (!plugin.getConfig().getBoolean("spectator-kit.enabled", true) || mgr() == null) return;
         Player p = e.getPlayer();
-        if (e.getNewGameMode() == GameMode.SPECTATOR) {
+        boolean out = e.getNewGameMode() == GameMode.SPECTATOR
+                || (e.getNewGameMode() == GameMode.CREATIVE && Ghosts.isGhost(p));      // a ghost is out of the game too
+        if (out) {
             if (gameOn()) spectators.add(p.getUniqueId());
             // Let the game finish its own teleports/cleanup first.
             Bukkit.getScheduler().runTaskLater(plugin, () -> enable(p), 10L);
@@ -85,9 +88,7 @@ public final class SpectatorAutoHook implements Listener {
             respawning.remove(p.getUniqueId());
             if (p.isOnline() && gameOn()) {
                 spectators.add(p.getUniqueId());
-                p.setGameMode(GameMode.SPECTATOR);
-                p.setAllowFlight(true);
-                p.setFlying(true);
+                Ghosts.apply(p);
             }
         }, 2L);
     }
@@ -99,14 +100,14 @@ public final class SpectatorAutoHook implements Listener {
     }
 
     private void enable(Player p) {
-        if (!p.isOnline() || p.getGameMode() != GameMode.SPECTATOR || !gameOn() || mgr().isSpectating(p)) return;
+        if (!p.isOnline() || !Ghosts.isOut(p) || !gameOn() || mgr().isSpectating(p)) return;
         var cm = plugin.getCinematicManager();
         if (cm != null && cm.isInCinematic(p.getUniqueId())) return;
         mgr().enableSpectatorMode(p, new SpectatorManager.SpectatorContext() {
             @Override public List<Player> getAlivePlayers() {
                 List<Player> out = new ArrayList<>();
                 for (Player o : Bukkit.getOnlinePlayers()) {
-                    if (o.equals(p) || o.getGameMode() == GameMode.SPECTATOR || o.getWorld() != p.getWorld()) continue;
+                    if (o.equals(p) || Ghosts.isOut(o) || o.getWorld() != p.getWorld()) continue;
                     out.add(o);
                 }
                 return out;

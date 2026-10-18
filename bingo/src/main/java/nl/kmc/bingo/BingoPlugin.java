@@ -81,6 +81,43 @@ public final class BingoPlugin extends AbstractGamePlugin {
         return s;
     }
 
+    /** The world /kmctest makes as the bingo template (a plain generated survival world). */
+    private static final String TEST_TEMPLATE = "bingo_test_template";
+
+    @Override protected boolean supportsTestArena() { return true; }
+
+    /**
+     * /kmctest: Bingo plays in a clone of a template world, so the "arena" is a template: a freshly generated
+     * survival world (made once, reused afterwards) that is set as the template with its spawn. The world is
+     * saved and unloaded again so every match can copy its files cleanly. The admin stays where they are.
+     */
+    @Override
+    protected org.bukkit.Location buildTestArena(org.bukkit.entity.Player admin, org.bukkit.Location origin) {
+        org.bukkit.World w = org.bukkit.Bukkit.getWorld(TEST_TEMPLATE);
+        if (w == null) {
+            admin.sendMessage("§7Bingo: een template-wereld genereren (dit duurt even)...");
+            w = org.bukkit.Bukkit.createWorld(new org.bukkit.WorldCreator(TEST_TEMPLATE));
+        }
+        if (w == null) throw new IllegalStateException("kon de template-wereld niet maken");
+        org.bukkit.Location spawn = w.getSpawnLocation();
+        int y = w.getHighestBlockYAt(spawn.getBlockX(), spawn.getBlockZ()) + 1;
+        if (worldManager == null) worldManager = new WorldManager(this);
+        worldManager.setTemplateWorld(TEST_TEMPLATE);
+        getConfig().set("world.default-spawn.x", spawn.getBlockX() + 0.5);
+        getConfig().set("world.default-spawn.y", (double) y);
+        getConfig().set("world.default-spawn.z", spawn.getBlockZ() + 0.5);
+        getConfig().set("world.default-spawn.yaw", 0.0);
+        getConfig().set("world.default-spawn.pitch", 0.0);
+        saveConfig();
+        w.save();
+        if (!w.getPlayers().isEmpty()) {
+            admin.sendMessage("§eBingo: de template-wereld blijft geladen omdat er spelers in staan.");
+        } else if (!org.bukkit.Bukkit.unloadWorld(w, true)) {
+            admin.sendMessage("§eBingo: de template-wereld kon niet worden ontladen; dat is geen probleem voor een testronde.");
+        }
+        return null;
+    }
+
     @Override
     protected void onGameEnable() {
         if (cardGenerator == null) {

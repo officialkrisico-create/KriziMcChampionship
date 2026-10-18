@@ -297,8 +297,11 @@ public class SpectatorManager implements Listener {
         viewer.playSound(viewer.getLocation(), Sound.UI_BUTTON_CLICK, 0.5f, 1.5f);
     }
 
+    private long followTick;
+
     private void startFollowTask() {
         followTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            followTick++;
             for (var entry : new ArrayList<>(followTarget.entrySet())) {
                 Player viewer = Bukkit.getPlayer(entry.getKey());
                 Player target = Bukkit.getPlayer(entry.getValue());
@@ -312,10 +315,15 @@ public class SpectatorManager implements Listener {
                 }
                 // Spectate the target (vanilla spectator follow)
                 if (viewer.getGameMode() == GameMode.SPECTATOR) {
-                    viewer.setSpectatorTarget(target);
+                    if (followTick % 4 == 0) viewer.setSpectatorTarget(target);
+                } else if (nl.kmc.core.Ghosts.isGhost(viewer)) {
+                    // a ghost cannot ride along in spectator view: float a little above and behind the target
+                    var to = target.getLocation().clone().add(0, 3, 0);
+                    to.setDirection(target.getLocation().getDirection());
+                    viewer.teleport(to.subtract(target.getLocation().getDirection().setY(0).normalize().multiply(3)));
                 }
             }
-        }, 20L, 20L);
+        }, 5L, 5L);
     }
 
     public void shutdown() {

@@ -451,7 +451,9 @@ public final class LaserLogicManager extends ArcadeGameManager {
         for (String r : ts.board.goalReceivers()) if (!ts.trace.isActive(r)) want.add(r);
         String text;
         if (ts.hints == 1) {
-            text = api.tr(id, "laser.hint.1", want.isEmpty() ? "-" : String.join(", ", want));
+            List<String> labels = new ArrayList<>();
+            for (String r : want) labels.add(receiverLabel(id, ts, r));
+            text = api.tr(id, "laser.hint.1", labels.isEmpty() ? "-" : String.join("§f, ", labels));
         } else if (ts.hints == 2) {
             int[] wrong = null;
             if (ts.solution != null) {
@@ -466,13 +468,41 @@ public final class LaserLogicManager extends ArcadeGameManager {
 
             if (wrong != null) pulse(ts, wrong[0], wrong[1]);
         } else {
-            text = api.tr(id, "laser.hint.3");
+            List<String> todo = new ArrayList<>();
+            if (ts.solution != null) {
+                for (int[] m : LaserSim.rotatableMirrors(ts.board)) {
+                    Boolean s = ts.solution.get(m[0] + "," + m[1]);
+                    if (s == null || s == ts.board.get(m[0], m[1]).slash) continue;
+                    MirrorColor mc = ts.view.colors.get(m[0] + "," + m[1]);
+                    todo.add((mc != null ? mc.code + api.tr(id, "laser.color." + mc.key) + " " : "") + api.tr(id, "laser.mirror")
+                            + " §7(" + (m[0] + 1) + ", " + (m[1] + 1) + ")§f");
+                }
+            }
+            text = todo.isEmpty() ? api.tr(id, "laser.hint.3-none")
+                    : api.tr(id, "laser.hint.3", String.join(", ", todo.subList(0, Math.min(2, todo.size()))));
             showSolutionPath(ts);
         }
         for (UUID m : membersOf(team)) {
             Player mp = Bukkit.getPlayer(m);
             if (mp != null) mp.sendMessage(api.tr(m, "laser.hint.line", ts.hints, max, text) + lost);
         }
+    }
+
+    /** "A (3, 2) rode straal" — where an unlit receiver is and which beam colour it needs. */
+    private String receiverLabel(UUID id, TeamState ts, String rid) {
+        for (int[] p : ts.board.find(Type.RECEIVER)) {
+            var c = ts.board.get(p[0], p[1]);
+            if (c == null || !rid.equals(c.id)) continue;
+            String need = "";
+            if (c.needColor != null) {
+                String key = c.needColor.toLowerCase(java.util.Locale.ROOT);
+                boolean known = false;
+                for (MirrorColor mc : MirrorColor.values()) if (mc.key.equals(key)) known = true;
+                need = " §8– " + (known ? api.tr(id, "laser.color." + key) : key) + " straal§e";
+            }
+            return "§e" + rid + " §7(" + (p[0] + 1) + ", " + (p[1] + 1) + ")" + need;
+        }
+        return "§e" + rid;
     }
 
     private void pulse(TeamState ts, int x, int y) {

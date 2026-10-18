@@ -1,29 +1,36 @@
-Awards- en winnaarsceremonie als host-cutscene, geënsceneerde opening en resultaten, testcommando's die de echte flow draaien
+Doodsysteem met geesten, Zone Zero als Capture the Zone, de stage, en verwijderde games (Factory Frenzy, Core Charge, Rocket Rush, lobbyspelletjes)
 
-Ceremonies als één host-show
-- HostManager.playScript speelt meerdere dialogen (Part) als één geënsceneerde speech met doorlopende camera; de actie van
-  elk onderdeel (plek op het podium, titel, chatkaart, vuurwerk) start precies op de eerste regel van dat onderdeel
-  (Speech.onLine), dus de onthulling valt samen met het moment dat de host de naam noemt
-- AwardsCeremony: intro, per prijs een opbouw (drie varianten met elk andere camera) en een onthulling, MVP met aftelling
-  en donder, afsluiter; de award-naam wordt zonder kleur/symbool uitgesproken
-- WinnerCeremony: intro, opbouw + onthulling derde en tweede plek, kampioen, MVP, records, afsluiter; de teams op het
-  podium houden hun eigen beeld (Speech.noCamera), de rest volgt de camera van de host
-- Zonder host of podium vallen beide terug op de oude timer-ceremonie (en bij een vastgelopen host sluit een vangnet af)
-- Overslaan stopt ook het host-script (cancelScript)
+Doodsysteem (niet echt doodgaan)
+- Wie uit een game valt wordt een geest (nl.kmc.core.Ghosts): grote titel "JE BENT DOOD" met zielen-deeltjes en geluid,
+  onzichtbaar, vliegend in creative, onkwetsbaar en niet-solide; nooit op respawn klikken (echte dood wordt direct
+  gerespawnd, en tijdens /kmcauto staat de gamerule immediate_respawn aan)
+- GhostListener: een geest raakt niets aan (geen blokken, interacties, kisten, drukplaten, spelers, mobs, projectielen,
+  voertuigen, items of het creative-inventory); mobs richten zich niet op hem; na elk spel is iedereen weer gewoon
+- Alle games gebruiken Ghosts.apply/isOut in plaats van GameMode.SPECTATOR als "uit" (45 plekken); spectator-modus blijft
+  alleen voor camera's; /kmcspec, volgen (zweven achter het doelwit) en kill-/finish-cam werken voor geesten
+- Config death-screen.enabled / instant-respawn; teksten ghost.* (nl/en)
 
-Opening, resultaten en finale geënsceneerd (host.yml)
-- Openen, spelregels, rondes en punten, game-lineup en finale-aankondiging hebben shots, lopen, gebaren, effecten en spanning
-- Resultaten en tussenstanden: alleen de host beweegt (shot "none" houdt de camera uit, zodat scoreverslag en GG-knop zichtbaar blijven)
-- Nieuwe dialogen: win-*, champion-*, mvp-*, records-script, awards-*; nieuwe placeholders voor awards, MVP en records
+Zone Zero als Capture the Zone
+- Zones over de hele map, de hele ronde open (geen rotatie meer); veroveren door als enig team 5 s in de zone te staan,
+  hij blijft van je tot een ander team hem overneemt
+- Elke bezeten zone levert punten per seconde en hoe meer zones, hoe meer elke zone waard is (chain-bonus); uitbetaling
+  elke 5 s; bonus voor alle zones tegelijk; nieuwe sidebar en teksten; /kmctest maakt 7 zones
 
-Testcommando's draaien de echte flow
-- /kmchost opening|rules|overview|teams|lineup: één stap van de openingspresentatie via AutomationManager.demoStage
-  (camera-route, titel, bossbar, chatblokken, vuurwerk, teamshowcase, host), zonder sessie
-- /kmchost podium|third|second|champion|mvp: de echte WinnerCeremony vanaf die plek; /kmchost awards: de echte
-  AwardsCeremony met de online spelers als winnaars (niets wordt opgeslagen)
-- Weigert als er een echte sessie of eindceremonie loopt; /kmcauto start stopt een testrun; /kmchost skip stopt alles
-- Host in testmodus (demoActive): de hooks gedragen zich als in een sessie, met demo-waarden
+Stage in plaats van podiumkolommen
+- /kmcpodium set bouwt een brede, vlakke stage (29 x 9) met een gouden, ijzeren en koperen plek; de host staat links op
+  de stage, de teams en winnaars staan erop; je wordt zelf op de stage gezet
+
+Verwijderd (op verzoek)
+- Modules FactoryFrenzy, CoreCharge en RocketRush (pom, config, host.yml, teksten, README, TESTEN) en de lobbyspelletjes
+  (/ttt, /darts, vissen, lobby-parkour, /lobbyspleef, /lobbygames); lobby anti-grief blijft
+- Verwijder de oude jars FactoryFrenzy, CoreCharge en RocketRush uit plugins/ op de server
+
+Bingo, Laser Logic, Crafting Countdown, Adventure Escape
+- Bingo: /kmctest bingo_teams maakt zelf een template-wereld
+- Laser Logic: hint 1 noemt ontvanger met positie en straalkleur, hint 3 de gekleurde spiegels die nog gedraaid moeten
+- Crafting Countdown: een weggehaald blok komt na 15 s terug (piles.block-respawn-seconds)
+- Adventure Escape: "terug naar laatste checkpoint" en de uit-de-baan-reset gingen naar het begin; nu het laatst gehaalde
+  checkpoint (benoemd of genummerd); bij elk checkpoint verdwijnen elytra, raketten, effecten en speciale laarzen
 
 Overig
-- HostQueue.removeKey, SceneMath-shot "none", docs/TESTEN.md sectie 2.2 en 2.5 bijgewerkt
-- HostDialoguesTest bijgewerkt voor de nieuwe dialogen; volledige build groen (nog niet op een server getest)
+- docs/TESTEN.md bijgewerkt; volledige build groen (nog niet op een server getest)

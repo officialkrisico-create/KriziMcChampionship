@@ -132,6 +132,28 @@ public class AutomationManager {
         }
     }
 
+    /** The respawn button never shows during a session (the death screen of the ghost system replaces it). */
+    private final java.util.Map<java.util.UUID, Boolean> previousImmediateRespawn = new java.util.HashMap<>();
+
+    private void enableImmediateRespawn() {
+        if (!plugin.getConfig().getBoolean("death-screen.instant-respawn", true)) return;
+        for (org.bukkit.World w : Bukkit.getWorlds()) {
+            try {
+                previousImmediateRespawn.putIfAbsent(w.getUID(), w.getGameRuleValue(org.bukkit.GameRules.IMMEDIATE_RESPAWN));
+                w.setGameRule(org.bukkit.GameRules.IMMEDIATE_RESPAWN, true);
+            } catch (Throwable ignored) { }
+        }
+    }
+
+    private void restoreImmediateRespawn() {
+        for (org.bukkit.World w : Bukkit.getWorlds()) {
+            Boolean prev = previousImmediateRespawn.get(w.getUID());
+            if (prev == null) continue;
+            try { w.setGameRule(org.bukkit.GameRules.IMMEDIATE_RESPAWN, prev); } catch (Throwable ignored) { }
+        }
+        previousImmediateRespawn.clear();
+    }
+
     private void restoreLocatorBar() {
         var rule = locatorBarRule();
         if (rule == null) { previousLocatorBar.clear(); return; }
@@ -147,6 +169,7 @@ public class AutomationManager {
         if (demoStageRun) skipDemoStage();            // a test stage never blocks the real start
         if (state != State.IDLE || ceremonyActive) return;
         disableLocatorBar();
+        enableImmediateRespawn();
         gamesThisRound = 0;
         gamesPlayedTotal = 0;
         finalePhase = false;
@@ -632,6 +655,7 @@ public class AutomationManager {
         cancelCeremony();                              // first: a speech that ends now must not continue the opening
         host().ifPresent(h -> h.onAutomationStop());   // pending speech is dropped; nothing comes back
         restoreLocatorBar();
+        restoreImmediateRespawn();
         cancelTick();
         hideBossBar();
         try { plugin.getReadyUpManager().shutdown(); } catch (Throwable ignored) { }

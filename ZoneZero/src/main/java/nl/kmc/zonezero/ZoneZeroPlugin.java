@@ -29,11 +29,12 @@ public final class ZoneZeroPlugin extends AbstractGamePlugin {
     @Override protected String displayName() { return "Zone Zero"; }
     @Override protected Material icon() { return Material.BEACON; }
     @Override protected int minPlayers() { return 2; }
-    @Override protected String description() { return "Verover en behoud de zones die open zijn — ze wisselen steeds."; }
-    @Override protected String objective() { return "Controleer de actieve zones langer dan de andere teams."; }
+    @Override protected String description() { return "Verover zones over de hele map en houd ze vast: elke zone levert punten per seconde."; }
+    @Override protected String objective() { return "Bezit aan het einde de meeste punten door zoveel mogelijk zones te veroveren en vast te houden."; }
     @Override protected List<String> scoringLines() {
-        return List.of("+20 ptn — zone veroveren", "+10 ptn — zone 10 s behouden", "+10 ptn — overname",
-                "+30 ptn — alle open zones tegelijk");
+        return List.of("+20 ptn — zone veroveren", "+10 ptn — zone overnemen",
+                "+1 ptn per seconde per zone — meer zones = meer punten per zone",
+                "+30 ptn — alle zones tegelijk");
     }
 
     @Override
@@ -57,8 +58,7 @@ public final class ZoneZeroPlugin extends AbstractGamePlugin {
         List<String> p = new ArrayList<>();
         if (arena.world() == null) p.add("geen arena-wereld");
         int n = arena.regions("zones").size();
-        int need = Math.max(1, getConfig().getInt("game.active-zones", 2));
-        if (n <= need) p.add("minstens " + (need + 1) + " zones nodig (nu " + n + ")");
+        if (n < 2) p.add("minstens 2 zones nodig (nu " + n + ")");
         if (arena.locs("spawns").isEmpty()) p.add("geen spawns");
         return p;
     }
@@ -112,7 +112,7 @@ public final class ZoneZeroPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** A 70x70 stone floor with a central pad and four corner pads as zones, and 8 team spawns on a ring. */
+    /** A 70x70 stone floor with a zone in the middle and six more spread over the map, and 8 team spawns on a ring. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
@@ -123,9 +123,10 @@ public final class ZoneZeroPlugin extends AbstractGamePlugin {
 
         arena.setWorld(w);
         String[][] spec = {{"A", "0", "0", "Centrale toren"}, {"B", "0", "-24", "Noordbrug"},
-                {"C", "24", "0", "Oostruine"}, {"D", "0", "24", "Zuidplein"}, {"E", "-24", "0", "Westgrot"}};
+                {"C", "24", "0", "Oostruine"}, {"D", "0", "24", "Zuidplein"}, {"E", "-24", "0", "Westgrot"},
+                {"F", "-24", "-24", "Noordwesthoek"}, {"G", "24", "24", "Zuidoosthoek"}};
         Material[] pads = {Material.GOLD_BLOCK, Material.BLUE_CONCRETE, Material.RED_CONCRETE,
-                Material.LIME_CONCRETE, Material.PURPLE_CONCRETE};
+                Material.LIME_CONCRETE, Material.PURPLE_CONCRETE, Material.CYAN_CONCRETE, Material.ORANGE_CONCRETE};
         for (var id : new ArrayList<>(arena.regions("zones").keySet())) arena.remove("zones." + id);
         for (int i = 0; i < spec.length; i++) {
             int zx = cx + Integer.parseInt(spec[i][1]), zz = cz + Integer.parseInt(spec[i][2]);

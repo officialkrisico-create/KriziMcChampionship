@@ -216,27 +216,25 @@ public class TrialKeyManager implements Listener {
         }
         cooldowns.put(p.getUniqueId(), now);
 
-        // Resolve target — last CP, or first spawn if none reached yet
-        Location target = plugin.getCheckpointManager() != null
-                ? plugin.getCheckpointManager().getRespawnFor(p.getUniqueId())
-                : null;
+        // Resolve target — the checkpoint reached last (named or numbered), or the start if none yet
+        var lm = plugin.getKmcCore().getLanguageManager();
+        var back = plugin.getCheckpointManager() != null ? plugin.getCheckpointManager().lastCheckpointTarget(p) : null;
+        Location target;
         String label;
-        if (target == null) {
-            // Fallback: first spawn point
+        if (back == null) {
             List<Location> spawns = plugin.getArenaManager().getSpawns();
             if (spawns.isEmpty()) {
-                p.sendMessage(plugin.getKmcCore().getLanguageManager().tr(p, "ae.no-respawn"));
+                p.sendMessage(lm.tr(p, "ae.no-respawn"));
                 return;
             }
-            target = spawns.get(0);
-            label = plugin.getKmcCore().getLanguageManager().tr(p, "ae.label-start");
+            target = spawns.get(0).clone().add(0.5, 0.1, 0.5);
+            label = lm.tr(p, "ae.label-start");
         } else {
-            String cpName = plugin.getCheckpointManager().getLastCheckpointName(p.getUniqueId());
-            var lm = plugin.getKmcCore().getLanguageManager();
-            label = cpName != null ? lm.tr(p, "ae.label-cp", cpName) : lm.tr(p, "ae.label-last");
+            target = back.loc();
+            label = back.name() != null ? lm.tr(p, "ae.label-cp", back.name())
+                    : back.index() > 0 ? lm.tr(p, "ae.label-cp", back.index()) : lm.tr(p, "ae.label-last");
         }
-
-        target = target.clone().add(0.5, 0.1, 0.5);
+        plugin.getEffectBlockManager().clearTemporary(p);
         p.teleport(target);
         p.setVelocity(p.getVelocity().setX(0).setY(0).setZ(0));
         p.setFallDistance(0f);

@@ -132,7 +132,7 @@ public class MobListener implements Listener {
         event.deathMessage(null);
 
         ts.eliminatePlayer(p.getUniqueId());
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         plugin.getSpectatorCompass().give(p);
         for (Player v : Bukkit.getOnlinePlayers()) {
             v.sendMessage(plugin.getKmcCore().getLanguageManager().tr(v, "mm.player-out",

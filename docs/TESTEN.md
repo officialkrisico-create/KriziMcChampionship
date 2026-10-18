@@ -69,16 +69,16 @@ Bij een `[X]` of `[?]` zoek ik uit wat er misgaat; een regel mag een opmerking h
 Deze commando's draaien dezelfde flow als `/kmcauto` en het einde van het toernooi (camera, host, podium, titels, vuurwerk), met
 testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindceremonie loopt. `/kmchost skip` stopt een testrun.
 - [V] `/kmchost lore` (verhaal: neergestort op een eiland, stoelen = teamgrootte, camera + lopende host + hartslag).
-- [ ] `/kmchost opening`, `rules`, `overview`, `lineup`: één stap van de openingspresentatie, met de bossbar, de titel en de chatblokken van de echte stap, en de host als cutscene (shots, gebaren, effecten).
-- [ ] `/kmchost teams`: de echte teamshowcase (flyover, teams op het podium) met de host erachter; de teamintro's per team.
-- [ ] `/kmchost results`, `standings`: de host springt/wuift, de camera blijft uit (je ziet het scoreverslag nog).
-- [ ] `/kmchost finale`: de finale-aankondiging (donder, orbit-shot).
-- [ ] `/kmchost podium`: de hele winnaarsceremonie: intro, derde, tweede, kampioenen, MVP, records, afsluiter, als één host-show met doorlopende camera. Spelers op het podium houden hun eigen beeld.
-- [ ] `/kmchost second` / `champion` / `mvp`: dezelfde ceremonie vanaf die plek (`third` is de hele ceremonie).
-- [ ] `/kmchost awards`: de hele awards-show met de online spelers als winnaars (teamgenoot, clutch, kills, team-prijs, MVP): per prijs opbouw, onthulling met chatkaart/titel/vuurwerk, andere camera per prijs, MVP met aftelling.
-- [ ] `/kmcauto start` tijdens een testrun stopt de testrun en begint de echte sessie.
-- [ ] `/kmchost intro <game>` toont de volledige introductie (lore, regels, besturing, punten, speelduur) van een game.
-- [ ] `/kmchost dialogue <id>`, `announce <tekst>`, `enable`/`disable`, `reload` (meldt waarschuwingen in host.yml).
+- [V] `/kmchost opening`, `rules`, `overview`, `lineup`: één stap van de openingspresentatie, met de bossbar, de titel en de chatblokken van de echte stap, en de host als cutscene (shots, gebaren, effecten).
+- [V] `/kmchost teams`: de echte teamshowcase (flyover, teams op het podium) met de host erachter; de teamintro's per team.
+- [V] `/kmchost results`, `standings`: de host springt/wuift, de camera blijft uit (je ziet het scoreverslag nog).
+- [V] `/kmchost finale`: de finale-aankondiging (donder, orbit-shot).
+- [V] `/kmchost podium`: de hele winnaarsceremonie: intro, derde, tweede, kampioenen, MVP, records, afsluiter, als één host-show met doorlopende camera. Spelers op het podium houden hun eigen beeld.
+- [V] `/kmchost second` / `champion` / `mvp`: dezelfde ceremonie vanaf die plek (`third` is de hele ceremonie).
+- [V] `/kmchost awards`: de hele awards-show met de online spelers als winnaars (teamgenoot, clutch, kills, team-prijs, MVP): per prijs opbouw, onthulling met chatkaart/titel/vuurwerk, andere camera per prijs, MVP met aftelling.
+- [V] `/kmcauto start` tijdens een testrun stopt de testrun en begint de echte sessie.
+- [V] `/kmchost intro <game>` toont de volledige introductie (lore, regels, besturing, punten, speelduur) van een game.
+- [V] `/kmchost dialogue <id>`, `announce <tekst>`, `enable`/`disable`, `reload` (meldt waarschuwingen in host.yml).
 
 ### 2.3 Lore en opening (`/kmcauto start`)
 - [V] De lore speelt eerst: titel NEERGESTORT, fly-over, lopende en springende host, hartslag, bliksem bij "HET TOERNOOI BEGINT!".
@@ -90,8 +90,8 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [V] De afteltijd naar het stemmen begint pas als de host is uitgesproken.
 
 ### 2.4 Teamshowcase en podium
-- [ ] `/kmcpodium set` bouwt goud/ijzer/koper; `/kmcpodium test` zet je op plek 1.
-- [ ] Showcase: flyover over het podium, daarna elk team samen bovenop de gouden kolom (kijkt naar de camera), de host staat in het midden erachter, teams worden niet dubbel genoemd.
+- [ ] `/kmcpodium set` bouwt een stage (29 breed, 9 diep, zwart steen met lichtjes langs de rand) met een gouden (midden), ijzeren (links) en koperen (rechts) plek; je wordt erop gezet; `/kmcpodium test` zet je op plek 1. Een oude podium-opstelling (kolommen) breek je zelf af.
+- [ ] Showcase: flyover over de stage, daarna elk team samen op de gouden plek (kijkt naar de camera), de host staat in het midden erachter, teams worden niet dubbel genoemd.
 - [ ] Teams > 9 spelers vallen terug op een rij; zonder podium werkt de oude opstelling.
 - [ ] Na de showcase staat iedereen weer waar hij stond.
 
@@ -106,7 +106,7 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 
 - [V] Start → (lore) → showcase → opening → eerste tussenpauze → stemmen (`/kmcvote`) → pre-start → game.
 - [V] Verrassingsgames: aantal in het menu, willekeurig gekozen, `???` bij het stemmen en in de lineup, onthuld bij de beurt; de uitleg verschijnt na de onthulling.
-- [ ] Pre-start: host noemt game, doel en sluit af; de uitlegkaart in de chat toont doel, "zo werkt het" en punten (ook Laser Logic en Factory Frenzy).
+- [ ] Pre-start: host noemt game, doel en sluit af; de uitlegkaart in de chat toont doel, "zo werkt het" en punten (ook Laser Logic).
 - [ ] Na een game: score-uitsplitsing → GG-knop → leaderboard-animatie → pas dan "Halverwege" en "Tussenpauze" met timer.
 - [ ] "Jouw game": `Je werd #X/32 | je team werd #Y/8` met echte aantallen; tab-punten = sidebar-punten = uitsplitsing (inclusief multiplier).
 - [ ] Multipliers per ronde kloppen; Golden Hour verschijnt maar één keer en pas bij de eerste echte game van die ronde.
@@ -125,12 +125,12 @@ sidebar in dezelfde stijl (game-regels, dan "Jouw Team" met teampunten en jouw p
 plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt de klok, `/<cmd> stop` ruimt alles op.
 
 ### Block Party
-- [ ] Setup: `/blockparty pos1/pos2/spectator/voidy/status` → "klaar ✓"; niet-teamspelers worden niet meegenomen.
-- [ ] Zelfde kleur nooit twee rondes achter elkaar; de doelkleur heeft altijd genoeg blokken; ronde 1 gebruikt alleen geel/wit/grijs/zwart (of `presetfloor`).
-- [ ] Doelkleur via titel + bossbar + actionbar + chat; kleurblok in slot 5 en vast; "VERDWIJN!" op 0.
+- [V] Setup: `/blockparty pos1/pos2/spectator/voidy/status` → "klaar ✓"; niet-teamspelers worden niet meegenomen.
+- [V] Zelfde kleur nooit twee rondes achter elkaar; de doelkleur heeft altijd genoeg blokken; ronde 1 gebruikt alleen geel/wit/grijs/zwart (of `presetfloor`).
+- [V] Doelkleur via titel + bossbar + actionbar + chat; kleurblok in slot 5 en vast; "VERDWIJN!" op 0.
 - [ ] Vanaf ronde 5 chaos-events (Mirror, Double, Fake, Colour-Blind, Rapid-Fire); "⚡ CLUTCH SAVE" in de laatste seconde.
-- [ ] Niemand valt door de void in countdown/grace; vloer geverfd bij de landing en na de game gereset.
-- [ ] Uitschakeling toont de plek in de chat; punten 1e ≈ 250 + 10 per ronde en de uitlegkaart noemt hetzelfde.
+- [V] Niemand valt door de void in countdown/grace; vloer geverfd bij de landing en na de game gereset.
+- [V] Uitschakeling toont de plek in de chat; punten 1e ≈ 250 + 10 per ronde en de uitlegkaart noemt hetzelfde.
 
 ### TGTTOS
 - [ ] Setup via `/kmcsetup`, minstens 1 map; start met ≥4 spelers → "5 maps".
@@ -156,9 +156,10 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 - [ ] Vloer breken geeft punten, vallen = eruit met plek `(n)`; laatste overlevende wint; arena wordt hersteld.
 
 ### QuakeCraft
-- [ ] Railgun, powerups, hologram-decoy (de railgun pakt hem, geen kill), respawn met bescherming, automatische overtime bij gelijkspel.
+- [V] Railgun, powerups, hologram-decoy (de railgun pakt hem, geen kill), respawn met bescherming, automatische overtime bij gelijkspel.
 
 ### Bingo
+- [ ] `/kmctest bingo_teams` maakt zelf een template-wereld (`bingo_test_template`, een gegenereerde survivalwereld; de eerste keer duurt even) en zet die + de spawn in de config; daarna start Bingo zonder "template ontbreekt" (`/kmcvalidate`). De wereld wordt per match gekopieerd en daarna weer verwijderd.
 - [ ] Kaart met opdrachten; rij/kolom/volle kaart geeft punten; tegenstanders zien jouw voortgang niet; einde na de tijd.
 
 ### Speed Build
@@ -181,6 +182,8 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 - [ ] Stages en checkpoints in volgorde, skip-regels, finish toont `#n`, finish-cam en baanrecord; `/kmctest parkour_warrior`.
 
 ### Adventure Escape
+- [ ] Het sleutel-item (Terug naar laatste checkpoint) en een uit-de-baan-reset brengen je naar het LAATSTE checkpoint (benoemd of genummerd, wat je het laatst haalde), niet meer naar het begin; zonder checkpoint nog niet gehaald → het begin.
+- [ ] Bij elk checkpoint (en bij de terugsprong) verdwijnen je elytra + raketten, de effect-blok-effecten (speed, jump, dolfijn, ...) en de speciale laarzen (je teamlaarzen komen terug).
 - [ ] Race over meerdere ronden (laps), checkpoints, finishers `#n`, team-bonus naar het team, finish-cam.
 
 ### Mob Mayhem
@@ -198,12 +201,8 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 - [ ] Boost pad en item box geven echt snelheid; stun en schild werken; `/fmc weather rain`; `/kmcspec` na de finish; punten Ace Race-stijl; baanrecord via `/kmctrack`.
 
 ### Rising Inferno
-- [ ] `/kmctest rising_inferno`: de lava is nu een magma-oppervlak (naast de deeltjes), stijgt mee en doet schade op het juiste niveau; ↻ vorige keer alleen deeltjes zichtbaar.
-- [ ] Bonus-orbs, finish, achievements `inferno.yml`, "alle bonussen"-event.
-
-### Rocket Rush (`/rocket`)
-- [ ] `/kmctest rocket_rush` meldt "klaar om te starten"; checkpoints in volgorde, ring één keer, pickup, vallen → checkpoint, finish 100/85/70.
-- [ ] Teams naast elkaar bij de start, kijken naar het midden; sidebar; `/pause` en `stop`.
+- [V] `/kmctest rising_inferno`: de lava is nu een magma-oppervlak (naast de deeltjes), stijgt mee en doet schade op het juiste niveau; ↻ vorige keer alleen deeltjes zichtbaar.
+- [V] Bonus-orbs, finish, achievements `inferno.yml`, "alle bonussen"-event.
 
 ### Knockout Kings (`/knockout`)
 - [ ] Bots slaan met de stick (`/kmcbot info` → `invulnerable=false`) ↻ eerder onkwetsbaar; teamgenoten niet.
@@ -211,30 +210,28 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 
 ### Crafting Countdown (`/craftcountdown`)
 - [ ] `/kmctest crafting_countdown`: 8 inleverpunten (vaten) met een crafting table ernaast, 12 **bergen** van blokken (6 soorten) op een ring.
-- [ ] Geen portable crafting table en geen menu: je mijnt de blokken van een berg met je houweel of bijl en elk blok geeft het item waar het voor staat; een blok dat weg is komt niet terug.
+- [ ] Geen portable crafting table en geen menu: je mijnt de blokken van een berg met je houweel of bijl en elk blok geeft het item waar het voor staat; een weggehaald blok komt na 15 s terug (`piles.block-respawn-seconds`), behalve als er iemand in staat.
 - [ ] Craft bij de crafting table bij je inleverpunt; rechtsklik op het inleverpunt van je team levert de bestelde gecraftte items in; een ander team zijn punt → melding.
 - [ ] Bestelling compleet → opsplitsing (basis + items + snelheid + reeks), nieuwe bestelling, moeilijker na 3; reeks-bonus; laatste 30 s "LAATSTE FASE".
 - [ ] Draaglimiet, geen onmogelijke bestellingen, `/craftcountdown validate`; na het spel zijn alle bergen weer weg (geen blokken of labels over).
 
 ### Zone Zero (`/zonezero`)
-- [ ] Twee teams in een zone = contested, zones wisselen, geen dubbele hold-punten, alleen wie in de zone staat krijgt de punten.
+- [ ] `/kmctest zone_zero`: 7 zones verspreid over de map, alle zones zijn de hele ronde open (geen wisselende zones meer).
+- [ ] Een zone verover je door er als enige team 5 s te staan en hij blijft van je tot een ander team hem overneemt; twee teams erin = contested (geen punten, geen capture).
+- [ ] Elke bezeten zone levert elke seconde punten (actionbar "+N punten (x zones, y/s)" om de 5 s); hoe meer zones, hoe meer elke zone waard is (bij 4 zones x1,75); alle zones tegelijk geeft +30 per uitbetaling.
+- [ ] Sidebar: jouw zones en punten per seconde plus de beste andere teams; de deeltjes-rand van een zone heeft de kleur van de eigenaar (geel = neutraal, wit = contested).
 - [ ] Bots slaan werkt, teamgenoten niet.
 
 ### Crown Control (`/crown`)
 - [ ] 3 kronen: opzetten (gouden helm, gloeit), kroondrager scoort elke 10 s, team verdient energie.
 - [ ] Vijand pakt de kroon door 3× te slaan of uit te schakelen (kill → direct naar de killer); teamgenoten kunnen niet; helm uitdoen kan niet; vaardigheden (nether star) alleen met een kroon.
 
-### Core Charge (`/corecharge`)
-- [ ] Gekleurde pilaar + balk met percentage boven je kern; boven elk station zweeft hoe lang er nog opgeladen moet worden (ook actiebalk).
-- [ ] Vaardigheden met cooldown, Final Overload alleen in de laatste 30 s, eindbonus.
-- [ ] ↻ PvP: bots slaan werkt (eerder onkwetsbaar); `stop` ruimt kern-displays op.
-
 ### Laser Logic (`/laser`)
-- [ ] `/kmctest laser_logic`: 8 borden op een rij, bij de start een bord per team; spiegel draaien (geluid + deeltjes), straal volgt meteen, ontvangers lichten op.
-- [ ] **Elke spiegel heeft per puzzel een eigen kleur**; hint 2 noemt "de rode spiegel op (x, y)"; hint 1 de ontvanger, hint 3 een stuk van de oplossing; "geen hints"-bonus verdwijnt na een hint.
-- [ ] Het is een stuk moeilijker (puzzels een niveau hoger, meer bochten, afleidende muren en absorbers, de helft van de spiegels staat verkeerd).
-- [ ] Opgelost bord geeft punten + eerste-bonus, daarna een volgende (moeilijkere); een niet-opgeloste puzzel verloopt op tijd.
-- [ ] `/laser validate`, `puzzle list/show`; een onoplosbare eigen puzzel wordt afgekeurd.
+- [V] `/kmctest laser_logic`: 8 borden op een rij, bij de start een bord per team; spiegel draaien (geluid + deeltjes), straal volgt meteen, ontvangers lichten op.
+- [V] **Elke spiegel heeft per puzzel een eigen kleur**; hint 2 noemt "de rode spiegel op (x, y)"; hint 1 noemt de ontvanger met positie en de straalkleur die hij nodig heeft, hint 3 noemt de gekleurde spiegel(s) die nog gedraaid moeten worden (plus deeltjes); "geen hints"-bonus verdwijnt na een hint.
+- [V] Het is een stuk moeilijker (puzzels een niveau hoger, meer bochten, afleidende muren en absorbers, de helft van de spiegels staat verkeerd).
+- [V] Opgelost bord geeft punten + eerste-bonus, daarna een volgende (moeilijkere); een niet-opgeloste puzzel verloopt op tijd.
+- [V] `/laser validate`, `puzzle list/show`; een onoplosbare eigen puzzel wordt afgekeurd.
 
 ### Blockball (`/blockball`) — Rocket League-stijl
 - [ ] `/kmctest blockball`: 4 velden met doelen; wedstrijden van 4 tegen 4, heats/waves bij minder velden, "bye" bij oneven teams.
@@ -244,30 +241,20 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 - [ ] Schop, geladen schot (sneak), pass, dribbelen; assist-venster; punten voor doelpunt/assist/save.
 - [ ] **Keepers kiezen ipv random:** voor elke wedstrijd opent een menu met je teamgenoten; de meeste stemmen wint (gelijk of niemand = automatisch, de rotatie telt mee). De keeper krijgt de titel en vangt/gooit/rolt/slaat weg in zijn gebied.
 
-### Factory Frenzy (`/factory`) — nu een Overcooked-keuken
-- [ ] `/kmctest factory_frenzy`: 8 keukens met kratten (tomaat, ui, sla, gehakt, broodjes), snijplanken, twee potten, een pan, vier aanrechten, bordenrek, wasbak, serveerluik en prullenbak; `/factory validate` zegt dat elk gerecht te maken is.
-- [ ] Je draagt maar één ding: het zit in je eerste hotbar-slot, je kunt niets droppen of verplaatsen.
-- [ ] Snijden: ingrediënt op een snijplank, 5× klikken met een lege hand (balk telt mee), dan oppakken.
-- [ ] Koken: 3 gesneden tomaten of uien in een pot → soep na 14 s; gehakt in de pan → burgerpatty na 9 s. Laat je het 10 s staan dan verbrandt het (rook, "VERBRAND!") en moet je de pot legen.
-- [ ] Soep haal je uit de pot met een bord; salade (tomaat + sla) en burger (broodje + patty + sla) stel je samen op een bord op een aanrecht; een fout onderdeel wordt geweigerd.
-- [ ] Serveren bij het gouden blok: alleen een gerecht dat besteld is; punten bij wie meewerkte; tip voor snel serveren, combo voor gerechten achter elkaar; een bestelling die verloopt breekt de combo.
-- [ ] Het bord komt na 8 s vies terug bij de wasbak; 4× klikken met een lege hand maakt het schoon en het ligt weer in het bordenrek; zonder schone borden loopt het vast.
-- [ ] Prullenbak gooit alles weg (een bord komt vies terug); een andere keuken aanklikken → melding; `/pause` stopt kooktijden en bestellingen.
-- [ ] Na het spel zijn alle stations, labels en borden weg en je inventory is leeg.
-
 ### Dungeon Draft (`/dungeon`)
-- [ ] `/kmctest dungeon_draft`: 8 banen met negen kamers; draft-menu met drie opties, stemmen, timeout-fallback.
-- [ ] **Gevecht: er spawnen mobs** (de wereld mag niet op peaceful blijven; het spel zet hem op normal en herstelt hem) en de kamer is klaar als alle golven dood zijn; ↻ eerder geen mobs.
+- [V] `/kmctest dungeon_draft`: 8 banen met negen kamers; draft-menu met drie opties, stemmen, timeout-fallback.
+- [V] **Gevecht: er spawnen mobs** (de wereld mag niet op peaceful blijven; het spel zet hem op normal en herstelt hem) en de kamer is klaar als alle golven dood zijn; ↻ eerder geen mobs.
 - [ ] Parkour: vallen kost teamgezondheid en zet je terug bij het checkpoint; finish voor `required` spelers = klaar. ↻ werkte eerder niet: noteer wat je ziet.
 - [ ] Puzzel, val, winkel (genees/extra leven), baas met telegraaf-slagen, modifiers; einde met uitslag per team en alles opgeruimd.
 
 ## 5. Lobby, data, platform, stream
 
-- [X Remove dit] Lobby: `/ttt`, `/darts` (Target-blok), vissen, parkour, `/lobbyspleef` geven geen toernooipunten; anti-grief (frames, emmers, kisten, ender pearls).
+- [ ] Lobby anti-grief: itemframes, emmers, kisten en ender pearls zijn in de lobby geblokkeerd. (De lobbyspelletjes /ttt, /darts, vissen, parkour en /lobbyspleef zijn verwijderd.)
 - [V] Rank-NPC's (`/kmclobbynpc rank set 1…`, `list`, `rank remove here`, `despawnall`) met de skin en punten van de speler op die plek, live bijgewerkt.
 - [V] Hall of Fame-NPC (`/kmclobbynpc spawn hof`): top 3, ranks 4-10, team-banners, "Records aller tijden".
 - [V] Easter eggs ("Easter Egg Hunter" staat als advancement), `/tutorial`.
-- [Nogsteeds niet in creative] Spectator: `/kmcspec` (menu, follow, stop); een gestorven speler vliegt en kan niets raken.
+- [ ] **Doodsysteem**: wie uit een game valt (uitgeschakeld, gefinisht, dood) krijgt een grote titel JE BENT DOOD met zielen-deeltjes en een geluid, wordt een onzichtbare, vliegende geest in creative en hoeft nooit op respawn te klikken (echte dood wordt direct gerespawnd; de gamerule `immediate_respawn` staat tijdens /kmcauto aan). Een geest kan niets: geen blokken, deuren, kisten, drukplaten, spelers, mobs, projectielen, boten of items; mobs vallen hem niet aan. Test in: Spleef, SkyWars, Survival Games, TNT Tag, Block Party, Quake, Dodgebolt, Elytra Endrium, Adventure Escape (gefinishte racers), Formula MC, Hole in the Wall, Knockout Kings en de andere arcade-games.
+- [ ] Geest: `/kmcspec` (kompas-menu: teleporteren naar levende spelers), volgen (je zweeft achter je doelwit), kill-cam (even meekijken met de killer, daarna weer geest); na de game is iedereen weer een gewone speler (zichtbaar, geen vlucht).
 - [V] Statistieken: `/kmcstats`, `/kmcprofile`, `/kmclb`, `/kmcmvp`, `/kmcmomentum`, `/kmcpowerrank`, `/kmchof`, `/kmcmedals`.
 - [X] `/kmcapi start` toont de URL en de overlay (`/overlay`, `/api/state`) werkt; ↻ eerder werkte dit niet: noteer de melding (op een server elders: `live-api.bind: 0.0.0.0` + token).
 - [ ] `/clip` (clip-markers), `/kmcaudit` (teleports), `/kmccamera` (routes opnemen), `/gg`.
@@ -290,7 +277,7 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 - Potion-effecten lopen door tijdens `/pause`.
 - Assist-punten alleen in SkyWars; race-gap-indicator alleen in TGTTOS.
 - Titels in games zijn niet aan de GUI-schaal aangepast.
-- Dungeon Draft: eigen mob-AI voor de baas. Factory Frenzy: obstakels per level (draaiend platform, brand) en meerdere keuken-indelingen.
+- Dungeon Draft: eigen mob-AI voor de baas.
 - Vote-modifiers (veto, boost, spoiler, lock), custom spectator-modus, gesproken host.
 
 ## Een fout melden

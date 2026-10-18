@@ -57,7 +57,7 @@ public class LineCrossListener implements Listener {
         if (!plugin.getRaceManager().isActive() || to == null) return;
         // Finished racers (now spectating) and spectators fly over checkpoints without it counting.
         RacerData racer = plugin.getRaceManager().getRacers().get(player.getUniqueId());
-        if (racer == null || racer.hasFinished() || player.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+        if (racer == null || racer.hasFinished() || nl.kmc.core.Ghosts.isOut(player)) return;
 
         long now = System.currentTimeMillis();
         UUID uuid = player.getUniqueId();
@@ -108,6 +108,7 @@ public class LineCrossListener implements Listener {
 
         switch (result) {
             case OK -> {
+                plugin.getCheckpointManager().markRaceCheckpoint(player);   // the latest one is where "terug" goes; also drops elytra + effects
                 long sector = rd.splitSector(System.currentTimeMillis());
                 if (sector > 0) {
                     nl.kmc.core.api.KMCApiProvider.get().games().recordSector("adventure_escape", "Adventure Escape",

@@ -151,6 +151,30 @@ public class EffectBlockManager {
         }
     }
 
+    /**
+     * A checkpoint wipes what the effect blocks gave: their potion effects, the elytra with its rockets and the
+     * special boots (the team boots come back). Effects that did not come from an effect block stay.
+     */
+    public void clearTemporary(Player player) {
+        if (player == null) return;
+        for (EffectBlock eb : byMaterial.values()) {
+            for (Map<String, Object> def : eb.getEffects()) {
+                PotionEffectType type = mapEffectType(String.valueOf(def.get("type")));
+                if (type != null) player.removePotionEffect(type);
+            }
+        }
+        var inv = player.getInventory();
+        if (inv.getChestplate() != null && inv.getChestplate().getType() == Material.ELYTRA) {
+            inv.setChestplate(null);
+            player.setGliding(false);
+        }
+        inv.remove(Material.FIREWORK_ROCKET);
+        var boots = inv.getBoots();
+        if (boots == null || !nl.kmc.kmccore.util.TeamArmor.isTeamArmor(plugin.getKmcCore(), boots)) {
+            try { nl.kmc.kmccore.util.TeamArmor.applyBoots(player); } catch (Throwable ignored) { }
+        }
+    }
+
     /** Maps friendly config keys (speed, jump, ...) to vanilla ids, then registry-looks up. */
     private PotionEffectType mapEffectType(String key) {
         if (key == null) return null;

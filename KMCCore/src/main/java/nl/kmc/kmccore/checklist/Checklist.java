@@ -44,7 +44,7 @@ public final class Checklist {
         DEFAULTS.put("teams", "Teams gemaakt en alle spelers verdeeld (/kmcteam)");
         DEFAULTS.put("team-size", "Teamgrootte klopt (teams.max-players-per-team) en iedereen zit in een team");
         DEFAULTS.put("lobby", "Lobby-spawn ingesteld en getest");
-        DEFAULTS.put("podium", "Podium gebouwd (/kmcpodium set, kijk naar de toeschouwers)");
+        DEFAULTS.put("podium", "Stage gebouwd (/kmcpodium set, kijk naar de toeschouwers)");
         DEFAULTS.put("host", "Host geplaatst met skin (/kmchost setspawn, /kmchost test)");
         DEFAULTS.put("npcs", "Rank-NPC's en Hall of Fame geplaatst (/kmclobbynpc)");
         DEFAULTS.put("validate", "Alle games geconfigureerd (/kmcvalidate)");

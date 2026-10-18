@@ -35,7 +35,7 @@ public class BlockStepListener implements Listener {
      */
     public void check(Player player) {
         if (!plugin.getRaceManager().isActive()) return;
-        if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR) return;
+        if (nl.kmc.core.Ghosts.isOut(player)) return;
         var rd = plugin.getRaceManager().getRacers().get(player.getUniqueId());
         if (rd == null || rd.hasFinished()) return;
 

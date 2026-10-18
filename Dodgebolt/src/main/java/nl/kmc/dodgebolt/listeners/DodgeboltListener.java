@@ -142,7 +142,7 @@ public final class DodgeboltListener implements Listener {
         DodgeboltGameManagerV2 gm = running();
         if (gm == null || gm.isParticipant(e.getPlayer().getUniqueId())) return;
         Player p = e.getPlayer();
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         Location spot = plugin.getArena().spectator();
         if (spot == null) spot = plugin.getArena().center();
         if (spot != null) p.teleport(spot);

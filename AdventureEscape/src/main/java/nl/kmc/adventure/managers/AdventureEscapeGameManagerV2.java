@@ -283,7 +283,7 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
             player.sendTitle(ChatColor.GOLD + "#" + placement,
                     api.tr(player.getUniqueId(), "ae.time", RacerData.formatMs(rd.getTotalTimeMs())), 10, 60, 20);
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-            player.setGameMode(GameMode.SPECTATOR);
+            nl.kmc.core.Ghosts.apply(player);
 
             if (finishOrder.size() == 1 && racers.size() > 1) {
                 int grace = plugin.getConfig().getInt("game.finish-grace-seconds", 60);

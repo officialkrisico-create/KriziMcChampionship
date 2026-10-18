@@ -334,7 +334,7 @@ public final class ElytraEndriumGameManagerV2 extends BaseGameManager {
         tellKey("ee.finished", p.getName(), placement, formatMs(elapsedMs), finishBonus);
         p.sendTitle("§6§l#" + placement, api.tr(p.getUniqueId(), "ee.time", formatMs(elapsedMs)), 10, 60, 20);
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
 
         if (plugin.getConfig().getBoolean("game.end-on-first-finish", false)) { end(); return; }
         if (finishOrder.size() == 1 && finishGraceTask == null) {
@@ -358,7 +358,7 @@ public final class ElytraEndriumGameManagerV2 extends BaseGameManager {
             RunnerState rs = runners.get(uuid);
             if (rs == null || rs.isFinished()) continue;
             Player p = Bukkit.getPlayer(uuid);
-            if (p == null || p.getGameMode() == GameMode.SPECTATOR) continue;
+            if (p == null || nl.kmc.core.Ghosts.isOut(p)) continue;
 
             boolean grounded = p.isOnGround() || p.isInWater() || p.isInLava();
             if (grounded) {
@@ -386,7 +386,7 @@ public final class ElytraEndriumGameManagerV2 extends BaseGameManager {
                 ? plugin.getCourseManager().getCheckpoint(rs.getHighestCheckpoint()).getRespawn()
                 : plugin.getCourseManager().getLaunchSpawn();
 
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         p.getInventory().clear();
         p.setHealth(20); p.setFoodLevel(20);
         p.setFireTicks(0); p.setFallDistance(0);
@@ -471,7 +471,7 @@ public final class ElytraEndriumGameManagerV2 extends BaseGameManager {
         for (UUID id : new ArrayList<>(runners.keySet())) {
             RunnerState rs = runners.get(id);
             Player p = Bukkit.getPlayer(id);
-            if (rs == null || rs.isFinished() || p == null || !p.isOnline() || p.getGameMode() == GameMode.SPECTATOR) continue;
+            if (rs == null || rs.isFinished() || p == null || !p.isOnline() || nl.kmc.core.Ghosts.isOut(p)) continue;
             Location now = p.getLocation();
             Location prev = lastPollPos.put(id, now);
             if (prev == null || prev.getWorld() != now.getWorld()) prev = now;

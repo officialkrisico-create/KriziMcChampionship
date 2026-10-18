@@ -703,7 +703,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         tellKey("fmc.finished", r.getName(), place, fmt(total));
 
         removeBoat(r);
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
 
         if (finishOrder.size() >= racers.size()) { end(); return; }
         if (finishOrder.size() == 1 && racers.size() > 1) {

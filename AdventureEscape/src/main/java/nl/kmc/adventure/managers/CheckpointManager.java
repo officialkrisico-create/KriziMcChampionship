@@ -41,6 +41,10 @@ public class CheckpointManager {
     /** Per-player last reached checkpoint name (null = none yet, use spawn). */
     private final Map<UUID, String> lastCheckpoint = new HashMap<>();
 
+    /** When each racer last reached a named checkpoint / a numbered race checkpoint (to know which one is the latest). */
+    private final Map<UUID, Long> namedAt = new HashMap<>();
+    private final Map<UUID, Long> raceAt = new HashMap<>();
+
     public CheckpointManager(AdventureEscapePlugin plugin) {
         this.plugin = plugin;
         load();
@@ -182,7 +186,7 @@ public class CheckpointManager {
             Player p = Bukkit.getPlayer(uuid);
             if (p == null || !p.isOnline()) continue;
             // Spectators (and finished racers, who spectate) flying over a checkpoint don't "reach" it.
-            if (p.getGameMode() == org.bukkit.GameMode.SPECTATOR || plugin.getRaceManager().hasFinished(uuid)) continue;
+            if (nl.kmc.core.Ghosts.isOut(p) || plugin.getRaceManager().hasFinished(uuid)) continue;
 
             Location loc = p.getLocation();
             for (Checkpoint cp : checkpoints.values()) {
@@ -191,6 +195,8 @@ public class CheckpointManager {
                     String prev = lastCheckpoint.get(uuid);
                     if (prev == null || !prev.equalsIgnoreCase(cp.getName())) {
                         lastCheckpoint.put(uuid, cp.getName());
+                        namedAt.put(uuid, System.currentTimeMillis());
+                        plugin.getEffectBlockManager().clearTemporary(p);
                         p.sendMessage(plugin.getKmcCore().getLanguageManager().tr(p, "ae.cp-named", cp.getName()));
                         p.playSound(p.getLocation(),
                                 org.bukkit.Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.4f);
@@ -226,6 +232,58 @@ public class CheckpointManager {
         return cp != null ? cp.getRespawn() : null;
     }
 
+    /** The player has just passed numbered race checkpoint (see LineCrossListener). */
+    public void markRaceCheckpoint(Player p) {
+        raceAt.put(p.getUniqueId(), System.currentTimeMillis());
+        plugin.getEffectBlockManager().clearTemporary(p);
+    }
+
+    /** Where a racer goes back to: the checkpoint it reached last, named ({@code name}) or numbered ({@code index}). */
+    public record Target(Location loc, String name, int index) { }
+
+    /**
+     * The spot of the checkpoint this racer reached LAST — a named respawn checkpoint or a numbered race
+     * checkpoint, whichever came later — or null when none has been reached yet.
+     */
+    public Target lastCheckpointTarget(Player p) {
+        UUID id = p.getUniqueId();
+        Location named = getRespawnFor(id);
+        Location race = lastRaceCheckpointSpot(p);
+        long tn = namedAt.getOrDefault(id, 0L), tr = raceAt.getOrDefault(id, 0L);
+        if (named != null && (race == null || tn >= tr))
+            return new Target(named.clone().add(0.5, 0.1, 0.5), lastCheckpoint.get(id), -1);
+        if (race != null) {
+            var rd = plugin.getRaceManager().getRacers().get(id);
+            return new Target(race, null, rd != null ? rd.getLastCheckpointIndex() : -1);
+        }
+        return null;
+    }
+
+    /** A safe spot at the middle of the numbered checkpoint the racer passed last, or null. */
+    private Location lastRaceCheckpointSpot(Player p) {
+        var rd = plugin.getRaceManager().getRacers().get(p.getUniqueId());
+        if (rd == null || rd.getLastCheckpointIndex() <= 0) return null;
+        for (Checkpoint c : plugin.getArenaManager().getCheckpoints()) {
+            if (c.getIndex() != rd.getLastCheckpointIndex()) continue;
+            Location a = c.getPos1(), b = c.getPos2();
+            if (a == null || b == null || a.getWorld() == null) return null;
+            double x = (Math.min(a.getX(), b.getX()) + Math.max(a.getX(), b.getX()) + 1) / 2.0;
+            double z = (Math.min(a.getZ(), b.getZ()) + Math.max(a.getZ(), b.getZ()) + 1) / 2.0;
+            int minY = (int) Math.floor(Math.min(a.getY(), b.getY()));
+            int maxY = (int) Math.floor(Math.max(a.getY(), b.getY()));
+            var w = a.getWorld();
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            int y = minY;
+            for (int cy = minY; cy <= maxY + 1; cy++) {                 // the first standing place with room for the body
+                if (w.getBlockAt(bx, cy - 1, bz).getType().isSolid()
+                        && !w.getBlockAt(bx, cy, bz).getType().isSolid()
+                        && !w.getBlockAt(bx, cy + 1, bz).getType().isSolid()) { y = cy; break; }
+            }
+            return new Location(w, x, y + 0.1, z, p.getLocation().getYaw(), 0f);
+        }
+        return null;
+    }
+
     public String getLastCheckpointName(UUID uuid) {
         return lastCheckpoint.get(uuid);
     }
@@ -233,9 +291,13 @@ public class CheckpointManager {
     /** Clears all per-racer state — call on race start/end. */
     public void resetAllRacerState() {
         lastCheckpoint.clear();
+        namedAt.clear();
+        raceAt.clear();
     }
 
     public void clearRacer(UUID uuid) {
         lastCheckpoint.remove(uuid);
+        namedAt.remove(uuid);
+        raceAt.remove(uuid);
     }
 }

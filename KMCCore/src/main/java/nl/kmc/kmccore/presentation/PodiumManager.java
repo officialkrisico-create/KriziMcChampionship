@@ -22,10 +22,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * The physical podium of the winner ceremony: three columns (gold = 1st, iron = 2nd, copper = 3rd) that an
- * admin builds with {@code /kmcpodium set}. During the ceremony the members of the teams that finished on the
- * podium are put on top of their column, looking at the audience, and kept there until the ceremony is over.
- * Everybody else watches through a camera in front of it.
+ * The physical stage of the ceremonies: one wide, flat platform with three inlaid pads (gold = 1st in the middle,
+ * iron = 2nd on the left, copper = 3rd on the right) that an admin builds with {@code /kmcpodium set}. The host
+ * stands on it at the left end, the teams line up on it for the showcase, and during the winner ceremony the members
+ * of the teams that finished on the podium are put on their pad, looking at the audience, and kept there until the
+ * ceremony is over. Everybody else watches through a camera in front of it.
  */
 public final class PodiumManager {
 
@@ -49,11 +50,11 @@ public final class PodiumManager {
 
     public Location getCenter() { return center == null ? null : center.clone(); }
 
-    /** Builds the podium with its middle at {@code where}, facing where {@code where} looks. */
+    /** Builds the stage with its middle at {@code where}, facing where {@code where} looks (to the nearest 90 degrees). */
     public void set(Location where) {
         if (isSet()) clearBlocks();
         center = where.getBlock().getLocation().add(0.5, 0, 0.5);
-        center.setYaw(where.getYaw());
+        center.setYaw(Math.round(where.getYaw() / 90f) * 90f);
         center.setPitch(0f);
         build();
         save();
@@ -69,8 +70,10 @@ public final class PodiumManager {
 
     // ── Geometry ──────────────────────────────────────────────────────────────
 
-    private static final int[] HEIGHT = {0, 3, 2, 1};                 // by place
-    private static final double[] SIDE = {0, 0, -3.2, 3.2};           // by place; the audience's left is -right
+    private static final int[] HEIGHT = {0, 1, 1, 1};                 // by place: everybody stands on the one stage level
+    private static final double[] SIDE = {0, 0, -4.0, 4.0};           // by place; the audience's left is -right
+    /** The stage: this many blocks to each side of the middle, behind it and in front of it. */
+    private static final int HALF_W = 14, BACK = 4, FRONT = 4;
 
     private Location columnBase(int place) {
         double r = Math.toRadians(center.getYaw());
@@ -79,13 +82,13 @@ public final class PodiumManager {
     }
 
     /** How far (sideways) the host stands from the middle: just outside the 2nd-place column. */
-    private static final double HOST_SIDE = -6.6;
+    private static final double HOST_SIDE = -9.0;
 
-    /** Where the host stands when it presents here: beside the podium, on the floor, facing the audience. */
+    /** Where the host stands when it presents here: on the stage, at its left end, facing the audience. */
     public Location hostSpot() {
         if (!isSet()) return null;
         double r = Math.toRadians(center.getYaw());
-        Location l = center.clone().add(Math.cos(r) * HOST_SIDE, 0, Math.sin(r) * HOST_SIDE);
+        Location l = center.clone().add(Math.cos(r) * HOST_SIDE, 1, Math.sin(r) * HOST_SIDE);   // on the stage
         l.setYaw(center.getYaw());
         l.setPitch(0f);
         return l;
@@ -143,26 +146,37 @@ public final class PodiumManager {
         return l;
     }
 
+    /** The world block at stage-local (dx to the right, df towards the audience) from the middle. */
+    private org.bukkit.block.Block stageBlock(int dx, int df) {
+        double r = Math.toRadians(center.getYaw());
+        double x = center.getX() + Math.cos(r) * dx - Math.sin(r) * df;
+        double z = center.getZ() + Math.sin(r) * dx + Math.cos(r) * df;
+        return center.getWorld().getBlockAt((int) Math.floor(x + 1e-6), center.getBlockY(), (int) Math.floor(z + 1e-6));
+    }
+
     private void build() {
+        if (center.getWorld() == null) return;
+        for (int dx = -HALF_W; dx <= HALF_W; dx++) {
+            for (int df = -BACK; df <= FRONT; df++) {
+                boolean edge = Math.abs(dx) == HALF_W || df == FRONT || df == -BACK;
+                Material m = !edge ? Material.POLISHED_BLACKSTONE
+                        : ((dx + HALF_W) % 4 == 0 ? Material.SEA_LANTERN : Material.POLISHED_BLACKSTONE_BRICKS);
+                stageBlock(dx, df).setType(m, false);
+            }
+        }
+        // the three place pads, flush with the stage
+        int[] padX = {0, 0, -4, 4};
         for (int place = 1; place <= 3; place++) {
             Material m = place == 1 ? Material.GOLD_BLOCK : place == 2 ? Material.IRON_BLOCK : Material.COPPER_BLOCK;
-            fill(place, m);
+            for (int ax = -1; ax <= 1; ax++)
+                for (int af = -1; af <= 1; af++) stageBlock(padX[place] + ax, af).setType(m, false);
         }
     }
 
     private void clearBlocks() {
-        for (int place = 1; place <= 3; place++) fill(place, Material.AIR);
-    }
-
-    private void fill(int place, Material m) {
-        Location b = columnBase(place);
-        if (b.getWorld() == null) return;
-        int bx = b.getBlockX(), by = b.getBlockY(), bz = b.getBlockZ();
-        // 3 x 3 footprint (axis-aligned around the column middle)
-        for (int dx = -1; dx <= 1; dx++)
-            for (int dz = -1; dz <= 1; dz++)
-                for (int h = 0; h < HEIGHT[place]; h++)
-                    b.getWorld().getBlockAt(bx + dx, by + h, bz + dz).setType(m, false);
+        if (center == null || center.getWorld() == null) return;
+        for (int dx = -HALF_W; dx <= HALF_W; dx++)
+            for (int df = -BACK; df <= FRONT; df++) stageBlock(dx, df).setType(Material.AIR, false);
     }
 
     // ── During the ceremony ───────────────────────────────────────────────────
@@ -239,6 +253,7 @@ public final class PodiumManager {
     private void load() {
         if (!file.isFile()) return;
         center = YamlConfiguration.loadConfiguration(file).getLocation("center");
+        if (center != null) center.setYaw(Math.round(center.getYaw() / 90f) * 90f);
     }
 
     private void save() {

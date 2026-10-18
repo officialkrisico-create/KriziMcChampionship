@@ -237,7 +237,7 @@ public final class RisingInfernoGameManagerV2 extends BaseGameManager {
         p.sendTitle("§6§l#" + place, "§e" + fmt(ps.finishMs), 10, 60, 20);
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         tellKey("inferno.finished", ps.name, place, fmt(ps.finishMs));
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
     }
 
     private void eliminate(List<PState> victims, Cause cause) {
@@ -256,7 +256,7 @@ public final class RisingInfernoGameManagerV2 extends BaseGameManager {
             p.getWorld().spawnParticle(Particle.LAVA, p.getLocation().add(0, 1, 0), 25, 0.4, 0.5, 0.4, 0.1);
             p.playSound(p.getLocation(), Sound.ENTITY_GENERIC_BURN, 1f, 0.8f);
             p.sendTitle(api.tr(ps.id, "inferno.out.title"), api.tr(ps.id, "inferno.out.sub", percentOf(ps)), 5, 50, 15);
-            p.setGameMode(GameMode.SPECTATOR);
+            nl.kmc.core.Ghosts.apply(p);
             Location spec = arena.spectatorSpawn();
             if (spec != null) p.teleport(spec);
         }

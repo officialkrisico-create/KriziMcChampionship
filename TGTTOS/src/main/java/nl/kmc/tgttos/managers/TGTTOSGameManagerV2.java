@@ -248,7 +248,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         }
         player.sendTitle(medal, "§7" + formatTime(elapsedMs), 5, 40, 10);
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
-        player.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(player);
 
         if (placement == 1) fireObjective(player, GameObjectiveEvent.Type.TGTTOS_FIRST_FINISH, elapsedMs);
         applyTeamFinishBonus(player);
@@ -453,7 +453,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             if (p != null) {
                 p.sendTitle("§c§lDNF", api.tr(p.getUniqueId(), "tgttos.dnf-sub"), 5, 45, 10);
                 p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 0.8f);
-                p.setGameMode(GameMode.SPECTATOR);
+                nl.kmc.core.Ghosts.apply(p);
             }
             tellKey("tgttos.dnf", rs.getName());
         });

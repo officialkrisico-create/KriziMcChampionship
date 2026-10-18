@@ -230,7 +230,7 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
 
         final int place = (int) players.values().stream().filter(PlayerState::isAlive).count();
         ps.eliminate(eliminationCounter++);
-        p.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(p);
         p.getInventory().clear();
         for (Player v : Bukkit.getOnlinePlayers()) {
             v.sendMessage("§c☠ §7" + p.getName() + " §7" + api.tr(v.getUniqueId(), reason)
@@ -278,7 +278,7 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
             PlayerState ps = players.get(uuid);
             if (ps == null || !ps.isAlive()) continue;
             Player p = Bukkit.getPlayer(uuid);
-            if (p == null || p.getGameMode() == GameMode.SPECTATOR) continue;
+            if (p == null || nl.kmc.core.Ghosts.isOut(p)) continue;
             if (p.getLocation().getY() < voidY) eliminate(p, "game.reason.void");
         }
     }

@@ -424,7 +424,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         int slot = plugin.getConfig().getInt("block-party.inventory-slot", 4);
         p.getInventory().setItem(slot, null); // remove the colour-display item on elimination
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            p.setGameMode(GameMode.SPECTATOR);
+            nl.kmc.core.Ghosts.apply(p);
             if (arena.getSpectator() != null) p.teleport(arena.getSpectator());
         }, 15L);
     }
@@ -733,7 +733,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     protected void restorePlayerState(Player player, PlayerGameState snapshot) {
         BPPlayer bp = players.get(player.getUniqueId());
         if (bp != null && !bp.isAlive()) {
-            player.setGameMode(GameMode.SPECTATOR);
+            nl.kmc.core.Ghosts.apply(player);
             if (arena.getSpectator() != null) player.teleport(arena.getSpectator());
         } else {
             player.teleport(floor.randomFloorLocation());

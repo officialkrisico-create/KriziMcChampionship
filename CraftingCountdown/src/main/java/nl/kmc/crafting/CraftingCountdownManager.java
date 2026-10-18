@@ -70,6 +70,9 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     /** Every block of a mound and the item it gives when it is mined. */
     private final Map<Long, Material> moundAt = new HashMap<>();
     private final Map<Long, Pile> moundOf = new HashMap<>();
+    /** Mined blocks that grow back after a while. */
+    private record Regrow(long dueTick, org.bukkit.block.Block block, Material item, Pile pile) { }
+    private final java.util.ArrayDeque<Regrow> regrow = new java.util.ArrayDeque<>();
 
     private static final class Order {
         final int seq;
@@ -282,6 +285,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         stationAt.clear();
         moundAt.clear();
         moundOf.clear();
+        regrow.clear();
         obtainable.clear();
         types.clear();
         types.putAll(loadTypes(null));
@@ -757,6 +761,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         moundOf.remove(k);
         blocks.set(b, Material.AIR);
         if (pile != null) { pile.left--; pile.dirty = true; }
+        int back = cfgInt("piles.block-respawn-seconds", 15);
+        if (back > 0) regrow.add(new Regrow(ticks + back * 20L, b, item, pile));
         b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 14, 0.3, 0.3, 0.3, 0,
                 item.isBlock() ? item.createBlockData() : Material.STONE.createBlockData());
         p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.2f);
@@ -835,11 +841,32 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         if (e.getView().getTopInventory().getHolder() instanceof PileHolder) e.setCancelled(true);
     }
 
+    /** Mined blocks come back after piles.block-respawn-seconds, unless somebody stands in the spot. */
+    private void growBack() {
+        int n = regrow.size();
+        while (n-- > 0) {
+            Regrow r = regrow.peekFirst();
+            if (r == null || r.dueTick() > ticks) return;
+            regrow.pollFirst();
+            var b = r.block();
+            long k = key(b.getX(), b.getY(), b.getZ());
+            if (moundAt.containsKey(k) || !b.getType().isAir()) continue;       // taken by something else
+            boolean occupied = false;
+            for (Player p : Bukkit.getOnlinePlayers())
+                if (p.getWorld().equals(b.getWorld()) && p.getBoundingBox().overlaps(b.getBoundingBox())) { occupied = true; break; }
+            if (occupied) { regrow.addLast(new Regrow(ticks + 20, b, r.item(), r.pile())); continue; }
+            blocks.set(b, blockFor(r.item()));
+            moundAt.put(k, r.item());
+            if (r.pile() != null) { moundOf.put(k, r.pile()); r.pile().left++; r.pile().dirty = true; }
+            b.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, b.getLocation().add(0.5, 0.5, 0.5), 4, 0.2, 0.2, 0.2, 0);
+        }
+    }
+
     // ── Loop ──────────────────────────────────────────────────────────────────
 
     @Override
     protected void playTick() {
-        // the mounds do not grow back: what is dug out is gone
+        growBack();
         if (ticks % 40 == 0) for (Player p : activePlayers()) giveTools(p);
         if (ticks % 10 == 0) {
             for (Pile pile : piles) if (pile.dirty) updateLabel(pile);
@@ -983,6 +1010,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         blocks.restoreAll();
         moundAt.clear();
         moundOf.clear();
+        regrow.clear();
         piles.clear();
         pileAt.clear();
         stationAt.clear();

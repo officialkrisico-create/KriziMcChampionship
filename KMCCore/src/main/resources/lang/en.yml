@@ -865,6 +865,10 @@ score:
     MANUAL: "admin"
     OTHER: "other"
 
+ghost:
+  title: "&4&lYOU DIED"
+  sub: "&7You float on as a ghost — &e/kmcspec &7for the watch menu"
+
 awards:
   intro:
     title: "&6&l🏆 THE AWARDS"
@@ -1005,86 +1009,6 @@ consolation:
   item-lore: "&7For the team that always shows up."
 
 # ── Lobby games ───────────────────────────────────────────────────────────────
-lobbygames:
-  disabled: "&cLobby games are turned off."
-  busy: "&cYou can't do this during a game."
-  not-in-lobby: "&cThis only works in the lobby."
-  ttt:
-    usage: "&7Usage: &e/ttt <player> &7to challenge someone to tic-tac-toe."
-    self: "&cYou can't play against yourself."
-    offline: "&c{0} is not online."
-    already: "&cOne of you is already playing a match."
-    invite-sent: "&7Challenge sent to &e{0}&7. Waiting for an answer (30s)..."
-    invited: "&6&l⚔ &e{0} &7challenges you to tic-tac-toe!"
-    accept-btn: "&a&l[ ACCEPT ]"
-    none: "&7You have no pending challenge."
-    declined: "&7{0} doesn't want to play."
-    wait: "&7Hold on — it's the other player's turn."
-    your-turn: "&a▶ Your turn in tic-tac-toe!"
-    win: "&a&l✔ You won! &7Total: &e{0} &7wins."
-    lose: "&c✘ You lost. Better luck next time!"
-    draw: "&e= A draw!"
-    forfeit: "&a{0} gave up — you win!"
-    you-forfeit: "&7You gave up the match."
-  darts:
-    item: "&c&l🎯 Dart"
-    given: "&aYou have your darts. Throw them at a &6target block&a!"
-    hint: "&8There is no dartboard yet: place a Target block or use &e/lobbygames board add&8."
-    miss: "&7Miss!"
-    throw: "&6🎯 {0} &7points &8| &7dart {1}/{2} &8| &7total &e{3}"
-    turn-done: "&6🎯 Turn finished: &e{0} &7points &8(best: {1})"
-    new-best: "&a&l★ New personal best: &e{0} &apoints!"
-  fish:
-    caught: "&b🎣 Caught: &f{0} &7— &e{1} kg"
-    record: "&6&l🎣 LOBBY RECORD! &e{0} &7caught a &6{1} kg &7fish!"
-    pb: "&a★ Personal best!"
-  top:
-    usage: "&7Usage: &e/lobbygames top [ttt|darts|fish]"
-    empty: "&8  Nobody yet."
-    line: "&7  {0}. &f{1} &8— &e{2}"
-    header:
-      ttt: "&6&l═ Tic-tac-toe — wins ═"
-      darts: "&6&l═ Darts — best turn ═"
-      fish: "&6&l═ Fishing — biggest fish ═"
-      parkour: "&6&l═ Parkour — fastest times ═"
-      spleef: "&6&l═ Spleef — wins ═"
-  board:
-    look: "&cLook at the block that should become a dartboard."
-    added: "&aDartboard added."
-    exists: "&7That block is already a dartboard."
-    cleared: "&aDartboards cleared (Target blocks keep working)."
-    count: "&7Dartboards: &e{0}"
-  parkour:
-    not-ready: "&cThe lobby parkour has not been set up yet."
-    started: "&a&l▶ Parkour started! &7Touch the checkpoints in order."
-    bar: "&6⏱ {0} &8| &7checkpoint &e{1}&7/&e{2}"
-    checkpoint: "&a✔ Checkpoint {0}/{1}"
-    finished: "&a&l🏁 Finish! &e{0}"
-    pb: "&a★ Personal best! &7{0} faster than your previous time."
-    first: "&a★ Your first time is on the leaderboard."
-    reset: "&7Back to your last checkpoint."
-    cp-added: "&aCheckpoint #{0} added."
-    set:
-      start: "&aStart point set."
-      finish: "&aFinish set."
-      clear: "&aParkour course cleared."
-  spleef:
-    not-ready: "&cThe spleef floor has not been set up yet (/lobbygames spleef pos1 + pos2)."
-    running: "&cA spleef match is already running."
-    left: "&7You left the queue."
-    joined: "&6⛏ &f{0} &7joined &8({1} in the queue)"
-    countdown: "&6Spleef starts in &e{0}s"
-    go: "&6&l⛏ SPLEEF!"
-    out: "&c✘ You are out! &7{0} players left."
-    winner: "&6&l⛏ &e{0} &7wins the spleef! &8({1} wins)"
-    cancelled: "&7Spleef cancelled: not enough players."
-    shovel: "&6&lSpleef shovel"
-    bad-material: "&cUnknown or invalid block. Use for example SNOW_BLOCK."
-    set:
-      pos1: "&aSpleef corner 1 set (the block below you)."
-      pos2: "&aSpleef corner 2 set (the block below you)."
-      material: "&aFloor material set."
-
 # ── Rising Inferno ────────────────────────────────────────────────────────────
 inferno:
   intro-sub: "&cClimb faster than the lava rises"
@@ -1205,32 +1129,6 @@ arcade:
     title: "&c&lKNOCKED OUT"
     sub: "&7You are back in {0}s"
 
-rocket:
-  intro-sub: "&bFly through the course"
-  tut:
-    "1": "&b&l» &fFly with your elytra and fireworks through the checkpoints — in order."
-    "2": "&b&l» &fBonus rings and rocket pickups sometimes lie off the main route."
-    "3": "&b&l» &fFallen? You go back to your last checkpoint (with a small time penalty)."
-    "4": "&b&l» &fThe first three finishers score the most!"
-  go-sub: "&b{0} checkpoints — fly!"
-  checkpoint: "&b✔ Checkpoint {0}/{1}"
-  ring: "&d◎ Bonus ring {0}/{1}"
-  pickup: "&a+{0} rockets"
-  finished: "&b[Rocket Rush] &e{0} &bfinishes as &6#{1}"
-  fell: "&e↩ Back on the course"
-  stuck: "&e↩ You were stuck — back on the course"
-  dnf: "&cYou cannot continue: DNF."
-  results: "&b&l═══ Rocket Rush — results ═══"
-  sb:
-    time: "&7Time &f{0}"
-    checkpoint: "&7Checkpoint &e{0}&7/&e{1}"
-    rings: "&7Rings &d{0}&7/&d{1}"
-    rockets: "&7Rockets &f{0}"
-    finished: "&aFinished as #{0}"
-    dnf: "&cDNF"
-    racing: "&7Position &e#{0}"
-    points: "&7Points &a{0}"
-
 knockout:
   intro-sub: "&cKnock them off the platform"
   tut:
@@ -1304,6 +1202,7 @@ crafting:
 
 laser:
   intro-sub: "&bTurn the mirrors, reach the receivers"
+  mirror: "mirror"
   color:
     red: "red"
     orange: "orange"
@@ -1336,7 +1235,8 @@ laser:
     "1": "These receiver(s) still have to light up: &e{0}"
     "2": "The {2} mirror at cell &e({0}, {1}) &fis wrong (marked with particles)."
     2-none: "No mirror needs turning — look at the receivers."
-    "3": "Part of the solution is shown briefly with white particles."
+    "3": "Still to turn: {0}&f. Part of the solution is shown briefly with white particles."
+    3-none: "No mirror needs turning any more; look at the receivers."
   foreign: "&cThis is another team's board."
   fixed: "&7This mirror is fixed."
   locked: "&7This mirror is locked until receiver &e{0} &7lights up."
@@ -1403,65 +1303,6 @@ blockball:
     waiting: "&7Waiting for your match"
   results: "&a&l═══ Blockball — results ═══"
   result-line: "  &7#{0} {1} &8— &e{2} pts &8| &7{3}/{4} won, goal difference {5}-{6}"
-
-factory:
-  intro-sub: "&6Cook, serve and wash up — together"
-  tut:
-    "1": "&6&l» &fYour team runs a kitchen. The board shows the orders with their time. You carry only one thing at a time, so share the work!"
-    "2": "&6&l» &fTake ingredients from the crates, put them on a chopping board and click with an empty hand to chop. Put them in a pot or pan to cook."
-    "3": "&6&l» &fCareful: finished food burns if you leave it. Take soup out with a plate, assemble burgers and salads on a counter."
-    "4": "&6&l» &fServe at the gold block. The plate comes back dirty: wash it at the sink or you run out of plates."
-  go:
-    title: "&6&lCOOK!"
-    sub: "&7Chop, cook, serve"
-  foreign: "&cThis is the kitchen of {0}&c."
-  order:
-    new: "&6[Order] &f{0} &8(+{1} pts, {2}s)"
-    expired: "&c[Too late] &f{0} &cwas not served in time — the combo is gone."
-    done: "&a&l✔ {0} served! &e+{4} &7(base {1}, speed +{2}, combo +{3})"
-  msg:
-    took: "&7You took &f{0}"
-    placed: "&7Put down"
-    chop: "&7Chop chop…"
-    chopped: "&aChopped!"
-    "hands-full": "&cYour hands are full: you carry only one thing."
-    "board-busy": "&cThere is already something on this chopping board."
-    "cannot-chop": "&cYou cannot chop this."
-    cooking: "&eIt is cooking! Take it out before it burns."
-    added: "&7Added"
-    plated: "&aOn a plate: serve it!"
-    burnt: "&cBurnt! Click with an empty hand to empty it."
-    cleaned: "&7Cleaned up"
-    "pot-busy": "&cThis is busy or done already."
-    "pot-refuses": "&cThat does not go in here."
-    "needs-plate": "&eTake it out with a plate."
-    "counter-busy": "&cThere is already something here."
-    "plate-has-parts": "&cThere is already food on this plate."
-    "not-on-plate": "&cThat does not belong on this plate."
-    "dish-ready": "&a&lDish ready! &7Pick it up with an empty hand."
-    "sink-only-plates": "&cOnly dirty plates go in the sink."
-    "nothing-to-wash": "&7There are no dirty plates."
-    wash: "&bScrubbing…"
-    washed: "&aA clean plate!"
-    "no-plates": "&cNo clean plates: wash up!"
-    "rack-only-plates": "&cOnly plates go here."
-    binned: "&7Thrown away"
-    "serve-dish": "&cServe a finished dish."
-  serve:
-    nobody: "&7Nobody ordered &f{0}&7."
-  final:
-    title: "&c&lFINAL PHASE"
-    sub: "&7{0} seconds left — serve what you can!"
-  results: "&6&l═══ Factory Frenzy — results ═══"
-  result-line: "  &7#{0} {1} &8— &e{2} pts &8| &7{3} dishes served, {4} expired"
-  sb:
-    time: "&7Time &f{0}"
-    served: "&7Served &a{0}"
-    open: "&7Open orders &e{0}"
-    plates: "&7Plates &f{0} &8(dirty {1})"
-    combo: "&6Combo x{0}"
-    hand: "&7You carry &f{0}"
-
 
 dungeon:
   intro-sub: "&5Draft your route through the dungeon"
@@ -1556,24 +1397,24 @@ dungeon:
     boss: "&7Boss &c{0} HP"
 
 zonezero:
-  intro-sub: "&5Control the open zones"
+  intro-sub: "&5Capture zones, own as many as you can"
   tut:
-    "1": "&5&l» &fTwo zones are open at any time — only there you can score."
-    "2": "&5&l» &fCapture a zone by being the only team inside for 5 seconds."
-    "3": "&5&l» &fEvery 10 seconds a controlled zone pays out."
-    "4": "&5&l» &fThe zones rotate — keep moving!"
-  rotate:
-    title: "&5&lNEW ZONES"
-    warn: "&5The zones are about to change! Open now: {0}"
+    "1": "&5&l» &fZones are spread over the whole map. They are open all round."
+    "2": "&5&l» &fCapture a zone by being the only team inside for 5 seconds: it stays yours until someone takes it."
+    "3": "&5&l» &fEvery zone you own pays points every second, and the more zones you own the more each one is worth."
+    "4": "&5&l» &fOwn every zone at once? You get a bonus on top."
+  start:
+    title: "&5&lCAPTURE THE ZONES"
+    sub: "&7{0} zones over the map"
+  payout: "&5+{0} points &8(&f{1} &7zones, &f{2}&7/s&8)"
   captured: "&5[Zone Zero] &e{0} &7captures &f{1}&7!"
   takeover: "&5[Zone Zero] &e{0} &7takes &f{1} &7from {2}&7!"
-  all: "&5[Zone Zero] &e{0} &7controls all open zones at once!"
+  all: "&5[Zone Zero] &e{0} &7owns every zone at once!"
   results: "&5&l═══ Zone Zero — results ═══"
   sb:
     time: "&7Time &f{0}"
-    next: "&7Switch in &e{0}s"
-    team: "&7Team &a{0}"
-    you: "&7Your contribution &f{0}"
+    mine: "&7Your zones &a{0}&7/&f{1} &8(&e{2}&7/s&8)"
+    team: "{0} &f{1} &8(&e{2}&7/s&8)"
 
 crown:
   intro-sub: "&6Grab the crown and hold it"
@@ -1636,55 +1477,4 @@ crown:
     energy: "&7Energy &b{0}&7/&b{1}"
     double: "&6Double Down &e{0}s"
     bounty: "&cBounty on {0}"
-    you: "&7Your contribution &f{0}"
-
-core:
-  intro-sub: "&bCharge your core — spend the energy wisely"
-  tut:
-    "1": "&b&l» &fCollect energy from orbs and charge stations for your team core."
-    "2": "&b&l» &fSpend energy on abilities — or save it."
-    "3": "&b&l» &fIn the last 30 seconds the Final Overload becomes available."
-    "4": "&b&l» &fLeft-over energy scores points at the end."
-  menu-item: "&b&lCore abilities"
-  menu:
-    cost: "Cost: {0} energy"
-    ready: "Available"
-  ability:
-    speed-boost:
-      name: "Speed Boost"
-      desc: "Your team runs faster for a while"
-    shield-pulse:
-      name: "Shield Pulse"
-      desc: "Temporary damage protection"
-    score-surge:
-      name: "Score Surge"
-      desc: "Objective points count double for a while"
-    final-overload:
-      name: "Final Overload"
-      desc: "Final Charge only: bonus + double points"
-  err:
-    not-running: "&cThe game is not running."
-    not-active: "&cYou are not playing right now."
-    no-core: "&cYour team has no core."
-    cooldown: "&cStill on cooldown."
-    energy: "&cNot enough energy."
-    not-final: "&cThis is only possible in the Final Charge."
-    used: "&cYour team already used this."
-    already-active: "&cThis effect is already active."
-  final:
-    title: "&c&lFINAL CHARGE"
-    sub: "&7Final Overload is available now"
-  orb: "&b+{0} energy"
-  station: "&b[Core Charge] &e{0} &7charges station &f{1}&7!"
-  full: "&b[Core Charge] &e{0} &7fully charged the core!"
-  activated: "&b[Core Charge] &e{0} &7activates &f{1}"
-  results: "&b&l═══ Core Charge — results ═══"
-  charging: "&b⚡ Charging &f{0}% &8| &e{1}s &7to go"
-  sb:
-    time: "&7Time &f{0}"
-    final: "&c&lFINAL CHARGE"
-    energy: "&7Energy &b{0}&7/&b{1}"
-    surge: "&eSurge &f{0}s"
-    overload: "&cOverload &f{0}s"
-    team: "&7Team &a{0}"
     you: "&7Your contribution &f{0}"

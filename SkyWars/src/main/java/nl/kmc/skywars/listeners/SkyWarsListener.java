@@ -65,7 +65,7 @@ public class SkyWarsListener implements Listener {
         if (ps == null) return;
 
         // Spectators: never take damage
-        if (p.getGameMode() == GameMode.SPECTATOR) {
+        if (nl.kmc.core.Ghosts.isOut(p)) {
             event.setCancelled(true);
             return;
         }
@@ -86,7 +86,7 @@ public class SkyWarsListener implements Listener {
         if (!(event.getEntity() instanceof Player victim)) return;
         PlayerStats victimStats = gm.getStatsMap().get(victim.getUniqueId());
         if (victimStats == null) return;
-        if (victim.getGameMode() == GameMode.SPECTATOR) {
+        if (nl.kmc.core.Ghosts.isOut(victim)) {
             event.setCancelled(true);
             return;
         }
@@ -146,7 +146,7 @@ public class SkyWarsListener implements Listener {
     public void onDrop(PlayerDropItemEvent event) {
         SkyWarsGameManagerV2 gm = gm(); if (gm == null || !gm.getState().isRunning()) return;
         if (gm.getStatsMap().get(event.getPlayer().getUniqueId()) == null) return;
-        if (event.getPlayer().getGameMode() == GameMode.SPECTATOR) {
+        if (nl.kmc.core.Ghosts.isOut(event.getPlayer())) {
             event.setCancelled(true);
         }
     }
@@ -163,7 +163,7 @@ public class SkyWarsListener implements Listener {
 
         Player placer = event.getPlayer();
         if (gm.getStatsMap().get(placer.getUniqueId()) == null) return;
-        if (placer.getGameMode() == GameMode.SPECTATOR) return;
+        if (nl.kmc.core.Ghosts.isOut(placer)) return;
 
         // Cancel the placement, spawn a primed TNT entity at that location,
         // attribute it to the placer (so kill credit works correctly).

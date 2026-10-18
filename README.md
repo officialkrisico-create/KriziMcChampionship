@@ -1387,12 +1387,6 @@ scaled block display (no real lava blocks, nothing to clean up). Placement point
 Walls are named by the side they come from: **Rood** = west, **Blauw** = zuid, **Geel** = oost, **Groen** = noord, corners combine
 two colours (e.g. **RoodBlauw** = south-west). Change the mapping in `walls.side-names` of the HITW config.
 
-### Lobby minigames (no tournament points)
-`/ttt <player>` tic-tac-toe duel (GUI, clickable accept), `/darts` snowball darts at Target blocks or `/lobbygames board add`,
-fishing contest with a biggest-fish record, a timed **parkour** (`/lobbygames parkour start|checkpoint|finish|clear`,
-`/lobbygames parkour` = back to checkpoint) and a **spleef** floor (`/lobbygames spleef pos1|pos2|material`, join with
-`/lobbyspleef`). `/lobbygames top [ttt|darts|fish|parkour|spleef]`. Config: `lobby-games.*`.
-
 ## Platform (wave 5)
 
 | Feature | What it does | Config / command |
@@ -1421,19 +1415,16 @@ Common to all of them:
 - `/kmctest <gameId>` builds a test arena and configures the game in one go.
 - Every point goes through the normal KMC scoring (`api.points()`), keyed so a checkpoint/capture/bonus is paid once per run.
 - The game loop stands still while the tournament is paused; combat games respawn with spawn protection.
-- Game time of the energy/ability games (Crown Control, Core Charge) is game data — never coins.
+- Game time of the energy/ability games (Crown Control) is game data — never coins.
 
 | Game | Id | Command | Setup (besides world + spawns) |
 |---|---|---|---|
-| Rocket Rush | `rocket_rush` | `/rocket` | `checkpoint add` (in order), `ring add`, `pickup add`, `finish`, `floor` |
 | Knockout Kings | `knockout_kings` | `/knockout` | `pos1`+`pos2` then `platform`, `respawn add`, `killy` |
 | Crafting Countdown | `crafting_countdown` | `/craftcountdown` | `station add` (the delivery block you look at, one per team), `pile add <type>` (the block you look at); pile types, recipes (item-pool), orders and points in config |
-| Zone Zero | `zone_zero` | `/zonezero` | `pos1`+`pos2` then `zone add <id>` (6+ zones for 2 open at a time) |
+| Zone Zero | `zone_zero` | `/zonezero` | `pos1`+`pos2` then `zone add <id>` (2 or more zones spread over the map; all are open all game) |
 | Crown Control | `crown_control` | `/crown` | `pos1`+`pos2` then `zone`; optional `lockdown add <id>`; menu: nether star or `/crown use` |
-| Core Charge | `core_charge` | `/corecharge` | `core add` (per team), `orb add`, `station add`; menu: nether star or `/corecharge use` |
 | Laser Logic | `laser_logic` | `/laser` (`/ll`) | `board add` (the lowest-x/z corner of a team's puzzle board, one per team); puzzles in config (`puzzle list`/`show`) |
 | Blockball | `blockball` | `/blockball` (`/bb`) | per field: `pos1`+`pos2` then `field add <id>`, `goal <id> a|b` (pos1+pos2 each), `ball <id>`, `fspawn <id> a|b`; `spawn add` = waiting spot |
-| Factory Frenzy | `factory_frenzy` | `/factory` (`/ff`) | `factory add` (origin block of a team's factory, one per team); machines, stations and orders in config |
 | Dungeon Draft | `dungeon_draft` | `/dungeon` (`/dd`) | `lane add` (origin block of a team's lane, one per team); rooms (`rooms:`), health, shop and points in config |
 
 Tuning (times, points, modifiers, kit) is in each game's `config.yml`; points tables follow the spec defaults.
@@ -1442,18 +1433,16 @@ Crafting Countdown is a Build Mart style game where the building is replaced by 
 portable "Werkbank" item) and hand the result in at their delivery station. Test arena: `/kmctest crafting_countdown`.
 
 The four newest games share the arcade framework and have their rules in a pure, unit-tested logic class
-(`LaserSim`, `BallPhysics`/`MatchLogic`, `FactoryModel`, `DungeonLogic`); their shipped `config.yml` is validated by a test.
+(`LaserSim`, `BallPhysics`/`MatchLogic`, `DungeonLogic`); their shipped `config.yml` is validated by a test.
 - **Laser Logic** — every team has its own board; turn mirrors (right-click) until the beam reaches the receivers.
   Puzzles are validated (solvable, not solved at the start); three hint levels; first-solver and no-hint bonuses.
 - **Blockball** — 4v4 football with a block ball (left-click kick, sneak + left-click charged shot, right-click pass).
   Heats are played in waves when there are fewer fields than matches; a draw goes to a golden goal. Every team has a
   rotating **goalkeeper** (config `keeper:`): in his own area he reaches further, right-click catches a slow ball
   (then left-click throws, right-click rolls), left-click punches it away; a stopped shot is a *save* (`points.save`).
-- **Factory Frenzy** — resource stations, machines (idle/waiting/processing/ready/blocked) and orders with deadlines;
-  points go to whoever delivered. Conveyors and upgrades are not built (see docs/TESTEN.md).
 - **Dungeon Draft** — a lane per team; after every room the team drafts the next from a few options (combat, parkour,
   trap, treasure, puzzle, boss) with a shared health pool and revives.
-Test arenas: `/kmctest laser_logic`, `blockball`, `factory_frenzy`, `dungeon_draft`.
+Test arenas: `/kmctest laser_logic`, `blockball`, `dungeon_draft`.
 
 ### The KMC host (presenter NPC, announcer and lore guy)
 

@@ -34,7 +34,7 @@ public final class BlockPartyListener implements Listener {
         if (arena.getWorld() == null) return;
 
         Player p = e.getPlayer();
-        if (p.getGameMode() == GameMode.SPECTATOR) return;
+        if (nl.kmc.core.Ghosts.isOut(p)) return;
         var bp = gm.getPlayers().get(p.getUniqueId());
         if (bp == null || !bp.isAlive()) return;
 

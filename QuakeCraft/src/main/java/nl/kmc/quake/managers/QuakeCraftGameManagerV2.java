@@ -351,7 +351,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         for (UUID id : players.keySet()) {
             if (id.equals(target.getUniqueId())) continue;
             Player other = Bukkit.getPlayer(id);
-            if (other == null || other.getGameMode() == GameMode.SPECTATOR) continue;
+            if (other == null || nl.kmc.core.Ghosts.isOut(other)) continue;
             if (TeamUtil.areTeammates(plugin, target, other)) return spreadAround(other.getLocation());
         }
         Location base = teamSpawns.get(teamIdOf(target));
@@ -451,7 +451,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     public void handleHit(Player shooter, Player target, String weapon, boolean headshot) {
         if (!isCombatEnabled()) return;
         if (shooter == null || target == null || shooter.equals(target)) return;
-        if (target.isDead() || target.getGameMode() == GameMode.SPECTATOR) return;
+        if (target.isDead() || nl.kmc.core.Ghosts.isOut(target)) return;
 
         PlayerState shooterState = players.get(shooter.getUniqueId());
         PlayerState targetState  = players.get(target.getUniqueId());
@@ -552,7 +552,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     }
 
     private void respawnAfterDeath(Player target) {
-        target.setGameMode(GameMode.SPECTATOR);
+        nl.kmc.core.Ghosts.apply(target);
         target.getInventory().clear();
         target.setHealth(20); target.setFoodLevel(20);
         target.setFireTicks(0); target.setFallDistance(0);
@@ -594,7 +594,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         List<Player> enemies = new ArrayList<>();
         for (UUID id : players.keySet()) {
             Player o = Bukkit.getPlayer(id);
-            if (o == null || o.equals(target) || o.isDead() || o.getGameMode() == GameMode.SPECTATOR) continue;
+            if (o == null || o.equals(target) || o.isDead() || nl.kmc.core.Ghosts.isOut(o)) continue;
             if (!TeamUtil.areTeammates(plugin, target, o)) enemies.add(o);
         }
         final List<Player> en = enemies;
@@ -619,7 +619,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         if (speed == null) return;
         for (UUID id : players.keySet()) {
             Player p = Bukkit.getPlayer(id);
-            if (p == null || p.getGameMode() == GameMode.SPECTATOR) continue;
+            if (p == null || nl.kmc.core.Ghosts.isOut(p)) continue;
             var cur = p.getPotionEffect(speed);
             if (cur == null) p.addPotionEffect(new PotionEffect(speed, Integer.MAX_VALUE, 0, true, false, false));
         }

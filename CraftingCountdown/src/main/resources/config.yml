@@ -47,6 +47,7 @@ piles:
   restock-seconds: 15      # every N seconds ...
   restock-amount: 16       # ... every item in every pile gets this much back (up to the stock)
   max-carry: 160           # most items a player may carry in total (raw materials and crafted items)
+  block-respawn-seconds: 15  # a mined block of a mound grows back after this long (0 = never)
 
 # The kinds of piles. Which items they hold is up to you. A recipe can only be ordered when every raw
 # material of it is on at least one placed pile, so an order is never impossible.

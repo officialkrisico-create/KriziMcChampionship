@@ -151,25 +151,6 @@ commands:
     usage: /teamprofile [team]
     aliases: [kmcteaminfo, teaminfo]
 
-  ttt:
-    description: "Play tic-tac-toe against another player in the lobby"
-    usage: /ttt <player|accept|decline|stop>
-    aliases: [tictactoe]
-
-  lobbyspleef:
-    description: "Join the lobby spleef queue"
-    usage: /lobbyspleef
-    aliases: [lspleef]
-
-  darts:
-    description: "Get five darts to throw at the target blocks in the lobby"
-    usage: /darts
-
-  lobbygames:
-    description: "Lobby minigames: leaderboards and dartboard setup"
-    usage: /lobbygames <top [ttt|darts|fish]|board add|board clear|board list>
-    aliases: [lg]
-
   kmcfeedback:
     description: Rate the tournament (1-5 stars) with an optional comment
     usage: /kmcfeedback <1-5> [comment]
@@ -359,7 +340,6 @@ permissions:
   kmc.teamchat:         { description: Use team chat,           default: true }
   kmc.vote:             { description: Vote in game vote,       default: true }
   kmc.lobby:            { description: Use /kmclobby tp,        default: true }
-  kmc.lobbygames.admin: { description: Set up lobby dartboards,  default: op }
   kmc.lobby.build:      { description: Build in the lobby (anti-grief exempt), default: op }
   kmc.audit:            { description: View the safe-teleport audit, default: op }
   kmc.api.admin:        { description: Control the live-data API,   default: op }
