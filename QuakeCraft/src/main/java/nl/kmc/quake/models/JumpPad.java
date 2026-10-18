@@ -29,13 +29,30 @@ public final class JumpPad {
     public double   getTargetHeight()     { return targetHeight; }
 
     /**
-     * Converts a desired jump height (in blocks) into the initial vertical
-     * velocity needed. Peak height scales with velocity squared, so the
-     * inverse is a square root. The factor is tuned slightly high to offset
-     * air drag so the player actually reaches roughly the requested height.
+     * Peak height (blocks) of a player launched upward at {@code velocity}: the real per-tick
+     * physics of a player (gravity 0.08, then drag 0.98), so the number is what the player really climbs.
+     */
+    public static double peakHeight(double velocity) {
+        double y = 0, v = velocity;
+        for (int i = 0; i < 400 && v > 0; i++) {
+            y += v;
+            v = (v - 0.08) * 0.98;
+        }
+        return y;
+    }
+
+    /**
+     * Converts a desired jump height (in blocks) into the initial vertical velocity needed, by
+     * searching the real player physics ({@link #peakHeight}) — so "8" really is about 8 blocks.
      */
     public static double heightToVelocity(double heightBlocks) {
-        return Math.sqrt(Math.max(0.1, heightBlocks)) * 0.42;
+        double target = Math.max(0.5, Math.min(60.0, heightBlocks));
+        double lo = 0, hi = 5;
+        for (int i = 0; i < 40; i++) {
+            double mid = (lo + hi) / 2;
+            if (peakHeight(mid) < target) lo = mid; else hi = mid;
+        }
+        return hi;
     }
 
     public boolean matchesBlock(Location blockLoc) {

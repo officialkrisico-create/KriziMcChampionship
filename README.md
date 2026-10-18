@@ -1299,6 +1299,8 @@ Every value (uses, cooldown, radius, duration, rarity, sounds) lives in
 | Grappling Hook | Fishing Rod | Yank yourself toward a block |
 | Impulse Cannon | Heavy Core | Knockback blast — launch enemies, or rocket-jump yourself (no kill) |
 | Jump Pad Grenade | Slime Ball | Throw → temporary launch pad anyone can use |
+| Blink | Ender Pearl | Teleport forward to where you look (stops at walls) |
+| Switcheroo | Chorus Fruit | Aim at an enemy → swap places (no damage) |
 
 **Tactical / control / info:**
 
@@ -1309,13 +1311,26 @@ Every value (uses, cooldown, radius, duration, rarity, sounds) lives in
 | Freeze Grenade | Packed Ice | AoE slow + crippled jump (no damage) |
 | Flashbang | Echo Shard | Blinds only enemies **looking at** the blast |
 | Recon Dart | Spectral Arrow | Hit an enemy → they glow through walls for your team |
+| Gravity Well | Obsidian | Black hole where you aim; pulls enemies to its centre for ~4 s (no damage) |
 
 **Deception:**
 
 | Gadget | Item | Notes |
 |---|---|---|
 | Hologram Decoy | Armor Stand | A look-alike wearing your skin; enemies waste shots popping it |
-| Mimic Device | Player Head | Visually disguise as another team (cosmetic only — real team unchanged) |
+
+**Timed buffs (applied the moment you pick them up):**
+
+| Buff | Item | Notes |
+|---|---|---|
+| Speed II | Sugar | 15 s of Speed II |
+| Shield | Shield | Absorbs the next hit (max 25 s), then breaks |
+| Double Points | Gold Ingot | Kills and headshots are worth double for 20 s |
+| High Jump | Rabbit Foot | Jump Boost IV for 20 s |
+| Cloak | Phantom Membrane | Invisible for 12 s (Glowing from a recon dart/flashbang still shows you) |
+| Rapid Fire | Blaze Powder | Every weapon cooldown halved for 15 s |
+
+Buffs end when you die. The match runs at **midnight** (world time 18000, frozen; `game.fixed-time`, `-1` = leave alone) and the time is restored afterwards.
 
 ### Jump pads
 
@@ -1325,14 +1340,17 @@ the pad can be **any block** you build:
 ```
 /qc setjumppad          → default height (4 blocks)
 /qc setjumppad 7        → big 7-block launch
+/qc setjumppad hoog     → a named height (presets in config: laag 3, middel 6, hoog 10, mega 16)
+/qc editjumppad mega    → change the pad you stand on afterwards (also: a number, + optional forward)
+/qc jumppadpresets      → list the named heights
 /qc setjumppad 5 0.8    → 5 high with a strong forward shove
 /qc listjumppads        → list pads + their strength
 /qc removejumppad       → remove the nearest pad
 /qc clearjumppads       → wipe all
 ```
 
-Each pad stores its **own** strength, so you can mix 3-block hops and 7-block
-launches around the map.
+Each pad stores its **own** strength, so you can mix 3-block hops and 10-block
+launches around the map. The height is the real peak the player reaches.
 
 ### Powerup rarity
 

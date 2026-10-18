@@ -175,6 +175,11 @@ plek bij uitschakeling `(36)`, `(35)`, … waar je kunt afvallen, `/pause` stopt
 
 ### QuakeCraft
 - [V] Railgun, powerups, hologram-decoy (de railgun pakt hem, geen kill), respawn met bescherming, automatische overtime bij gelijkspel.
+- [ ] **Nacht**: tijdens de match is het het donkerste van de nacht (tijd 18000, blijft staan); na de game staat de wereldtijd weer zoals hij was. `game.fixed-time: -1` laat de tijd met rust.
+- [ ] **Jumppads per pad**: `/qc setjumppad laag|middel|hoog|mega` (of een getal, optioneel + forward) zet een pad met eigen hoogte; `/qc editjumppad <hoogte|preset>` past de pad waar je op staat aan; `/qc jumppadpresets` en `/qc listjumppads` tonen de hoogtes. Mix een pad van 3 en een van 10 en kijk of ze echt zo hoog gaan (de hoogte is nu de echte piek, dus bestaande pads blijven zoals ze waren).
+- [ ] **Mimic Device is weg** (niet meer te vinden, `/qc give mimic_device` kent hem niet).
+- [ ] **Nieuwe wapens** (`/qc give <naam>`): `blink` (teleporteert vooruit, stopt voor een muur, nooit in een blok), `switcheroo` (richt op een vijand, jullie wisselen van plek, teamgenoten niet), `gravity_well` (zwart gat waar je kijkt, trekt vijanden ~4 s naar het midden, jou en teamgenoten niet). Een misser kost geen gebruik.
+- [ ] **Nieuwe buffs** (pak ze op, ze staan ook in `/qc give`): `shield` (vangt één treffer op: geen kill, "Je shield ving de treffer op!"), `double_points` (kills 20 s dubbel), `high_jump`, `cloak` (onzichtbaar, gloeien onthult je), `rapid_fire` (alle cooldowns half). Alle buffs eindigen bij je dood. Kansen staan in `powerup-spawning.weights`.
 
 ### Bingo
 - [ ] `/kmctest bingo_teams` maakt zelf een template-wereld (`bingo_test_template`, een gegenereerde survivalwereld; de eerste keer duurt even) en zet die + de spawn in de config; daarna start Bingo zonder "template ontbreekt" (`/kmcvalidate`). De wereld wordt per match gekopieerd en daarna weer verwijderd.

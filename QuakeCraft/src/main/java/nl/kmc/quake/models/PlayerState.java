@@ -66,17 +66,40 @@ public class PlayerState {
         return true;
     }
 
+    // ---- Timed buffs (picked up, not held) -------------------------
+
+    private long shieldUntilMs;
+    private long doublePointsUntilMs;
+    private long rapidFireUntilMs;
+
+    public void giveShield(long ms)       { shieldUntilMs = System.currentTimeMillis() + ms; }
+    public void giveDoublePoints(long ms) { doublePointsUntilMs = System.currentTimeMillis() + ms; }
+    public void giveRapidFire(long ms)    { rapidFireUntilMs = System.currentTimeMillis() + ms; }
+
+    public boolean hasShield()       { return System.currentTimeMillis() < shieldUntilMs; }
+    public boolean hasDoublePoints() { return System.currentTimeMillis() < doublePointsUntilMs; }
+    public boolean hasRapidFire()    { return System.currentTimeMillis() < rapidFireUntilMs; }
+
+    /** The shield absorbs exactly one hit, then it is gone. */
+    public void breakShield() { shieldUntilMs = 0; }
+
+    /** All timed buffs end (on death). */
+    public void clearBuffs() { shieldUntilMs = 0; doublePointsUntilMs = 0; rapidFireUntilMs = 0; }
+
     // ---- Cooldown --------------------------------------------------
 
+    /** Rapid fire halves every cooldown. */
+    private long scaled(long cooldownMs) { return hasRapidFire() ? cooldownMs / 2 : cooldownMs; }
+
     public boolean canShoot(long cooldownMs) {
-        return System.currentTimeMillis() - lastShotMs >= cooldownMs;
+        return System.currentTimeMillis() - lastShotMs >= scaled(cooldownMs);
     }
 
     public void markShot() { this.lastShotMs = System.currentTimeMillis(); }
 
     public long msUntilNextShot(long cooldownMs) {
         long elapsed = System.currentTimeMillis() - lastShotMs;
-        return Math.max(0, cooldownMs - elapsed);
+        return Math.max(0, scaled(cooldownMs) - elapsed);
     }
 
     // ---- Getters ---------------------------------------------------

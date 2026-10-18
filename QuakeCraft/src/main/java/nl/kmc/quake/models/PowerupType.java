@@ -19,10 +19,17 @@ public enum PowerupType {
     FLASHBANG(true, false),
     AIRSTRIKE(true, false),
     HOLOGRAM_DECOY(true, false),
-    MIMIC_DEVICE(true, false),
+    BLINK(true, false),
+    SWITCHEROO(true, false),
+    GRAVITY_WELL(true, false),
     SHOTGUN(true, false),
     MACHINE_GUN(true, false),
-    SPEED(false, true);
+    SPEED(false, true),
+    SHIELD(false, true),
+    DOUBLE_POINTS(false, true),
+    HIGH_JUMP(false, true),
+    CLOAK(false, true),
+    RAPID_FIRE(false, true);
 
     private final boolean isWeapon;
     private final boolean isBuff;

@@ -175,13 +175,40 @@ public final class WeaponFactory {
                         Component.text("Uses: " + uses, NamedTextColor.GOLD)
                     ));
 
-            case MIMIC_DEVICE -> build(plugin, Material.PLAYER_HEAD, "MIMIC_DEVICE",
-                    Component.text("Mimic Device [" + uses + "]", NamedTextColor.DARK_PURPLE, TextDecoration.BOLD),
+            case BLINK -> build(plugin, Material.ENDER_PEARL, "BLINK",
+                    Component.text("Blink [" + uses + "]", NamedTextColor.DARK_PURPLE, TextDecoration.BOLD),
                     List.of(
-                        Component.text("Right-click om je als een ander team te vermommen", NamedTextColor.GRAY),
-                        Component.text("Alleen visueel — je echte team blijft hetzelfde", NamedTextColor.DARK_GRAY),
+                        Component.text("Right-click om vooruit te teleporteren", NamedTextColor.GRAY),
+                        Component.text("Stopt voor een muur — ontwijk een schot of pak een hoge plek", NamedTextColor.DARK_GRAY),
                         Component.text("Uses: " + uses, NamedTextColor.GOLD)
                     ));
+
+            case SWITCHEROO -> build(plugin, Material.CHORUS_FRUIT, "SWITCHEROO",
+                    Component.text("Switcheroo [" + uses + "]", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD),
+                    List.of(
+                        Component.text("Richt op een vijand en wissel van plek", NamedTextColor.GRAY),
+                        Component.text("Hij staat waar jij stond — en andersom (geen schade)", NamedTextColor.DARK_GRAY),
+                        Component.text("Uses: " + uses, NamedTextColor.GOLD)
+                    ));
+
+            case GRAVITY_WELL -> build(plugin, Material.OBSIDIAN, "GRAVITY_WELL",
+                    Component.text("Gravity Well [" + uses + "]", NamedTextColor.DARK_GRAY, TextDecoration.BOLD),
+                    List.of(
+                        Component.text("Right-click om een zwart gat te plaatsen", NamedTextColor.GRAY),
+                        Component.text("Trekt vijanden een paar seconden naar het midden (geen schade)", NamedTextColor.DARK_GRAY),
+                        Component.text("Uses: " + uses, NamedTextColor.GOLD)
+                    ));
+
+            case SHIELD -> buff(plugin, Material.SHIELD, "SHIELD_BUFF", "Shield", NamedTextColor.AQUA,
+                    "Vangt de eerstvolgende treffer op");
+            case DOUBLE_POINTS -> buff(plugin, Material.GOLD_INGOT, "DOUBLE_POINTS_BUFF", "Double Points", NamedTextColor.GOLD,
+                    "Je kills tellen een tijdje dubbel");
+            case HIGH_JUMP -> buff(plugin, Material.RABBIT_FOOT, "HIGH_JUMP_BUFF", "High Jump", NamedTextColor.GREEN,
+                    "Spring een tijdje veel hoger");
+            case CLOAK -> buff(plugin, Material.PHANTOM_MEMBRANE, "CLOAK_BUFF", "Cloak", NamedTextColor.DARK_AQUA,
+                    "Een tijdje onzichtbaar (gloeien onthult je)");
+            case RAPID_FIRE -> buff(plugin, Material.BLAZE_POWDER, "RAPID_FIRE_BUFF", "Rapid Fire", NamedTextColor.RED,
+                    "Al je wapens laden twee keer zo snel");
 
             case SPEED -> build(plugin, Material.SUGAR, "SPEED_BUFF",
                     Component.text("Speed II Boost", NamedTextColor.GREEN, TextDecoration.BOLD),
@@ -189,6 +216,12 @@ public final class WeaponFactory {
                         Component.text("Pak op voor 15 sec speed II", NamedTextColor.GRAY)
                     ));
         };
+    }
+
+    /** A pick-up buff: applied the moment it is picked up, the item only exists as the floating pickup. */
+    private static ItemStack buff(QuakeCraftPlugin plugin, Material mat, String id, String name, NamedTextColor color, String what) {
+        return build(plugin, mat, id, Component.text(name, color, TextDecoration.BOLD),
+                List.of(Component.text(what, NamedTextColor.GRAY)));
     }
 
     private static ItemStack build(QuakeCraftPlugin plugin, Material mat, String weaponId,

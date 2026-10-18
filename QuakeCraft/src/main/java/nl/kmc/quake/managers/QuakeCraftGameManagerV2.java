@@ -42,6 +42,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     private World   arenaWorld;
     private boolean arenaWorldPreviousPvp;
+    private long    arenaWorldPreviousTime;
+    private org.bukkit.scheduler.BukkitTask nightTask;
 
     /**
      * QuakeCraft match-start state machine, layered on top of the generic
@@ -114,8 +116,26 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         if (arenaWorld != null) {
             arenaWorldPreviousPvp = arenaWorld.getPVP();
             arenaWorld.setPVP(true);
+            applyNight(arenaWorld);
         }
         runStartFlow();
+    }
+
+    /** The darkest part of the night, frozen there for the whole match (game.fixed-time, -1 = leave the time alone). */
+    private void applyNight(World w) {
+        long t = plugin.getConfig().getLong("game.fixed-time", 18000L);
+        if (t < 0) return;
+        arenaWorldPreviousTime = w.getTime();
+        w.setTime(t);
+        // Held in place by re-setting the time (no game rule: those differ per server version).
+        nightTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> w.setTime(t), 20L, 20L);
+    }
+
+    private void restoreTime(World w) {
+        if (nightTask == null) return;
+        nightTask.cancel();
+        nightTask = null;
+        w.setTime(arenaWorldPreviousTime);
     }
 
     // ── RUNNING — combat goes live ────────────────────────────────────────────
@@ -371,13 +391,13 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         if (gameTimerTask != null) { gameTimerTask.cancel(); gameTimerTask = null; }
         if (bossBar       != null) { bossBar.removeAll();   bossBar       = null; }
 
-        nl.kmc.quake.weapons.MimicDeviceWeapon.restoreAll();
         plugin.getPowerupSpawner().stop();
         plugin.getMineManager().stop();
         plugin.getDecoyManager().stop();
 
         if (arenaWorld != null) {
             arenaWorld.setPVP(arenaWorldPreviousPvp);
+            restoreTime(arenaWorld);
             arenaWorld = null;
         }
 
@@ -462,6 +482,17 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         // no assist credit. Every weapon routes through here (or TeamUtil directly).
         if (TeamUtil.areTeammates(plugin, shooter, target)) return;
 
+        // Shield powerup: the hit is soaked up, nobody dies, the shield is gone.
+        if (targetState.hasShield()) {
+            targetState.breakShield();
+            Location at = target.getLocation().add(0, 1, 0);
+            target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at, 40, 0.4, 0.6, 0.4, 0.3);
+            nl.kmc.quake.util.Sfx.play(plugin, at, "shield.break", Sound.ITEM_SHIELD_BREAK, 1f, 1f);
+            target.sendActionBar(net.kyori.adventure.text.Component.text("§b🛡 Je shield ving de treffer op!"));
+            shooter.sendActionBar(net.kyori.adventure.text.Component.text("§b🛡 " + target.getName() + " had een shield!"));
+            return;
+        }
+
         long revengeWindowMs = plugin.getConfig().getLong("points.revenge-window-ms", 10000);
         UUID prevKiller = lastKilledBy.get(shooter.getUniqueId());
         Long prevKilledAt = lastKilledAt.get(shooter.getUniqueId());
@@ -474,12 +505,14 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
         shooterState.addKill();
         targetState.addDeath();
+        targetState.clearBuffs();
         lastKilledBy.put(target.getUniqueId(), shooter.getUniqueId());
         lastKilledAt.put(target.getUniqueId(), System.currentTimeMillis());
 
         int perKill  = plugin.getConfig().getInt("points.per-kill", 10);
         int headPts  = plugin.getConfig().getInt("points.headshot", 12);
         int award    = headshot ? headPts : perKill;
+        if (shooterState.hasDoublePoints()) award *= 2;
         api.points().givePoints(shooter.getUniqueId(), award, PointAward.Reason.KILL, registration.getId());
 
         // Hit/kill feed: "<shooter> heeft <target> geraakt met een <weapon>".

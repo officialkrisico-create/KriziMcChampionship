@@ -173,6 +173,28 @@ public class ArenaManager {
         save();
     }
 
+    /** The jump pad nearest to (and within 2 blocks of) the given location, or null. */
+    public nl.kmc.quake.models.JumpPad nearestJumpPad(Location near) {
+        Location floor = near.getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getLocation();
+        nl.kmc.quake.models.JumpPad best = null;
+        double bestDist = 4.0;
+        for (var pad : jumpPads) {
+            Location l = pad.getLocation();
+            if (l.getWorld() != floor.getWorld()) continue;
+            double d = l.distanceSquared(floor);
+            if (d <= bestDist) { bestDist = d; best = pad; }
+        }
+        return best;
+    }
+
+    /** Changes the strength of an existing pad; a null forward keeps its current forward boost. */
+    public void updateJumpPad(nl.kmc.quake.models.JumpPad pad, double height, Double forward) {
+        jumpPads.remove(pad);
+        jumpPads.add(new nl.kmc.quake.models.JumpPad(pad.getLocation(), nl.kmc.quake.models.JumpPad.heightToVelocity(height),
+                forward != null ? forward : pad.getForward(), height));
+        save();
+    }
+
     /** Removes the jump pad nearest to (and within 2 blocks of) the given location. */
     public boolean removeNearestJumpPad(Location near) {
         Location floor = near.getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getLocation();

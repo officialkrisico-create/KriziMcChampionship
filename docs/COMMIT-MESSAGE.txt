@@ -1,38 +1,26 @@
-Centraal arena-systeem: automatische registratie van game-arena's, void-wereld per game, /kmcarena en /kmctest met de eigen arena
+QuakeCraft: nacht, jumppads met eigen hoogte, Mimic Device eruit en acht nieuwe powerups
 
-Automatisch registreren (de eigen commando's van de games blijven leidend)
-- Elke game die via AbstractGamePlugin draait (en Adventure Escape) meldt zich aan bij ArenaService; elke saveConfig() van de game
-  (alle setup-commando's eindigen daarin) en elk commando van een game-plugin (ArenaCommandWatcher) synchroniseert de arena
-  gedebounced naar het centrale overzicht. Bestaande arena's worden bij het opstarten opgepakt, zonder opnieuw instellen
-- ArenaSpec leest een arena uit elke game-config zonder gamekennis (secties arena/course/maps/circuits/world, instelbaar per
-  game met arenaSections()): wereld, locaties, regio's, grenzen, spawns, vingerafdruk; de shipped standaardconfig telt niet als arena
-- Eén bron van waarheid: de config van de game is het werkexemplaar van de actieve arena; registry.yml en de kopie
-  (arenas/<game>/<arena>/config.yml, met config.prev.yml) zijn een spiegel. Een mislukte sync logt alleen en raakt de config niet aan
+Sfeer
+- De match speelt in het donkerste van de nacht: wereldtijd 18000, vastgehouden met een herhalende taak (geen gamerule, want
+  QuakeCraft bouwt tegen een oudere API); de vorige tijd wordt aan het eind teruggezet. game.fixed-time, -1 = niet aanraken
 
-Void-werelden
-- ArenaWorldManager: kmc_<game> (kmc_<game>_<arena> voor extra arena's), lege VoidGenerator, veilig platform op de spawn, geen mobs,
-  vaste tijd/weer, autosave aan; alleen gemaakt als nodig, hergebruikt als hij bestaat, na een herstart opnieuw geladen,
-  nooit verwijderd of gereset; de hoofdwereld is beschermd
+Jumppads
+- Elke pad had al een eigen hoogte; nu is de hoogte ook echt de hoogte: JumpPad.heightToVelocity zoekt de snelheid met de echte
+  spelerfysica (zwaartekracht 0.08, demping 0.98) i.p.v. een gok. Opgeslagen pads houden hun opgeslagen snelheid
+- /qc setjumppad <getal|preset> [forward], nieuw /qc editjumppad <getal|preset> [forward] (de pad waar je op staat),
+  /qc jumppadpresets; presets in config jump-pad.presets (laag 3, middel 6, hoog 10, mega 16)
 
-/kmcarena (uitgebreid; setorigin, setteamspawn, addsolospawn, status, paste, reset blijven werken)
-- list [game], info, validate, world [create|tp], tp, create, use, remove (confirm, bestanden naar _removed), setspawn,
-  save, load (confirm bij afwijkende blokken), pos1/pos2/bounds, autorestore, sync; tab-completion, korte namen (sg)
-- Blokken-snapshot (BlockCodec, gzip, palette + run-length) in batches per tick; arena-grenzen automatisch of handmatig
+Powerups
+- Mimic Device verwijderd (klasse, enum, config, gewicht, geluiden, README)
+- Nieuwe wapens: Blink (teleport naar waar je kijkt, stopt voor muren), Switcheroo (wissel van plek met de vijand die je raakt),
+  Gravity Well (zwart gat dat vijanden naar het midden trekt). Een misser kost geen gebruik
+- Nieuwe buffs bij oppakken: Shield (vangt één treffer op), Double Points (kills dubbel), High Jump, Cloak (onzichtbaar),
+  Rapid Fire (alle cooldowns half). PlayerState houdt de timers bij en ze eindigen bij de dood
+- Kansen in powerup-spawning.weights, instellingen per powerup in config
 
-/kmctest
-- Gebruikt de geregistreerde arena van de game in zijn eigen void-wereld: heeft de game een arena, dan valideren en teleporteren
-  (niets herbouwen); heeft hij er geen, dan een testarena in zijn void-wereld; rebuild bouwt opnieuw (een eigen arena vraagt
-  confirm en krijgt eerst een backup); all confirm slaat games met een arena over; nooit een willekeurige keuze bij meerdere arena's
-- Bij elke start laadt het systeem de arena-wereld en herstelt blokken als autorestore aanstaat; problemen komen in de melding
+Tests
+- QuakeModelsTest (7): jumppad-hoogte = echte piek, schild breekt na één treffer, buffs eindigen bij de dood, rapid fire halveert
+  de cooldown, Mimic Device bestaat niet meer
+- docs/TESTEN.md (QuakeCraft) en README bijgewerkt
 
-Download en lobby
-- /kmcarena download <game|lobby> [arena] [noblocks]: een zip (manifest, instellingen, verse blokken, extra bestanden) in plugins/KMCCore/arenas/_exports/<game>/
-  en een klikbare tijdelijke link (ArenaDownloadServer: start pas bij de eerste link, stopt als alle links verlopen of gebruikt zijn; lange
-  willekeurige token, 10 minuten, 3 keer, precies dat ene bestand); exports toont de downloads
-- /kmcarena import <zip> [arena]: een pakket uit arenas/_imports/ als NIEUWE arena, met pad-controle (zip-slip), naamcontrole en groottelimiet;
-  activeren (use) en blokken plaatsen (load) blijven aparte stappen
-- De lobby is een arena (lobby): instellingen uit arena.lobby, gebied rond de lobby (arena-snapshots.lobby-radius), extra bestanden
-  podium.yml/presenter.yml/rank-npcs.yml/npcs.yml; info, validate, save, load en download werken ervoor
-
-Tests: ArenaCoreTest, ArenaPackageTest (rondreis, pad-trucs, te groot, geen pakket) (namen, game-herkenning, arena-uitlezing, vingerafdruk, registry bewaard na herstart, beschadigde registry,
-snapshot-roundtrip en -weigering). README en docs/TESTEN.md (sectie 1.4) bijgewerkt; `mvn clean verify` groen (niet op een server getest).
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

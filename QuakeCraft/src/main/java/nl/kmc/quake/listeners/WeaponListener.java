@@ -115,8 +115,14 @@ public class WeaponListener implements Listener {
                 plugin.getDecoyManager().deploy(p);
                 consumeUse(p, state, item);
             }
-            case "MIMIC_DEVICE" -> {
-                if (nl.kmc.quake.weapons.MimicDeviceWeapon.activate(plugin, p, state)) consumeUse(p, state, item);
+            case "BLINK" -> {
+                if (nl.kmc.quake.weapons.BlinkWeapon.fire(plugin, p, state)) consumeUse(p, state, item);
+            }
+            case "SWITCHEROO" -> {
+                if (nl.kmc.quake.weapons.SwitcherooWeapon.fire(plugin, p, state)) consumeUse(p, state, item);
+            }
+            case "GRAVITY_WELL" -> {
+                if (nl.kmc.quake.weapons.GravityWellWeapon.fire(plugin, p, state)) consumeUse(p, state, item);
             }
             case "GRENADE" -> {
                 GrenadeWeapon.throwGrenade(plugin, p);
@@ -193,6 +199,11 @@ public class WeaponListener implements Listener {
             return;
         }
 
+        if (type.isBuff()) {                      // the other buffs: shield, double points, high jump, cloak, rapid fire
+            applyBuff(p, state, type);
+            return;
+        }
+
         int uses = plugin.getConfig().getInt("powerups." + type.getConfigKey() + ".uses", 1);
         state.setActivePowerup(new ActivePowerup(type, uses));
 
@@ -203,6 +214,37 @@ public class WeaponListener implements Listener {
         p.sendActionBar(net.kyori.adventure.text.Component.text(
                 org.bukkit.ChatColor.YELLOW + "✦ " + type.name() + " (" + uses + " uses)"));
         p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.0f);
+    }
+
+    private void applyBuff(Player p, PlayerState state, PowerupType type) {
+        String key = type.getConfigKey();
+        int seconds = plugin.getConfig().getInt("powerups." + key + ".duration-seconds", 15);
+        String label;
+        switch (type) {
+            case SHIELD -> { state.giveShield(seconds * 1000L); label = "§b✦ Shield — vangt je volgende treffer op!"; }
+            case DOUBLE_POINTS -> { state.giveDoublePoints(seconds * 1000L); label = "§6✦ Dubbele punten voor " + seconds + "s!"; }
+            case RAPID_FIRE -> { state.giveRapidFire(seconds * 1000L); label = "§c✦ Rapid Fire — dubbele vuursnelheid voor " + seconds + "s!"; }
+            case HIGH_JUMP -> {
+                int amp = plugin.getConfig().getInt("powerups.high_jump.amplifier", 3);
+                potion(p, "jump_boost", seconds, amp);
+                label = "§a✦ High Jump voor " + seconds + "s!";
+            }
+            case CLOAK -> {
+                potion(p, "invisibility", seconds, 0);
+                label = "§3✦ Cloak — onzichtbaar voor " + seconds + "s!";
+            }
+            default -> { return; }
+        }
+        p.sendActionBar(net.kyori.adventure.text.Component.text(label));
+        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.3f);
+    }
+
+    private void potion(Player p, String effectKey, int seconds, int amplifier) {
+        try {
+            PotionEffectType t = RegistryAccess.registryAccess().getRegistry(RegistryKey.MOB_EFFECT)
+                    .get(NamespacedKey.minecraft(effectKey));
+            if (t != null) p.addPotionEffect(new PotionEffect(t, seconds * 20, amplifier, true, false, true));
+        } catch (Exception ignored) { }
     }
 
     private PotionEffectType speed() {

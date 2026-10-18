@@ -73,14 +73,34 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
                 plugin.getArenaManager().clearPowerupLocations();
                 sender.sendMessage(ChatColor.GREEN + "Alle powerup locaties gewist.");
             }
+            case "editjumppad" -> {
+                if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return true; }
+                if (args.length < 2) { sender.sendMessage(ChatColor.RED + "Gebruik: /qc editjumppad <hoogte|laag|middel|hoog|mega> [forward]  (sta op of naast de pad)"); return true; }
+                var pad = plugin.getArenaManager().nearestJumpPad(p.getLocation());
+                if (pad == null) { sender.sendMessage(ChatColor.RED + "Geen jump pad binnen 2 blokken. Sta op de pad."); return true; }
+                Double h = jumpHeight(args[1]);
+                if (h == null) { sender.sendMessage(ChatColor.RED + "Hoogte moet een getal zijn of een van: " + String.join(", ", jumpPresets().keySet())); return true; }
+                Double fwd = null;
+                if (args.length >= 3) {
+                    try { fwd = Double.parseDouble(args[2]); }
+                    catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Forward moet een getal zijn."); return true; }
+                }
+                plugin.getArenaManager().updateJumpPad(pad, h, fwd);
+                sender.sendMessage(ChatColor.GREEN + "Jump pad aangepast: ±" + h + " blokken hoog.");
+            }
+            case "jumppadpresets" -> {
+                sender.sendMessage(ChatColor.GOLD + "Hoogtes voor /qc setjumppad en /qc editjumppad:");
+                jumpPresets().forEach((k, v) -> sender.sendMessage(ChatColor.YELLOW + " " + k + ChatColor.GRAY + " = " + v + " blokken"));
+            }
             case "setjumppad" -> {
                 if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return true; }
                 double defHeight  = plugin.getConfig().getDouble("jump-pad.default-height", 4.0);
                 double defForward = plugin.getConfig().getDouble("jump-pad.forward", 0.4);
                 double height = defHeight, forward = defForward;
                 if (args.length >= 2) {
-                    try { height = Double.parseDouble(args[1]); }
-                    catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Hoogte moet een getal zijn."); return true; }
+                    Double h = jumpHeight(args[1]);
+                    if (h == null) { sender.sendMessage(ChatColor.RED + "Hoogte moet een getal zijn of een van: " + String.join(", ", jumpPresets().keySet())); return true; }
+                    height = h;
                 }
                 if (args.length >= 3) {
                     try { forward = Double.parseDouble(args[2]); }
@@ -167,10 +187,26 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    /** The named jump heights from jump-pad.presets (name -> blocks). */
+    private java.util.Map<String, Double> jumpPresets() {
+        java.util.Map<String, Double> out = new java.util.LinkedHashMap<>();
+        var sec = plugin.getConfig().getConfigurationSection("jump-pad.presets");
+        if (sec != null) for (String k : sec.getKeys(false)) out.put(k.toLowerCase(), sec.getDouble(k));
+        return out;
+    }
+
+    /** A number of blocks, or the name of a preset; null when it is neither. */
+    private Double jumpHeight(String arg) {
+        Double preset = jumpPresets().get(arg.toLowerCase());
+        if (preset != null) return preset;
+        try { double d = Double.parseDouble(arg); return d > 0 ? d : null; }
+        catch (NumberFormatException e) { return null; }
+    }
+
     private void usage(CommandSender s) {
         s.sendMessage(ChatColor.RED + "Gebruik: /qc <start|stop|setworld|setspawn|clearspawns"
                 + "|setpowerup|removepowerup|clearpowerups|listpowerups"
-                + "|setjumppad|removejumppad|clearjumppads|listjumppads|status|reload>");
+                + "|setjumppad|editjumppad|jumppadpresets|removejumppad|clearjumppads|listjumppads|status|reload>");
     }
 
     @Override
@@ -178,7 +214,7 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1)
             return List.of("start","stop","setworld","setspawn","clearspawns",
                     "setpowerup","removepowerup","clearpowerups","listpowerups",
-                    "setjumppad","removejumppad","clearjumppads","listjumppads",
+                    "setjumppad","editjumppad","jumppadpresets","removejumppad","clearjumppads","listjumppads",
                     "give","status","reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
@@ -188,6 +224,8 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
             for (var t : nl.kmc.quake.models.PowerupType.values()) names.add(t.getConfigKey());
             return names.stream().filter(n -> n.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         }
+        if (args.length == 2 && (args[0].equalsIgnoreCase("setjumppad") || args[0].equalsIgnoreCase("editjumppad")))
+            return jumpPresets().keySet().stream().filter(n -> n.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("setworld"))
             return Bukkit.getWorlds().stream().map(World::getName)
                     .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))

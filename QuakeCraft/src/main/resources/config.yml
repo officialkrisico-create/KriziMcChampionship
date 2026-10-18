@@ -11,6 +11,10 @@
 # ================================================================
 
 game:
+  # World time during the match: 18000 = the darkest part of the night, frozen. -1 = leave the time alone.
+  # The previous time and day cycle are restored afterwards.
+  fixed-time: 18000
+
   # First INDIVIDUAL player to reach this kill count wins
   kill-target: 25
   
@@ -280,17 +284,38 @@ powerups:
     # How long the decoy stands before vanishing
     lifetime-seconds: 10
 
-  mimic_device:
-    display-name: "&5&lMimic Device"
-    material: PLAYER_HEAD
+  blink:
+    display-name: "&5&lBlink"
+    material: ENDER_PEARL
+    uses: 3
+    rarity: rare
+    cooldown-ms: 1000
+    bonus-coins: 20
+    # How far you teleport (blocks); stops in front of a wall
+    range: 14
+
+  switcheroo:
+    display-name: "&d&lSwitcheroo"
+    material: CHORUS_FRUIT
     uses: 2
     rarity: epic
-    cooldown-ms: 2000
-    bonus-coins: 30
-    # How long the visual disguise lasts
-    duration-seconds: 12
-    # Which teams may be mimicked (empty = any other team)
-    allowed-targets: []
+    cooldown-ms: 1000
+    bonus-coins: 25
+    max-range: 40
+
+  gravity_well:
+    display-name: "&8&lGravity Well"
+    material: OBSIDIAN
+    uses: 2
+    rarity: epic
+    cooldown-ms: 1500
+    bonus-coins: 25
+    max-range: 30
+    # Enemies within this many blocks are pulled to the centre
+    radius: 8
+    duration-seconds: 4
+    # Pull per tick (0.1 = gentle, 0.4 = hard)
+    pull-strength: 0.22
 
   speed:
     display-name: "&a&lSpeed II Boost"
@@ -298,6 +323,42 @@ powerups:
     rarity: common
     duration-seconds: 15
     bonus-coins: 15
+
+  shield:
+    display-name: "&b&lShield"
+    material: SHIELD
+    rarity: rare
+    # Absorbs ONE hit; gone after this many seconds if unused
+    duration-seconds: 25
+
+  double_points:
+    display-name: "&6&lDouble Points"
+    material: GOLD_INGOT
+    rarity: epic
+    # Kills (and headshots) are worth double for this long
+    duration-seconds: 20
+
+  high_jump:
+    display-name: "&a&lHigh Jump"
+    material: RABBIT_FOOT
+    rarity: common
+    duration-seconds: 20
+    # Jump Boost level minus one (3 = Jump Boost IV, ~6 blocks)
+    amplifier: 3
+
+  cloak:
+    display-name: "&3&lCloak"
+    material: PHANTOM_MEMBRANE
+    rarity: rare
+    # Invisible; Glowing (recon dart / flashbang) still shows you
+    duration-seconds: 12
+
+  rapid_fire:
+    display-name: "&c&lRapid Fire"
+    material: BLAZE_POWDER
+    rarity: rare
+    # Every weapon cooldown is halved
+    duration-seconds: 15
 
 # ================================================================
 # Powerup spawning
@@ -321,27 +382,45 @@ powerup-spawning:
     flashbang: 10
     airstrike: 3       # legendary — very rare
     hologram_decoy: 8
-    mimic_device: 8
+    blink: 10
+    switcheroo: 6
+    gravity_well: 6
     shotgun: 25
     machine_gun: 30
     speed: 30
+    shield: 14
+    double_points: 6
+    high_jump: 14
+    cloak: 8
+    rapid_fire: 10
 
 # ================================================================
 # Jump pads
 # ================================================================
-# Place with /qc setjumppad [height] [forward] while standing on the block you
+# Place with /qc setjumppad [height|preset] [forward] while standing on the block you
 # want to turn into a pad. Each pad stores its OWN strength, so you can mix
-# 3-block hops and 7-block launches around the map. Works on any block type.
+# 3-block hops and 10-block launches around the map. Works on any block type.
+# The height is the real peak the player reaches (computed from the player physics).
 #
 #   /qc setjumppad           → uses default-height below
 #   /qc setjumppad 7         → ~7 blocks high
+#   /qc setjumppad hoog      → the "hoog" preset below
 #   /qc setjumppad 5 0.8     → ~5 high with a strong forward boost
+#   /qc editjumppad mega     → change the pad you stand on (or next to) afterwards
+#   /qc jumppadpresets       → list the presets
+#   /qc listjumppads         → every pad with its height
 
 jump-pad:
   # Default jump height (blocks) when /qc setjumppad is run with no number.
   default-height: 4.0
   # Default forward boost in the direction the player is facing.
   forward: 0.4
+  # Named heights for /qc setjumppad and /qc editjumppad (blocks). Add your own.
+  presets:
+    laag: 3
+    middel: 6
+    hoog: 10
+    mega: 16
 
 # ================================================================
 # Killstreaks
@@ -449,8 +528,6 @@ sounds:
   airstrike.whistle:  "ENTITY_FIREWORK_ROCKET_LARGE_BLAST:1.0:0.6"
   decoy.deploy: "ENTITY_ALLAY_ITEM_GIVEN:1.0:0.8"
   decoy.pop:    "ENTITY_ALLAY_DEATH:1.0:1.2"
-  mimic_device.activate:   "ENTITY_ILLUSIONER_CAST_SPELL:1.0:1.0"
-  mimic_device.deactivate: "ENTITY_ILLUSIONER_MIRROR_MOVE:1.0:1.2"
 
   # Rarity stingers (global)
   rarity.legendary: "UI_TOAST_CHALLENGE_COMPLETE:1.0:1.0"
