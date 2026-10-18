@@ -64,6 +64,12 @@ public final class ArenaService {
     public void start() {
         registry.load();
         Bukkit.getScheduler().runTask(plugin, worlds::loadAllManaged);      // after the server finished loading its worlds
+        // Drop-in arenas: zips in arenas/_imports/ are installed a few seconds after startup, when every game has announced itself.
+        if (plugin.getConfig().getBoolean("arena-import.auto", true))
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                try { installImports(t -> plugin.getLogger().info("[Arena] " + t.replaceAll("§.", ""))); }
+                catch (Throwable t) { plugin.getLogger().warning("[Arena] automatic import failed: " + t); }
+            }, 100L);
         flushTask = Bukkit.getScheduler().runTaskTimer(plugin, registry::flush, 200L, 200L);
         plugin.getLogger().info("[Arena] registry loaded: " + registry.games().size() + " game(s) with arenas, "
                 + registry.worlds().size() + " managed world(s)");
@@ -483,26 +489,93 @@ public final class ArenaService {
      * @return an error message, or null
      */
     public String importPackage(String fileName, String wantedArena, Consumer<String> say) {
+        return importOne(fileName, wantedArena, say).error();
+    }
+
+    /** What an import made: the error, or the game and the arena id it was added as. */
+    public record ImportResult(String error, String game, String arena) {
+        static ImportResult fail(String error) { return new ImportResult(error, null, null); }
+    }
+
+    /**
+     * Drop-in install: every zip in {@code arenas/_imports/} is imported as a NEW arena (never over an existing one). When
+     * the game has no arena on this server yet, it is also activated and its world and blocks are put in place, so moving
+     * to another server is: copy the zip into _imports and start. A game that already has an arena keeps it; the import
+     * waits as an extra profile for {@code /kmcarena use}. Installed zips move to {@code _imports/_done/}.
+     *
+     * @return how many zips were looked at
+     */
+    public int installImports(Consumer<String> say) {
+        File[] zips = importsDir().listFiles((d, n) -> n.endsWith(".zip"));
+        if (zips == null || zips.length == 0) return 0;
+        java.util.Arrays.sort(zips);
+        syncAll(SOURCE_GAME);                                              // so "does this game already have an arena" is current
+        boolean auto = plugin.getConfig().getBoolean("arena-import.auto-activate", true);
+        for (File f : zips) {
+            String game;
+            try { game = ArenaPackage.readManifest(f).game(); }
+            catch (Exception ex) { say.accept("§c" + f.getName() + ": geen geldig arena-pakket (" + ex.getMessage() + ")"); continue; }
+            boolean free = !hasAnyArena(game);                             // decided BEFORE the import adds a profile
+            ImportResult r = importOne(f.getName(), null, say);
+            if (r.error() != null) { say.accept("§c" + f.getName() + ": " + r.error()); continue; }
+            markInstalled(f);
+            if (auto && free) activateImported(r.game(), r.arena(), say);
+            else say.accept("§7" + r.game() + " heeft al een arena: '" + r.arena() + "' staat klaar als extra arena (§e/kmcarena use "
+                    + r.game() + " " + r.arena() + " confirm§7 en §e/kmcarena load " + r.game() + " " + r.arena() + "§7 om hem te gebruiken).");
+        }
+        return zips.length;
+    }
+
+    private void markInstalled(File zip) {
+        File done = new File(importsDir(), "_done");
+        try {
+            java.nio.file.Files.createDirectories(done.toPath());
+            File target = new File(done, zip.getName());
+            if (target.exists()) target = new File(done, System.currentTimeMillis() + "-" + zip.getName());
+            java.nio.file.Files.move(zip.toPath(), target.toPath());
+        } catch (Exception ex) {
+            plugin.getLogger().warning("[Arena] could not move " + zip.getName() + " to _imports/_done: " + ex.getMessage());
+        }
+    }
+
+    /** Activates a freshly imported arena, creates its void world when that is one of ours, and places the blocks. */
+    private void activateImported(String game, String arena, Consumer<String> say) {
+        String err = use(game, arena, true);
+        if (err != null) { say.accept("§c" + game + "/" + arena + ": " + err); return; }
+        Entry e = registry.get(game, arena);
+        String wn = arenaWorldName(e);
+        World w = Bukkit.getWorld(wn);
+        if (w == null && wn.matches("kmc_[a-z0-9_\\-]+")) {                      // only worlds of this system are ever made for an import
+            try { w = worlds.ensureNamed(wn, game, arena); }
+            catch (Throwable t) { say.accept("§cDe wereld '" + wn + "' kon niet worden gemaakt: " + t.getMessage()); }
+        }
+        say.accept("§a✔ " + game + "/" + arena + " geïnstalleerd en actief.");
+        if (w == null) { say.accept("§eDe wereld '" + wn + "' bestaat hier niet: de blokken zijn niet geplaatst. Maak of kopieer die wereld en gebruik /kmcarena load " + game + " " + arena + "."); return; }
+        if (registry.blocksFile(game, arena).isFile()) load(game, arena, true, say);
+        else say.accept("§7Het pakket bevat geen blokken: alleen de instellingen zijn overgenomen.");
+    }
+
+    private ImportResult importOne(String fileName, String wantedArena, Consumer<String> say) {
         if (fileName == null || fileName.contains("/") || fileName.contains("\\") || fileName.contains("..") || !fileName.endsWith(".zip"))
-            return "Gebruik de naam van een .zip in plugins/KMCCore/arenas/_imports/ (zonder pad).";
+            return ImportResult.fail("Gebruik de naam van een .zip in plugins/KMCCore/arenas/_imports/ (zonder pad).");
         File f = new File(importsDir(), fileName);
-        if (!f.isFile()) return "Geen bestand '" + fileName + "' in plugins/KMCCore/arenas/_imports/.";
+        if (!f.isFile()) return ImportResult.fail("Geen bestand '" + fileName + "' in plugins/KMCCore/arenas/_imports/.");
         ArenaPackage.Manifest m;
         try { m = ArenaPackage.readManifest(f); }
-        catch (Exception ex) { return "Geen geldig arena-pakket: " + ex.getMessage(); }
-        if (!bindings.containsKey(m.game())) return "De game '" + m.game() + "' uit het pakket is op deze server niet geladen.";
+        catch (Exception ex) { return ImportResult.fail("Geen geldig arena-pakket: " + ex.getMessage()); }
+        if (!bindings.containsKey(m.game())) return ImportResult.fail("De game '" + m.game() + "' uit het pakket is op deze server niet geladen.");
         String id = wantedArena != null ? ArenaNames.arenaId(wantedArena) : ArenaNames.arenaId(m.arena());
-        if (id == null) return "Ongeldige arena-naam.";
+        if (id == null) return ImportResult.fail("Ongeldige arena-naam.");
         if (wantedArena == null) {
             String base = id;
             for (int i = 2; registry.get(m.game(), id) != null; i++) id = ArenaNames.arenaId(base + "-" + i);
-        } else if (registry.get(m.game(), id) != null) return "Arena '" + id + "' bestaat al voor " + m.game() + "; kies een andere naam (er wordt nooit iets overschreven).";
+        } else if (registry.get(m.game(), id) != null) return ImportResult.fail("Arena '" + id + "' bestaat al voor " + m.game() + "; kies een andere naam (er wordt nooit iets overschreven).");
         File dir = registry.arenaDir(m.game(), id);
-        if (dir.exists() && dir.list() != null && dir.list().length > 0) return "De map van '" + id + "' bestaat al; er wordt niets overschreven.";
+        if (dir.exists() && dir.list() != null && dir.list().length > 0) return ImportResult.fail("De map van '" + id + "' bestaat al; er wordt niets overschreven.");
         long maxBytes = plugin.getConfig().getLong("arena-download.max-import-mb", 200L) * 1024 * 1024;
         List<String> names;
         try { names = ArenaPackage.extract(f, dir, maxBytes); }
-        catch (Exception ex) { return "Importeren mislukt: " + ex.getMessage(); }
+        catch (Exception ex) { return ImportResult.fail("Importeren mislukt: " + ex.getMessage()); }
         Entry e = registry.ensure(m.game(), id, "imported");
         e.world = m.world() == null ? "" : m.world();
         if (m.bounds() != null) { e.bounds = m.bounds(); e.boundsManual = true; }
@@ -521,6 +594,6 @@ public final class ArenaService {
         if (names.stream().anyMatch(n -> n.startsWith("files/")))
             say.accept("§7Extra bestanden staan in arenas/" + m.game() + "/" + id + "/files/ — kopieer ze zelf naar plugins/KMCCore/ als je ze wilt gebruiken (er wordt niets automatisch overschreven).");
         say.accept("§7Volgende stappen: §e/kmcarena use " + m.game() + " " + id + " confirm §7(instellingen activeren) en §e/kmcarena load " + m.game() + " " + id + " §7(blokken plaatsen).");
-        return null;
+        return new ImportResult(null, m.game(), id);
     }
 }

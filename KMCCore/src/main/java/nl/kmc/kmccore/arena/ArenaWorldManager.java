@@ -49,8 +49,10 @@ public final class ArenaWorldManager {
      *
      * @throws IllegalStateException when the world cannot be made or loaded
      */
-    public World ensure(String game, String arena) {
-        String name = nameFor(game, arena);
+    public World ensure(String game, String arena) { return ensureNamed(nameFor(game, arena), game, arena); }
+
+    /** Same as {@link #ensure}, for a world with a given name (an imported arena brings the name of its world with it). */
+    public World ensureNamed(String name, String game, String arena) {
         World w = loaded(name);
         if (w != null) { registry.registerWorld(name, game, arena); return w; }
         if (isProtected(name)) throw new IllegalStateException("'" + name + "' is a main world of the server");

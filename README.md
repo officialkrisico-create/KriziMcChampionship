@@ -957,8 +957,13 @@ has to be set up again, and nothing in a game's config is ever changed by the mi
 * **Download**: `/kmcarena download <game|lobby> [arena]` packs the arena (settings, fresh blocks, and for the lobby the stage/host/NPC files) into a zip in
   `plugins/KMCCore/arenas/_exports/<game>/` (one folder per game) and gives a clickable link that works a few minutes and a few times
   (`arena-download.*` in config.yml; open that port or set `public-host`; the web server only runs while a link is valid).
-  `/kmcarena exports` lists them. **Import**: put a package in `arenas/_imports/`, `/kmcarena import <file.zip> [arena]` adds it as a NEW
-  arena (never over an existing one); then `use` and `load` are separate, explicit steps.
+  `/kmcarena exports` lists them.
+* **Drop-in import (moving to another server)**: copy the zip from `arenas/_exports/<game>/` into `plugins/KMCCore/arenas/_imports/` on the
+  other server and start it (or run `/kmcarena import`). Every zip becomes a NEW arena (never over an existing one) and moves to `_imports/_done/`.
+  A game that has **no arena on that server yet** also gets it activated, its void world (`kmc_*`) made and its blocks placed, so it is ready
+  to play. A game that already has an arena keeps it; the import waits as an extra profile for `/kmcarena use <game> <arena> confirm` and
+  `/kmcarena load <game> <arena>`. `/kmcarena import <file.zip> [arena]` imports one file under a name of your choice (no auto-activation).
+  Settings: `arena-import.auto` and `arena-import.auto-activate` in config.yml. A package for a game that is not installed stays in `_imports/`.
 * **The lobby is an arena too** (`lobby`): `/kmcarena info|validate|download|save|load lobby`; its area is `arena-snapshots.lobby-radius` around the lobby spawn.
 * **Validation**: `/kmcarena validate <game>` = the game's own validation + world, bounds, spawns, snapshot; the same list
   stops a start with a clear message.

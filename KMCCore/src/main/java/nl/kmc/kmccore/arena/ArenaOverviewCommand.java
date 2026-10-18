@@ -66,10 +66,11 @@ public final class ArenaOverviewCommand implements CommandExecutor, TabCompleter
                 }
                 case "exports" -> exports(s, a.length > 1 ? game(s, a[1]) : null, a.length > 1);
                 case "import" -> {
-                    if (a.length < 2) {
-                        say(s, "§cGebruik: /" + label + " import <bestand.zip> [arena]");
+                    if (a.length < 2 || a[1].equalsIgnoreCase("all")) {
+                        if (svc().installImports(t -> say(s, t)) > 0) return true;
+                        say(s, "§cGebruik: /" + label + " import [all] | import <bestand.zip> [arena]");
                         var files = svc().importable();
-                        say(s, files.isEmpty() ? "§7Zet een gedownload pakket in plugins/KMCCore/arenas/_imports/ en gebruik dan zijn naam."
+                        say(s, files.isEmpty() ? "§7Zet een gedownload pakket in plugins/KMCCore/arenas/_imports/: bij het opstarten (of met /kmcarena import) wordt het vanzelf geïnstalleerd."
                                 : "§7Beschikbaar in _imports: §f" + String.join("§7, §f", files));
                         return true;
                     }

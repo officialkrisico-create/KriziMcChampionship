@@ -17,6 +17,7 @@
       <module fileurl="file://$PROJECT_DIR$/KMCCore/KMCCore.iml" filepath="$PROJECT_DIR$/KMCCore/KMCCore.iml" />
       <module fileurl="file://$PROJECT_DIR$/KnockoutKings/KnockoutKings.iml" filepath="$PROJECT_DIR$/KnockoutKings/KnockoutKings.iml" />
       <module fileurl="file://$PROJECT_DIR$/LaserLogic/LaserLogic.iml" filepath="$PROJECT_DIR$/LaserLogic/LaserLogic.iml" />
+      <module fileurl="file://$PROJECT_DIR$/MazeProtocol/MazeProtocol.iml" filepath="$PROJECT_DIR$/MazeProtocol/MazeProtocol.iml" />
       <module fileurl="file://$PROJECT_DIR$/MobMayhem/MobMayhem.iml" filepath="$PROJECT_DIR$/MobMayhem/MobMayhem.iml" />
       <module fileurl="file://$PROJECT_DIR$/QuakeCraft/QuakeCraft.iml" filepath="$PROJECT_DIR$/QuakeCraft/QuakeCraft.iml" />
       <module fileurl="file://$PROJECT_DIR$/RisingInferno/RisingInferno.iml" filepath="$PROJECT_DIR$/RisingInferno/RisingInferno.iml" />

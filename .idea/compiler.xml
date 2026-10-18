@@ -30,6 +30,7 @@
         <module name="TNTTag" />
         <module name="CraftingCountdown" />
         <module name="FloorIsFalling" />
+        <module name="MazeProtocol" />
         <module name="SpeedBuild" />
         <module name="TGTTOS" />
         <module name="Dodgebolt" />

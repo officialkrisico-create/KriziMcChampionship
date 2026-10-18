@@ -631,6 +631,13 @@ arena-download:
   ttl-minutes: 10             # how long a link works
   max-downloads: 3            # how many times
   max-import-mb: 200          # the biggest package /kmcarena import accepts
+arena-import:
+  # Drop-in arenas: a zip in plugins/KMCCore/arenas/_imports/ is installed a few seconds after the server starts
+  # (or with /kmcarena import). It always becomes a NEW arena; nothing existing is overwritten.
+  auto: true
+  # A game that has no arena on this server yet also gets the import activated, its void world made and its blocks
+  # placed. A game that already has an arena keeps it (use /kmcarena use <game> <arena> confirm to switch).
+  auto-activate: true
 
 # -----------------------------------------------------------------------
 # Death system: nobody really dies in a game. A player who is out gets the death screen (JE BENT DOOD) and becomes an
