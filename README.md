@@ -936,6 +936,45 @@ contribution; par time scales with difficulty too
 
 ---
 
+## Arena system (one overview, one void world per game)
+
+Every game keeps being set up with its **own commands** (`/sg`, `/sw`, `/tgttos`, ...). The arena system watches those
+configs: whenever a game saves its config (or an admin runs one of its commands) the arena is mirrored into the central
+registry, linked to the game and its void world, and shown in `/kmcarena`. Existing arenas are picked up at startup; nothing
+has to be set up again, and nothing in a game's config is ever changed by the mirroring.
+
+* **Void worlds**: `kmc_<game>` (`kmc_<game>_<arena>` for extra arenas), generated empty, with a small safety platform at the
+  spawn, no mobs, fixed time and weather, autosave on. Created only when needed (`/kmcarena world|tp|create`, `/kmctest`),
+  reused when they exist, loaded again after a restart, **never deleted or reset**.
+* **Files**: `plugins/KMCCore/arenas/registry.yml` (the overview), `arenas/<game>/<arena>/config.yml` (a copy of the arena
+  settings, the previous one as `config.prev.yml`, backups in `backups/`), `blocks.kmcarena` (the saved blocks, gzip).
+  Removed arenas move to `arenas/_removed/`.
+* **Several arenas per game**: `/kmcarena create <game> <arena>` makes a profile with its own world; `/kmcarena use <game> <arena>`
+  makes it the active arena (the current one is saved first; the game's config then holds the active arena).
+* **Blocks**: `/kmcarena pos1`, `pos2`, `bounds <game> set` (or automatic bounds from the settings), `save <game>` saves the
+  blocks in batches, `load <game>` puts them back; overwriting blocks that differ needs `confirm`. `autorestore <game> on`
+  restores them before every start.
+* **Download**: `/kmcarena download <game|lobby> [arena]` packs the arena (settings, fresh blocks, and for the lobby the stage/host/NPC files) into a zip in
+  `plugins/KMCCore/arenas/_exports/<game>/` (one folder per game) and gives a clickable link that works a few minutes and a few times
+  (`arena-download.*` in config.yml; open that port or set `public-host`; the web server only runs while a link is valid).
+  `/kmcarena exports` lists them. **Import**: put a package in `arenas/_imports/`, `/kmcarena import <file.zip> [arena]` adds it as a NEW
+  arena (never over an existing one); then `use` and `load` are separate, explicit steps.
+* **The lobby is an arena too** (`lobby`): `/kmcarena info|validate|download|save|load lobby`; its area is `arena-snapshots.lobby-radius` around the lobby spawn.
+* **Validation**: `/kmcarena validate <game>` = the game's own validation + world, bounds, spawns, snapshot; the same list
+  stops a start with a clear message.
+
+```
+/kmcarena list [game]                 all arenas, per game
+/kmcarena info|validate|world|tp <game> [arena]
+/kmcarena create|use|remove <game> <arena> [confirm]
+/kmcarena setspawn|save|load|bounds|autorestore <game> [arena] ...
+/kmcarena download|exports|import ...     zip of an arena + temporary link / bring a package in
+/kmcarena sync [game]                 read the game configs again now
+(the schematic tools setorigin, setteamspawn, addsolospawn, status, paste, reset work as before)
+```
+
+---
+
 ## Scoring reference
 
 Quick reference for all point values. All values are before the round
@@ -1052,7 +1091,8 @@ game's own `config.yml`.
 | Command | What it does |
 |---|---|
 | `/event simulate <rounds> <players>` | Runs a REAL tournament with fake bot players — same rotation/multiplier/endTournament() as a live event. Refuses if a real tournament is already active. Fewer rounds than `tournament.total-rounds` = ends early (no book, scores not reset), like a real `/kmctournament stop`. |
-| `/kmctest <game\|list\|all confirm>` | Generates a throw-away test arena (high in the sky) for a game and configures it — no map needed. **Overwrites that game's arena settings.** |
+| `/kmctest <game\|list\|all confirm>` `[rebuild] [confirm]` | Tests a game **with its own arena in its own void world**. A game with an arena (set up with its own commands, or made by an earlier test) is validated and you are sent there; a game without one gets a throw-away test arena in its void world. `rebuild` makes a new test arena; replacing a hand-made arena needs `confirm` and saves a backup first. Short names work (`sg`). |
+| `/kmcarena list\|info\|validate\|world\|tp <game> [arena]` | The central overview of every game's arena and void world (see *Arena system* below). |
 | `/kmcbot add [n] \| remove <name\|all> \| list \| here` | Test players with no client: real server-side players that stand where you put them, fall, take damage and respawn. Count as online players for every game. |
 | `/kmcauto skip` | Skip the opening presentation |
 | `/event snapshot` | Take a snapshot of current state |

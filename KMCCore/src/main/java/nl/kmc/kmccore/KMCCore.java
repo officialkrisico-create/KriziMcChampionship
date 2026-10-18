@@ -169,6 +169,9 @@ public final class KMCCore extends JavaPlugin {
         platformPm.registerEvents(storyManager, this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.SpectatorAutoHook(this), this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.GhostListener(this), this);
+        arenas = new nl.kmc.kmccore.arena.ArenaService(this);
+        arenas.start();
+        arenas.bind(new nl.kmc.kmccore.arena.LobbyBinding(this));
         platformPm.registerEvents(new nl.kmc.kmccore.platform.LobbyAntiGriefListener(this), this);
         liveApi.start();
         // The MCC tab layout shows the live points of the running game, so it keeps moving.
@@ -224,6 +227,7 @@ public final class KMCCore extends JavaPlugin {
         if (lobbyMvpCrown != null) lobbyMvpCrown.stop();
         if (rankNpcManager != null) rankNpcManager.shutdown();
         if (liveApi != null) liveApi.stop();
+        if (arenas != null) arenas.shutdown();
         if (splineRecorder != null) splineRecorder.shutdown();
         if (host != null) host.shutdown();
         if (presenter != null) presenter.shutdown();
@@ -347,6 +351,18 @@ public final class KMCCore extends JavaPlugin {
     // ====================================================================
 
     public static KMCCore getInstance() { return instance; }
+
+    private nl.kmc.kmccore.arena.ArenaService arenas;
+
+    /** The lobby (arena.lobby) is mirrored into the arena system whenever the config is saved, like a game's arena. */
+    @Override
+    public void saveConfig() {
+        super.saveConfig();
+        try { if (arenas != null) arenas.requestSync(nl.kmc.kmccore.arena.LobbyBinding.ID); } catch (Throwable ignored) { }
+    }
+
+    /** The central arena system: every game's arena, its void world, snapshots (see /kmcarena). */
+    public nl.kmc.kmccore.arena.ArenaService getArenas() { return arenas; }
 
     // ====================================================================
     // Getters — delegate to modules (public API unchanged)

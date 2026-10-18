@@ -45,6 +45,25 @@ public final class AdventureEscapePlugin extends JavaPlugin {
     private LineCrossListener          lineCrossListener;
     private AdventureEscapeGameManagerV2 gameManagerV2;
 
+    /** The central arena system (/kmcarena) mirrors this game's arena like it does for every other game. */
+    private void bindArena() {
+        try {
+            kmcCore.getArenas().bind(new nl.kmc.kmccore.arena.ArenaGameBinding() {
+                @Override public String gameId() { return GAME_ID; }
+                @Override public String displayName() { return "Adventure Escape"; }
+                @Override public org.bukkit.plugin.java.JavaPlugin plugin() { return AdventureEscapePlugin.this; }
+                @Override public java.util.List<String> issues() { return gameManagerV2 == null ? java.util.List.of() : gameManagerV2.getArenaIssues(); }
+                @Override public boolean supportsTestArena() { return true; }
+            });
+        } catch (Throwable t) { getLogger().warning("Could not register with the arena system: " + t); }
+    }
+
+    @Override
+    public void saveConfig() {
+        super.saveConfig();
+        try { if (kmcCore != null && kmcCore.getArenas() != null) kmcCore.getArenas().requestSync(GAME_ID); } catch (Throwable ignored) { }
+    }
+
     @Override
     public void onEnable() {
         instance = this;
@@ -56,6 +75,7 @@ public final class AdventureEscapePlugin extends JavaPlugin {
             return;
         }
         kmcCore = core;
+        bindArena();
 
         arenaManager       = new ArenaManager(this);
         effectBlockManager = new EffectBlockManager(this);

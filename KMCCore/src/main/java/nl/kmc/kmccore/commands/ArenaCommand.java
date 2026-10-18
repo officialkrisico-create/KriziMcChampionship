@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * /kmcarena <setlobby|setorigin|setteamspawn|addsolospawn|clearsolospawns|status|paste|reset> [args...]
+ * /kmcarena <setlobby|setorigin|setteamspawn|addsolospawn|clearsolospawns|status|paste|reset> [args...]  (schematic tools)
+ * and, handled by {@link nl.kmc.kmccore.arena.ArenaOverviewCommand}: list, info, validate, world, tp, create, use, remove,
+ * setspawn, save, load, pos1, pos2, bounds, autorestore, sync, help (the overview of every game's arena and void world).
  *
  * Workflow to set up a new game arena:
  * 1. Drop schematic file in plugins/KMCCore/schematics/
@@ -36,6 +38,7 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (args.length == 0) { usage(sender); return true; }
+        if (args.length == 1 && args[0].equalsIgnoreCase("help")) { overview().onCommand(sender, cmd, label, args); return true; }
 
         switch (args[0].toLowerCase()) {
 
@@ -123,18 +126,32 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
                         : MessageUtil.color("&c✘ Reset mislukt."));
             }
 
-            default -> usage(sender);
+            default -> {
+                // the central arena overview (list, info, validate, world, create, use, save, load ...)
+                if (nl.kmc.kmccore.arena.ArenaOverviewCommand.handles(args[0])) overview().onCommand(sender, cmd, label, args);
+                else usage(sender);
+            }
         }
         return true;
     }
 
+    private nl.kmc.kmccore.arena.ArenaOverviewCommand overview;
+
+    private nl.kmc.kmccore.arena.ArenaOverviewCommand overview() {
+        if (overview == null) overview = new nl.kmc.kmccore.arena.ArenaOverviewCommand(plugin);
+        return overview;
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
-        if (args.length == 1)
-            return List.of("setlobby","setorigin","setteamspawn","addsolospawn",
-                           "clearsolospawns","status","paste","reset")
-                    .stream().filter(o -> o.startsWith(args[0].toLowerCase()))
-                    .collect(Collectors.toList());
+        if (args.length >= 1 && nl.kmc.kmccore.arena.ArenaOverviewCommand.handles(args[0]) && args.length > 1)
+            return overview().onTabComplete(s, c, l, args);
+        if (args.length == 1) {
+            List<String> all = new java.util.ArrayList<>(List.of("setlobby","setorigin","setteamspawn","addsolospawn",
+                           "clearsolospawns","status","paste","reset"));
+            all.addAll(nl.kmc.kmccore.arena.ArenaOverviewCommand.subs());
+            return all.stream().filter(o -> o.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
+        }
         if (args.length == 2 && !args[0].equalsIgnoreCase("setlobby"))
             return plugin.getGameManager().getAllGames().stream()
                     .map(g -> g.getId())
@@ -149,6 +166,6 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
     }
 
     private void usage(CommandSender s) {
-        s.sendMessage(MessageUtil.color("&cGebruik: /kmcarena <setlobby|setorigin|setteamspawn|addsolospawn|clearsolospawns|status|paste|reset> [args...]"));
+        s.sendMessage(MessageUtil.color("&cGebruik: /kmcarena <list|info|validate|world|tp|create|use|save|load|...> (zie /kmcarena help) of de schematic-tools <setlobby|setorigin|setteamspawn|addsolospawn|clearsolospawns|status|paste|reset>"));
     }
 }

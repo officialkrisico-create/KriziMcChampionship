@@ -154,6 +154,13 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
     protected void onV1GameStart(String gameId) {}
 
     /**
+     * The config sections (dotted paths allowed) that hold this game's arena: world, spawns, regions, checkpoints.
+     * The central arena system (/kmcarena) mirrors them automatically whenever the game saves its config. The default
+     * covers the usual names; override it when a game keeps its arena somewhere else.
+     */
+    protected java.util.List<String> arenaSections() { return nl.kmc.kmccore.arena.ArenaSpec.DEFAULT_SECTIONS; }
+
+    /**
      * Override (together with {@link #buildTestArena}) to let {@code /kmctest} generate a small
      * throw-away arena for this game and configure the game to use it — so it can be tested
      * without building a map. Default: not supported.
@@ -184,6 +191,7 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
             return;
         }
         kmcCore = core;
+        bindArena();
 
         // ── V2 tournament bootstrap ──────────────────────────────────────────
         KMCCorePlugin coreV2 = (KMCCorePlugin) getServer().getPluginManager()
@@ -240,9 +248,13 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
                     Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
                         // Restore the arena (async: chunks preloaded, schematic read off-thread; no-op if
                         // not configured), then start the game 1 second later so world changes settle.
-                        resetArenaThen(() -> Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
+                        // The arena's world must be loaded (and blocks restored when set to) before anything else.
+                        kmcCore.getArenas().prepareForStart(id, early -> {
+                            for (String problem : early) getLogger().warning("[" + pluginName + "] arena: " + problem);
+                            resetArenaThen(() -> Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
                             if (!gameManagerV2.start()) {
-                                java.util.List<String> issues = gameManagerV2.getArenaIssues();
+                                java.util.List<String> issues = new java.util.ArrayList<>(gameManagerV2.getArenaIssues());
+                                for (String problem : early) if (!issues.contains(problem)) issues.add(problem);
                                 getLogger().warning("[" + pluginName + "] V2 start() rejected — arena not ready:");
                                 issues.forEach(i -> getLogger().warning("  - " + i));
                                 // Tell online admins in chat so they don't have to read console.
@@ -254,6 +266,7 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
                                 }
                             }
                         }, 20L));
+                        });
                     }, 20L);
                 }
             }, this);
@@ -281,6 +294,32 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
     @Override
     public final void onDisable() {
         onGameDisable();
+    }
+
+    /** Makes the central arena system aware of this game; its existing arena is picked up without any setup. */
+    private void bindArena() {
+        try {
+            kmcCore.getArenas().bind(new nl.kmc.kmccore.arena.ArenaGameBinding() {
+                @Override public String gameId() { return AbstractGamePlugin.this.gameId(); }
+                @Override public String displayName() { return AbstractGamePlugin.this.displayName(); }
+                @Override public org.bukkit.plugin.java.JavaPlugin plugin() { return AbstractGamePlugin.this; }
+                @Override public java.util.List<String> arenaSections() { return AbstractGamePlugin.this.arenaSections(); }
+                @Override public java.util.List<String> issues() {
+                    return gameManagerV2 == null ? java.util.List.of() : gameManagerV2.getArenaIssues();
+                }
+                @Override public boolean supportsTestArena() { return AbstractGamePlugin.this.supportsTestArena(); }
+            });
+        } catch (Throwable t) {
+            getLogger().warning("Could not register with the arena system: " + t);
+        }
+    }
+
+    /** Every save of the game's config (its setup commands all end in one) is mirrored into the central arena system. */
+    @Override
+    public void saveConfig() {
+        super.saveConfig();
+        try { if (kmcCore != null && kmcCore.getArenas() != null) kmcCore.getArenas().requestSync(gameId()); }
+        catch (Throwable ignored) { }
     }
 
     /** Returns the V1 KMCCore plugin instance. */

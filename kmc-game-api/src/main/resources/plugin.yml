@@ -10,8 +10,8 @@ depend:
 
 commands:
   kmctest:
-    description: Generate a throw-away test arena for a game (no map needed)
-    usage: /kmctest <game|all|list>
+    description: Test a game with its own arena in its own void world (a test arena is generated when it has none)
+    usage: /kmctest <game|all|list> [rebuild] [confirm]
     permission: kmc.admin
   kmcbot:
     description: Add/remove test players (bots) for testing alone

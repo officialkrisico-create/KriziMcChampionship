@@ -33,6 +33,8 @@ Bij een `[X]` of `[?]` zoek ik uit wat er misgaat; een regel mag een opmerking h
 
 ## 1. Beheer
 
+- [ ] **Arena-systeem** (nieuw): zie sectie 1.4 hieronder. `/kmctest <game>` bouwt alleen nog een testarena als de game geen arena heeft; `/kmctest <game> rebuild` bouwt altijd een nieuwe (een eigen arena vraagt `confirm`).
+
 ### 1.1 Validatie en checklist
 - [V] `/kmcvalidate` toont per game "geconfigureerd" of wat er mist.
 - [V] `/kmcvalidate config` toont per bestand "OK" of afwijkingen; `arena.*` / `course.*` / `director` zijn **geen** "onbekende sleutel" meer; een bewuste typefout (`prestart-secnds`) → "bedoelde je 'prestart-seconds'?".
@@ -53,6 +55,22 @@ Bij een `[X]` of `[?]` zoek ik uit wat er misgaat; een regel mag een opmerking h
 - [V] `/kmcdirector`: pauze, rerun, finale, dry-run, tijdschatting.
 - [V] Taalmenu bij de eerste join; na een keuze sluit het menu meteen; `/kmclanguage` werkt.
 - [V] Tablist (MCC-stijl, teamnamen gecentreerd en vet, `➤` voor je team), sidebar "Top Teams", `/kmchud test` (15 s).
+
+
+### 1.4 Arena-systeem (`/kmcarena`, `/kmctest`, void-werelden)
+- [ ] Een bestaande game-arena (bv. `/sg` was al ingesteld) staat na het opstarten in `/kmcarena list` onder die game, zonder iets opnieuw in te stellen; de console meldt "[Arena] registered".
+- [ ] Wijzig een spawn met het eigen commando van een game (bv. `/sg addspawn`): binnen een paar seconden toont `/kmcarena info sg` het nieuwe aantal spawns en een nieuwe "bijgewerkt"-tijd; `plugins/KMCCore/arenas/survival_games/main/config.yml` bevat de wijziging, `config.prev.yml` de vorige.
+- [ ] Twee games hebben aparte arena's en aparte werelden: `/kmctest sg` en `/kmctest tgttos` (op een server zonder arena's) maken `kmc_survival_games` en `kmc_tgttos`; `/kmcarena world sg` en `world tgttos` tonen elk hun eigen wereld; de ene arena raakt de andere niet.
+- [ ] Hergebruik: `/kmcarena world sg create` of nogmaals `/kmctest sg` maakt geen tweede wereld; na een herstart staat de wereld er nog en is hij geladen (`/kmcarena world sg`).
+- [ ] `/kmctest sg` met een eigen (handgebouwde) arena bouwt niets maar valideert hem en teleporteert je erheen; `/kmctest sg rebuild` vraagt `confirm` en bewaart eerst een backup in `arenas/survival_games/main/backups`.
+- [ ] Zonder arena en zonder testarena-ondersteuning meldt `/kmctest <game>` duidelijk wat er ontbreekt; `/kmcarena validate <game>` noemt per punt wat mist (wereld, spawns, grenzen, eigen game-validatie).
+- [ ] Een ontbrekende of verwijderde wereld geeft bij `/kmcarena validate` en bij een start een duidelijke foutmelding (geen crash); een kapotte `registry.yml` wordt hernoemd naar `registry.corrupt-...yml` en opnieuw opgebouwd uit de game-configs.
+- [ ] Meerdere arena's: `/kmcarena create sg tweede` maakt `kmc_survival_games_tweede`; `/kmcarena use sg tweede` bewaart de huidige arena en laadt het (lege) profiel; terug met `use sg main`: de oorspronkelijke instellingen staan er weer. Een test breken (`/kmcauto stop`) verliest niets.
+- [ ] Blokken: `pos1`/`pos2` + `bounds sg set`, `save sg`, bouw iets stuk, `load sg` vraagt `confirm` bij afwijkende blokken en zet de arena daarna terug; ontbrekende blokken worden zonder `confirm` aangevuld. `autorestore sg on` herstelt vóór elke start.
+- [ ] `/kmcarena download sg`: een zip in `plugins/KMCCore/arenas/_exports/survival_games/` (mapje per game) en een klikbare link in de chat; de link opent een download van precies dat bestand, werkt na 10 minuten of na 3 keer niet meer (404), en de webserver stopt daarna (console: "download server stopped"). Zonder open poort: het bestand staat wel in de map en de melding legt uit wat te doen (`arena-download.public-host`/poort 8766).
+- [ ] `/kmcarena download lobby`: bevat de lobby-instellingen, de blokken rond de lobby (straal `arena-snapshots.lobby-radius`) en podium.yml, presenter.yml, rank-npcs.yml en npcs.yml; `/kmcarena info lobby` en `validate lobby` werken.
+- [ ] `/kmcarena import <bestand.zip>` (zip in `arenas/_imports/`): komt binnen als NIEUWE arena (nooit over een bestaande, ook niet met een bestaande naam); een kapot of vreemd zip (pad-trucs, te groot) wordt geweigerd; daarna `use ... confirm` en `load` als aparte stappen.
+- [ ] `/kmcarena tp sg` brengt je naar de arena (of het veilige platform van de void-wereld); de oude subcommando's `setorigin`, `setteamspawn`, `addsolospawn`, `status`, `paste`, `reset` werken nog.
 
 ## 2. Host, lore, teamshowcase, podium, awards
 

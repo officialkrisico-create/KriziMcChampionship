@@ -605,6 +605,34 @@ team-jingles:
   # Per team: team-jingles.<id>.instrument / notes (0-24 semitones) / speed (ticks between notes)
 
 # -----------------------------------------------------------------------
+# Arena system (/kmcarena, /kmctest): the void world of each game and the snapshots of its arena
+# -----------------------------------------------------------------------
+arena-worlds:
+  # Every game gets its own void world named kmc_<game> (kmc_<game>_<arena> for extra arenas). Worlds are never deleted.
+  safety-platform: true       # a small platform at the spawn so nobody drops into the void
+  platform-y: 64
+  platform-radius: 3
+  platform-material: SMOOTH_STONE
+  time: 6000
+  difficulty: NORMAL
+  mob-spawning: false
+arena-snapshots:
+  max-blocks: 4000000         # the biggest arena that can be saved as blocks
+  blocks-per-tick: 30000      # reading speed; restoring uses a third of it
+  margin: 8                   # blocks around the arena data when the bounds are worked out automatically
+  lobby-radius: 40            # the saved/downloaded lobby area: this far around the lobby spawn (a little below, well above)
+arena-download:
+  # /kmcarena download <game|lobby> makes a zip in plugins/KMCCore/arenas/_exports/<game>/ and a temporary link.
+  # The web server runs only while a link is valid. Open this port on the server, or set public-host to your address.
+  enabled: true
+  port: 8766
+  bind: "0.0.0.0"
+  public-host: ""             # empty = the server's own address (set it when the link shows the wrong address)
+  ttl-minutes: 10             # how long a link works
+  max-downloads: 3            # how many times
+  max-import-mb: 200          # the biggest package /kmcarena import accepts
+
+# -----------------------------------------------------------------------
 # Death system: nobody really dies in a game. A player who is out gets the death screen (JE BENT DOOD) and becomes an
 # invisible, flying ghost that touches nothing; a real death is respawned at once so the respawn button never shows.
 # -----------------------------------------------------------------------

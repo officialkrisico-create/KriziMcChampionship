@@ -28,6 +28,7 @@ public final class GameApiPlugin extends JavaPlugin {
     public void onEnable() {
         getServer().getPluginManager().registerEvents(new ResultBridge(), this);
         getServer().getPluginManager().registerEvents(new CameraCommandBridge(), this);
+        getServer().getPluginManager().registerEvents(new ArenaCommandWatcher(), this);
 
         var testCmd = new TestArenaCommand(this);
         var bukkitCmd = getCommand("kmctest");
@@ -74,6 +75,31 @@ public final class GameApiPlugin extends JavaPlugin {
             if (!p.hasPermission("kmc.camera.admin") && !p.isOp()) return;
             e.setCancelled(true);
             if (Bukkit.getPluginManager().getPlugin("KMCCore") instanceof KMCCore core) core.openGameCamera(p, gameId, name);
+        }
+    }
+
+    /**
+     * Whenever an admin runs a command of a game plugin (its own setup commands: /sg, /sw, ...), the arena of that game is
+     * mirrored into the central arena system a moment later — also for plugins that change their config without
+     * going through saveConfig(). The game's command stays the way to set an arena up.
+     */
+    private final class ArenaCommandWatcher implements Listener {
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+        public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
+            String[] parts = e.getMessage().trim().split("\s+");
+            if (parts.length == 0 || parts[0].length() < 2) return;
+            var cmd = Bukkit.getPluginCommand(parts[0].substring(1).toLowerCase());
+            if (cmd == null) return;
+            var owner = cmd.getPlugin();
+            String gameId = null;
+            if (owner instanceof AbstractGamePlugin agp) gameId = agp.gameId();
+            else {
+                try { if (owner.getClass().getField("GAME_ID").get(null) instanceof String s) gameId = s; }
+                catch (ReflectiveOperationException ignored) { }
+            }
+            if (gameId == null || !(Bukkit.getPluginManager().getPlugin("KMCCore") instanceof KMCCore core) || core.getArenas() == null) return;
+            final String id = gameId;
+            Bukkit.getScheduler().runTaskLater(GameApiPlugin.this, () -> core.getArenas().requestSync(id), 20L);
         }
     }
 
