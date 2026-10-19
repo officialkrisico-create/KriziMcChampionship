@@ -1290,7 +1290,7 @@ crafting:
   workbench: "&6&lWerkbank &7(rechtsklik)"
   tut:
     "1": "&6&l» &fJe team krijgt bestellingen: te craften items met aantallen. Zie het bord bij jullie inleverpunt en de sidebar."
-    "2": "&6&l» &fGrondstoffen haal je door te mijnen: een berg bestaat uit blokken van verschillende soorten, sla ze kapot met je houweel of bijl. Een blok dat weg is komt niet terug."
+    "2": "&6&l» &fGrondstoffen haal je door te mijnen: een berg bestaat uit blokken van verschillende soorten, sla ze kapot met je houweel of bijl. Een blok dat weg is groeit na ongeveer 15 seconden terug."
     "3": "&6&l» &fCraft het item met de Werkbank (rechtsklik op het item in je hotbar) en lever het in bij jullie eigen inleverpunt."
     "4": "&6&l» &fKlaar = punten voor wie heeft ingeleverd, een nieuwe bestelling en bonussen voor snelheid en reeksen."
   go:

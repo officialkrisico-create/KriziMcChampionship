@@ -1290,7 +1290,7 @@ crafting:
   workbench: "&6&lWorkbench &7(right-click)"
   tut:
     "1": "&6&l» &fYour team gets orders: items to craft, with quantities. See the board at your delivery point and the sidebar."
-    "2": "&6&l» &fYou get raw materials by mining: a mountain is made of blocks of different kinds, break them with your pickaxe or axe. A block that is gone does not come back."
+    "2": "&6&l» &fYou get raw materials by mining: a mountain is made of blocks of different kinds, break them with your pickaxe or axe. A block that is gone grows back after about 15 seconds."
     "3": "&6&l» &fCraft the item with the Workbench (right-click it in your hotbar) and deliver it at your own delivery point."
     "4": "&6&l» &fDone = points for whoever delivered, a new order and bonuses for speed and streaks."
   go:
