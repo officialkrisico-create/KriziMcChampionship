@@ -110,12 +110,25 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
                 new ArrayList<>(Bukkit.getOnlinePlayers()), center,
                 plugin.getConfig().getDouble("start-sequence.flyover-radius", 20.0),
                 plugin.getConfig().getDouble("start-sequence.flyover-height", 0.0),
-                () -> { if (getState().isRunning()) beginMap(); });
-        if (!played) beginMap();
+                () -> hostSceneThenMap(center));
+        if (!played) hostSceneThenMap(center);
+    }
+
+    private int sceneGen;
+
+    /** The host presents the game in the arena of the first map (when there is a host scene), then the first map starts. */
+    private void hostSceneThenMap(Location center) {
+        final int gen = ++sceneGen;
+        boolean scene = nl.kmc.game.api.HostArenaScene.play(registration.getId(), center, Bukkit.getOnlinePlayers(), () -> {
+            if (gen == sceneGen && getState().isRunning()) beginMap();
+        });
+        if (!scene && getState().isRunning()) beginMap();
     }
 
     @Override
     protected void onGameEnd() {
+        sceneGen++;
+        nl.kmc.game.api.HostArenaScene.cancel(registration.getId());
         if (mapTickTask != null) { mapTickTask.cancel(); mapTickTask = null; }
         if (bossBar     != null) { bossBar.removeAll();  bossBar     = null; }
 

@@ -196,11 +196,10 @@ public class WorldManager {
     private void applyGameRules(World loaded) {
         loaded.setKeepSpawnInMemory(false);
         loaded.setAutoSave(false);
-        loaded.setGameRule(org.bukkit.GameRule.KEEP_INVENTORY,
-                plugin.getConfig().getBoolean("game.keep-inventory", true));
-        loaded.setGameRule(org.bukkit.GameRule.DO_DAYLIGHT_CYCLE, true);
-        loaded.setGameRule(org.bukkit.GameRule.DO_WEATHER_CYCLE, false);
-        loaded.setGameRule(org.bukkit.GameRule.DO_MOB_SPAWNING, true);
+        nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.KEEP_INVENTORY, plugin.getConfig().getBoolean("game.keep-inventory", true));
+        nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.ADVANCE_TIME, true);
+        nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.ADVANCE_WEATHER, false);
+        nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.SPAWN_MOBS, true);
         loaded.setPVP(plugin.getConfig().getBoolean("game.pvp-enabled", false));
     }
 

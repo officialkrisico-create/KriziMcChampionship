@@ -114,12 +114,24 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
                 boolean played = api.cinematics().playArenaFlyover(registration.getId(), online(), center,
                         plugin.getConfig().getDouble("start-sequence.flyover-radius", 25.0),
                         plugin.getConfig().getDouble("start-sequence.flyover-height", 0.0),
-                        () -> afterIntro(0, tutF, cdF));
-                if (!played) afterIntro(0, tutF, cdF);
+                        () -> hostSceneThenIntro(0, tutF, cdF, center));
+                if (!played) hostSceneThenIntro(0, tutF, cdF, center);
             });
             return;
         }
-        afterIntro(t, tut, cd);
+        schedule(t, () -> hostSceneThenIntro(0, tut, cd, center));
+    }
+
+    private int sceneGen;
+
+    /** The host presents the game in the arena first (when there is a host scene), then the tutorial and the countdown. */
+    private void hostSceneThenIntro(long t, int tut, int cd, Location center) {
+        final int gen = ++sceneGen;
+        boolean scene = nl.kmc.game.api.HostArenaScene.play(registration.getId(), center, online(), () -> {
+            if (gen != sceneGen || !getState().isRunning()) return;
+            afterIntro(0, nl.kmc.game.api.HostArenaScene.replacesTutorial() ? 0 : tut, cd);
+        });
+        if (!scene) afterIntro(t, tut, cd);
     }
 
     private void afterIntro(long t, int tut, int cd) {
@@ -799,7 +811,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     private void schedule(long delay, Runnable r) {
         flowTasks.add(Bukkit.getScheduler().runTaskLater(plugin, () -> { if (getState().isRunning()) r.run(); }, Math.max(0, delay)));
     }
-    private void cancelFlow() { flowTasks.forEach(t -> { if (t != null) t.cancel(); }); flowTasks.clear(); }
+    private void cancelFlow() { sceneGen++; nl.kmc.game.api.HostArenaScene.cancel(registration.getId()); flowTasks.forEach(t -> { if (t != null) t.cancel(); }); flowTasks.clear(); }
     private void cancelAll() {
         if (roundTimerTask != null) { roundTimerTask.cancel(); roundTimerTask = null; }
         if (tickTask       != null) { tickTask.cancel();       tickTask       = null; }

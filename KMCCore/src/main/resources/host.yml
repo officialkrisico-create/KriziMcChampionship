@@ -1047,6 +1047,305 @@ games:
     duration: "ongeveer 5 minuten"
     closing: "Samen door het doolhof!"
 
+  block_party:
+    description: "Een kleurenvloer waarvan alles verdwijnt behalve één kleur: sta op het goede blok."
+    objective: "Blijf als laatste staan op de vloer."
+    lore: "De dansvloer lijkt vrolijk, maar het feest is gevaarlijk: wie op het verkeerde blok staat, valt."
+    rules:
+      - "Elke ronde verschijnt een kleur in je hotbar en op het scherm."
+      - "Als de tijd om is, verdwijnen alle blokken behalve die kleur."
+      - "Elke ronde gaat het sneller, en later komen er rare chaos-events bij."
+      - "Wie in de leegte valt, is eruit."
+    controls:
+      - "Kijk naar het kleurblok in je hotbar en ren naar dezelfde kleur op de vloer."
+    warnings:
+      - "Soms is de getoonde kleur nep of juist fout: lees de hint goed."
+    duration: "ongeveer 6 minuten"
+    closing: "Blijf bewegen en kijk goed naar je voeten!"
+  tgttos:
+    description: "Race over vijf verschillende maps van start naar finish."
+    objective: "Finish elke map zo snel mogelijk: hoe eerder, hoe meer punten."
+    lore: "Het is niet de eerste keer dat iemand vraagt: wie komt het eerst aan?"
+    rules:
+      - "Een game bestaat uit vijf maps na elkaar."
+      - "De eersten die finishen krijgen de meeste punten, ook jouw team krijgt een bonus als iedereen binnen is."
+      - "Zodra de helft is gefinisht, begint een aftelling voor de rest."
+      - "Val je, dan ga je terug naar je laatste checkpoint."
+    controls:
+      - "Rennen, springen en de kortste route zoeken."
+    warnings:
+      - "Soms is er mist, en wie ver achterligt krijgt even extra snelheid."
+    duration: "ongeveer 12 minuten"
+    closing: "Wie is er het eerst?"
+  tnt_tag:
+    description: "Geef de bom door voordat hij afgaat: wie hem heeft als hij ontploft, is uit."
+    objective: "Blijf als laatste over zonder dat de bom bij je ontploft."
+    lore: "Een bom, een arena en iedereen die hem zo snel mogelijk kwijt wil."
+    rules:
+      - "Een of meer spelers hebben de TNT: sla of raak iemand anders om hem door te geven."
+      - "Na elke ronde gaat de bom af en vallen de dragers af."
+      - "De arena wordt steeds kleiner, en tussendoor komen er powerups en chaos."
+    controls:
+      - "Rechtsklik om een powerup te gebruiken."
+    warnings:
+      - "Wie net de bom heeft doorgegeven, kan hem niet meteen terugkrijgen."
+    duration: "ongeveer 8 minuten"
+    closing: "Houd afstand, en lach niet te vroeg!"
+  survival_games:
+    description: "Plunder kisten, vecht tegen de anderen en overleef tot de laatste."
+    objective: "Blijf als laatste team of speler over."
+    lore: "Een arena met een gouden hoorn in het midden, en iedereen weet wie er niet meer terugkomt."
+    rules:
+      - "Aan het begin kan niemand schade krijgen: gebruik die tijd om te plunderen."
+      - "Kisten bevatten spullen, die in het midden zijn het beste."
+      - "Na een tijd komen supply drops en begint het deathmatch met een Feast."
+      - "Een krimpende ring dwingt iedereen naar het midden."
+    controls:
+      - "Rechtsklik op kisten om spullen te pakken."
+    warnings:
+      - "Buiten de ring krijg je schade."
+    duration: "ongeveer 10 minuten"
+    closing: "Moge de beste winnen!"
+  team_skywars:
+    description: "Gevecht op zwevende eilanden: plunder, bouw niet te lang en gooi de anderen eraf."
+    objective: "Overleef als laatste team."
+    lore: "Elk team heeft zijn eigen eiland in de lucht, met één doel: de rest laten vallen."
+    rules:
+      - "Elk team begint op een eigen eiland met kisten."
+      - "De middelste kisten bevatten het beste spul."
+      - "Na een korte rustige start begint het gevecht."
+      - "Een ring sluit zich naarmate de tijd verstrijkt."
+    controls:
+      - "Rechtsklik op kisten, gebruik je wapens om anderen te raken."
+    warnings:
+      - "Val je in de leegte, dan ben je uit."
+    duration: "ongeveer 10 minuten"
+    closing: "Houd je voeten op de grond, of wat daarvan over is!"
+  spleef_teams:
+    description: "Breek de vloer onder je tegenstanders totdat ze in de leegte vallen."
+    objective: "Blijf als laatste staan, of breek de meeste blokken."
+    lore: "De vloer is van sneeuw, en iedereen heeft een schep."
+    rules:
+      - "Met je schep breek je blokken van de vloer onder anderen."
+      - "Wie valt, is eruit."
+      - "Af en toe verschijnen er sneeuwballen die tegenstanders wegduwen."
+    controls:
+      - "Linksklik op blokken om ze te breken."
+      - "Gooi een sneeuwbal om iemand weg te duwen."
+    warnings:
+      - "Breek niet de vloer onder jezelf."
+    duration: "ongeveer 5 minuten"
+    closing: "Houd je balans!"
+  quake_craft:
+    description: "Een arena, een railgun en iedereen tegen iedereen, midden in de nacht."
+    objective: "Maak de meeste kills voordat de tijd om is."
+    lore: "Het is donker, de railgun is geladen, en niemand durft stil te staan."
+    rules:
+      - "Je railgun doodt in één treffer, daarna moet hij opnieuw laden."
+      - "Powerups geven je extra wapens, buffs of gadgets."
+      - "Je komt na een korte tijd terug, met even bescherming."
+      - "Kills op een rij geven bonuspunten, en wraak ook."
+    controls:
+      - "Klik om te schieten, gebruik je powerups uit de hotbar."
+      - "Spring op een jump pad om hoger te komen."
+    warnings:
+      - "Teamgenoten raken kan niet, maar vijanden zijn overal."
+    duration: "ongeveer 10 minuten"
+    closing: "Mik goed en blijf in beweging!"
+  bingo_teams:
+    description: "Elk team heeft een bingokaart met items die je in de wereld moet verzamelen of maken."
+    objective: "Vul zo veel mogelijk vakjes van je kaart."
+    lore: "Een onbekende wereld, een lijst met opdrachten en een klok die tikt."
+    rules:
+      - "Elk team krijgt dezelfde wereld en een eigen kaart."
+      - "Een vakje telt als je het item hebt verzameld of gemaakt."
+      - "Hoe eerder je team iets af heeft, hoe meer punten."
+      - "Er is geen PvP, maar er zijn wel mobs."
+    controls:
+      - "Open de kaart om te zien welke items je nog nodig hebt."
+    warnings:
+      - "Het wordt donker: let op mobs."
+    duration: "15 minuten"
+    closing: "Verzamel slim en werk samen!"
+  speed_build:
+    description: "Bouw zo nauwkeurig en snel mogelijk een voorbeeld na."
+    objective: "Haal de hoogste score over alle bouwsels."
+    lore: "De architect heeft een tekening gemaakt, en jij moet hem zo snel mogelijk bouwen."
+    rules:
+      - "Je krijgt tien bouwsels achter elkaar, elk met een blauwdruk ernaast."
+      - "Je score hangt af van hoe nauwkeurig je bouwt en hoe snel je klaar bent."
+      - "Je bouwt alleen in je eigen vak."
+    controls:
+      - "Klik op het groene blok als je klaar bent, op het rode om opnieuw te beginnen."
+    warnings:
+      - "Een fout blok kost punten, dus bouw netjes."
+    duration: "ongeveer 15 minuten"
+    closing: "Bouw alsof je leven ervan afhangt!"
+  hole_in_the_wall:
+    description: "Muren met gaten zwaaien over een platform: pas je aan of val eraf."
+    objective: "Blijf het langst op het platform."
+    lore: "De muren komen snel, en het gat is nooit waar je het verwacht."
+    rules:
+      - "Muren met een gat bewegen over het platform."
+      - "Loop door het gat, spring of bukken waar dat moet."
+      - "Wie door een muur wordt geraakt of van het platform valt, is eruit."
+      - "De muren worden steeds sneller."
+    controls:
+      - "Rennen, springen en sneaken."
+    warnings:
+      - "Let op de kant waar de muur vandaan komt: de kleuren zijn de windrichtingen."
+    duration: "ongeveer 6 minuten"
+    closing: "Houd je ogen open en blijf in beweging!"
+  dodgebolt:
+    description: "De finale: twee teams, één boog per platform en één treffer is genoeg."
+    objective: "Win twee van de drie rondes."
+    lore: "Alleen de twee beste teams halen dit podium, en één pijl beslist alles."
+    rules:
+      - "Twee teams staan op eigen platforms met een boog en een paar pijlen."
+      - "Wie geraakt wordt, is eruit voor die ronde."
+      - "Het team dat twee rondes wint, wint de finale."
+    controls:
+      - "Trek je boog en richt op de tegenstanders."
+    warnings:
+      - "Pijlen zijn schaars: schiet niet zomaar."
+    duration: "ongeveer 8 minuten"
+    closing: "Dit is het moment waar jullie voor kwamen!"
+  elytra_endrium:
+    description: "Race met een elytra door ringen over een parcours in de lucht."
+    objective: "Haal de meeste checkpoints en finish zo snel mogelijk."
+    lore: "De wind is sterk en de ringen wijzen de weg."
+    rules:
+      - "Vlieg door de ringen in volgorde."
+      - "Boost-ringen geven je een snelheidsduw."
+      - "Als je crasht, begin je weer bij je laatste checkpoint."
+      - "Wie finisht, krijgt een bonus."
+    controls:
+      - "Kijk in de richting waar je heen wilt vliegen."
+    warnings:
+      - "Langs de grond of in water vliegen telt als een crash."
+    duration: "ongeveer 8 minuten"
+    closing: "Vlieg hoog en vlieg snel!"
+  adventure_escape:
+    description: "Race door een parcours vol effect-blokken, over meerdere rondes."
+    objective: "Finish als eerste na het aantal rondes."
+    lore: "Het is een wedstrijd met een raadsel: elk gekleurd blok geeft iets anders."
+    rules:
+      - "Je rijdt meerdere rondes langs start en finish."
+      - "Gekleurde blokken geven je tijdelijk een effect, zoals snelheid, springen of vliegen."
+      - "Bij een checkpoint verdwijnen je effecten en uitrusting weer."
+      - "Je team krijgt een bonus op basis van jullie gemiddelde plek."
+    controls:
+      - "Stap op een effect-blok om het te gebruiken."
+      - "Gebruik het sleutel-item om naar je laatste checkpoint terug te gaan."
+    warnings:
+      - "Het effect eindigt op tijd, dus plan je route."
+    duration: "ongeveer 10 minuten"
+    closing: "Kies de juiste blokken!"
+  mob_mayhem:
+    description: "Overleef golven mobs met je team, en word sterker na elke golf."
+    objective: "Versla zo veel mogelijk golven, en versla de eindbaas."
+    lore: "Elk team heeft zijn eigen arena en een stroom monsters die niet stopt."
+    rules:
+      - "Elk team vecht in een eigen arena tegen golven mobs."
+      - "Na elke golf kies je een upgrade."
+      - "Er zijn bazen in golf 7 en golf 10."
+      - "Powerups geven tijdelijke voordelen."
+    controls:
+      - "Gebruik je zwaard of boog en kies een upgrade in het menu."
+    warnings:
+      - "Soms is het een bloedmaan: dan wordt het zwaarder."
+    duration: "ongeveer 15 minuten"
+    closing: "Samen sterker, samen verder!"
+  formula_mc:
+    description: "Een boot-race op ijs, met kwalificatie, item boxes en wisselend weer."
+    objective: "Rijd de snelste rondes en finish als eerste."
+    lore: "De baan is glad, de boten zijn snel en het weer doet niet mee."
+    rules:
+      - "Eerst rijdt iedereen een kwalificatie: de snelste start vooraan."
+      - "In de race neem je checkpoints en rondes in volgorde."
+      - "Item boxes en boost pads geven je een voordeel."
+      - "Regen en storm maken de baan trager."
+    controls:
+      - "Stuur je boot en rechtsklik om een power-up te gebruiken."
+    warnings:
+      - "Zit je vast, dan zet het spel je terug op de baan."
+    duration: "ongeveer 12 minuten"
+    closing: "Start je motoren!"
+  rising_inferno:
+    description: "Klim naar boven voordat de stijgende lava je te pakken krijgt."
+    objective: "Bereik de finish bovenaan."
+    lore: "De toren staat in brand en de lava stijgt onverbiddelijk."
+    rules:
+      - "De lava begint na een korte tijd te stijgen."
+      - "Wie in de lava komt, is eruit."
+      - "Bonusorbs liggen op de gevaarlijke route en geven extra punten."
+      - "Iedereen die de finish haalt, krijgt punten."
+    controls:
+      - "Klimmen, springen en de snelste route kiezen."
+    warnings:
+      - "De risicovolle route levert meer op, maar is gevaarlijker."
+    duration: "ongeveer 7 minuten"
+    closing: "Niet omkijken!"
+  knockout_kings:
+    description: "Sla iedereen van het platform met je knockback-stok."
+    objective: "Eindig met de meeste eliminaties en win de meeste rondes."
+    lore: "Een platform in de lucht, een stok in je hand en geen genade."
+    rules:
+      - "Je raakt tegenstanders met de stok en slaat ze van het platform."
+      - "Een ronde duurt 90 seconden, daarna komt de volgende, en elke ronde heeft een twist."
+      - "In de laatste seconden komt niemand meer terug."
+    controls:
+      - "Linksklik op een tegenstander om hem weg te slaan."
+    warnings:
+      - "Dezelfde tegenstander steeds afmaken levert maar één keer punten op."
+    duration: "ongeveer 6 minuten"
+    closing: "Sla hard, maar blijf zelf staan!"
+  crafting_countdown:
+    description: "Verzamel grondstoffen, craft items en lever ze in voor je team."
+    objective: "Lever zo veel mogelijk bestellingen in."
+    lore: "De markt is open en elk team moet zijn bestellingen op tijd klaar hebben."
+    rules:
+      - "Elk team krijgt bestellingen met items om te craften."
+      - "Grondstoffen mijn je uit de bergen, ze groeien na een tijdje terug."
+      - "Je craft met je werkbank en levert in bij het inleverpunt van je team."
+      - "Hoe sneller en hoe meer bestellingen op rij, hoe meer punten."
+    controls:
+      - "Mijn de blokken met je houweel of bijl."
+      - "Rechtsklik op het werkbank-item om te craften."
+    warnings:
+      - "Je kunt maar een beperkt aantal items dragen: lever op tijd in."
+    duration: "ongeveer 5 minuten"
+    closing: "Samen craften, samen winnen!"
+  zone_zero:
+    description: "Verover zones over de hele map: hoe meer zones, hoe meer punten."
+    objective: "Houd de meeste zones het langst vast."
+    lore: "Over de map liggen zones, en wie ze controleert, bepaalt het spel."
+    rules:
+      - "Je verovert een zone door er als enige team in te staan."
+      - "Elke zone die je vasthoudt, geeft punten per seconde."
+      - "Hoe meer zones je team heeft, hoe meer elke zone waard is."
+      - "Tegenstanders kunnen je zones overnemen."
+    controls:
+      - "Sta in een zone om hem te veroveren en vecht voor je team."
+    warnings:
+      - "Staan twee teams in dezelfde zone, dan gebeurt er niets."
+    duration: "ongeveer 5 minuten"
+    closing: "Verover, verdedig en verover opnieuw!"
+  crown_control:
+    description: "Meerdere kronen liggen klaar: pak ze, houd ze vast en steel ze van anderen."
+    objective: "Draag de meeste kronen aan het eind."
+    lore: "Een kroon maakt je machtig, maar ook de jager."
+    rules:
+      - "Loop over een kroon om hem op te pakken."
+      - "Een drager scoort om de paar seconden punten."
+      - "Je steelt een kroon door de drager meerdere keren te slaan."
+      - "Je team verdient energie voor speciale vaardigheden."
+    controls:
+      - "Open het vaardigheden-menu met de nether star."
+    warnings:
+      - "Een kroon kun je niet afdoen of weggooien."
+    duration: "ongeveer 3 minuten"
+    closing: "Lang leve de koning!"
 # ── Menu bij het aanklikken van de host ──────────────────────────────────────
 menu:
   title: "&6&lKMC Host"

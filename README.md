@@ -1447,6 +1447,7 @@ Formula MC, Adventure Escape, Elytra Endrium, Skybound Sprint, Floor Is Falling 
 | Rank NPCs | Top-10 leaderboard NPCs with the skin of the ranked player + a personal "your place" hologram per viewer. | `/kmcnpc rank set <1-10>`, `rank own`, `rank remove <n/own/all>`, `rank refresh` |
 | Presenter NPC | An NPC that announces the next game, results and the champions (speech bubble + chat). | `/kmcnpc presenter set/remove/skin <speler>/say <tekst>`, `presenter.enabled` |
 | Game intros | Typewriter title, arena flash, FX countdown, GO effect, tutorial lines on the actionbar. | `start-flow.fx` |
+| Host scene in the arena | After the intro and the flyover the host appears in the arena, the camera goes to him and he presents the game (description, lore, goal, rules, controls, warnings); he leaves again before the countdown. Needs a placed host and a `/kmcauto` session. Spot: `/kmchost stage <game>` or found automatically. Preview: `/kmchost arena <game>`. | `host.arena-scene.*` |
 | Leaderboard animation | Teams rise/fall with ▲/▼, +points and biggest riser/faller. | `presentation.leaderboard-animation` |
 | Team jingles | Every team gets a deterministic tune (note block instruments) in the team showcase and on the champion reveal. | `team-jingles.enabled`, `team-jingles.<id>.{instrument,notes,speed}` |
 | Wooden spoon | Last-place team gets a consolation ritual (title, roast line, item). Needs 3+ teams. | `consolation.enabled`, `consolation.seconds` |

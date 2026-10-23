@@ -82,8 +82,8 @@ public final class BingoGameManagerV2 extends BaseGameManager {
             w.setStorm(false);
             w.setThundering(false);
             w.setClearWeatherDuration(Integer.MAX_VALUE);
-            try { w.setGameRule(org.bukkit.GameRule.DO_DAYLIGHT_CYCLE, false); } catch (Exception ignored) {}
-            try { w.setGameRule(org.bukkit.GameRule.DO_WEATHER_CYCLE, false); } catch (Exception ignored) {}
+            nl.kmc.game.api.WorldRules.set(w, nl.kmc.game.api.WorldRules.Rule.ADVANCE_TIME, false);
+            nl.kmc.game.api.WorldRules.set(w, nl.kmc.game.api.WorldRules.Rule.ADVANCE_WEATHER, false);
         }
 
         List<Location> anchors = SafeSpawnHelper.findTeamSpawns(baseSpawn, activeTeams.size());

@@ -100,6 +100,17 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [ ] `/kmchost intro <game>` toont de volledige introductie (lore, regels, besturing, punten, speelduur) van een game.
 - [ ] `/kmchost dialogue <id>`, `announce <tekst>`, `enable`/`disable`, `reload` (meldt waarschuwingen in host.yml).
 
+### 2.2b De host in de arena (begin van elke game)
+- [ ] `/kmchost arena <game>`: de host verschijnt in de arena van die game op een vrije plek (grond onder hem, kijkend naar het midden), de camera gaat naar hem, hij zegt de beschrijving, lore, het doel, de regels, de besturing, de waarschuwingen en de afsluiting uit `host.yml` en verdwijnt met een wolkje; alleen jij ziet het; `/kmchost skip` slaat over.
+- [ ] Dit werkt voor elke game: probeer minstens Spleef, Survival Games, QuakeCraft, TNT Tag, TGTTOS, een arcade-game (bv. Zone Zero) en een game die zijn arena pas bij de start bouwt (Block Party, Bingo, Maze, Laser, Dungeon).
+- [ ] **Met `/kmctest`-arena's en een handmatige start**: `/kmctest <game>` en dan `/<game> start dry` (zonder `/kmcauto`) laat de host-scène ook zien zolang de host geplaatst is (`/kmchost setspawn`) en aanstaat; `host.arena-scene.outside-session: false` zet dat uit.
+- [ ] In een echte sessie (`/kmcauto start`): na het eerste ding in de arena (titel en flyover) komt de host-scène, daarna pas de countdown; de scène is nooit langer dan `host.arena-scene.max-seconds` (40 s, langere teksten worden ingekort met de afsluiting erbij).
+- [ ] `/kmchost stage <game>` zet de host op jouw plek en kijkrichting in die arena (`stage list`, `stage <game> clear`); zonder eigen plek zoekt hij zelf een vrije plek, ook in een arena met een gat in het midden of in de lucht; staat er nergens een plek, dan slaat het spel de scène over zonder fout.
+- [ ] Aan het eind van de scène staat de host weer op zijn plek (podium tijdens de sessie, anders de geplaatste plek) en is er geen camera, bubbel of vreemde rotatie van de host over.
+- [ ] `/<game> stop` en `/kmcauto stop` midden in de scène: de host gaat terug, de camera stopt, de game start niet door.
+- [ ] `host.arena-scene.enabled: false` of een game in `disabled-games` slaat de scène over; zonder host (niet geplaatst), zonder `/kmcauto`-sessie of met `/kmchost disable` gaat elke game gewoon verder zoals voorheen.
+- [ ] `replace-tutorial: false` laat de tutorial-tips na de host-scène ook zien.
+
 ### 2.3 Lore en opening (`/kmcauto start`)
 - [ ] De lore speelt eerst: titel NEERGESTORT, fly-over, lopende en springende host, hartslag, bliksem bij "HET TOERNOOI BEGINT!".
 - [ ] Zet de teamgrootte op 3: "drie stoelen"; een regel met `{editions}`/`{last_champion}` valt weg zonder edities.
@@ -126,6 +137,7 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 
 - [ ] Start → (lore) → showcase → opening → eerste tussenpauze → stemmen (`/kmcvote`) → pre-start → game.
 - [ ] Verrassingsgames: aantal in het menu, willekeurig gekozen, `???` bij het stemmen en in de lineup, onthuld bij de beurt; de uitleg verschijnt na de onthulling.
+- [ ] **Host-introductie voor alle 26 games** (ook Dodgebolt): per game zegt de host de beschrijving, het doel, de lore, de regels, de besturing, de waarschuwingen, de speelduur en een afsluiting uit `host.yml` (`games:`); probeer er minstens een paar met `/kmchost` of een echte pre-start, en controleer dat de tekst klopt met hoe de game echt werkt. Heb je een eigen `plugins/KMCCore/host.yml`: voeg de nieuwe `games:`-blokken toe of verwijder het bestand, anders gebruikt de host alleen jouw oude (kortere) versie.
 - [ ] Pre-start: host noemt game, doel en sluit af; de uitlegkaart in de chat toont doel, "zo werkt het" en punten (ook Laser Logic).
 - [ ] Na een game: score-uitsplitsing → GG-knop → leaderboard-animatie → pas dan "Halverwege" en "Tussenpauze" met timer.
 - [ ] "Jouw game": `Je werd #X/32 | je team werd #Y/8` met echte aantallen; tab-punten = sidebar-punten = uitsplitsing (inclusief multiplier).
@@ -152,7 +164,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -216,7 +228,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -278,7 +290,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -339,7 +351,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -402,7 +414,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -462,7 +474,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -519,7 +531,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -583,7 +595,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -642,7 +654,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -699,7 +711,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -759,7 +771,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -816,7 +828,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -873,7 +885,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -931,7 +943,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -989,7 +1001,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1046,7 +1058,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1104,7 +1116,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1166,7 +1178,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1229,7 +1241,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1286,7 +1298,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1345,7 +1357,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1406,7 +1418,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1467,7 +1479,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1525,7 +1537,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1585,7 +1597,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**
@@ -1647,7 +1659,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Te weinig spelers of teams:** Start met te weinig spelers/teams, zonder arena of zonder setup geeft een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen).
 
 **Start en presentatie**
-- [ ] **Voorstelling en countdown:** Host noemt de game en het doel; uitlegkaart in de chat (doel, zo werkt het, punten); intro-titel, flyover, tutorial-tips en een 3-2-1 met geluid; spelers staan vast tot GO; spelers zonder team doen niet mee.
+- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
 - [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
 
 **Scoreboard, tablist en balken**

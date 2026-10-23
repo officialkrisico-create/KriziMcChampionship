@@ -134,14 +134,32 @@ public final class StandardStartFlow {
             schedule(t, this::playFlyover); // chains tutorial+countdown itself via its own onComplete
             return;
         }
-        scheduleTutorialThenCountdown(t, tutorialOn, countdownOn);
+        schedule(t, this::afterShow);
     }
 
     /** Cancels any pending presentation stages (e.g. the game was force-stopped mid-intro). */
     public void cancel() {
+        sceneGen++;
+        HostArenaScene.cancel(gameId);
         for (BukkitTask t : tasks) if (t != null) t.cancel();
         tasks.clear();
         chatGate(false);
+    }
+
+    /** Bumped when the flow is cancelled, so a host scene that ends later does not restart the flow. */
+    private int sceneGen;
+
+    /**
+     * After the intro and the flyover: the host presents the game in the arena (when there is a host scene), then the
+     * tutorial (unless the host's rules replace it) and the countdown follow.
+     */
+    private void afterShow() {
+        final int gen = ++sceneGen;
+        boolean scene = HostArenaScene.play(gameId, callbacks.flyoverCenter(), callbacks.participants(), () -> {
+            if (gen != sceneGen) return;
+            scheduleTutorialThenCountdown(0, flowEnabled("tutorial") && !HostArenaScene.replacesTutorial(), flowEnabled("countdown"));
+        });
+        if (!scene) scheduleTutorialThenCountdown(0, flowEnabled("tutorial"), flowEnabled("countdown"));
     }
 
     /** Closes / opens player chat for the presentation of this game (ChatGate in KMCCore). */
@@ -186,11 +204,10 @@ public final class StandardStartFlow {
         double radius = plugin.getConfig().getDouble("start-sequence.flyover-radius", 20.0);
         double height = plugin.getConfig().getDouble("start-sequence.flyover-height", 0.0);
         boolean played = api.cinematics().playArenaFlyover(gameId, callbacks.participants(), center, radius, height,
-                () -> scheduleTutorialThenCountdown(0,
-                        flowEnabled("tutorial"), flowEnabled("countdown")));
+                this::afterShow);
         if (!played) {
             // No route and no centre to auto-generate from — continue immediately.
-            scheduleTutorialThenCountdown(0, flowEnabled("tutorial"), flowEnabled("countdown"));
+            afterShow();
         }
     }
 

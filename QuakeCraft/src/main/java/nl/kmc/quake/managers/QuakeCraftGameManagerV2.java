@@ -233,12 +233,24 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
                         new java.util.ArrayList<>(participants()), center,
                         plugin.getConfig().getDouble("start-sequence.flyover-radius", 30.0),
                         plugin.getConfig().getDouble("start-sequence.flyover-height", 0.0),
-                        () -> afterIntro(0, tutF, cdF));
-                if (!played) afterIntro(0, tutF, cdF);
+                        () -> hostSceneThenIntro(0, tutF, cdF, center));
+                if (!played) hostSceneThenIntro(0, tutF, cdF, center);
             });
             return;
         }
-        afterIntro(t, tutSec, cdSec);
+        schedule(t, () -> hostSceneThenIntro(0, tutSec, cdSec, center));
+    }
+
+    private int sceneGen;
+
+    /** The host presents the game in the arena first (when there is a host scene), then the tutorial and the countdown. */
+    private void hostSceneThenIntro(long t, int tutSec, int cdSec, Location center) {
+        final int gen = ++sceneGen;
+        boolean scene = nl.kmc.game.api.HostArenaScene.play(registration.getId(), center, participants(), () -> {
+            if (gen != sceneGen || !getState().isRunning()) return;
+            afterIntro(0, nl.kmc.game.api.HostArenaScene.replacesTutorial() ? 0 : tutSec, cdSec);
+        });
+        if (!scene) afterIntro(t, tutSec, cdSec);
     }
 
     /** Average of the arena's spawn points (the middle of the playing field), or null without spawns. */
@@ -315,6 +327,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     }
 
     private void cancelStartFlow() {
+        sceneGen++;
+        nl.kmc.game.api.HostArenaScene.cancel(registration.getId());
         for (BukkitTask task : startFlowTasks) if (task != null) task.cancel();
         startFlowTasks.clear();
     }

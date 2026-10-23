@@ -1,0 +1,27 @@
+Gamerules versie-onafhankelijk en host-introducties voor alle games
+
+1360 Testcases aangemaakt in testbestand (dit is wel ff pittig man)
+
+Gamerules
+- Nieuwe WorldRules (kmc-game-api): zet gamerules op elke serverversie (eerst de nieuwe naam, dan de oude constante, dan de oude tekstnaam)
+  en gooit nooit een NoSuchFieldError; Bingo en Mob Mayhem (bouwen tegen de oude 1.21.4-API) gebruikten GameRule.DO_* en gebruiken nu WorldRules
+- WorldRulesTest controleert de namen tegen de server-API waar kmc-game-api tegen bouwt
+
+Host
+- De game-introducties (beschrijving, doel, lore, regels, besturing, waarschuwingen, duur, afsluiting) bestonden voor 6 van de 26 games;
+  nu staan ze voor alle games in host.yml (games:), inclusief Dodgebolt
+- HostGameIntrosTest bewaakt dat elke game in de pool (en Dodgebolt) een volledige introductie heeft
+- docs/TESTEN.md: testpunt voor de host-introducties van alle games
+
+Host-scène in de arena bij de start van elke game
+- Na de intro en de flyover verschijnt de host in de arena, gaat de camera naar hem en presenteert hij de game (beschrijving, lore, doel, regels, besturing,
+  waarschuwingen, afsluiting uit host.yml); daarna verdwijnt hij en volgen de countdown (de host vervangt de tutorial-tips, host.arena-scene.replace-tutorial)
+- HostManager.presentInArena/cancelArenaScene: de host-NPC gaat via takeStage naar de arena en daarna terug naar het podium of de geplaatste plek; een gefitte,
+  gestagede speech (max host.arena-scene.max-seconds); de camera laat spelers buiten de game met rust; werkt buiten een GAME_ACTIVE-blokkade om
+- HostStageSpot zoekt automatisch een vrije plek (vloer, ruimte erboven, dicht bij het midden, kijkend naar de spelers); HostStageSpotTest (6)
+- /kmchost stage <game> [clear|list] zet een eigen plek (presenter.yml); /kmchost arena <game> speelt de scène als test voor jou alleen
+- HostArenaScene (kmc-game-api) is het ene toegangspunt: StandardStartFlow (13 games + alle arcade-games) en de eigen flows van QuakeCraft, TNT Tag en TGTTOS gebruiken het;
+  zonder host, zonder KMCAuto-sessie of uitgeschakeld gaat elke game verder zoals voorheen
+- Ook bij een handmatige start (/kmctest + /<game> start) speelt de scène, zonder KMCAuto-sessie als testscène (host.arena-scene.outside-session)
+- Config host.arena-scene.{enabled,outside-session,max-seconds,replace-tutorial,sections,disabled-games}; docs/TESTEN.md (sectie 2.2b en de standaardcontrole per game) en README
+

@@ -44,7 +44,7 @@ commands:
 
   kmchost:
     description: "The KMC host (presenter NPC): place, test, replay intros, announce"
-    usage: /kmchost <info|spawn|setspawn|remove|skin|intro|announce|dialogue|test|skip|enable|disable|reload>
+    usage: /kmchost <info|spawn|setspawn|remove|skin|intro|announce|dialogue|test|stage|arena|skip|enable|disable|reload>
     permission: kmc.host.admin
     aliases: [khost]
 

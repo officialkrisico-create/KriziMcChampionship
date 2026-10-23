@@ -2,7 +2,6 @@ package nl.kmc.mayhem.managers;
 
 import nl.kmc.mayhem.MobMayhemPlugin;
 import org.bukkit.Bukkit;
-import org.bukkit.GameRule;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 
@@ -54,10 +53,10 @@ public final class VoidWorldManager {
     private void applySettings(World world) {
         world.setKeepSpawnInMemory(false);
         world.setAutoSave(false);
-        world.setGameRule(GameRule.DO_MOB_SPAWNING, false);
-        world.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
-        world.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
-        world.setGameRule(GameRule.KEEP_INVENTORY, plugin.getConfig().getBoolean("game.keep-inventory", false));
+        nl.kmc.game.api.WorldRules.set(world, nl.kmc.game.api.WorldRules.Rule.SPAWN_MOBS, false);
+        nl.kmc.game.api.WorldRules.set(world, nl.kmc.game.api.WorldRules.Rule.ADVANCE_TIME, false);
+        nl.kmc.game.api.WorldRules.set(world, nl.kmc.game.api.WorldRules.Rule.ADVANCE_WEATHER, false);
+        nl.kmc.game.api.WorldRules.set(world, nl.kmc.game.api.WorldRules.Rule.KEEP_INVENTORY, plugin.getConfig().getBoolean("game.keep-inventory", false));
         world.setTime(18000);
         world.setPVP(plugin.getConfig().getBoolean("game.pvp-enabled", false));
         world.setDifficulty(parseDifficulty(plugin.getConfig().getString("game.difficulty", "NORMAL")));

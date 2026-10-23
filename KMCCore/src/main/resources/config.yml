@@ -539,6 +539,15 @@ host:
     enabled: true
   team-intros:
     enabled: true
+  arena-scene:                  # the start of a game: the host appears in the arena and presents the game (cutscene)
+    enabled: true
+    outside-session: true       # also when a game is started by hand (/kmctest + /<game> start), not only in a /kmcauto session
+    max-seconds: 40             # a longer introduction is trimmed (the closing line stays)
+    replace-tutorial: true      # the host's rules replace the game's own tutorial tips when the scene played
+    sections: [intro, lore, goal, rules, controls, warnings, closing]
+    disabled-games: []          # game ids that never get a host scene, e.g. [bingo_teams]
+    # Where he stands: /kmchost stage <game> sets a spot; without one he stands on a free place near the middle
+    # of the arena, facing the players. Test it with /kmchost arena <game>.
   game-intros:
     enabled: true
     prestart-sections: [intro, goal, closing]       # what is said in the pre-start countdown (must fit it)

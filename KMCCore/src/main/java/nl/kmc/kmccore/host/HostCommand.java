@@ -22,7 +22,7 @@ import java.util.Map;
 public final class HostCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBS = new ArrayList<>(List.of("info", "spawn", "setspawn", "remove", "skin", "intro",
-            "announce", "dialogue", "test", "skip", "enable", "disable", "reload"));
+            "announce", "dialogue", "test", "stage", "arena", "skip", "enable", "disable", "reload"));
     static { SUBS.addAll(HostManager.DEMOS); }
 
     private final KMCCore plugin;
@@ -88,6 +88,26 @@ public final class HostCommand implements CommandExecutor, TabCompleter {
                 else if (!plugin.getPresenter().isPlaced()) msg(sender, "&eDe host is nog niet geplaatst: &7/kmchost setspawn. De regels staan nu alleen in je action bar.");
                 else msg(sender, "&a[KMC] Testtekst boven het hoofd van de host (alleen voor jou). Er wordt niets aan scores of games veranderd.");
             }
+            case "stage" -> stage(sender, args);
+            case "arena" -> {
+                if (!(sender instanceof Player p)) { msg(sender, "&cAlleen spelers."); return true; }
+                if (args.length < 2) { msg(sender, "&cGebruik: /kmchost arena <game>  &7(de host-scène van die game in zijn arena, alleen voor jou)"); return true; }
+                String id = args[1].toLowerCase(Locale.ROOT);
+                if (plugin.getGameManager().getGame(id) == null) { msg(sender, "&cOnbekende game '" + id + "'."); return true; }
+                org.bukkit.Location center = null;
+                var arenas = plugin.getArenas();
+                if (arenas != null) {
+                    try { center = arenas.arenaSpot(id, arenas.activeArena(id)); } catch (Throwable ignored) { }
+                }
+                if (center == null) center = p.getLocation();
+                if (p.getWorld() != center.getWorld()) {
+                    p.teleport(center);
+                    msg(sender, "&7Je bent naar de arena van &e" + id + "&7 gebracht.");
+                }
+                boolean ok = host.presentInArena(id, center, List.of(p), () -> msg(sender, "&a[KMC] Host-scène afgelopen."), p);
+                msg(sender, ok ? "&a[KMC] De host verschijnt in de arena en presenteert &e" + id + "&a. &7/kmchost skip slaat over."
+                        : "&cGeen scène: de host staat uit of is niet geplaatst, host.arena-scene staat uit, er is geen vrije plek (&7/kmchost stage " + id + "&c) of er is niets te zeggen.");
+            }
             case "skip" -> {
                 boolean any = host.skip();
                 var auto = plugin.getAutomationManager();
@@ -122,6 +142,27 @@ public final class HostCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    /** {@code /kmchost stage <game>} = stand where the host must stand in that game's arena; {@code clear}, {@code list}. */
+    private void stage(CommandSender sender, String[] args) {
+        var pm = plugin.getPresenter();
+        if (args.length < 2 || args[1].equalsIgnoreCase("list")) {
+            var all = pm.gameStages();
+            if (all.isEmpty()) { msg(sender, "&7Geen eigen host-plekken: de host zoekt zelf een plek bij het midden van de arena. &e/kmchost stage <game>&7 zet er een."); return; }
+            msg(sender, "&6Host-plekken per game:");
+            all.forEach((id, l) -> msg(sender, "&7- &e" + id + " &7bij " + l.getWorld().getName() + " " + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ()));
+            return;
+        }
+        String id = args[1].toLowerCase(Locale.ROOT);
+        if (args.length >= 3 && args[2].equalsIgnoreCase("clear")) {
+            msg(sender, pm.clearGameStage(id) ? "&a[KMC] Eigen host-plek van &e" + id + "&a gewist: hij zoekt weer zelf een plek." : "&7Er was geen eigen plek voor " + id + ".");
+            return;
+        }
+        if (!(sender instanceof Player p)) { msg(sender, "&cAlleen spelers."); return; }
+        if (plugin.getGameManager().getGame(id) == null) { msg(sender, "&cOnbekende game '" + id + "'."); return; }
+        pm.setGameStage(id, p.getLocation());
+        msg(sender, "&a[KMC] De host staat in de arena van &e" + id + "&a op jouw positie, met jouw kijkrichting. &7Test met /kmchost arena " + id + ".");
+    }
+
     private void info(CommandSender sender, HostManager host) {
         Map<String, String> s = host.status();
         msg(sender, "&6&lKMC Host &7— status: &f" + s.get("state") + " &8| &7KMCAuto: &f" + s.get("kmcauto"));
@@ -143,7 +184,9 @@ public final class HostCommand implements CommandExecutor, TabCompleter {
         var host = plugin.getHost();
         if (host == null) return List.of();
         if (args.length == 2 && args[0].equalsIgnoreCase("dialogue")) return filter(host.dialogueIds(), args[1]);
-        if (args.length == 2 && args[0].equalsIgnoreCase("intro")) {
+        if (args.length == 3 && args[0].equalsIgnoreCase("stage")) return filter(List.of("clear"), args[2]);
+        if (args.length == 2 && (args[0].equalsIgnoreCase("intro") || args[0].equalsIgnoreCase("arena")
+                || args[0].equalsIgnoreCase("stage"))) {
             List<String> ids = new ArrayList<>();
             for (var g : plugin.getGameManager().getEnabledGames()) ids.add(g.getId());
             return filter(ids, args[1]);

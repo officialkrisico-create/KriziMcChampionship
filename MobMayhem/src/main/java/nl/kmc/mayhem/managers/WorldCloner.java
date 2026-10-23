@@ -143,11 +143,10 @@ public class WorldCloner {
                         } else {
                             loaded.setKeepSpawnInMemory(false);
                             loaded.setAutoSave(false);
-                            loaded.setGameRule(org.bukkit.GameRule.KEEP_INVENTORY,
-                                    plugin.getConfig().getBoolean("game.keep-inventory", false));
-                            loaded.setGameRule(org.bukkit.GameRule.DO_DAYLIGHT_CYCLE, false);
-                            loaded.setGameRule(org.bukkit.GameRule.DO_WEATHER_CYCLE, false);
-                            loaded.setGameRule(org.bukkit.GameRule.DO_MOB_SPAWNING, false);
+                            nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.KEEP_INVENTORY, plugin.getConfig().getBoolean("game.keep-inventory", false));
+                            nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.ADVANCE_TIME, false);
+                            nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.ADVANCE_WEATHER, false);
+                            nl.kmc.game.api.WorldRules.set(loaded, nl.kmc.game.api.WorldRules.Rule.SPAWN_MOBS, false);
                             loaded.setTime(18000); // midnight — lets Mob Mayhem own all spawns
                             loaded.setPVP(plugin.getConfig().getBoolean("game.pvp-enabled", false));
                             // Force a real difficulty regardless of what the template world happens

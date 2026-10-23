@@ -39,6 +39,8 @@ public final class PresenterManager {
     /** The spot an admin placed (persisted). */
     private Location saved;
     private String skinName;
+    /** Where the host stands in the arena of a game while he presents it (set with /kmchost stage); no entry = found automatically. */
+    private final java.util.Map<String, Location> gameStages = new java.util.LinkedHashMap<>();
     private String npcName = "";
     private boolean showName = true;
     private double bubbleHeight = 2.6;
@@ -91,6 +93,16 @@ public final class PresenterManager {
     }
 
     public boolean isPlaced() { return saved != null; }
+
+    // ── Arena stages (one optional spot per game) ──
+
+    public Location getGameStage(String gameId) { Location l = gameStages.get(gameId); return l == null ? null : l.clone(); }
+
+    public java.util.Map<String, Location> gameStages() { return java.util.Collections.unmodifiableMap(gameStages); }
+
+    public void setGameStage(String gameId, Location where) { gameStages.put(gameId, where.clone()); save(); }
+
+    public boolean clearGameStage(String gameId) { boolean had = gameStages.remove(gameId) != null; if (had) save(); return had; }
 
     /** Where the host stands now (the podium while it presents there). */
     public Location getSpot() { return spot == null ? null : spot.clone(); }
@@ -454,12 +466,15 @@ public final class PresenterManager {
         saved = y.getLocation("spot");
         spot = saved;
         skinName = y.getString("skin");
+        var st = y.getConfigurationSection("stages");
+        if (st != null) for (String k : st.getKeys(false)) { Location l = st.getLocation(k); if (l != null) gameStages.put(k, l); }
     }
 
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         if (saved != null) y.set("spot", saved);
         if (skinName != null) y.set("skin", skinName);
+        for (var e : gameStages.entrySet()) y.set("stages." + e.getKey(), e.getValue());
         try { y.save(file); }
         catch (IOException e) { plugin.getLogger().warning("Could not save presenter.yml: " + e.getMessage()); }
     }

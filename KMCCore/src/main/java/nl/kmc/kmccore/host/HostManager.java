@@ -664,7 +664,7 @@ public final class HostManager implements Listener {
         var presenter = plugin.getPresenter();
         if (presenter == null || !presenter.isPlaced()) return false;
         var a = auto();
-        if (a != null && (a.getState() == AutomationManager.State.GAME_ACTIVE
+        if (!arenaSceneActive && a != null && (a.getState() == AutomationManager.State.GAME_ACTIVE
                 || a.getState() == AutomationManager.State.PAUSED)) return false;
         var cm = plugin.getCinematicManager();
         if (cm == null) return false;
@@ -815,6 +815,152 @@ public final class HostManager implements Listener {
     public void skipAll() {
         queue.clearPending();
         if (current != null) stopCurrent();
+    }
+
+    // ── The host in the arena (the start of a game) ──────────────────────────
+
+    private boolean arenaSceneActive;
+    private String arenaSceneKey;
+
+    /** Where the host stands for this game: the spot set with /kmchost stage, else a free place near the arena centre. */
+    private Location arenaStageFor(String gameId, Location center, java.util.Collection<? extends Player> players) {
+        var presenter = plugin.getPresenter();
+        Location set = presenter.getGameStage(gameId);
+        if (set != null && set.getWorld() != null) return set;
+
+        org.bukkit.World w = center != null && center.getWorld() != null ? center.getWorld() : null;
+        if (w == null) for (Player p : players) { w = p.getWorld(); break; }
+        if (w == null) return null;
+        double sx = 0, sy = 0, sz = 0;
+        int n = 0;
+        for (Player p : players) {
+            if (p.getWorld() != w) continue;
+            sx += p.getLocation().getX(); sy += p.getLocation().getY(); sz += p.getLocation().getZ();
+            n++;
+        }
+        double lookX = n > 0 ? sx / n : center.getX(), lookZ = n > 0 ? sz / n : center.getZ();
+        double floorY = n > 0 ? sy / n : center.getY();
+        List<double[]> centres = new ArrayList<>();
+        if (center != null && center.getWorld() == w) centres.add(new double[]{center.getX(), center.getZ()});
+        if (n > 0) centres.add(new double[]{lookX, lookZ});
+        final org.bukkit.World world = w;
+        HostStageSpot.Terrain terrain = new HostStageSpot.Terrain() {
+            @Override public boolean solid(int x, int y, int z) { return world.getBlockAt(x, y, z).getType().isSolid(); }
+            @Override public boolean passable(int x, int y, int z) {
+                var b = world.getBlockAt(x, y, z);
+                return b.isPassable() && !b.isLiquid();
+            }
+        };
+        var spot = HostStageSpot.find(terrain, centres, lookX, lookZ, floorY);
+        return spot == null ? null : new Location(w, spot.x(), spot.y(), spot.z(), spot.yaw(), 0f);
+    }
+
+    /**
+     * The start of a game: the host appears in the arena, the camera goes to him and he presents the game
+     * (description, lore, goal, rules, controls, warnings) with the staged host scene of {@code host.arena-scene}.
+     * He disappears again at the end and {@code done} runs — finished, skipped or stopped.
+     *
+     * @param center  the middle of the arena (null = where the players stand)
+     * @param players the players who are in the arena and watch
+     * @return true when the scene was started (then {@code done} is called exactly once, unless
+     *         {@link #cancelArenaScene}); false when there is no scene (host off, no host placed, no session, no free
+     *         place, nothing to say): then {@code done} is NOT called and the game simply goes on
+     */
+    public boolean presentInArena(String gameId, Location center, java.util.Collection<? extends Player> players, Runnable done) {
+        return presentInArena(gameId, center, players, done, null);
+    }
+
+    /** {@code previewFor} != null: an admin test ({@code /kmchost arena}), no session needed and only that admin sees it. */
+    public boolean presentInArena(String gameId, Location center, java.util.Collection<? extends Player> players, Runnable done,
+                                  Player previewFor) {
+        if (gameId == null || !sm.isEnabled() || !flag("arena-scene.enabled", true)) return false;
+        if (plugin.getConfig().getStringList("host.arena-scene.disabled-games").contains(gameId)) return false;
+        final boolean inSession = mayAuto();
+        if (previewFor == null && !inSession && !flag("arena-scene.outside-session", true)) return false;
+        var presenter = plugin.getPresenter();
+        if (presenter == null || !presenter.isPlaced() || arenaSceneActive) return false;
+        KMCGame g = plugin.getGameManager().getGame(gameId);
+        if (g == null) return false;
+
+        Location spot = arenaStageFor(gameId, center, players);
+        if (spot == null) {
+            plugin.getLogger().info("[KMC] Host: no free place in the arena of " + gameId + " for the host scene (set one with /kmchost stage)");
+            return false;
+        }
+        List<String> sections = plugin.getConfig().getStringList("host.arena-scene.sections");
+        if (sections.isEmpty()) sections = List.of("intro", "lore", "goal", "rules", "controls", "warnings", "closing");
+        Dialogue d = content.gameIntro(gameId, sections, num("game-intros.max-scoring-lines", 3));
+        Map<String, String> v = HostValues.tournament(plugin, content);
+        HostValues.game(v, g, content);
+        if (previewFor != null) HostValues.player(plugin, v, previewFor, null);
+        final String key = "arena-scene:" + gameId;
+        Speech s = build(d, v, key, previewFor != null ? previewFor.getUniqueId() : null, null,
+                previewFor != null ? Audience.PLAYER : Audience.ALL, HostDialogues.CRITICAL, false);
+        if (s == null) return false;
+        s = fit(s, Math.max(10, num("arena-scene.max-seconds", 40)) * 20L);
+        s.staged = true;
+        if (previewFor == null) {                       // the camera leaves everybody alone who is not in this game
+            Set<UUID> inGame = new HashSet<>();
+            for (Player p : players) inGame.add(p.getUniqueId());
+            Set<UUID> others = new HashSet<>();
+            for (Player p : Bukkit.getOnlinePlayers()) if (!inGame.contains(p.getUniqueId())) others.add(p.getUniqueId());
+            s.noCamera = others;
+        }
+
+        arenaSceneActive = true;
+        arenaSceneKey = key;
+        presenter.takeStage(spot);
+        arenaPoof(spot);
+        s.onDone = () -> {
+            if (!key.equals(arenaSceneKey)) return;
+            arenaSceneActive = false;
+            arenaSceneKey = null;
+            arenaPoof(spot);
+            restoreSpot();
+            if (done != null) {
+                try { done.run(); }
+                catch (Throwable t) { plugin.getLogger().warning("[KMC] Host: arena scene callback failed: " + t); }
+            }
+        };
+        // outside a KMCAuto session (/kmctest and a hand start) it plays like an admin test: it does not depend on the session
+        boolean queued = (inSession || previewFor != null) ? offer(s) : offerManual(s);
+        if (!queued) {
+            arenaSceneActive = false;
+            arenaSceneKey = null;
+            restoreSpot();
+            return false;
+        }
+        return true;
+    }
+
+    /** The game was stopped during its host scene: the host goes back, nothing else is called. */
+    public void cancelArenaScene(String gameId) {
+        if (gameId == null) return;
+        final String key = "arena-scene:" + gameId;
+        queue.removeKey(key);
+        if (!key.equals(arenaSceneKey)) return;
+        if (current != null && key.equals(current.key)) {
+            current.onDone = null;                      // no callback: the game that wanted it is already gone
+            stopCurrent();
+            Bukkit.getScheduler().runTask(plugin, this::pump);
+        }
+        arenaSceneActive = false;
+        arenaSceneKey = null;
+        restoreSpot();
+    }
+
+    /** Back to where the host stood before the arena: the podium during a session, else the spot that was placed. */
+    private void restoreSpot() {
+        var presenter = plugin.getPresenter();
+        if (presenter == null) return;
+        presenter.leaveStage();
+        if (flag("podium.host-on-podium", true)) takePodium();
+    }
+
+    private void arenaPoof(Location at) {
+        if (at == null || at.getWorld() == null) return;
+        at.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, at.clone().add(0, 1, 0), 30, 0.4, 0.8, 0.4, 0.05);
+        at.getWorld().playSound(at, org.bukkit.Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.2f);
     }
 
     // ── The KMC lore (the start of the tournament) ───────────────────────────
