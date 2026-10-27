@@ -26,7 +26,6 @@ public enum PowerupType {
     MACHINE_GUN(true, false),
     SPEED(false, true),
     SHIELD(false, true),
-    DOUBLE_POINTS(false, true),
     HIGH_JUMP(false, true),
     CLOAK(false, true),
     RAPID_FIRE(false, true);

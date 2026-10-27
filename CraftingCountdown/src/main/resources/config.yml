@@ -39,6 +39,19 @@ crafting:
   # Give every player a portable crafting table item. false = only crafting tables placed in the arena work.
   workbench-item: true
 
+# The netherite tools every player carries (shovel, pickaxe with Fortune, pickaxe with Silk Touch, axe, sword, hoe).
+tools:
+  right-tool-multiplier: 2.0   # items per block x this when the tool is the right one for the block (it breaks it faster)
+  fortune-multiplier: 1.5      # extra x this on ore blocks with the Fortune pickaxe (Silk Touch changes nothing)
+
+# The mobs of a mob pile (see pile-types.mobs)
+mobs:
+  per-kind: 1                  # how many of every kind per pile
+  ring-radius: 2.5             # blocks from the middle of the pile
+  yield-per-hit: 2             # items per hit
+  sword-multiplier: 2.0        # items x this when hitting with a sword
+  cooldown-ms: 400             # per player and mob between two hits that count
+
 # What a pile gives and how it refills (a pile type can override per-take, stock and restock-amount).
 piles:
   per-take: 8              # items per pick
@@ -67,8 +80,16 @@ pile-types:
   mobs:
     name: "Mob-buit"
     icon: STRING
-    items: [STRING, LEATHER, GUNPOWDER, BONE]
+    items: [STRING, LEATHER, GUNPOWDER, BONE, WHITE_WOOL]
     per-take: 6
+    # Mobs without AI stand around this pile instead of blocks: hit one for its item (a sword gives more).
+    # mob type: the item it gives (an item that is not in items is added)
+    mobs:
+      SPIDER: STRING
+      COW: LEATHER
+      CREEPER: GUNPOWDER
+      SKELETON: BONE
+      SHEEP: WHITE_WOOL
   market:
     name: "Markt"
     icon: PAPER
@@ -114,6 +135,9 @@ item-pool:
   - { item: HOPPER,         tier: 2, min: 1,  max: 2,  value: 28.0, requires: [IRON_INGOT, OAK_PLANKS] }
   - { item: DISPENSER,      tier: 2, min: 1,  max: 2,  value: 24.0, requires: [COBBLESTONE, OAK_PLANKS, STRING, REDSTONE] }
   - { item: PISTON,         tier: 2, min: 1,  max: 2,  value: 26.0, requires: [OAK_PLANKS, COBBLESTONE, IRON_INGOT, REDSTONE] }
+  - { item: WHITE_CARPET,   tier: 1, min: 4,  max: 8,  value: 2.0,  requires: [WHITE_WOOL] }
+  - { item: WHITE_BED,      tier: 2, min: 1,  max: 2,  value: 20.0, requires: [WHITE_WOOL, OAK_PLANKS] }
+  - { item: PAINTING,       tier: 2, min: 1,  max: 2,  value: 12.0, requires: [WHITE_WOOL, OAK_PLANKS] }
   - { item: BOOK,           tier: 2, min: 2,  max: 4,  value: 8.0,  requires: [PAPER, LEATHER] }
   - { item: IRON_PICKAXE,   tier: 2, min: 1,  max: 2,  value: 22.0, requires: [IRON_INGOT, OAK_PLANKS] }
   # tier 3

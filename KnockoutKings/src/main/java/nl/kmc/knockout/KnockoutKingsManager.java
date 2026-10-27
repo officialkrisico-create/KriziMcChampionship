@@ -57,6 +57,12 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
     private long nextVanishTick;
     private final Random rnd = new Random();
 
+    // King of the hill: stand alone on the hill (the middle of the platform) for points every second
+    private UUID hillHolder;
+    private boolean hillContested;
+    private long nextHillTick;
+    private final Map<UUID, Integer> hillPaid = new HashMap<>();
+
     public KnockoutKingsManager(KnockoutKingsPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
         super(plugin, reg, stats, arena);
         this.plugin = plugin;
@@ -67,7 +73,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
     @Override protected String titleColored() { return "§c§lKNOCKOUT KINGS"; }
     @Override protected String introSubKey() { return "@knockout.intro-sub"; }
     @Override protected List<String> tutorialKeys() {
-        return List.of("@knockout.tut.1", "@knockout.tut.2", "@knockout.tut.3", "@knockout.tut.4");
+        return List.of("@knockout.tut.1", "@knockout.tut.2", "@knockout.tut.3", "@knockout.tut.4", "@knockout.tut.5");
     }
 
     @Override
@@ -136,6 +142,10 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         survive30Paid.clear();
         hitLog.clear();
         lastHitTick.clear();
+        hillPaid.clear();
+        hillHolder = null;
+        hillContested = false;
+        nextHillTick = ticks + 40;
         currentPlatform = basePlatform;
         List<String> mods = cfg.getStringList("game.modifiers");
         modifier = mods.isEmpty() ? "NONE" : mods.get((n - 1) % mods.size()).toUpperCase(Locale.ROOT);
@@ -244,6 +254,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         // shrink + vanish + survive bonus
         if ("SHRINKING_ARENA".equals(modifier)) updateShrink();
         if ("VANISHING_PLATFORMS".equals(modifier)) vanishStep();
+        hillStep();
         if (!survive30Done && left <= 30 * 20L) {
             survive30Done = true;
             int pts = gamePlugin.getConfig().getInt("points.survive-until-last-30", 20);
@@ -273,6 +284,26 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
                         "knockout.mod." + modifier.toLowerCase(Locale.ROOT)),
                 (double) left / Math.max(1, phaseEndTick - phaseStartTick), secs <= 15 ? BarColor.RED : BarColor.BLUE);
         if (ticks >= phaseEndTick) endRound();
+    }
+
+    public static final List<String> MODIFIERS = List.of("NONE", "LOW_GRAVITY", "POWER_KNOCKBACK", "VANISHING_PLATFORMS", "SHRINKING_ARENA");
+
+    /** Sets the modifier of the round that is running, right now (/knockout chaos <modifier>). @return a message for the admin */
+    public String forceModifier(String name) {
+        String m = name == null ? "" : name.toUpperCase(Locale.ROOT);
+        if (!MODIFIERS.contains(m)) return "§cOnbekende modifier. Kies uit: " + String.join(", ", MODIFIERS).toLowerCase(Locale.ROOT);
+        if (phase != Phase.ROUND || !live) return "§cEr is geen ronde bezig.";
+        clearModifier();
+        currentPlatform = basePlatform;
+        modifier = m;
+        nextVanishTick = ticks + gamePlugin.getConfig().getInt("game.vanishing.interval-seconds", 6) * 20L;
+        applyModifierStart();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(p.getUniqueId())) continue;
+            applyModifierTo(p);
+            p.sendTitle("", api.tr(p.getUniqueId(), "knockout.mod." + m.toLowerCase(Locale.ROOT)), 5, 40, 10);
+        }
+        return "§aModifier §e" + m + "§a staat aan voor de rest van deze ronde.";
     }
 
     private boolean suddenDeath() {
@@ -398,6 +429,71 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         currentPlatform = basePlatform;
     }
 
+    // ── King of the hill ─────────────────────────────────────
+
+    private boolean hillOn() { return gamePlugin.getConfig().getBoolean("hill.enabled", true); }
+
+    /** The hill: the region set with /knockout hill, else a square of hill.auto-radius around the middle of the platform. */
+    private Region hill() {
+        Region set = arena.region("hill");
+        if (set != null) return set;
+        if (basePlatform == null || arena.world() == null || !gamePlugin.getConfig().getBoolean("hill.auto", true)) return null;
+        double r = Math.max(1.5, gamePlugin.getConfig().getDouble("hill.auto-radius", 3.0));
+        double cx = basePlatform.centerX(), cz = basePlatform.centerZ();
+        return new Region(arena.world().getName(), cx - r, basePlatform.minY(), cz - r, cx + r, basePlatform.maxY() + 4, cz + r);
+    }
+
+    /** Once a second: who stands on the hill? One player alone earns points; more than one and it is contested. */
+    private void hillStep() {
+        if (!hillOn() || ticks < nextHillTick) return;
+        nextHillTick = ticks + 20;
+        Region h = hill();
+        if (h == null) return;
+        List<Player> on = new ArrayList<>();
+        for (UUID id : players) {
+            if (!isActive(id)) continue;
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            Location l = p.getLocation();
+            if (h.containsXZ(l.getX(), l.getZ()) && l.getY() >= h.minY() - 1 && l.getY() <= h.maxY() + 1) on.add(p);
+        }
+        hillHolder = null;
+        hillContested = on.size() > 1;
+        if (on.size() == 1) {
+            Player p = on.get(0);
+            UUID id = p.getUniqueId();
+            hillHolder = id;
+            var cfg = gamePlugin.getConfig();
+            int pts = cfg.getInt("points.hill-per-second", 2);
+            int cap = cfg.getInt("points.hill-max-per-round", 60);
+            int paid = hillPaid.getOrDefault(id, 0);
+            if (pts > 0 && (cap <= 0 || paid + pts <= cap)) {
+                award("hill:" + round + ":" + id + ":" + (ticks / 20), id, pts, PointAward.Reason.OBJECTIVE, "hill");
+                hillPaid.put(id, paid + pts);
+                actionBar(p, api.tr(id, "knockout.hill.holding", pts));
+            }
+        } else if (hillContested) {
+            for (Player p : on) actionBar(p, api.tr(p.getUniqueId(), "knockout.hill.contested"));
+        }
+        drawHill(h, hillHolder != null ? Color.LIME : hillContested ? Color.RED : Color.WHITE);
+    }
+
+    /** A ring of dust on the edge of the hill: white = free, green = held, red = contested. */
+    private void drawHill(Region h, Color c) {
+        World w = arena.world();
+        if (w == null) return;
+        double y = h.minY() + 1.2;
+        var dust = new Particle.DustOptions(c, 1.6f);
+        for (double x = h.minX(); x <= h.maxX(); x += 1) {
+            w.spawnParticle(Particle.DUST, x, y, h.minZ(), 1, 0, 0, 0, 0, dust);
+            w.spawnParticle(Particle.DUST, x, y, h.maxZ(), 1, 0, 0, 0, 0, dust);
+        }
+        for (double z = h.minZ(); z <= h.maxZ(); z += 1) {
+            w.spawnParticle(Particle.DUST, h.minX(), y, z, 1, 0, 0, 0, 0, dust);
+            w.spawnParticle(Particle.DUST, h.maxX(), y, z, 1, 0, 0, 0, 0, dust);
+        }
+    }
+
     private void updateShrink() {
         double total = Math.max(1, phaseEndTick - phaseStartTick);
         double progress = Math.max(0, Math.min(1, (ticks - phaseStartTick) / total));
@@ -473,6 +569,9 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         l.add(api.tr(id, "knockout.sb.round", Math.max(1, round), totalRounds));
         l.add(api.tr(id, "knockout.sb.time", mmss(Math.max(0, phaseEndTick - ticks) / 20)));
         l.add(api.tr(id, "knockout.sb.mod", api.tr(id, "knockout.mod." + modifier.toLowerCase(Locale.ROOT))));
+        if (hillOn() && hill() != null)
+            l.add(api.tr(id, "knockout.sb.hill", hillHolder != null ? "&e" + nameOf(hillHolder)
+                    : hillContested ? api.tr(id, "knockout.hill.contested-short") : api.tr(id, "knockout.hill.free")));
         l.add("");
         l.add(api.tr(id, "knockout.sb.kills", s.kills));
         l.add(api.tr(id, "knockout.sb.deaths", s.deaths));
@@ -514,5 +613,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             }
         }
         stats.clear();
+        hillPaid.clear();
+        hillHolder = null;
     }
 }

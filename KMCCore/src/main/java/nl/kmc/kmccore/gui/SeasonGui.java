@@ -7,6 +7,7 @@ import nl.kmc.kmccore.scoring.SeasonRanking;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -56,11 +57,21 @@ public final class SeasonGui extends Gui {
         var teams = SeasonRanking.teams(used);
         for (int i = 0; i < Math.min(7, teams.size()); i++) {
             var t = teams.get(i);
-            set(28 + i, item(i == 0 ? Material.GOLDEN_HELMET : Material.WHITE_BANNER,
-                    (i == 0 ? "&6&l" : "&f") + "#" + (i + 1) + " " + t.name(),
-                    "&7Titels: &6" + t.titles(),
-                    "&7Punten: &a" + t.points(),
-                    "&7Edities: &f" + t.editions() + " &8| &7Beste: &f#" + t.bestRank()));
+            var live = plugin.getTeamManager().getTeam(t.key());
+            if (live == null) for (var kt : plugin.getTeamManager().getTeamsInOrder())
+                if (kt.getDisplayName().equalsIgnoreCase(t.name())) { live = kt; break; }
+            String label = (i == 0 ? "&6&l" : "&f") + "#" + (i + 1) + " " + t.name();
+            String[] lore = {"&7Titels: &6" + t.titles(), "&7Punten: &a" + t.points(),
+                    "&7Edities: &f" + t.editions() + " &8| &7Beste: &f#" + t.bestRank()};
+            ItemStack stack = item(i == 0 ? Material.GOLDEN_HELMET : Material.WHITE_BANNER, label, lore);
+            if (live != null) {                  // the banner of the team (its colour and emblem), as in the Hall of Fame
+                stack = plugin.getTeamEmblems().banner(live);
+                var meta = stack.getItemMeta();
+                meta.setDisplayName(org.bukkit.ChatColor.translateAlternateColorCodes('&', label));
+                meta.setLore(java.util.Arrays.stream(lore).map(x -> org.bukkit.ChatColor.translateAlternateColorCodes('&', x)).toList());
+                stack.setItemMeta(meta);
+            }
+            set(28 + i, stack);
         }
 
         // Editions: the latest 7.

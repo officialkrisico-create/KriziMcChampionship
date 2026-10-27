@@ -79,6 +79,9 @@ public class SpleefListener implements Listener {
             return;
         }
 
+        // Digging costs hunger; too hungry = too tired to dig until it comes back
+        if (!gm.trySpendStamina(p)) { event.setCancelled(true); return; }
+
         // Allow the break — clear the block ourselves so we don't drop
         // a snow block item, then untrack it
         event.setDropItems(false);

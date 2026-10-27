@@ -145,6 +145,8 @@ public class RaceManager {
                 p.removePotionEffect(PotionEffectType.SLOWNESS);
                 nl.kmc.game.api.GamePlayerUtil.unfreezeJump(p);
                 p.removePotionEffect(PotionEffectType.JUMP_BOOST);
+                if (plugin.getConfig().getBoolean("game.night-vision", true))
+                    p.addPotionEffect(new org.bukkit.potion.PotionEffect(PotionEffectType.NIGHT_VISION, Integer.MAX_VALUE, 0, true, false, false));
                 p.sendTitle(ChatColor.GREEN + "GO!", ChatColor.YELLOW + "Race is live!", 0, 40, 10);
                 p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 1f, 1.5f);
             }

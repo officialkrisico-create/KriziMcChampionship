@@ -213,6 +213,17 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         loop = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
+    /** Starts a special event now (/hitw chaos <event>). @return a message for the admin */
+    public String forceEvent(String id) {
+        if (!roundActive || events == null) return "§cEr is geen ronde bezig.";
+        EventDef d = events.force(id, roundTicks * DT);
+        if (d == null) return "§cOnbekend event. Kies uit: " + String.join(", ", events.ids());
+        announceEvent(d);
+        return "§aEvent §e" + d.id() + "§a gestart.";
+    }
+
+    public List<String> eventIds() { return events == null ? List.of() : events.ids(); }
+
     /** One server tick of a live round. */
     private void tick() {
         if (!roundActive || !getState().isRunning()) return;

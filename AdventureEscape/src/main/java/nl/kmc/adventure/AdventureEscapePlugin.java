@@ -181,8 +181,8 @@ public final class AdventureEscapePlugin extends JavaPlugin {
         // Effect blocks to try (materials as configured in config.yml).
         Material[] fx = {
                 Material.WHITE_GLAZED_TERRACOTTA, Material.LIME_GLAZED_TERRACOTTA,
-                Material.CYAN_GLAZED_TERRACOTTA, Material.YELLOW_GLAZED_TERRACOTTA,
-                Material.BLACK_GLAZED_TERRACOTTA, Material.LIGHT_BLUE_GLAZED_TERRACOTTA};
+                Material.CYAN_GLAZED_TERRACOTTA, Material.PURPLE_GLAZED_TERRACOTTA,
+                Material.ORANGE_GLAZED_TERRACOTTA, Material.LIGHT_BLUE_GLAZED_TERRACOTTA};
         for (int i = 0; i < fx.length; i++)
             w.getBlockAt(cx - 45 + i * 2, y, cz).setType(fx[i], false);
 

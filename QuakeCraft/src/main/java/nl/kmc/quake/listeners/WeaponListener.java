@@ -52,6 +52,7 @@ public class WeaponListener implements Listener {
         Player p = event.getPlayer();
         PlayerState state = gm.getPlayersMap().get(p.getUniqueId());
         if (state == null) return;
+        if (nl.kmc.core.Ghosts.isOut(p)) return;               // somebody who is out fires nothing
 
         // Right- AND left-clicks (in air or on a block) fire the weapon in hand.
         var act = event.getAction();
@@ -191,15 +192,16 @@ public class WeaponListener implements Listener {
             if (speedType != null) {
                 int seconds = plugin.getConfig().getInt(
                         "powerups.speed.duration-seconds", 15);
-                p.addPotionEffect(new PotionEffect(speedType, seconds * 20, 1, true, false, false));
+                int amp = plugin.getConfig().getInt("powerups.speed.amplifier", 2);          // 2 = Speed III
+                p.addPotionEffect(new PotionEffect(speedType, seconds * 20, amp, true, false, false));
             }
             p.sendActionBar(net.kyori.adventure.text.Component.text(
-                    org.bukkit.ChatColor.GREEN + "✦ Speed II Boost!"));
+                    org.bukkit.ChatColor.GREEN + "✦ Speed III Boost!"));
             p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.5f);
             return;
         }
 
-        if (type.isBuff()) {                      // the other buffs: shield, double points, high jump, cloak, rapid fire
+        if (type.isBuff()) {                      // the other buffs: shield, high jump, cloak, rapid fire
             applyBuff(p, state, type);
             return;
         }
@@ -222,7 +224,6 @@ public class WeaponListener implements Listener {
         String label;
         switch (type) {
             case SHIELD -> { state.giveShield(seconds * 1000L); label = "§b✦ Shield — vangt je volgende treffer op!"; }
-            case DOUBLE_POINTS -> { state.giveDoublePoints(seconds * 1000L); label = "§6✦ Dubbele punten voor " + seconds + "s!"; }
             case RAPID_FIRE -> { state.giveRapidFire(seconds * 1000L); label = "§c✦ Rapid Fire — dubbele vuursnelheid voor " + seconds + "s!"; }
             case HIGH_JUMP -> {
                 int amp = plugin.getConfig().getInt("powerups.high_jump.amplifier", 3);
@@ -231,12 +232,47 @@ public class WeaponListener implements Listener {
             }
             case CLOAK -> {
                 potion(p, "invisibility", seconds, 0);
+                hideGear(p, seconds);
                 label = "§3✦ Cloak — onzichtbaar voor " + seconds + "s!";
             }
             default -> { return; }
         }
         p.sendActionBar(net.kyori.adventure.text.Component.text(label));
         p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.3f);
+    }
+
+    /**
+     * Invisibility hides the body but not what is held or worn, so a cloaked player showed a floating railgun. For the
+     * length of the cloak the other players are sent empty hands and armor; at the end they get the real gear back.
+     */
+    private void hideGear(Player p, int seconds) {
+        final long until = System.currentTimeMillis() + seconds * 1000L;
+        final java.util.Map<org.bukkit.inventory.EquipmentSlot, ItemStack> empty = new java.util.EnumMap<>(org.bukkit.inventory.EquipmentSlot.class);
+        for (var slot : new org.bukkit.inventory.EquipmentSlot[]{org.bukkit.inventory.EquipmentSlot.HAND, org.bukkit.inventory.EquipmentSlot.OFF_HAND,
+                org.bukkit.inventory.EquipmentSlot.HEAD, org.bukkit.inventory.EquipmentSlot.CHEST, org.bukkit.inventory.EquipmentSlot.LEGS,
+                org.bukkit.inventory.EquipmentSlot.FEET})
+            empty.put(slot, new ItemStack(org.bukkit.Material.AIR));
+        new org.bukkit.scheduler.BukkitRunnable() {
+            @Override public void run() {
+                boolean over = !p.isOnline() || System.currentTimeMillis() >= until || p.isDead();
+                for (Player v : p.getWorld().getPlayers()) {
+                    if (v.equals(p)) continue;
+                    if (!over) v.sendEquipmentChange(p, empty);
+                    else if (p.isOnline()) {
+                        java.util.Map<org.bukkit.inventory.EquipmentSlot, ItemStack> real = new java.util.EnumMap<>(org.bukkit.inventory.EquipmentSlot.class);
+                        var eq = p.getEquipment();
+                        real.put(org.bukkit.inventory.EquipmentSlot.HAND, eq.getItemInMainHand());
+                        real.put(org.bukkit.inventory.EquipmentSlot.OFF_HAND, eq.getItemInOffHand());
+                        real.put(org.bukkit.inventory.EquipmentSlot.HEAD, eq.getHelmet() == null ? new ItemStack(org.bukkit.Material.AIR) : eq.getHelmet());
+                        real.put(org.bukkit.inventory.EquipmentSlot.CHEST, eq.getChestplate() == null ? new ItemStack(org.bukkit.Material.AIR) : eq.getChestplate());
+                        real.put(org.bukkit.inventory.EquipmentSlot.LEGS, eq.getLeggings() == null ? new ItemStack(org.bukkit.Material.AIR) : eq.getLeggings());
+                        real.put(org.bukkit.inventory.EquipmentSlot.FEET, eq.getBoots() == null ? new ItemStack(org.bukkit.Material.AIR) : eq.getBoots());
+                        v.sendEquipmentChange(p, real);
+                    }
+                }
+                if (over) cancel();
+            }
+        }.runTaskTimer(plugin, 0L, 4L);
     }
 
     private void potion(Player p, String effectKey, int seconds, int amplifier) {
@@ -291,29 +327,19 @@ public class WeaponListener implements Listener {
         if (!(event.getEntity() instanceof Player p)) return;
         if (gm.getPlayersMap().get(p.getUniqueId()) == null) return;
 
-        // Allow player-vs-player damage (PvP is enabled in QuakeCraft)
-        if (event instanceof EntityDamageByEntityEvent ebe
-                && ebe.getDamager() instanceof Player) {
-            return;
-        }
-
-        // Block environmental damage so HP stays full from fall/lava/etc.
+        // Nothing deals vanilla damage in QuakeCraft: not a fist, a sword or anything else a player holds — only the
+        // weapons kill (through handleHit). Environmental damage is blocked too, so HP stays full.
         event.setCancelled(true);
     }
 
-    /**
-     * Un-cancels player-vs-player damage at HIGHEST priority, overriding
-     * KMCCore's GlobalPvPListener which cancels at NORMAL.
-     */
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = false)
-    public void onPlayerDamagePlayer(EntityDamageByEntityEvent event) {
+    /** Hunger is off: the food bar stays full for everybody who takes part. */
+    @EventHandler(priority = EventPriority.HIGHEST)
+    public void onHunger(org.bukkit.event.entity.FoodLevelChangeEvent event) {
         QuakeCraftGameManagerV2 gm = gm();
-        if (gm == null || !gm.isCombatEnabled()) return;
-        if (!(event.getDamager() instanceof Player)) return;
-        if (!(event.getEntity()  instanceof Player target)) return;
-        if (gm.getPlayersMap().get(target.getUniqueId()) == null) return;
-
-        // Un-cancel — GlobalPvPListener cancelled at NORMAL, we override
-        event.setCancelled(false);
+        if (gm == null || !gm.getState().isRunning()) return;
+        if (!(event.getEntity() instanceof Player p) || gm.getPlayersMap().get(p.getUniqueId()) == null) return;
+        event.setCancelled(true);
+        p.setFoodLevel(20);
     }
+
 }

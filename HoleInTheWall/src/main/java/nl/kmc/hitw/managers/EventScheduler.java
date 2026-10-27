@@ -55,6 +55,19 @@ public final class EventScheduler {
         return def;
     }
 
+    /** Starts the event with this id right now, whatever is running (an admin test). Null when there is no such event. */
+    public EventDef force(String id, double t) {
+        EventDef def = null;
+        for (EventDef d : defs) if (d.id().equalsIgnoreCase(id)) { def = d; break; }
+        if (def == null) return null;
+        if (def.duration() > 0) active.add(new Active(def, t + def.duration()));
+        else permanentBonus += def.speedBonus();
+        nextAt = Math.max(nextAt, t + def.duration() + minGap);
+        return def;
+    }
+
+    public List<String> ids() { List<String> out = new ArrayList<>(); for (EventDef d : defs) out.add(d.id()); return out; }
+
     public boolean hasActive() { return !active.isEmpty(); }
 
     public List<EventDef> activeEvents() {

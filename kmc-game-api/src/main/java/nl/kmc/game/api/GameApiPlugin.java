@@ -29,6 +29,7 @@ public final class GameApiPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ResultBridge(), this);
         getServer().getPluginManager().registerEvents(new CameraCommandBridge(), this);
         getServer().getPluginManager().registerEvents(new ArenaCommandWatcher(), this);
+        getServer().getPluginManager().registerEvents(new ArenaTpCommand(), this);
 
         var testCmd = new TestArenaCommand(this);
         var bukkitCmd = getCommand("kmctest");
@@ -100,6 +101,47 @@ public final class GameApiPlugin extends JavaPlugin {
             if (gameId == null || !(Bukkit.getPluginManager().getPlugin("KMCCore") instanceof KMCCore core) || core.getArenas() == null) return;
             final String id = gameId;
             Bukkit.getScheduler().runTaskLater(GameApiPlugin.this, () -> core.getArenas().requestSync(id), 20L);
+        }
+    }
+
+    /**
+     * {@code /<game command> tp} for every game (/qc tp, /sg tp, /blockparty tp ...): an admin is taken to the arena of that
+     * game (its active arena in the arena system). Handled here, before the game's own command, so no game needs its own code.
+     */
+    private final class ArenaTpCommand implements Listener {
+        @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+        public void onCommand(org.bukkit.event.player.PlayerCommandPreprocessEvent e) {
+            String[] parts = e.getMessage().trim().split(" +");
+            if (parts.length != 2 || !parts[1].equalsIgnoreCase("tp") || parts[0].length() < 2) return;
+            var cmd = Bukkit.getPluginCommand(parts[0].substring(1).toLowerCase());
+            if (cmd == null) return;
+            var owner = cmd.getPlugin();
+            String gameId = null;
+            if (owner instanceof AbstractGamePlugin agp) gameId = agp.gameId();
+            else {
+                try { if (owner.getClass().getField("GAME_ID").get(null) instanceof String g) gameId = g; }
+                catch (ReflectiveOperationException ignored) { }
+            }
+            if (gameId == null) return;
+            e.setCancelled(true);
+            var p = e.getPlayer();
+            if (!(p.isOp() || p.hasPermission("kmc.admin") || p.hasPermission("kmc.arena.admin"))) {
+                p.sendMessage("§cJe hebt hier geen toestemming voor.");
+                return;
+            }
+            if (!(Bukkit.getPluginManager().getPlugin("KMCCore") instanceof KMCCore core) || core.getArenas() == null) {
+                p.sendMessage("§cHet arena-systeem is niet beschikbaar.");
+                return;
+            }
+            var arenas = core.getArenas();
+            org.bukkit.Location spot = null;
+            try { spot = arenas.arenaSpot(gameId, arenas.activeArena(gameId)); } catch (Throwable ignored) { }
+            if (spot == null || spot.getWorld() == null) {
+                p.sendMessage("§cDeze game heeft nog geen arena (of de wereld is niet geladen). Stel hem eerst in met het commando van de game of /kmctest " + gameId + ".");
+                return;
+            }
+            p.teleport(spot);
+            p.sendMessage("§a[KMC] Je bent naar de arena van §e" + gameId + "§a gebracht. §7(" + spot.getWorld().getName() + ")");
         }
     }
 

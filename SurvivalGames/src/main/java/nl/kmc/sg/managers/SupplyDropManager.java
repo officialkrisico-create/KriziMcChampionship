@@ -75,6 +75,16 @@ public final class SupplyDropManager {
         }
     }
 
+    /** An admin test (/sg chaos): fires a cornucopia event or a random supply drop now. @return false when it cannot */
+    public boolean forceEvent(String type) {
+        String t = type == null ? "" : type.toUpperCase(Locale.ROOT);
+        if (t.equals("RANDOM_DROP") || t.equals("SUPPLY_DROP")) return startDropAtRandomSpot();
+        if (!List.of("REFILL_CORNUCOPIA", "CORNUCOPIA_DROP", "REFILL", "DROP").contains(t)) return false;
+        if (corn() == null) return false;
+        fireEvent(t);
+        return true;
+    }
+
     /** No more new drops/events (deathmatch started); chests already on the ground stay. */
     public void stopScheduling() { stopped = true; }
 

@@ -236,6 +236,14 @@ public class ScoreboardManager {
         catch (Exception e) { plugin.getLogger().log(Level.WARNING, "syncTeamsOn(main) failed", e); }
     }
 
+    /**
+     * Players do not push each other (scoreboard.player-collision: false): nobody — and above all no ghost — shoves a
+     * player who is playing. Knockback of the games works with velocity and is not affected.
+     */
+    private Team.OptionStatus collisionStatus() {
+        return plugin.getConfig().getBoolean("scoreboard.player-collision", false) ? Team.OptionStatus.ALWAYS : Team.OptionStatus.NEVER;
+    }
+
     private void ensureTeamsExist(Scoreboard board) {
         for (KMCTeam kmcTeam : plugin.getTeamManager().getTeamsInOrder()) {
             String teamKey = bukkitTeamName(kmcTeam);
@@ -248,6 +256,7 @@ public class ScoreboardManager {
             bt.setAllowFriendlyFire(false);
             bt.setCanSeeFriendlyInvisibles(true);
             bt.setOption(Team.Option.NAME_TAG_VISIBILITY, nametagStatus());
+            bt.setOption(Team.Option.COLLISION_RULE, collisionStatus());
         }
 
         Team none = board.getTeam(NO_TEAM_KEY);
@@ -257,6 +266,7 @@ public class ScoreboardManager {
             none.color(NamedTextColor.GRAY);
         }
         none.setOption(Team.Option.NAME_TAG_VISIBILITY, nametagStatus());
+        none.setOption(Team.Option.COLLISION_RULE, collisionStatus());
 
         // Remove any stale kmc_ prefix teams from previous plugin versions
         for (Team t : new ArrayList<>(board.getTeams())) {

@@ -389,10 +389,17 @@ easter-egg-npc:
     - "&7\"Fun fact: ik ben gewoon een dorpeling met een identiteitscrisis.\""
 
 
+# Recipes: no unlock toast over the game
+recipes:
+  # true = no "new recipes unlocked" toast (crafting itself is not affected)
+  block-unlock-toasts: true
+
 # -----------------------------------------------------------------------
 # Scoreboard (sidebar)
 # -----------------------------------------------------------------------
 scoreboard:
+  # false = players do not push each other (also not ghosts, who would otherwise shove players who are still playing)
+  player-collision: false
   enabled: true
   update-interval: 20  # ticks (20 = 1 second)
   title: "&6&lKMC &e&lTournament"
@@ -625,11 +632,16 @@ arena-worlds:
   time: 6000
   difficulty: NORMAL
   mob-spawning: false
+achievements:
+  block-vanilla-advancements: true   # no vanilla advancement is ever granted (no toasts, no announcements)
+  hide-vanilla-tabs: true            # on startup the vanilla advancement tabs are added to spigot.yml (backup: spigot.yml.kmc-backup); restart once
 arena-snapshots:
   max-blocks: 4000000         # the biggest arena that can be saved as blocks
   blocks-per-tick: 30000      # reading speed; restoring uses a third of it
   margin: 8                   # blocks around the arena data when the bounds are worked out automatically
   lobby-radius: 40            # the saved/downloaded lobby area: this far around the lobby spawn (a little below, well above)
+  include-scenery: true       # save/download/restore entities (armor stands, frames, paintings, displays, villagers ...), chest contents, signs, banners, skulls, spawners too
+  max-scenery-records: 20000  # at most this many entities and this many tile entities per arena
 arena-download:
   # /kmcarena download <game|lobby> makes a zip in plugins/KMCCore/arenas/_exports/<game>/ and a temporary link.
   # The web server runs only while a link is valid. Open this port on the server, or set public-host to your address.

@@ -40,6 +40,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     private int  mapElapsed;          // seconds the current map has been running
     private int  finishThreshold;     // # finishers that triggers the countdown (50%)
     private MapPhase mapPhase = MapPhase.RACING;
+    private boolean forcedFog;         // an admin asked for Fog of War on the next map (/tgttos chaos fog)
     private boolean fogOfWarActive;    // this map's random "restricted visibility" twist
 
     // Team-finish-bonus bookkeeping for the current map (see points.team-finish-bonus).
@@ -403,7 +404,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         tellKey("tgttos.map-rule", minSec(countdownSeconds()), pct);
         for (Player p : Bukkit.getOnlinePlayers()) p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 0.7f, 1.2f);
 
-        fogOfWarActive = Math.random() < plugin.getConfig().getDouble("game.fog-of-war-chance", 0.15);
+        fogOfWarActive = forcedFog || Math.random() < plugin.getConfig().getDouble("game.fog-of-war-chance", 0.15);
+        forcedFog = false;
         if (fogOfWarActive) {
             tellKey("tgttos.fog");
             for (Player p : online) {
@@ -523,6 +525,23 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     }
 
     // ── Fog of War / rubber-banding ────────────────────────────────────────────
+
+    /** Fog of War now (a map is running) or on the next map. @return a message for the admin */
+    public String forceFog() {
+        if (getState().isRunning() && mapTickTask != null && !fogOfWarActive) {
+            fogOfWarActive = true;
+            tellKey("tgttos.fog");
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                RunnerState rs = runners.get(p.getUniqueId());
+                if (rs == null || rs.isCurrentRoundFinished()) continue;
+                p.sendTitle("§8§l🌫 FOG OF WAR", api.tr(p.getUniqueId(), "tgttos.fog-sub"), 8, 50, 12);
+                applyFogOfWar(p);
+            }
+            return "§aFog of War is nu actief op deze map.";
+        }
+        forcedFog = true;
+        return "§aDe volgende map krijgt Fog of War.";
+    }
 
     /** Short, refreshed Blindness — players only make out what's right in front of them. */
     private void applyFogOfWar(Player p) {

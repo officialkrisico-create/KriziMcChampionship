@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 public final class BlockPartyCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBS =
-            List.of("start", "stop", "pos1", "pos2", "spectator", "voidy", "presetfloor", "clearpreset", "status");
+            List.of("start", "stop", "pos1", "pos2", "spectator", "voidy", "presetfloor", "clearpreset", "status", "chaos", "powerup");
 
     private final BlockPartyPlugin plugin;
 
@@ -70,6 +70,21 @@ public final class BlockPartyCommand implements CommandExecutor, TabCompleter {
                 if (!arena.isReady()) arena.issues().forEach(i -> sender.sendMessage("§7  - §c" + i));
                 sender.sendMessage("§7Status: §f" + (gm != null ? gm.getState() : "n/a"));
             }
+            case "powerup" -> requirePlayer(sender, p -> {
+                if (gm == null) { p.sendMessage("§cV2 niet beschikbaar."); return; }
+                var b = args.length > 1 ? nl.kmc.blockparty.models.BpPowerup.fromKey(args[1]) : null;
+                if (b == null) {
+                    p.sendMessage("§cGebruik: /blockparty powerup <" + java.util.Arrays.stream(nl.kmc.blockparty.models.BpPowerup.values())
+                            .map(x -> x.configKey()).collect(java.util.stream.Collectors.joining("|")) + ">");
+                    return;
+                }
+                gm.givePowerup(p, b);
+                p.sendMessage("§a[BlockParty] Je kreeg §e" + b.configKey() + "§a (te gebruiken met rechtsklik tijdens een ronde).");
+            });
+            case "chaos" -> {
+                if (gm == null) { sender.sendMessage("§cV2 niet beschikbaar."); return true; }
+                sender.sendMessage(gm.forceChaos(args.length > 1 ? args[1] : "clear"));
+            }
             default -> sender.sendMessage("§cOnbekend subcommando.");
         }
         return true;
@@ -84,6 +99,16 @@ public final class BlockPartyCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         if (args.length == 1)
             return SUBS.stream().filter(s -> s.startsWith(args[0].toLowerCase())).toList();
+        if (args.length == 2 && args[0].equalsIgnoreCase("powerup")) {
+            List<String> names = new java.util.ArrayList<>();
+            for (var b : nl.kmc.blockparty.models.BpPowerup.values()) names.add(b.configKey());
+            return names.stream().filter(n -> n.startsWith(args[1].toLowerCase())).toList();
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("chaos")) {
+            List<String> names = new java.util.ArrayList<>(List.of("random"));
+            for (var ev : nl.kmc.blockparty.models.ChaosEvent.values()) names.add(ev.name().toLowerCase());
+            return names.stream().filter(n -> n.startsWith(args[1].toLowerCase())).toList();
+        }
         return List.of();
     }
 }

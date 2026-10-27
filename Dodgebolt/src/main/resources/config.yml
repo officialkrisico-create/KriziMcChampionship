@@ -5,6 +5,10 @@
 # ============================================================================
 
 game:
+  # The weapon: SNOWBALL = unlimited snowballs with a cooldown (no arrows, no supply drops), BOW = a bow and a few
+  # arrows that have to be picked up again (team-arrows, supply-seconds and supply-arrows then count).
+  weapon: SNOWBALL
+  snowball-cooldown-ms: 1500
   # Rounds a team must win to win the match (2 = best of 3, 3 = best of 5)
   rounds-to-win: 2
   # Hard cap on rounds played (draws are replayed); after this the most kills decide

@@ -232,6 +232,9 @@ public final class ArenaRegistry {
 
     public File blocksFile(String game, String arena) { return new File(arenaDir(game, arena), "blocks.kmcarena"); }
 
+    /** Entities, chest contents, signs ... of the arena (see {@link ArenaScenery}). */
+    public File sceneryFile(String game, String arena) { return new File(arenaDir(game, arena), "scenery.kmcarena"); }
+
     private static String key(String section) { return section.replace('.', '~'); }
 
     /** Saves the raw arena sections; the previous snapshot is kept as {@code config.prev.yml}. */

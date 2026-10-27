@@ -80,6 +80,25 @@ class HostTextTest {
     }
 
     @Test
+    void aLongSentenceIsSpreadEvenlyAndNeverEndsOnAStrayWord() {
+        String t = "Dit is een lange zin die over meerdere pagina's verdeeld moet worden zodat er geen los woord overblijft aan het einde van de laatste pagina bij de host echt niet.";
+        List<String> pages = HostText.paginate(t, 26, 3);
+        assertTrue(pages.size() >= 2);
+        for (String p : pages) assertTrue(p.split("\n").length >= 2 || pages.size() == 1, "one stray line: " + pages);
+        String last = pages.get(pages.size() - 1);
+        String lastLine = last.substring(last.lastIndexOf("\n") + 1);
+        assertTrue(lastLine.split(" ").length >= 2, "a stray last word: " + lastLine);
+    }
+
+    @Test
+    void wrapBalancedKeepsTheNumberOfLines() {
+        String t = "Platforms worden eerst oranje dan rood en storten daarna in score";
+        assertEquals(HostText.wrap(t, 26).size(), HostText.wrapBalanced(t, 26).size());
+        List<String> l = HostText.wrapBalanced(t, 26);
+        assertTrue(HostText.visibleLength(l.get(l.size() - 1)) >= 8, l.toString());
+    }
+
+    @Test
     void colourCodesCarryOverToTheNextPage() {
         String t = "§7§oEen eerste zin van de legende. Een tweede zin die op een nieuwe pagina komt te staan.";
         List<String> pages = HostText.paginate(t, 20, 2);

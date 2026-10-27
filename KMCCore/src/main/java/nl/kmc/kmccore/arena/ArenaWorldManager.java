@@ -35,7 +35,7 @@ public final class ArenaWorldManager {
 
     /** True when a world folder of that name is on disk (loaded or not). */
     public boolean exists(String name) {
-        return loaded(name) != null || new File(Bukkit.getWorldContainer(), name).isDirectory();
+        return loaded(name) != null || nl.kmc.core.WorldFiles.exists(name);
     }
 
     /** A world no arena may ever use: the main worlds of the server. */
@@ -56,7 +56,7 @@ public final class ArenaWorldManager {
         World w = loaded(name);
         if (w != null) { registry.registerWorld(name, game, arena); return w; }
         if (isProtected(name)) throw new IllegalStateException("'" + name + "' is a main world of the server");
-        boolean existed = new File(Bukkit.getWorldContainer(), name).isDirectory();
+        boolean existed = nl.kmc.core.WorldFiles.exists(name);
         plugin.getLogger().info("[Arena] " + (existed ? "Loading" : "Creating") + " void world '" + name + "' for " + game + "/" + arena);
         w = Bukkit.createWorld(new WorldCreator(name).generator(new VoidGenerator(cfgInt("platform-y", 64) + 1))
                 .generateStructures(false));
@@ -73,7 +73,7 @@ public final class ArenaWorldManager {
     public World loadManaged(String name) {
         World w = loaded(name);
         if (w != null) return w;
-        if (!registry.isManagedWorld(name) || !new File(Bukkit.getWorldContainer(), name).isDirectory()) return null;
+        if (!registry.isManagedWorld(name) || !nl.kmc.core.WorldFiles.exists(name)) return null;
         try {
             w = Bukkit.createWorld(new WorldCreator(name).generator(new VoidGenerator(cfgInt("platform-y", 64) + 1)).generateStructures(false));
             if (w != null) configure(w);

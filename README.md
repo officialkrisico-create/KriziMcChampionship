@@ -954,10 +954,12 @@ has to be set up again, and nothing in a game's config is ever changed by the mi
 * **Blocks**: `/kmcarena pos1`, `pos2`, `bounds <game> set` (or automatic bounds from the settings), `save <game>` saves the
   blocks in batches, `load <game>` puts them back; overwriting blocks that differ needs `confirm`. `autorestore <game> on`
   restores them before every start.
-* **Download**: `/kmcarena download <game|lobby> [arena]` packs the arena (settings, fresh blocks, and for the lobby the stage/host/NPC files) into a zip in
+* **Download**: `/kmcarena download <game|lobby> [arena]` packs the arena (settings, fresh blocks, the scenery: persistent entities such as armor stands, item frames, paintings and displays, plus chest contents, signs, banners, skulls and spawners; and for the lobby the stage/host/NPC files) into a zip in
   `plugins/KMCCore/arenas/_exports/<game>/` (one folder per game) and gives a clickable link that works a few minutes and a few times
   (`arena-download.*` in config.yml; open that port or set `public-host`; the web server only runs while a link is valid).
   `/kmcarena exports` lists them.
+  The scenery is also saved by `/kmcarena save`, put back by `load`, an import and a restore-on-start, and never doubles what is already there
+  (`arena-snapshots.include-scenery`, `max-scenery-records`). The host and rank NPCs are not persistent and are never part of it.
 * **Drop-in import (moving to another server)**: copy the zip from `arenas/_exports/<game>/` into `plugins/KMCCore/arenas/_imports/` on the
   other server and start it (or run `/kmcarena import`). Every zip becomes a NEW arena (never over an existing one) and moves to `_imports/_done/`.
   A game that has **no arena on that server yet** also gets it activated, its void world (`kmc_*`) made and its blocks placed, so it is ready

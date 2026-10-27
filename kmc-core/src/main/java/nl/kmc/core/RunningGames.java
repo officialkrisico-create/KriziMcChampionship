@@ -26,6 +26,15 @@ public final class RunningGames {
     private static final Map<String, Entry> RUNNING = new ConcurrentHashMap<>();
 
     private static final java.util.Set<String> HIDE_NAMETAGS = ConcurrentHashMap.newKeySet();
+    private static final java.util.Set<String> FAST_RESPAWN = ConcurrentHashMap.newKeySet();
+
+    /** A running game brings its players back within seconds (e.g. QuakeCraft): no spectator compass, items or hint then. */
+    public static void fastRespawn(String gameId, boolean fast) {
+        if (fast) FAST_RESPAWN.add(gameId); else FAST_RESPAWN.remove(gameId);
+    }
+
+    /** True while a running game respawns its players quickly. */
+    public static boolean fastRespawnActive() { return !FAST_RESPAWN.isEmpty(); }
 
     private RunningGames() {}
 
@@ -41,7 +50,7 @@ public final class RunningGames {
         RUNNING.put(gameId, new Entry(handlesPlayerPvp, participants));
     }
 
-    public static void close(String gameId) { RUNNING.remove(gameId); HIDE_NAMETAGS.remove(gameId); }
+    public static void close(String gameId) { RUNNING.remove(gameId); HIDE_NAMETAGS.remove(gameId); FAST_RESPAWN.remove(gameId); }
 
     /** True while at least one game is in its running phases. */
     public static boolean anyRunning() { return !RUNNING.isEmpty(); }

@@ -41,6 +41,12 @@ public class WorldManager {
      */
     public void setTemplateWorld(String name) {
         plugin.getConfig().set("world.template-name", name);
+        World loadedTemplate = Bukkit.getWorld(name);
+        if (loadedTemplate != null) {
+            plugin.getConfig().set("world.template-seed", loadedTemplate.getSeed());      // a clone gets the same terrain
+            plugin.getConfig().set("world.template-folder", loadedTemplate.getWorldFolder().getAbsolutePath());   // where the server really put it
+            plugin.getConfig().set("world.template-folder-of", name);
+        }
         plugin.saveConfig();
     }
 
@@ -49,8 +55,16 @@ public class WorldManager {
     }
 
     public boolean templateExists() {
-        File templateDir = new File(Bukkit.getWorldContainer(), getTemplateWorldName());
-        return templateDir.isDirectory();
+        // since Minecraft 26.1 a world is a dimension inside the main level, not a folder next to it: ask the server
+        return templateFolder().isDirectory() || nl.kmc.core.WorldFiles.exists(getTemplateWorldName());
+    }
+
+    /** The template's folder: the one remembered from when it was loaded, else where the server keeps a world of that name. */
+    public File templateFolder() {
+        String stored = plugin.getConfig().getString("world.template-folder", "");
+        if (!stored.isBlank() && new File(stored).isDirectory() && getTemplateWorldName().equals(plugin.getConfig().getString("world.template-folder-of", getTemplateWorldName())))
+            return new File(stored);
+        return nl.kmc.core.WorldFiles.folderOf(getTemplateWorldName());
     }
 
     public World getGameWorld() { return gameWorld; }
@@ -109,8 +123,8 @@ public class WorldManager {
         }
 
         String newName = "bingo_game_" + UUID.randomUUID().toString().substring(0, 8);
-        File source = new File(Bukkit.getWorldContainer(), getTemplateWorldName());
-        File dest   = new File(Bukkit.getWorldContainer(), newName);
+        File source = templateFolder();
+        File dest   = nl.kmc.core.WorldFiles.newFolderFor(newName);
 
         plugin.getLogger().info("Cloning template '" + getTemplateWorldName() + "' → '" + newName + "'");
 
@@ -127,8 +141,7 @@ public class WorldManager {
                 // Load on the main thread
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     try {
-                        WorldCreator wc = new WorldCreator(newName);
-                        World loaded = Bukkit.createWorld(wc);
+                        World loaded = Bukkit.createWorld(cloneCreator(newName));
                         if (loaded == null) {
                             plugin.getLogger().severe("Failed to load cloned world!");
                             deleteRecursive(dest);
@@ -170,15 +183,15 @@ public class WorldManager {
         if (gameWorld != null) disposeGameWorld();
 
         String newName = "bingo_game_" + UUID.randomUUID().toString().substring(0, 8);
-        File source = new File(Bukkit.getWorldContainer(), getTemplateWorldName());
-        File dest   = new File(Bukkit.getWorldContainer(), newName);
+        File source = templateFolder();
+        File dest   = nl.kmc.core.WorldFiles.newFolderFor(newName);
         long t0 = System.currentTimeMillis();
         try {
             copyDirectory(source.toPath(), dest.toPath());
             new File(dest, "uid.dat").delete();
             new File(dest, "session.lock").delete();
 
-            World loaded = Bukkit.createWorld(new WorldCreator(newName));
+            World loaded = Bukkit.createWorld(cloneCreator(newName));
             if (loaded == null) { deleteRecursive(dest); return null; }
             applyGameRules(loaded);
             gameWorld     = loaded;
@@ -191,6 +204,17 @@ public class WorldManager {
             deleteRecursive(dest);
             return null;
         }
+    }
+
+    /** A creator for a clone: the template's seed, so the terrain beyond the copied chunks matches it. */
+    private WorldCreator cloneCreator(String name) {
+        WorldCreator wc = new WorldCreator(name);
+        if (plugin.getConfig().isSet("world.template-seed")) wc.seed(plugin.getConfig().getLong("world.template-seed"));
+        else {
+            World t = Bukkit.getWorld(getTemplateWorldName());
+            if (t != null) wc.seed(t.getSeed());
+        }
+        return wc;
     }
 
     private void applyGameRules(World loaded) {
@@ -223,7 +247,8 @@ public class WorldManager {
             p.teleport(safe);
         }
 
-        // Unload
+        // Unload (the folder is looked up first: an unloaded world cannot say where it was)
+        File folderToDelete = nl.kmc.core.WorldFiles.folderOf(name);
         boolean unloaded = Bukkit.unloadWorld(disposing, false);
         gameWorld = null;
         gameWorldName = null;
@@ -234,7 +259,7 @@ public class WorldManager {
         }
 
         // Delete directory async
-        File dir = new File(Bukkit.getWorldContainer(), name);
+        File dir = folderToDelete;
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
                 deleteRecursive(dir);

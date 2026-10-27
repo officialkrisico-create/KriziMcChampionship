@@ -605,7 +605,10 @@ public abstract class ArcadeGameManager extends BaseGameManager {
         p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType()));
         nl.kmc.core.Ghosts.apply(p);
         deadUntil.put(id, ticks + respawnSeconds() * 20L);
-        p.sendTitle(api.tr(id, "arcade.down.title"), api.tr(id, "arcade.down.sub", respawnSeconds()), 0, 30, 10);
+        // a game that does not bring you back this round (sudden death) says so instead of counting down 100000 s
+        int back = respawnSeconds();
+        p.sendTitle(api.tr(id, "arcade.down.title"),
+                back >= 3600 ? api.tr(id, "arcade.down.sub-out") : api.tr(id, "arcade.down.sub", back), 0, 30, 10);
     }
 
     private void reviveDead() {

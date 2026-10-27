@@ -55,7 +55,40 @@ public final class GhostListener implements Listener {
     /** The last death screen per player, so a death plus its respawn show the screen once. */
     private final Map<UUID, Long> lastScreen = new HashMap<>();
 
-    public GhostListener(KMCCore plugin) { this.plugin = plugin; }
+    public GhostListener(KMCCore plugin) {
+        this.plugin = plugin;
+        // a ghost must stay invisible, flying and non-solid whatever a cut-scene or an effect clear did to it
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (Player p : Bukkit.getOnlinePlayers()) if (Ghosts.isGhost(p)) Ghosts.reassert(p);
+        }, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::hideGhosts, 10L, 10L);
+    }
+
+    /** Ghosts this system hid from the other players (so it can show them again when they are players again). */
+    private final java.util.Set<UUID> hiddenGhosts = new java.util.HashSet<>();
+
+    /**
+     * An invisibility potion hides the body but NOT what the ghost holds or wears — a spectator with the teleport compass
+     * showed up as a floating compass. So a ghost is hidden from everybody who is still playing altogether; a camera
+     * cut-scene that shows everybody to everybody again is corrected within half a second.
+     */
+    private void hideGhosts() {
+        for (Player g : Bukkit.getOnlinePlayers()) {
+            if (!Ghosts.isGhost(g)) continue;
+            hiddenGhosts.add(g.getUniqueId());
+            for (Player v : Bukkit.getOnlinePlayers()) {
+                if (v.equals(g) || Ghosts.isGhost(v)) continue;     // ghosts see each other
+                if (v.canSee(g)) v.hidePlayer(plugin, g);
+            }
+        }
+        for (UUID id : new java.util.ArrayList<>(hiddenGhosts)) {
+            Player g = Bukkit.getPlayer(id);
+            if (g != null && Ghosts.isGhost(g)) continue;
+            hiddenGhosts.remove(id);
+            if (g == null) continue;                                  // gone: nothing to show
+            for (Player v : Bukkit.getOnlinePlayers()) if (!v.equals(g) && !v.canSee(g)) v.showPlayer(plugin, g);
+        }
+    }
 
     private boolean enabled() { return plugin.getConfig().getBoolean("death-screen.enabled", true); }
 
@@ -134,26 +167,33 @@ public final class GhostListener implements Listener {
     public void onPlace(BlockPlaceEvent e) { if (ghost(e.getPlayer())) e.setCancelled(true); }
 
     /** Doors, chests, buttons and pressure plates stay untouched; only the spectator compasses still work. */
-    @EventHandler(priority = EventPriority.HIGH)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onInteract(PlayerInteractEvent e) {
         if (!ghost(e.getPlayer())) return;
         e.setUseInteractedBlock(Event.Result.DENY);
         Material m = e.getItem() == null ? Material.AIR : e.getItem().getType();
         boolean spectatorItem = m == Material.COMPASS || m == Material.RECOVERY_COMPASS;
         e.setUseItemInHand(spectatorItem ? Event.Result.ALLOW : Event.Result.DENY);
+        // a game's weapon, tool or ability must not react to a ghost either: the event is cancelled (the compasses
+        // of the spectator menu are the only thing that still works)
+        if (!spectatorItem) e.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.HIGH)
     public void onInteractEntity(PlayerInteractEntityEvent e) { if (ghost(e.getPlayer())) e.setCancelled(true); }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    /**
+     * First of all, so every game handler that skips cancelled events never sees a hit from a ghost (an arcade game
+     * handled the hit itself before this listener ran, and a ghost still knocked people off the platform).
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onHit(EntityDamageByEntityEvent e) {
         Entity d = e.getDamager();
         if (d instanceof Projectile pr && pr.getShooter() instanceof Entity s) d = s;
         if (ghost(d)) e.setCancelled(true);
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST)
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onDamaged(EntityDamageEvent e) { if (ghost(e.getEntity())) e.setCancelled(true); }
 
     @EventHandler(priority = EventPriority.HIGH)

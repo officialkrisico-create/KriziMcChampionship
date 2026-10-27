@@ -1,27 +1,73 @@
-Gamerules versie-onafhankelijk en host-introducties voor alle games
+Arena-download met omgeving, Quakecraft-bugs, Block Party-powerups, chaos forceren, Knockout-heuvel, Maze-testarena, eigen podium, host-zinnen en geesten
 
-1360 Testcases aangemaakt in testbestand (dit is wel ff pittig man)
+Arena
+- Scenery (ArenaScenery + SceneryCodec, scenery.kmcarena): /kmcarena save, download, load, import en herstel-bij-start nemen nu ook persistente
+  entities (armor stands, frames, schilderijen, displays, villagers ... als volledige NBT) en kistinhoud, borden, banners, koppen, command blocks
+  en spawners mee; terugzetten verdubbelt niets; host- en rang-NPC's (niet-persistent) horen er niet bij; arena-snapshots.include-scenery en
+  max-scenery-records; SceneryCodecTest
+- /<game> tp (bijv. /qc tp) brengt een admin naar de actieve arena van die game (GameApiPlugin)
+- WorldFiles (kmc-core): vindt een wereldmap ook als dimensie binnen het hoofdlevel (Minecraft 26.1+); Bingo en Mob Mayhem vinden hun
+  templatewereld weer ("template world not found"), /kmctest bewaart de echte map; ArenaWorldManager gebruikt het ook; WorldFilesTest
+- WorldRules (kmc-game-api): gamerules onder de nieuwe en de oude namen (Bingo, Mob Mayhem); WorldRulesTest
 
-Gamerules
-- Nieuwe WorldRules (kmc-game-api): zet gamerules op elke serverversie (eerst de nieuwe naam, dan de oude constante, dan de oude tekstnaam)
-  en gooit nooit een NoSuchFieldError; Bingo en Mob Mayhem (bouwen tegen de oude 1.21.4-API) gebruikten GameRule.DO_* en gebruiken nu WorldRules
-- WorldRulesTest controleert de namen tegen de server-API waar kmc-game-api tegen bouwt
+Opmerkingen uit het testbestand verwerkt
+- Quakecraft: sniper bereik 350, grenade 40 fragmenten (was 18), Speed-powerup is Speed III, Double Points verwijderd (enum, buff, config, test),
+  Cloak verbergt ook railgun, hand en pantser voor tegenstanders (sendEquipmentChange), Hologram Decoy is een echte mannequin-NPC met jouw skin die
+  3x3 rondrent (QuakeCraft compileert nu tegen paper-api 26.3 net als TNT Tag)
+- Block Party: clutch save alleen binnen de laatste halve seconde (game.clutch-window-ticks), niet meer in de laatste ~2 s
+- Adventure Escape: effectblokken geel (haste), roze (regen) en zwart (night vision) verwijderd; Night Vision is standaard aan tijdens de race
+  (game.night-vision)
+- Achievements: de vanilla advancement-tabs worden bij het opstarten in spigot.yml gezet (backup spigot.yml.kmc-backup, één herstart nodig;
+  achievements.hide-vanilla-tabs)
+- docs/TESTEN.md: de opmerkingen zijn weg en vervangen door nieuwe testcases
+
+Quakecraft
+- Slaan met je hand of een ander item doet niets meer (alle schade van deelnemers geannuleerd), honger blijft vol, geen "kmcspec"-melding bij
+  snelle respawn (RunningGames.fastRespawn, SpectatorAutoHook), kill- en killstreakmeldingen eindigen met de punten in goud (+10)
+- Dode spelers (geest) kunnen niet meer aanvallen of interacteren
+
+Algemeen
+- "Nieuw recept ontgrendeld" staat uit (recipes.block-unlock-toasts, RecipeToastListener)
+- /kmcteam remove vult {team} in; /kmcseason toont banners in teamkleur en embleem
+
+Block Party
+- Rondetimer daalt maximaal 2 s per ronde (timer.max-drop-per-round), niet meer van 10 s naar 3 s
+- Powerups: Color Bomb, Color TP, Second Chance, Speed Boost en Freeze (block-party.powerups.*, /blockparty powerup <type>); de items zijn niet weg
+  te gooien of te verplaatsen
+- /blockparty chaos <event|random> forceert een chaos-event
+
+Chaos forceren
+- /tnttag chaos, /tgttos chaos fog, /hitw chaos|event, /knockout chaos, /mm chaos, /sg chaos supply|corndrop|refill|restock|deathmatch
+
+Knockout Kings
+- Geen "over 10000 seconden" meer bij uitgeschakeld respawnen (arcade.down.sub-out)
+- KOTH-heuvel: punten voor alleen op de heuvel staan (hill.*, points.hill-per-second/-max-per-round), sidebar-regel, /knockout hill [clear]
+
+Maze Protocol
+- Schakelaarpoort: de lampen zitten in een gesloten muur van de kamer in plaats van in de vloer
+- Admin-hulp: /maze solution [seed], /maze tp start|exit|gate <n> [k]|secret <n>; /kmctest maze_protocol bouwt een showcase met vaste seed, alle 7
+  poorttypes en 3 bonuskamers (ShowcaseMazeTest)
+
+Podium
+- Eigen podium: /kmcpodium pos1, pos2 en use; er wordt niets gebouwd of gesloopt, host en winnaars staan op jouw podium
 
 Host
-- De game-introducties (beschrijving, doel, lore, regels, besturing, waarschuwingen, duur, afsluiting) bestonden voor 6 van de 26 games;
-  nu staan ze voor alle games in host.yml (games:), inclusief Dodgebolt
-- HostGameIntrosTest bewaakt dat elke game in de pool (en Dodgebolt) een volledige introductie heeft
-- docs/TESTEN.md: testpunt voor de host-introducties van alle games
+- Lange zinnen worden gelijk over de pagina's verdeeld en nooit meer met één los woord op een volgende pagina (HostText.wrapBalanced en
+  evenredige paginering)
+- Past een speech niet in de beschikbare tijd, dan vallen hele zinnen weg (HostFit): de opening en de afsluiting blijven, een zin wordt nooit
+  halverwege afgekapt; HostFitTest (5) en nieuwe HostTextTest-gevallen
 
-Host-scène in de arena bij de start van elke game
-- Na de intro en de flyover verschijnt de host in de arena, gaat de camera naar hem en presenteert hij de game (beschrijving, lore, doel, regels, besturing,
-  waarschuwingen, afsluiting uit host.yml); daarna verdwijnt hij en volgen de countdown (de host vervangt de tutorial-tips, host.arena-scene.replace-tutorial)
-- HostManager.presentInArena/cancelArenaScene: de host-NPC gaat via takeStage naar de arena en daarna terug naar het podium of de geplaatste plek; een gefitte,
-  gestagede speech (max host.arena-scene.max-seconds); de camera laat spelers buiten de game met rust; werkt buiten een GAME_ACTIVE-blokkade om
-- HostStageSpot zoekt automatisch een vrije plek (vloer, ruimte erboven, dicht bij het midden, kijkend naar de spelers); HostStageSpotTest (6)
-- /kmchost stage <game> [clear|list] zet een eigen plek (presenter.yml); /kmchost arena <game> speelt de scène als test voor jou alleen
-- HostArenaScene (kmc-game-api) is het ene toegangspunt: StandardStartFlow (13 games + alle arcade-games) en de eigen flows van QuakeCraft, TNT Tag en TGTTOS gebruiken het;
-  zonder host, zonder KMCAuto-sessie of uitgeschakeld gaat elke game verder zoals voorheen
-- Ook bij een handmatige start (/kmctest + /<game> start) speelt de scène, zonder KMCAuto-sessie als testscène (host.arena-scene.outside-session)
-- Config host.arena-scene.{enabled,outside-session,max-seconds,replace-tutorial,sections,disabled-games}; docs/TESTEN.md (sectie 2.2b en de standaardcontrole per game) en README
+Geesten
+- Spelers duwen elkaar niet meer (scoreboard.player-collision: false): de scoreboard-teams krijgen COLLISION_RULE NEVER
+- Een geest wordt helemaal verborgen voor spelers die nog meedoen (hidePlayer, elke halve seconde gecontroleerd)
+- Ghosts.reassert: elke seconde krijgt een geest zijn onzichtbaarheid, vliegen, niet-solide en onkwetsbaarheid terug
 
+Games
+- Spleef: graven kost honger (stamina.*); Dodgebolt: game.weapon SNOWBALL of BOW; Floor Is Falling: sporen zoals TNT Run (footprints.*)
+- Crafting Countdown: netherite-gereedschap (maximaal verbeterd), dubbele opbrengst met het juiste gereedschap, mobs zonder AI bij de buit-stapels
+
+Docs
+- docs/TESTEN.md: testpunten voor scenery in downloads, /<game> tp, Quakecraft, Block Party-powerups, chaos forceren, Knockout-heuvel, Maze-showcase,
+  eigen podium en de eerdere onderdelen; README bijgewerkt
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>

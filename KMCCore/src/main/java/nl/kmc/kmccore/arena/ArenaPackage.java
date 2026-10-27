@@ -24,6 +24,7 @@ import java.util.zip.ZipOutputStream;
  *   manifest.yml      what it is (game, arena, world, bounds, what is inside)
  *   config.yml        the arena settings (the same file the arena system keeps per arena)
  *   blocks.kmcarena   the saved blocks (optional)
+ *   scenery.kmcarena  entities, chest contents, signs, banners, skulls ... (optional)
  *   files/&lt;name&gt;      extra files of the thing (for the lobby: podium.yml, presenter.yml, ...)
  * </pre>
  * Reading is strict: only those names are accepted, nothing can leave the target folder, and the size is capped, so a
@@ -42,6 +43,11 @@ public final class ArenaPackage {
 
     /** @param config the settings file (or null), @param blocks the blocks file (or null), @param extras name -> file */
     public static void write(File zip, Manifest m, File config, File blocks, Map<String, File> extras) throws IOException {
+        write(zip, m, config, blocks, null, extras);
+    }
+
+    /** @param scenery the scenery file (or null) */
+    public static void write(File zip, Manifest m, File config, File blocks, File scenery, Map<String, File> extras) throws IOException {
         Files.createDirectories(zip.getParentFile().toPath());
         File tmp = new File(zip.getParentFile(), zip.getName() + ".tmp");
         List<String> names = new ArrayList<>();
@@ -59,6 +65,7 @@ public final class ArenaPackage {
             put(out, "manifest.yml", y.saveToString().getBytes(StandardCharsets.UTF_8));
             if (config != null && config.isFile()) put(out, "config.yml", Files.readAllBytes(config.toPath()));
             if (blocks != null && blocks.isFile()) put(out, "blocks.kmcarena", Files.readAllBytes(blocks.toPath()));
+            if (scenery != null && scenery.isFile()) put(out, "scenery.kmcarena", Files.readAllBytes(scenery.toPath()));
             for (String n : names) put(out, "files/" + n, Files.readAllBytes(extras.get(n).toPath()));
         }
         Files.move(tmp.toPath(), zip.toPath(), StandardCopyOption.REPLACE_EXISTING);
@@ -100,7 +107,7 @@ public final class ArenaPackage {
     }
 
     /**
-     * Extracts config.yml, blocks.kmcarena and files/* into {@code target} (files/ becomes {@code target/files}).
+     * Extracts config.yml, blocks.kmcarena, scenery.kmcarena and files/* into {@code target} (files/ becomes {@code target/files}).
      * Everything else in the zip is ignored, names are checked, and at most {@code maxBytes} are written.
      *
      * @return the names that were extracted
@@ -115,7 +122,7 @@ public final class ArenaPackage {
                 ZipEntry e = entries.nextElement();
                 String n = e.getName();
                 File dest;
-                if (n.equals("config.yml") || n.equals("blocks.kmcarena")) dest = new File(target, n);
+                if (n.equals("config.yml") || n.equals("blocks.kmcarena") || n.equals("scenery.kmcarena")) dest = new File(target, n);
                 else if (n.startsWith("files/") && safeName(n.substring(6))) dest = new File(new File(target, "files"), n.substring(6));
                 else continue;
                 if (e.isDirectory()) continue;

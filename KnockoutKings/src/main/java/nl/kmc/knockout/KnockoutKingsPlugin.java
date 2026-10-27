@@ -66,15 +66,22 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
         }
 
         @Override protected List<String> problems() { return KnockoutKingsPlugin.this.problems(); }
-        @Override protected List<String> extraSubs() { return List.of("platform", "respawn", "killy"); }
+        @Override protected List<String> extraSubs() { return List.of("platform", "hill", "respawn", "killy", "chaos"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
-            return sub.equals("respawn") && a.length == 2 ? List.of("add", "clear") : List.of();
+            if (sub.equals("chaos") && a.length == 2)
+                return KnockoutKingsManager.MODIFIERS.stream().map(String::toLowerCase).filter(n -> n.startsWith(a[1].toLowerCase())).toList();
+            return (sub.equals("respawn") || sub.equals("hill")) && a.length == 2 ? List.of("add", "clear") : List.of();
         }
 
         @Override
         protected boolean extra(CommandSender s, String sub, String[] a, String label) {
+            if (sub.equals("chaos")) {
+                s.sendMessage(KnockoutKingsPlugin.this.manager == null ? "§cNiet beschikbaar."
+                        : KnockoutKingsPlugin.this.manager.forceModifier(a.length > 1 ? a[1] : ""));
+                return true;
+            }
             if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return true; }
             switch (sub) {
                 case "platform" -> {
@@ -82,6 +89,13 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
                     if (sel == null) { err(s, "Zet eerst /" + label + " pos1 en pos2."); return true; }
                     arena.setRegion("platform", sel[0], sel[1]);
                     ok(s, "Platform gezet.");
+                }
+                case "hill" -> {
+                    if (a.length > 1 && a[1].equalsIgnoreCase("clear")) { arena.remove("hill"); ok(s, "Heuvel gewist: het midden van het platform wordt gebruikt."); return true; }
+                    Location[] sel = arena.selection(p);
+                    if (sel == null) { err(s, "Zet eerst /" + label + " pos1 en pos2 (de heuvel; geef hem wat hoogte)."); return true; }
+                    arena.setRegion("hill", sel[0], sel[1]);
+                    ok(s, "Heuvel gezet: wie er alleen op staat krijgt punten per seconde.");
                 }
                 case "respawn" -> {
                     if (a.length > 1 && a[1].equalsIgnoreCase("clear")) { arena.clearLocs("respawns"); ok(s, "Respawns gewist."); }
@@ -114,6 +128,7 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
 
         arena.setWorld(w);
         arena.setRegion("platform", new Location(w, cx - 14, y, cz - 14), new Location(w, cx + 14, y, cz + 14));
+        arena.setRegion("hill", new Location(w, cx - 3, y, cz - 3), new Location(w, cx + 3, y + 3, cz + 3));   // the golden middle
         arena.clearLocs("spawns");
         for (Location s : TestArenaKit.ring(w, cx, y + 1, cz, 10, 16)) arena.addLoc("spawns", s);
         arena.clearLocs("respawns");

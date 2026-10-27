@@ -21,7 +21,8 @@ import java.util.List;
  * are left alone (they are how the recipe book works).
  *
  * <p>The vanilla <em>tabs</em> in the advancement screen cannot be removed by a plugin; they are removed in
- * spigot.yml. {@link #writeSnippet()} writes the exact lines to paste there.
+ * spigot.yml. {@link #writeSnippet()} writes the exact lines to paste there, and {@link #applyToSpigot()} puts them into
+ * spigot.yml itself (a backup first; one restart is needed for it to take effect).
  */
 public final class VanillaAdvancements implements Listener {
 
@@ -36,6 +37,46 @@ public final class VanillaAdvancements implements Listener {
         if (!"minecraft".equals(key.getNamespace())) return;
         if (key.getKey().startsWith("recipes/")) return;
         e.setCancelled(true);
+    }
+
+    private List<String> vanillaKeys() {
+        List<String> keys = new ArrayList<>();
+        for (Iterator<Advancement> it = Bukkit.advancementIterator(); it.hasNext(); ) {
+            var k = it.next().getKey();
+            if ("minecraft".equals(k.getNamespace()) && !k.getKey().startsWith("recipes/")) keys.add(k.toString());
+        }
+        java.util.Collections.sort(keys);
+        return keys;
+    }
+
+    /**
+     * Adds every vanilla advancement to {@code advancements.disabled} in spigot.yml, so the vanilla tabs are gone after the
+     * next restart. The old file is kept as {@code spigot.yml.kmc-backup}; entries that are already there stay. Does nothing
+     * when everything is disabled already.
+     *
+     * @return a message for the console / admin, or null when nothing had to change
+     */
+    public String applyToSpigot() {
+        try {
+            File server = plugin.getDataFolder().getAbsoluteFile().getParentFile().getParentFile();
+            File spigot = new File(server, "spigot.yml");
+            if (!spigot.isFile()) spigot = new File(new File(server, "config"), "spigot.yml");
+            if (!spigot.isFile()) return "spigot.yml not found next to the plugins folder: paste plugins/KMCCore/vanilla-advancements.yml into it yourself";
+            List<String> keys = vanillaKeys();
+            if (keys.isEmpty()) return null;
+            var y = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(spigot);
+            List<String> disabled = new ArrayList<>(y.getStringList("advancements.disabled"));
+            int before = disabled.size();
+            for (String k : keys) if (!disabled.contains(k)) disabled.add(k);
+            if (disabled.size() == before) return null;
+            Files.copy(spigot.toPath(), new File(spigot.getParentFile(), "spigot.yml.kmc-backup").toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            y.set("advancements.disabled", disabled);
+            y.save(spigot);
+            return "The vanilla advancement tabs were added to spigot.yml (backup: spigot.yml.kmc-backup). Restart the server once so they disappear.";
+        } catch (IOException | RuntimeException e) {
+            return "Could not update spigot.yml: " + e.getMessage();
+        }
     }
 
     /** Writes {@code plugins/KMCCore/vanilla-advancements.yml}: the block for spigot.yml that hides the vanilla tabs. */

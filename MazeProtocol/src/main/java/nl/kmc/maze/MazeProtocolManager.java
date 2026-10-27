@@ -260,8 +260,20 @@ public final class MazeProtocolManager extends ArcadeGameManager {
             case SWITCHES -> {
                 Cell room = g.cells.get(0), clue = g.cells.get(1);
                 Block[] lamps = new Block[3];
+                // the lamps sit IN a closed wall of the room (middle height), never in a passage and never in the middle
+                // of the room where they would be a barrier; a room with four passages uses the north wall anyway
+                MazeLayout.Dir wall = MazeLayout.Dir.N;
+                for (MazeLayout.Dir dir : new MazeLayout.Dir[]{MazeLayout.Dir.N, MazeLayout.Dir.S, MazeLayout.Dir.W, MazeLayout.Dir.E})
+                    if (!layout.open(room, dir)) { wall = dir; break; }
                 for (int i = 0; i < 3; i++) {
-                    Block b = pl.block(pl.cellX(room.x()) - 1 + i, pl.baseY(room.f()) + 1, pl.cellZ(room.z()));
+                    int lx = pl.cellX(room.x()), lz = pl.cellZ(room.z());
+                    switch (wall) {
+                        case N -> { lx += -1 + i; lz -= 2; }
+                        case S -> { lx += -1 + i; lz += 2; }
+                        case W -> { lx -= 2; lz += -1 + i; }
+                        default -> { lx += 2; lz += -1 + i; }
+                    }
+                    Block b = pl.block(lx, pl.baseY(room.f()) + 2, lz);
                     blocks.set(b, Material.REDSTONE_LAMP);
                     lamps[i] = b;
                     hooks.put(key(b), new Hook(t.id, HookKind.LAMP, g.index, i));
@@ -394,6 +406,77 @@ public final class MazeProtocolManager extends ArcadeGameManager {
     }
 
     private TeamRun runOf(UUID id) { return runs.get(teamOf.get(id)); }
+
+    // ── Admin tools for testing: the solution and teleports (/maze solution, /maze tp) ───────────────
+
+    private static String where(Cell c) { return "§7(verd. " + (c.f() + 1) + ", x " + c.x() + ", z " + c.z() + ")§f"; }
+
+    /** Everything a tester needs: the codes, the lamp order, where the keys and clues lie. Empty when no maze is built. */
+    public List<String> solution(MazeLayout m) {
+        List<String> out = new ArrayList<>();
+        if (m == null) return out;
+        out.add("§6§l═══ Oplossing — seed " + m.seed + " ═══");
+        out.add("§7Start " + where(m.start) + " §7→ uitgang " + where(m.exit) + " §8(§f/maze tp start§8, §f/maze tp exit§8)");
+        for (Gate g : m.gates) {
+            String head = "§e§lPoort " + (g.index + 1) + " §f" + g.type + " §8— ";
+            switch (g.type) {
+                case KEY -> out.add(head + "§fsleutel ligt in " + where(g.cells.get(0)) + " §8(§f/maze tp gate " + (g.index + 1) + "§8)");
+                case POWER -> out.add(head + "§fenergiecel ligt in " + where(g.cells.get(0)) + " §8(§f/maze tp gate " + (g.index + 1) + "§8)");
+                case CODE -> {
+                    out.add(head + "§fcode §a§l" + g.code[0] + " " + g.code[1] + " " + g.code[2] + " §7(in deze volgorde op het toetsenbord)");
+                    for (int i = 0; i < 3; i++)
+                        out.add("   §7cijfer " + (i + 1) + " = §a§l" + g.code[i] + " §7in " + where(g.cells.get(i)) + " §8(§f/maze tp gate " + (g.index + 1) + " " + (i + 1) + "§8)");
+                }
+                case SWITCHES -> {
+                    out.add(head + "§flampen in de volgorde §a§l" + (char) ('A' + g.order[0]) + " → " + (char) ('A' + g.order[1]) + " → " + (char) ('A' + g.order[2]));
+                    out.add("   §7lampenkamer " + where(g.cells.get(0)) + " §8(§f/maze tp gate " + (g.index + 1) + " 1§8) §7| aanwijzing in " + where(g.cells.get(1)) + " §8(§f/maze tp gate " + (g.index + 1) + " 2§8)");
+                }
+                case PLATES -> out.add(head + "§ftwee drukplaten tegelijk, in " + where(g.cells.get(0)) + " §7en " + where(g.cells.get(1)));
+                case TIMED -> out.add(head + "§fhendel in " + where(g.cells.get(0)) + " §7(de poort blijft " + g.seconds + " s open)");
+                case BRIDGE -> out.add(head + "§fhendel in " + where(g.cells.get(0)));
+            }
+        }
+        int i = 1;
+        for (Cell room : m.secret.keySet()) out.add("§d§lGeheime kamer " + (i++) + " §fin " + where(room) + " §8(§f/maze tp secret " + (i - 1) + "§8)");
+        return out;
+    }
+
+    /** {@code /maze solution}: of the maze that is built now. */
+    public List<String> solution() { return solution(layout); }
+
+    /**
+     * {@code /maze tp start|exit|gate <n> [k]|secret <n>}: puts an admin in a cell of his team's maze (the first one when he
+     * has no team). Only while a maze is built. @return a message
+     */
+    public String teleportTo(Player p, String[] a) {
+        if (layout == null || runs.isEmpty()) return "§cEr is nu geen doolhof gebouwd: start een testronde (/maze start dry).";
+        TeamRun t = runOf(p.getUniqueId());
+        if (t == null) t = runs.values().iterator().next();
+        if (a.length < 2) return "§cGebruik: /maze tp <start|exit|gate <n> [k]|secret <n>>";
+        Cell target = null;
+        switch (a[1].toLowerCase(Locale.ROOT)) {
+            case "start" -> target = layout.start;
+            case "exit" -> target = layout.exit;
+            case "gate" -> {
+                int n = a.length > 2 ? parse(a[2]) : 0;
+                if (n < 1 || n > layout.gates.size()) return "§cPoort 1-" + layout.gates.size() + ".";
+                Gate g = layout.gates.get(n - 1);
+                int k = a.length > 3 ? parse(a[3]) : 1;
+                target = g.cells.isEmpty() ? g.edge.a() : g.cells.get(Math.max(0, Math.min(g.cells.size() - 1, k - 1)));
+            }
+            case "secret" -> {
+                int n = a.length > 2 ? parse(a[2]) : 1;
+                int i = 1;
+                for (Cell room : layout.secret.keySet()) if (i++ == n) target = room;
+                if (target == null) return "§cGeen geheime kamer " + n + ".";
+            }
+            default -> { return "§cGebruik: /maze tp <start|exit|gate <n> [k]|secret <n>>"; }
+        }
+        p.teleport(t.plot.stand(target));
+        return "§aJe staat in " + where(target) + "§a van het doolhof van team " + t.id + ".";
+    }
+
+    private static int parse(String s) { try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; } }
 
     // ── The loop ──────────────────────────────────────────────────────────────
 

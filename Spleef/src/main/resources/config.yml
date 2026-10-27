@@ -53,6 +53,13 @@ game:
 # Snowball powerups
 # ================================================================
 
+# Stamina: breaking a floor block costs hunger and the hunger comes back slowly, so you cannot dig for ever
+# without thinking. At 0 you are too tired to dig until some hunger has come back.
+stamina:
+  enabled: true
+  hunger-per-block: 1          # hunger points (half drumsticks) per broken block; the bar holds 20
+  regen-seconds-per-point: 1.5 # one point back every this many seconds
+
 powerups:
   enabled: true
   

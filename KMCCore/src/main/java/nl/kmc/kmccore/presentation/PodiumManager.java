@@ -35,6 +35,10 @@ public final class PodiumManager {
     private final KMCCore plugin;
     private final File file;
     private Location center;                 // the middle of the 1st column, at floor level; yaw = faces the audience
+    /** True when /kmcpodium set built the stage (and may break it again); false for a stage the admin built himself. */
+    private boolean built = true;
+    /** Half the width of the stage along the audience's left-right axis (the pads and the host stand relative to it). */
+    private double halfW = 14;
     private final Map<UUID, Location> originals = new HashMap<>();
     private final List<BukkitTask> holdTasks = new ArrayList<>();
 
@@ -56,13 +60,42 @@ public final class PodiumManager {
         center = where.getBlock().getLocation().add(0.5, 0, 0.5);
         center.setYaw(Math.round(where.getYaw() / 90f) * 90f);
         center.setPitch(0f);
+        built = true;
+        halfW = HALF_W;
         build();
         save();
     }
 
+    /**
+     * Uses a stage the admin built himself (the box between two corners; its top layer is the floor the people stand
+     * on). Nothing is built and nothing is ever broken: the pads, the host and the showcase are placed on it.
+     *
+     * @param facing the direction the audience is (the admin's look direction, rounded to 90 degrees)
+     * @return an error message, or null
+     */
+    public String useRegion(Location a, Location b, float facing) {
+        if (a == null || b == null || a.getWorld() == null || a.getWorld() != b.getWorld()) return "Zet pos1 en pos2 in dezelfde wereld.";
+        if (isSet() && built) clearBlocks();
+        int minX = Math.min(a.getBlockX(), b.getBlockX()), maxX = Math.max(a.getBlockX(), b.getBlockX());
+        int minZ = Math.min(a.getBlockZ(), b.getBlockZ()), maxZ = Math.max(a.getBlockZ(), b.getBlockZ());
+        int topY = Math.max(a.getBlockY(), b.getBlockY());
+        float yaw = Math.round(facing / 90f) * 90f;
+        double r = Math.toRadians(yaw);
+        double sizeX = maxX - minX + 1, sizeZ = maxZ - minZ + 1;
+        double along = Math.abs(Math.cos(r)) * sizeX + Math.abs(Math.sin(r)) * sizeZ;      // width along the left-right axis
+        if (along < 7) return "Het podium is te smal (minstens 7 blokken breed, gezien vanaf het publiek).";
+        center = new Location(a.getWorld(), (minX + maxX) / 2.0 + 0.5, topY, (minZ + maxZ) / 2.0 + 0.5, yaw, 0f);
+        center.setX(Math.floor((minX + maxX + 1) / 2.0) + (((maxX - minX + 1) % 2 == 0) ? 0 : 0.5));
+        center.setZ(Math.floor((minZ + maxZ + 1) / 2.0) + (((maxZ - minZ + 1) % 2 == 0) ? 0 : 0.5));
+        built = false;
+        halfW = along / 2.0;
+        save();
+        return null;
+    }
+
     public boolean remove() {
         if (center == null) return false;
-        clearBlocks();
+        if (built) clearBlocks();                      // a stage the admin built himself is never touched
         center = null;
         save();
         return true;
@@ -71,24 +104,29 @@ public final class PodiumManager {
     // ── Geometry ──────────────────────────────────────────────────────────────
 
     private static final int[] HEIGHT = {0, 1, 1, 1};                 // by place: everybody stands on the one stage level
-    private static final double[] SIDE = {0, 0, -4.0, 4.0};           // by place; the audience's left is -right
+
+    /** How far to the side a place stands from the middle: 4 on the built stage, less on a narrow one of your own. */
+    private double side(int place) {
+        double s = Math.max(2.5, Math.min(4.0, halfW / 3.0));
+        return place == 2 ? -s : place == 3 ? s : 0;
+    }
     /** The stage: this many blocks to each side of the middle, behind it and in front of it. */
     private static final int HALF_W = 14, BACK = 4, FRONT = 4;
 
     private Location columnBase(int place) {
         double r = Math.toRadians(center.getYaw());
         double rx = Math.cos(r), rz = Math.sin(r);
-        return center.clone().add(rx * SIDE[place], 0, rz * SIDE[place]);
+        return center.clone().add(rx * side(place), 0, rz * side(place));
     }
 
     /** How far (sideways) the host stands from the middle: just outside the 2nd-place column. */
-    private static final double HOST_SIDE = -9.0;
+    private double hostSide() { return built ? -9.0 : -Math.max(3.0, halfW - 2.5); }
 
     /** Where the host stands when it presents here: on the stage, at its left end, facing the audience. */
     public Location hostSpot() {
         if (!isSet()) return null;
         double r = Math.toRadians(center.getYaw());
-        Location l = center.clone().add(Math.cos(r) * HOST_SIDE, 1, Math.sin(r) * HOST_SIDE);   // on the stage
+        Location l = center.clone().add(Math.cos(r) * hostSide(), 1, Math.sin(r) * hostSide());   // on the stage
         l.setYaw(center.getYaw());
         l.setPitch(0f);
         return l;
@@ -222,7 +260,7 @@ public final class PodiumManager {
         double r = Math.toRadians(center.getYaw());
         double fx = -Math.sin(r), fz = Math.cos(r);
         // the picture includes the host beside the podium, so the camera aims a little towards its side
-        double sx = Math.cos(r) * HOST_SIDE * 0.14, sz = Math.sin(r) * HOST_SIDE * 0.14;
+        double sx = Math.cos(r) * hostSide() * 0.14, sz = Math.sin(r) * hostSide() * 0.14;
         Location target = center.clone().add(sx, 2.2, sz);
         Location far = center.clone().add(sx + fx * 14.5, 4.0, sz + fz * 14.5);
         Location near = center.clone().add(sx + fx * 11, 3.2, sz + fz * 11);
@@ -252,13 +290,18 @@ public final class PodiumManager {
 
     private void load() {
         if (!file.isFile()) return;
-        center = YamlConfiguration.loadConfiguration(file).getLocation("center");
+        var y = YamlConfiguration.loadConfiguration(file);
+        center = y.getLocation("center");
+        built = y.getBoolean("built", true);
+        halfW = y.getDouble("half-width", 14);
         if (center != null) center.setYaw(Math.round(center.getYaw() / 90f) * 90f);
     }
 
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         if (center != null) y.set("center", center);
+        y.set("built", built);
+        y.set("half-width", halfW);
         try { y.save(file); }
         catch (IOException e) { plugin.getLogger().warning("Could not save podium.yml: " + e.getMessage()); }
     }

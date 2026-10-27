@@ -40,6 +40,7 @@ public final class ArenaService {
     private final ArenaWorldManager worlds;
     private final ArenaSnapshots snapshots;
     private final ArenaDownloadServer downloads;
+    private final ArenaScenery scenery;
     private final Map<String, ArenaGameBinding> bindings = new LinkedHashMap<>();
     private final Map<String, String> pending = new LinkedHashMap<>();
     private final Map<String, String> defaultHashes = new HashMap<>();
@@ -52,12 +53,14 @@ public final class ArenaService {
         this.worlds = new ArenaWorldManager(plugin, registry);
         this.snapshots = new ArenaSnapshots(plugin);
         this.downloads = new ArenaDownloadServer(plugin);
+        this.scenery = new ArenaScenery(plugin);
     }
 
     public ArenaRegistry registry() { return registry; }
     public ArenaWorldManager worlds() { return worlds; }
     public ArenaSnapshots snapshots() { return snapshots; }
     public ArenaDownloadServer downloads() { return downloads; }
+    public ArenaScenery scenery() { return scenery; }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
 
@@ -286,7 +289,10 @@ public final class ArenaService {
             var snap = snapshots.read(registry.blocksFile(game, e.arena));
             snapshots.restore(world, snap, r -> {
                 if (!r.ok()) problems.add("arena herstellen mislukt: " + r.message());
-                else plugin.getLogger().info("[Arena] " + game + "/" + e.arena + " restored before start (" + r.changed() + " blocks changed)");
+                else {
+                    plugin.getLogger().info("[Arena] " + game + "/" + e.arena + " restored before start (" + r.changed() + " blocks changed)");
+                    applyScenery(world, game, e.arena, e.bounds, s -> plugin.getLogger().info("[Arena] " + s.replaceAll("§.", "")));
+                }
                 done.accept(problems);
             });
         } catch (Throwable t) {
@@ -363,7 +369,32 @@ public final class ArenaService {
         snapshots.save(w, e.bounds, registry.blocksFile(game, arena), r -> {
             if (r.ok()) { e.hasBlocks = true; registry.markDirty(); say.accept("§aBlokken opgeslagen: " + r.blocks() + " blokken."); }
             else say.accept("§c" + r.message() + " (de vorige snapshot is niet aangeraakt)");
+            if (r.ok()) saveScenery(w, game, arena, e, say);
         });
+    }
+
+    /** Reads the entities, chest contents, signs ... in the bounds and keeps them next to the blocks. */
+    private void saveScenery(World w, String game, String arena, Entry e, Consumer<String> say) {
+        if (!scenery.enabled() || e.bounds == null) return;
+        scenery.capture(w, e.bounds, s -> {
+            if (s == null) return;
+            try {
+                SceneryCodec.write(registry.sceneryFile(game, arena), s);
+                say.accept("§aOmgeving opgeslagen: " + s.entities().size() + " entities, " + s.tiles().size() + " kisten/borden/etc.");
+            } catch (Throwable t) { say.accept("§cDe omgeving kon niet worden opgeslagen: " + t.getMessage()); }
+        }, say);
+    }
+
+    /** Puts the saved entities, chest contents and signs back (nothing doubles: what is already there stays). */
+    private void applyScenery(World w, String game, String arena, int[] bounds, Consumer<String> say) {
+        File f = registry.sceneryFile(game, arena);
+        if (!scenery.enabled() || !f.isFile()) return;
+        try {
+            var s = SceneryCodec.read(f, scenery.maxRecords(), scenery.maxRecordBytes());
+            var r = scenery.apply(w, s, bounds, false);
+            say.accept("§aOmgeving hersteld: " + r.entitiesAdded() + " entities geplaatst (" + r.entitiesKept() + " stonden er al), " + r.tiles() + " kisten/borden/etc."
+                    + (r.failed() > 0 ? " §e" + r.failed() + " mislukt." : ""));
+        } catch (Throwable t) { say.accept("§cDe omgeving kon niet worden hersteld: " + t.getMessage()); }
     }
 
     /** Puts the saved blocks back. Overwriting different blocks needs {@code confirm}; filling gaps never does. */
@@ -380,14 +411,21 @@ public final class ArenaService {
         final World world = w;
         say.accept("§7Vergelijken met de huidige arena...");
         snapshots.diff(world, snap, d -> {
-            if (d.missing() == 0 && d.overwrite() == 0) { say.accept("§aDe arena is al in orde (" + d.total() + " blokken kloppen)."); return; }
+            if (d.missing() == 0 && d.overwrite() == 0) {
+                say.accept("§aDe arena is al in orde (" + d.total() + " blokken kloppen).");
+                applyScenery(world, game, arena, e.bounds, say);
+                return;
+            }
             if (d.overwrite() > 0 && !confirm) {
                 say.accept("§e" + d.overwrite() + " blokken in de arena wijken af en zouden worden overschreven (" + d.missing() + " ontbreken).");
                 say.accept("§eHerhaal met 'confirm' om de arena terug te zetten: /kmcarena load " + game + " " + arena + " confirm");
                 return;
             }
             say.accept("§7Herstellen: " + d.missing() + " ontbrekend, " + d.overwrite() + " overschreven...");
-            snapshots.restore(world, snap, r -> say.accept(r.ok() ? "§aArena hersteld (" + r.changed() + " blokken gewijzigd)." : "§c" + r.message()));
+            snapshots.restore(world, snap, r -> {
+                say.accept(r.ok() ? "§aArena hersteld (" + r.changed() + " blokken gewijzigd)." : "§c" + r.message());
+                if (r.ok()) applyScenery(world, game, arena, e.bounds, say);
+            });
         });
     }
 
@@ -423,14 +461,40 @@ public final class ArenaService {
             try { java.nio.file.Files.createDirectories(dir.toPath()); } catch (Exception ignored) { }
             snapshots.save(w, e.bounds, tmp, r -> {
                 if (!r.ok()) say.accept("§e" + r.message() + " — de download bevat geen verse blokken.");
-                pack(game, arena, e, b, cfg, r.ok() ? tmp : existingBlocks(game, arena, say), r.ok(), zip, say, done);
+                File blocksFile = r.ok() ? tmp : existingBlocks(game, arena, say);
+                sceneryForExport(game, arena, e, w, dir, stamp, say, (sc, tempSc) -> pack(game, arena, e, b, cfg, blocksFile, r.ok(), sc, tempSc, zip, say, done));
             });
         } else {
             if (withBlocks && e.bounds == null) say.accept("§eGeen arena-grenzen bekend: de download bevat geen verse blokken (/kmcarena bounds).");
             else if (withBlocks && w == null) say.accept("§eDe wereld '" + arenaWorldName(e) + "' is niet geladen: geen verse blokken.");
             else if (withBlocks) say.accept("§eDe arena is te groot voor een blokken-snapshot: alleen instellingen.");
-            pack(game, arena, e, b, cfg, withBlocks ? existingBlocks(game, arena, say) : null, false, zip, say, done);
+            File blocksFile = withBlocks ? existingBlocks(game, arena, say) : null;
+            if (withBlocks) sceneryForExport(game, arena, e, w, dir, stamp, say, (sc, tempSc) -> pack(game, arena, e, b, cfg, blocksFile, false, sc, tempSc, zip, say, done));
+            else pack(game, arena, e, b, cfg, null, false, null, false, zip, say, done);
         }
+    }
+
+    /** Reads the scenery fresh when it can (otherwise takes the saved one) and hands over the file and whether it is temporary. */
+    private void sceneryForExport(String game, String arena, Entry e, World w, File dir, String stamp, Consumer<String> say,
+                                  java.util.function.BiConsumer<File, Boolean> then) {
+        File saved = registry.sceneryFile(game, arena);
+        File fallback = saved.isFile() ? saved : null;
+        if (!scenery.enabled()) { then.accept(null, false); return; }
+        if (e.bounds == null || w == null || ArenaSnapshots.volume(e.bounds) > snapshots.maxBlocks()) { then.accept(fallback, false); return; }
+        say.accept("§7Entities, kistinhoud en borden lezen...");
+        scenery.capture(w, e.bounds, s -> {
+            if (s == null) { then.accept(fallback, false); return; }
+            File tmp = new File(dir, ".tmp-" + stamp + ".scenery");
+            try {
+                java.nio.file.Files.createDirectories(dir.toPath());
+                SceneryCodec.write(tmp, s);
+                say.accept("§7In de download: " + s.entities().size() + " entities en " + s.tiles().size() + " kisten/borden/etc.");
+                then.accept(tmp, true);
+            } catch (Throwable t) {
+                say.accept("§e" + t.getMessage() + " — de download bevat geen verse omgeving.");
+                then.accept(fallback, false);
+            }
+        }, say);
     }
 
     private File existingBlocks(String game, String arena, Consumer<String> say) {
@@ -440,15 +504,18 @@ public final class ArenaService {
     }
 
     private void pack(String game, String arena, Entry e, ArenaGameBinding b, File cfg, File blocks, boolean tempBlocks,
-                      File zip, Consumer<String> say, Consumer<Exported> done) {
+                      File sceneryFile, boolean tempScenery, File zip, Consumer<String> say, Consumer<Exported> done) {
         var extras = b != null ? b.extraFiles() : Map.<String, File>of();
         var manifest = new ArenaPackage.Manifest(ArenaPackage.FORMAT, game, arena, System.currentTimeMillis(), arenaWorldName(e), e.bounds,
                 blocks != null, List.of());
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             String err = null;
-            try { ArenaPackage.write(zip, manifest, cfg, blocks, extras); }
+            try { ArenaPackage.write(zip, manifest, cfg, blocks, sceneryFile, extras); }
             catch (Throwable t) { err = t.getMessage(); }
-            finally { if (tempBlocks && blocks != null) blocks.delete(); }
+            finally {
+                if (tempBlocks && blocks != null) blocks.delete();
+                if (tempScenery && sceneryFile != null) sceneryFile.delete();
+            }
             final String error = err;
             Bukkit.getScheduler().runTask(plugin, () -> {
                 if (error != null) { say.accept("§cDe download kon niet worden gemaakt: " + error); return; }
@@ -551,7 +618,7 @@ public final class ArenaService {
         }
         say.accept("§a✔ " + game + "/" + arena + " geïnstalleerd en actief.");
         if (w == null) { say.accept("§eDe wereld '" + wn + "' bestaat hier niet: de blokken zijn niet geplaatst. Maak of kopieer die wereld en gebruik /kmcarena load " + game + " " + arena + "."); return; }
-        if (registry.blocksFile(game, arena).isFile()) load(game, arena, true, say);
+        if (registry.blocksFile(game, arena).isFile()) load(game, arena, true, say);      // also puts the scenery back
         else say.accept("§7Het pakket bevat geen blokken: alleen de instellingen zijn overgenomen.");
     }
 

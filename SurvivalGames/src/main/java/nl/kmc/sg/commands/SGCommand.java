@@ -104,6 +104,10 @@ public class SGCommand implements CommandExecutor, TabCompleter {
                 plugin.getChestStocker().loadLootTables();
                 sender.sendMessage(ChatColor.GREEN + "Config herladen.");
             }
+            case "chaos" -> {
+                var sgm = plugin.getGameManagerV2();
+                sender.sendMessage(sgm == null ? "§cNiet beschikbaar." : sgm.forceEvent(args.length > 1 ? args[1] : ""));
+            }
             default -> usage(sender);
         }
         return true;
@@ -120,10 +124,13 @@ public class SGCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("chaos"))
+            return List.of("supply", "corndrop", "refill", "restock", "deathmatch").stream()
+                    .filter(n -> n.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 1) {
             return List.of("start", "stop", "setworld", "setcornucopia", "addpedestal",
                     "clearpedestals", "setborder", "setvoidy", "stockchests",
-                    "status", "reload").stream()
+                    "status", "chaos", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         }

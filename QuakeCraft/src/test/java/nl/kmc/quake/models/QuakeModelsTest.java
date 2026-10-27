@@ -42,11 +42,9 @@ class QuakeModelsTest {
     void buffsEndOnDeath() {
         PlayerState s = new PlayerState(UUID.randomUUID(), "a");
         s.giveShield(60_000);
-        s.giveDoublePoints(60_000);
         s.giveRapidFire(60_000);
         s.clearBuffs();
         assertFalse(s.hasShield());
-        assertFalse(s.hasDoublePoints());
         assertFalse(s.hasRapidFire());
     }
 

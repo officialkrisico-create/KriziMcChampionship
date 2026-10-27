@@ -56,6 +56,8 @@ block-party:
     preset-floor: []
 
   game:
+    # A clutch save = not on a surviving colour this many ticks before the floor goes, but on one when it does (10 = 0.5 s).
+    clutch-window-ticks: 10
     # ── Round timers per phase (seconds) ──────────────────────────────
     timer:
       phase1: 12       # rounds 1-4   (early game)
@@ -65,6 +67,9 @@ block-party:
       phase5: 4        # rounds 17+   (endgame)
       endgame: 4       # < 8 players alive (only after the relaxed rounds)
       final-showdown: 3 # < 4 players alive (only after the relaxed rounds)
+      # The timer never drops more than this many seconds from one round to the next, so a small field does not
+      # jump from 10 s to 3 s in one round (0 = no limit, as before).
+      max-drop-per-round: 2
 
     # The first N rounds always use the phase timer, no matter how few players are alive.
     relaxed-rounds: 4
@@ -107,6 +112,24 @@ block-party:
   # dropped, placed, or used.
   inventory-slot: 4
 
+  # Powerups: a few random players get one at the start of a round (from start-round, every every-n-rounds); it sits in
+  # hotbar slot slot+1 and is used with a right-click while the floor is still there (Second Chance works by itself).
+  #   color_bomb     the floor around you becomes the colour that survives (radius color-bomb-radius)
+  #   color_tp       teleports you to the nearest block of the colour that survives
+  #   second_chance  when you would drop out you are put on a safe block instead (once)
+  #   speed_boost    Speed II for speed-seconds
+  #   freeze         everybody within freeze-radius is slowed for freeze-seconds (not you)
+  powerups:
+    enabled: true
+    start-round: 3
+    every-n-rounds: 1
+    chance: 0.25               # share of the players alive that gets one (at least one player)
+    slot: 5                    # 0-8; the round's colour block is in slot inventory-slot
+    weights: { color_bomb: 20, color_tp: 20, second_chance: 15, speed_boost: 25, freeze: 20 }
+    color-bomb-radius: 2
+    speed-seconds: 6
+    freeze-seconds: 3
+    freeze-radius: 12
   chaos:
     enabled: true
     # Chaos events can start once this round is reached.

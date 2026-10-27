@@ -107,6 +107,13 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
                 plugin.getMapManager().load();
                 sender.sendMessage(ChatColor.GREEN + "Config herladen.");
             }
+            case "chaos" -> {
+                var gm2 = plugin.getTGTTOSGameManagerV2();
+                String what = args.length > 1 ? args[1].toLowerCase() : "";
+                if (gm2 == null) sender.sendMessage("§cNiet beschikbaar.");
+                else if (what.equals("fog") || what.equals("fog_of_war")) sender.sendMessage(gm2.forceFog());
+                else sender.sendMessage("§cOnbekend event. Kies uit: fog");
+            }
             default -> usage(sender);
         }
         return true;
@@ -201,9 +208,10 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("chaos")) return List.of("fog");
         if (args.length == 1) {
             return List.of("start", "stop", "createmap", "editmap", "commit",
-                    "deletemap", "listmaps", "status", "reload").stream()
+                    "deletemap", "listmaps", "status", "chaos", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         }

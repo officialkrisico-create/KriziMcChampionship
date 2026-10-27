@@ -72,6 +72,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     // ── INITIALIZING ────────────────────────────────────────────────────────
     /** Hit-scan shooter: nobody should be readable (or targetable) by the floating nametag. */
+    @Override protected boolean respawnsQuickly() { return true; }
     @Override protected boolean hidesNametags() { return true; }
 
     @Override
@@ -114,8 +115,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         remainingSeconds = plugin.getConfig().getInt("game.max-duration-seconds", 600);
         arenaWorld = plugin.getArenaManager().getArenaWorld();
         if (arenaWorld != null) {
-            arenaWorldPreviousPvp = arenaWorld.getPVP();
-            arenaWorld.setPVP(true);
+            arenaWorldPreviousPvp = arenaWorld.getPVP();      // vanilla PvP stays as it is: only the weapons kill
             applyNight(arenaWorld);
         }
         runStartFlow();
@@ -526,7 +526,6 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         int perKill  = plugin.getConfig().getInt("points.per-kill", 10);
         int headPts  = plugin.getConfig().getInt("points.headshot", 12);
         int award    = headshot ? headPts : perKill;
-        if (shooterState.hasDoublePoints()) award *= 2;
         api.points().givePoints(shooter.getUniqueId(), award, PointAward.Reason.KILL, registration.getId());
 
         // Hit/kill feed: "<shooter> heeft <target> geraakt met een <weapon>".
@@ -549,7 +548,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         // Per-weapon impact sound + a kill-confirmation ping to the shooter.
         nl.kmc.quake.util.Sfx.play(plugin, deathLoc, weapon + ".impact", Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.5f);
         nl.kmc.quake.util.Sfx.playTo(plugin, shooter, "kill.confirm", Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2.0f);
-        broadcast("§c☠ §7" + target.getName() + " §8← §e" + shooter.getName() + " §8(" + shooterState.getKills() + ")");
+        broadcast("§c☠ §7" + target.getName() + " §8← §e" + shooter.getName() + " §8(" + shooterState.getKills() + ") §6(+" + award + ")");
 
         respawnAfterDeath(target);
         checkKillstreak(shooter, shooterState);
@@ -697,12 +696,13 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             api.points().givePoints(shooter.getUniqueId(), bonusPoints, PointAward.Reason.BONUS, registration.getId());
         String msg = section.getString("message", "");
         String langKey = "qc.streak." + key;
+        final String pointsTag = bonusPoints > 0 ? " §6(+" + bonusPoints + ")" : "";
         for (Player rp : Bukkit.getOnlinePlayers()) {
             // Language file first (nl/en); the config message is the fallback for streaks without a key.
             String text = api.tr(rp.getUniqueId(), langKey, shooter.getName());
             if (text.equals(langKey)) text = ChatColor.translateAlternateColorCodes('&',
                     msg.replace("{player}", shooter.getName()));
-            if (!text.isBlank()) rp.sendMessage(text);
+            if (!text.isBlank()) rp.sendMessage(text + pointsTag);
         }
     }
 

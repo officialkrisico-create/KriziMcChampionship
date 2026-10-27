@@ -66,8 +66,7 @@ public class MobMayhemCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(ChatColor.RED + "Gebruik: /mm settemplate <worldName>");
                     return true;
                 }
-                if (Bukkit.getWorld(args[1]) == null
-                        && !new File(Bukkit.getWorldContainer(), args[1]).isDirectory()) {
+                if (!nl.kmc.core.WorldFiles.exists(args[1])) {
                     sender.sendMessage(ChatColor.RED + "World '" + args[1] + "' niet gevonden.");
                     return true;
                 }
@@ -119,7 +118,7 @@ public class MobMayhemCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(ChatColor.GOLD + "=== Mob Mayhem Status ===");
                 sender.sendMessage(ChatColor.YELLOW + "State: " + (plugin.getGameManagerV2() != null ? plugin.getGameManagerV2().getState().toString() : "IDLE"));
                 String tname = plugin.getConfig().getString("world.template-name", "mm_template");
-                boolean texists = new File(Bukkit.getWorldContainer(), tname).isDirectory();
+                boolean texists = nl.kmc.core.WorldFiles.exists(tname);
                 sender.sendMessage(ChatColor.GRAY + "Template: " + tname
                         + (texists ? " &a✔" : " &c✘ (bestaat niet)"));
                 for (String line : plugin.getArenaManager().getReadinessReport().split("\n")) {
@@ -134,6 +133,21 @@ public class MobMayhemCommand implements CommandExecutor, TabCompleter {
                 plugin.reloadConfig();
                 plugin.getArenaManager().load();
                 sender.sendMessage(ChatColor.GREEN + "Config herladen.");
+            }
+            case "chaos" -> {
+                String what = args.length > 1 ? args[1].toUpperCase(Locale.ROOT) : "";
+                if (what.isEmpty() || what.equals("CLEAR") || what.equals("RANDOM") || what.equals("NONE")) {
+                    plugin.setForcedModifier(null);
+                    sender.sendMessage(ChatColor.GRAY + "Wave-modifiers zijn weer willekeurig.");
+                } else {
+                    try {
+                        var wm = nl.kmc.mayhem.waves.WaveModifier.valueOf(what);
+                        plugin.setForcedModifier(wm);
+                        sender.sendMessage(ChatColor.GREEN + "Elke wave die start krijgt nu " + wm.name() + " (ook de eerste waves). /mm chaos clear zet het uit.");
+                    } catch (IllegalArgumentException e) {
+                        sender.sendMessage(ChatColor.RED + "Onbekende modifier. Kies uit: " + java.util.Arrays.toString(nl.kmc.mayhem.waves.WaveModifier.values()).toLowerCase(Locale.ROOT));
+                    }
+                }
             }
             default -> usage(sender);
         }
@@ -154,10 +168,15 @@ public class MobMayhemCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("chaos")) {
+            List<String> names = new java.util.ArrayList<>(List.of("clear"));
+            for (var m : nl.kmc.mayhem.waves.WaveModifier.values()) names.add(m.name().toLowerCase());
+            return names.stream().filter(n -> n.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
+        }
         if (args.length == 1) {
             return List.of("start", "stop", "settemplate", "pos1", "pos2", "setspawn",
                     "addmobspawn", "clearmobspawns", "addpowerupspawn", "clearpowerupspawns",
-                    "status", "reload").stream()
+                    "status", "chaos", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         }

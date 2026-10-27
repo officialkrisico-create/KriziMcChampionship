@@ -150,6 +150,9 @@ public abstract class BaseGameManager implements Listener {
     /** True if player nametags should be hidden for the duration of this game (e.g. QuakeCraft). */
     protected boolean hidesNametags() { return false; }
 
+    /** True when a player who is out is back within seconds (QuakeCraft): no spectator compass, items or hint for him. */
+    protected boolean respawnsQuickly() { return false; }
+
     /**
      * Closes player chat (also for operators) while this game explains itself — for games that run their
      * own intro instead of {@link StandardStartFlow}. Always released when the game ends or aborts.
@@ -346,6 +349,7 @@ public abstract class BaseGameManager implements Listener {
         transitionTo(GameState.PREPARING);
         nl.kmc.core.RunningGames.open(registration.getId(), handlesPlayerPvp(), () -> participants);
         if (hidesNametags()) nl.kmc.core.RunningGames.hideNametags(registration.getId(), true);
+        if (respawnsQuickly()) nl.kmc.core.RunningGames.fastRespawn(registration.getId(), true);
         api.games().acquireScoreboard(registration.getId());
         installScoreboard();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);

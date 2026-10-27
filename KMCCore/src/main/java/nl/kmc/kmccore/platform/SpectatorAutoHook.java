@@ -101,6 +101,7 @@ public final class SpectatorAutoHook implements Listener {
 
     private void enable(Player p) {
         if (!p.isOnline() || !Ghosts.isOut(p) || !gameOn() || mgr().isSpectating(p)) return;
+        if (nl.kmc.core.RunningGames.fastRespawnActive()) return;      // he is back in a second: no compass, no items, no hint
         var cm = plugin.getCinematicManager();
         if (cm != null && cm.isInCinematic(p.getUniqueId())) return;
         mgr().enableSpectatorMode(p, new SpectatorManager.SpectatorContext() {

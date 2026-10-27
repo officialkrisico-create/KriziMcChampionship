@@ -57,6 +57,24 @@ public final class Ghosts {
         } catch (Throwable ignored) { /* cosmetic: never let a ghost break a game */ }
     }
 
+    /**
+     * Puts back what a ghost must always have, without touching its game mode: invisible, able to fly (and flying when
+     * it is in the air), not solid and invulnerable. Cut-scenes, effect clears and teleports can undo these; the
+     * ghost listener calls this every second so a ghost never shows up or drops out of the air.
+     */
+    public static void reassert(Player p) {
+        if (p == null || !isGhost(p) || p.getGameMode() == GameMode.SPECTATOR) return;
+        try {
+            if (p.getGameMode() != GameMode.CREATIVE) return;
+            if (!p.hasPotionEffect(PotionEffectType.INVISIBILITY))
+                p.addPotionEffect(new PotionEffect(PotionEffectType.INVISIBILITY, PotionEffect.INFINITE_DURATION, 0, false, false, false));
+            if (!p.getAllowFlight()) p.setAllowFlight(true);
+            if (!p.isFlying() && !p.isOnGround()) p.setFlying(true);
+            if (p.isCollidable()) p.setCollidable(false);
+            if (!p.isInvulnerable()) p.setInvulnerable(true);
+        } catch (Throwable ignored) { /* cosmetic */ }
+    }
+
     /** The player is a normal player again (called when the game mode changes away from the ghost's). */
     public static void clear(Player p) {
         if (p == null) return;

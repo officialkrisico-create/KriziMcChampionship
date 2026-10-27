@@ -386,6 +386,9 @@ public class WaveExecutor {
         Set<WaveModifier> result = new HashSet<>();
         var cfg = plugin.getConfig();
 
+        // an admin forced a modifier (/mm chaos): every wave that starts gets it, until /mm chaos clear
+        if (plugin.getForcedModifier() != null) { result.add(plugin.getForcedModifier()); return result; }
+
         // The first waves are the same for every team: no random modifier, so nobody has an easier start.
         if (wave.getWaveNumber() <= cfg.getInt("game.fair-waves", 3)) return result;
 

@@ -52,6 +52,13 @@ collapse:
   warning-material: ORANGE_CONCRETE
   warning-material-2: RED_CONCRETE
 
+# TNT Run: a floor block you stand on goes shortly after, so you have to keep moving. Only blocks that belong to a
+# collapsible section; checkpoints, tokens and the rest never vanish. Put the start platform outside the sections
+# when it must stay.
+footprints:
+  enabled: true
+  delay-seconds: 0.6
+
 survivors:
   # After the last planned collapse the floor of the finish area follows this much later (Last Survivors only).
   final-collapse-seconds: 15

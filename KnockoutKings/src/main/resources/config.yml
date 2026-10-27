@@ -58,7 +58,16 @@ combat:
   spawn-protection-seconds: 3
   friendly-fire: false
 
+# King of the hill: stand ALONE on the hill (the golden middle of the platform, or the region set with /knockout hill)
+# for points every second; with two or more players on it nobody earns (contested).
+hill:
+  enabled: true
+  auto: true             # no region set: a square around the middle of the platform
+  auto-radius: 3
+
 points:
+  hill-per-second: 2
+  hill-max-per-round: 60   # at most this many hill points per player per round (0 = no limit)
   elimination: 15
   assist: 5
   survive-until-last-30: 20

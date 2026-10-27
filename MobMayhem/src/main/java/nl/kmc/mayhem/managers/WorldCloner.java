@@ -50,10 +50,8 @@ public class WorldCloner {
         // Ask Bukkit directly if it's already loaded — e.g. via Multiverse —
         // rather than guessing its on-disk path from getWorldContainer(),
         // which doesn't always match where a world manager actually put it.
-        World loaded = Bukkit.getWorld(getTemplateWorldName());
-        if (loaded != null) return loaded.getWorldFolder().isDirectory();
-        File templateDir = new File(Bukkit.getWorldContainer(), getTemplateWorldName());
-        return templateDir.isDirectory();
+        // (since Minecraft 26.1 a world is a dimension inside the main level: WorldFiles knows where)
+        return nl.kmc.core.WorldFiles.exists(getTemplateWorldName());
     }
 
     /**
@@ -65,7 +63,7 @@ public class WorldCloner {
         String name = getTemplateWorldName();
         World loaded = Bukkit.getWorld(name);
         if (loaded != null) return loaded;
-        if (!new File(Bukkit.getWorldContainer(), name).isDirectory()) return null;
+        if (!nl.kmc.core.WorldFiles.exists(name)) return null;
         plugin.getLogger().info("[MobMayhem] Template world '" + name + "' wasn't loaded — loading it now.");
         try { return Bukkit.createWorld(new WorldCreator(name)); }
         catch (Exception e) {
@@ -76,9 +74,7 @@ public class WorldCloner {
 
     /** The template's actual folder — the loaded world's own folder if it's loaded, else a guess via getWorldContainer(). */
     private File templateFolder() {
-        World loaded = Bukkit.getWorld(getTemplateWorldName());
-        return loaded != null ? loaded.getWorldFolder()
-                : new File(Bukkit.getWorldContainer(), getTemplateWorldName());
+        return nl.kmc.core.WorldFiles.folderOf(getTemplateWorldName());
     }
 
     /**
@@ -114,7 +110,7 @@ public class WorldCloner {
         for (String teamId : teamIds) {
             String worldName = "mm_game_" + sanitize(teamId) + "_"
                     + UUID.randomUUID().toString().substring(0, 6);
-            File dest = new File(Bukkit.getWorldContainer(), worldName);
+            File dest = nl.kmc.core.WorldFiles.newFolderFor(worldName);
 
             // Async copy
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
@@ -193,13 +189,13 @@ public class WorldCloner {
             var safe = mainWorld.getSpawnLocation();
             for (var p : w.getPlayers()) p.teleport(safe);
 
+            File dir = nl.kmc.core.WorldFiles.folderOf(name);                 // looked up first: an unloaded world cannot say where it was
             boolean unloaded = Bukkit.unloadWorld(w, false);
             if (!unloaded) {
                 plugin.getLogger().warning("Failed to unload world: " + name);
                 continue;
             }
 
-            File dir = new File(Bukkit.getWorldContainer(), name);
             Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
                 try {
                     deleteRecursive(dir);

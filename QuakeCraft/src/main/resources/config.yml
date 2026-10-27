@@ -118,7 +118,7 @@ powerups:
     uses: 3
     cooldown-ms: 2000
     bonus-coins: 25
-    max-range: 200
+    max-range: 350
     show-tracer: true
   
   machine_gun:
@@ -143,7 +143,7 @@ powerups:
     # On detonation the grenade bursts into a RAILGUN NOVA of fragments:
     #   ray-count railgun rays in every direction, ray-length blocks each (~5).
     ray-length: 5
-    ray-count: 18
+    ray-count: 40
     fuse-ticks: 40
 
   bazooka:
@@ -281,7 +281,7 @@ powerups:
     uses: 2
     rarity: epic
     bonus-coins: 30
-    # How long the decoy stands before vanishing
+    # How long the decoy stays (a mannequin NPC with your skin that walks around a 3 x 3 square) before vanishing
     lifetime-seconds: 10
 
   blink:
@@ -318,10 +318,11 @@ powerups:
     pull-strength: 0.22
 
   speed:
-    display-name: "&a&lSpeed II Boost"
+    display-name: "&a&lSpeed III Boost"
     material: SUGAR
     rarity: common
     duration-seconds: 15
+    amplifier: 2                # 2 = Speed III (the base speed all game is Speed I)
     bonus-coins: 15
 
   shield:
@@ -330,13 +331,6 @@ powerups:
     rarity: rare
     # Absorbs ONE hit; gone after this many seconds if unused
     duration-seconds: 25
-
-  double_points:
-    display-name: "&6&lDouble Points"
-    material: GOLD_INGOT
-    rarity: epic
-    # Kills (and headshots) are worth double for this long
-    duration-seconds: 20
 
   high_jump:
     display-name: "&a&lHigh Jump"
@@ -389,7 +383,6 @@ powerup-spawning:
     machine_gun: 30
     speed: 30
     shield: 14
-    double_points: 6
     high_jump: 14
     cloak: 8
     rapid_fire: 10

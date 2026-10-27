@@ -3,6 +3,7 @@ package nl.kmc.blockparty.managers;
 import nl.kmc.blockparty.BlockPartyPlugin;
 import nl.kmc.blockparty.events.*;
 import nl.kmc.blockparty.models.BPPlayer;
+import nl.kmc.blockparty.models.BpPowerup;
 import nl.kmc.blockparty.models.ChaosEvent;
 import nl.kmc.blockparty.models.Colors;
 import nl.kmc.core.domain.GameRegistration;
@@ -62,6 +63,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     private Material   displayColour;                       // shown to players (may be fake)
     private ChaosEvent chaos;                               // active chaos event, or null
     private int        roundSeconds;
+    private int        lastBaseSeconds;                        // the timer of the previous round, before chaos tweaks
     private int        secondsLeft;
     private BukkitTask roundTask;
     private BossBar    bossBar;
@@ -82,6 +84,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         players.clear();
         eliminationOrder.clear();
         round = 0;
+        lastBaseSeconds = 0;
 
         // Paint round 1's floor immediately so players have solid ground during
         // the countdown/grace period — without this the floor is still empty
@@ -239,7 +242,12 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
             displayColour = result.palette().stream().filter(m -> m != target).findFirst().orElse(target);
         }
 
-        roundSeconds = timerFor(phase, aliveCount);
+        int base = timerFor(phase, aliveCount);
+        // The timer comes down step by step, never in one jump (10 s straight to 3 s when the field gets small)
+        int maxDrop = plugin.getConfig().getInt("block-party.game.timer.max-drop-per-round", 2);
+        if (lastBaseSeconds > 0 && maxDrop > 0) base = Math.max(base, lastBaseSeconds - maxDrop);
+        lastBaseSeconds = base;
+        roundSeconds = base;
         if (chaos == ChaosEvent.RAPID_FIRE) roundSeconds = Math.max(2, roundSeconds - 2);
         secondsLeft  = roundSeconds;
         lastTargetColour = target;
@@ -247,6 +255,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         players.values().stream().filter(BPPlayer::isAlive).forEach(BPPlayer::beginRound);
         applyChaosEffects();
         giveColourItem();
+        handOutPowerups();
         announceRound(target);
 
         Bukkit.getPluginManager().callEvent(new BlockPartyRoundStartEvent(round, target, displayColour, aliveCount));
@@ -288,11 +297,235 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         }
     }
 
+    // ── Powerups ───────────────────────────────────────────────────
+
+    /** True from the clutch snapshot (half a second before the end) until the floor goes. */
+    private boolean clutchWindowArmed;
+
+    private NamespacedKey powerupKey() { return new NamespacedKey(plugin, "blockparty_powerup"); }
+
+    private boolean powerupsOn() { return plugin.getConfig().getBoolean("block-party.powerups.enabled", true); }
+
+    private BpPowerup powerupOf(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return null;
+        return BpPowerup.fromKey(it.getItemMeta().getPersistentDataContainer().get(powerupKey(), PersistentDataType.STRING));
+    }
+
+    private BpPowerup heldPowerup(Player p) {
+        for (ItemStack it : p.getInventory().getContents()) { BpPowerup b = powerupOf(it); if (b != null) return b; }
+        return null;
+    }
+
+    private void removePowerupItems(Player p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) if (powerupOf(inv.getItem(i)) != null) inv.setItem(i, null);
+    }
+
+    /** The item of a powerup, named in the player's language. */
+    private ItemStack powerupItem(Player p, BpPowerup b) {
+        ItemStack it = new ItemStack(b.icon());
+        ItemMeta m = it.getItemMeta();
+        if (m != null) {
+            m.setDisplayName(api.tr(p.getUniqueId(), "bp.powerup." + b.configKey() + ".name"));
+            m.setLore(List.of(api.tr(p.getUniqueId(), "bp.powerup." + b.configKey() + ".lore")));
+            m.addItemFlags(ItemFlag.values());
+            m.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
+            m.getPersistentDataContainer().set(powerupKey(), PersistentDataType.STRING, b.configKey());
+            it.setItemMeta(m);
+        }
+        return it;
+    }
+
+    /** Gives a powerup to a player (a hand-out, or /blockparty powerup for a test); replaces the one he held. */
+    public boolean givePowerup(Player p, BpPowerup b) {
+        if (p == null || b == null) return false;
+        removePowerupItems(p);
+        p.getInventory().setItem(Math.max(0, Math.min(8, plugin.getConfig().getInt("block-party.powerups.slot", 5))), powerupItem(p, b));
+        p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.powerup.got",
+                api.tr(p.getUniqueId(), "bp.powerup." + b.configKey() + ".name"))));
+        p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.9f, 1.4f);
+        return true;
+    }
+
+    /** A few players get a powerup at the start of a round (from `start-round`, every `every-n-rounds`). */
+    private void handOutPowerups() {
+        if (!powerupsOn()) return;
+        var cfg = plugin.getConfig();
+        int start = cfg.getInt("block-party.powerups.start-round", 3), every = Math.max(1, cfg.getInt("block-party.powerups.every-n-rounds", 1));
+        if (round < start || (round - start) % every != 0) return;
+        List<Player> pool = new ArrayList<>();
+        for (Player p : alivePlayers()) if (heldPowerup(p) == null) pool.add(p);
+        if (pool.isEmpty()) return;
+        Collections.shuffle(pool, random);
+        int n = Math.max(1, (int) Math.round(alivePlayers().size() * cfg.getDouble("block-party.powerups.chance", 0.25)));
+        for (int i = 0; i < Math.min(n, pool.size()); i++) givePowerup(pool.get(i), rollPowerup());
+    }
+
+    private BpPowerup rollPowerup() {
+        var sec = plugin.getConfig().getConfigurationSection("block-party.powerups.weights");
+        List<BpPowerup> all = new ArrayList<>();
+        List<Integer> w = new ArrayList<>();
+        int sum = 0;
+        for (BpPowerup b : BpPowerup.values()) {
+            int weight = sec != null ? sec.getInt(b.configKey(), 10) : 10;
+            if (weight <= 0) continue;
+            all.add(b); w.add(weight); sum += weight;
+        }
+        if (all.isEmpty()) return BpPowerup.SPEED_BOOST;
+        int roll = random.nextInt(sum);
+        for (int i = 0; i < all.size(); i++) { roll -= w.get(i); if (roll < 0) return all.get(i); }
+        return all.get(all.size() - 1);
+    }
+
+    /** The colour that survives this round (any of them in a mirror round). */
+    private Material safeColour() {
+        if (lastTargetColour != null && keepColours.contains(lastTargetColour)) return lastTargetColour;
+        return keepColours.isEmpty() ? null : keepColours.iterator().next();
+    }
+
+    @EventHandler
+    public void onUsePowerup(org.bukkit.event.player.PlayerInteractEvent e) {
+        if (!getState().isRunning() || !powerupsOn()) return;
+        var act = e.getAction();
+        if (act != org.bukkit.event.block.Action.RIGHT_CLICK_AIR && act != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        Player p = e.getPlayer();
+        BPPlayer bp = players.get(p.getUniqueId());
+        if (bp == null || !bp.isAlive()) return;
+        BpPowerup b = powerupOf(e.getItem());
+        if (b == null) return;
+        e.setCancelled(true);
+        if (b == BpPowerup.SECOND_CHANCE) {
+            p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.powerup.passive")));
+            return;
+        }
+        if (roundTask == null || secondsLeft < 1) {                    // the floor is gone or not there yet
+            p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.powerup.too-late")));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+            return;
+        }
+        boolean used = switch (b) {
+            case COLOR_BOMB -> colourBomb(p);
+            case COLOR_TP -> colourTeleport(p);
+            case SPEED_BOOST -> {
+                p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, plugin.getConfig().getInt("block-party.powerups.speed-seconds", 6) * 20, 2, false, true, true));
+                p.getWorld().spawnParticle(Particle.CLOUD, p.getLocation().add(0, 0.2, 0), 15, 0.3, 0.1, 0.3, 0.05);
+                yield true;
+            }
+            case FREEZE -> freezeOthers(p);
+            default -> false;
+        };
+        if (!used) return;
+        removePowerupItems(p);
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.6f);
+        p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.powerup.used." + b.configKey())));
+    }
+
+    /** Colour Bomb: the floor around the player (a radius, at floor level) becomes the colour that survives. */
+    private boolean colourBomb(Player p) {
+        Material safe = safeColour();
+        World w = arena.getWorld();
+        if (safe == null || w == null) return false;
+        int r = Math.max(1, plugin.getConfig().getInt("block-party.powerups.color-bomb-radius", 2));
+        int y = arena.floorY();
+        int cx = p.getLocation().getBlockX(), cz = p.getLocation().getBlockZ();
+        int changed = 0;
+        for (int dx = -r; dx <= r; dx++)
+            for (int dz = -r; dz <= r; dz++) {
+                if (dx * dx + dz * dz > r * r + 1) continue;
+                int x = cx + dx, z = cz + dz;
+                if (x < arena.minX() || x > arena.maxX() || z < arena.minZ() || z > arena.maxZ()) continue;
+                var b = w.getBlockAt(x, y, z);
+                if (b.getType().isAir() || b.getType() == safe) continue;
+                b.setType(safe, false);
+                changed++;
+            }
+        w.spawnParticle(Particle.DUST, p.getLocation().add(0, 0.2, 0), 60, r * 0.6, 0.1, r * 0.6, 0,
+                new Particle.DustOptions(Color.LIME, 1.6f));
+        w.playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 0.5f, 1.6f);
+        return changed > 0 || standsOnKeep(p);
+    }
+
+    /** The nearest floor block of a surviving colour that is not crowded, or null. */
+    private Location nearestSafeSpot(Player p) {
+        World w = arena.getWorld();
+        if (w == null) return null;
+        int y = arena.floorY();
+        Location from = p.getLocation();
+        Location best = null;
+        double bestD = Double.MAX_VALUE;
+        for (int x = arena.minX(); x <= arena.maxX(); x++)
+            for (int z = arena.minZ(); z <= arena.maxZ(); z++) {
+                if (!keepColours.contains(w.getBlockAt(x, y, z).getType())) continue;
+                double dx = x + 0.5 - from.getX(), dz = z + 0.5 - from.getZ();
+                double d = dx * dx + dz * dz;
+                if (d >= bestD) continue;
+                int crowd = 0;
+                for (Player o : alivePlayers()) {
+                    if (o.equals(p)) continue;
+                    double ox = o.getLocation().getX() - (x + 0.5), oz = o.getLocation().getZ() - (z + 0.5);
+                    if (ox * ox + oz * oz < 2.25) crowd++;
+                }
+                if (crowd >= 3) continue;                                  // not on top of a crowd
+                bestD = d;
+                best = new Location(w, x + 0.5, y + 1, z + 0.5, from.getYaw(), from.getPitch());
+            }
+        return best;
+    }
+
+    /** Colour Teleport: onto the nearest block of the colour that survives. */
+    private boolean colourTeleport(Player p) {
+        Location to = nearestSafeSpot(p);
+        if (to == null) return false;
+        p.getWorld().spawnParticle(Particle.PORTAL, p.getLocation().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.4);
+        p.teleport(to);
+        p.setFallDistance(0f);
+        p.getWorld().spawnParticle(Particle.PORTAL, to.clone().add(0, 1, 0), 30, 0.3, 0.6, 0.3, 0.4);
+        p.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.5f);
+        return true;
+    }
+
+    /** Freeze: everybody around (except you) is slowed for a moment. */
+    private boolean freezeOthers(Player p) {
+        var cfg = plugin.getConfig();
+        double r = cfg.getDouble("block-party.powerups.freeze-radius", 12);
+        int ticks = cfg.getInt("block-party.powerups.freeze-seconds", 3) * 20;
+        int hit = 0;
+        for (Player o : alivePlayers()) {
+            if (o.equals(p) || o.getWorld() != p.getWorld() || o.getLocation().distanceSquared(p.getLocation()) > r * r) continue;
+            o.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, ticks, 3, false, true, true));
+            o.getWorld().spawnParticle(Particle.SNOWFLAKE, o.getLocation().add(0, 1, 0), 15, 0.3, 0.5, 0.3, 0.02);
+            o.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(o.getUniqueId(), "bp.powerup.frozen", p.getName())));
+            hit++;
+        }
+        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GLASS_BREAK, 1f, 0.6f);
+        return hit > 0;
+    }
+
+    /** Second Chance: whoever would drop out is put on a safe block instead (once), before the floor is removed. */
+    private void useSecondChances() {
+        if (!powerupsOn()) return;
+        for (Player p : alivePlayers()) {
+            if (standsOnKeep(p)) continue;
+            boolean has = false;
+            for (ItemStack it : p.getInventory().getContents()) if (powerupOf(it) == BpPowerup.SECOND_CHANCE) has = true;
+            if (!has) continue;
+            Location to = nearestSafeSpot(p);
+            if (to == null) continue;
+            removePowerupItems(p);
+            p.teleport(to);
+            p.setFallDistance(0f);
+            p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, to.clone().add(0, 1, 0), 40, 0.4, 0.8, 0.4, 0.3);
+            p.getWorld().playSound(to, Sound.ITEM_TOTEM_USE, 0.8f, 1.2f);
+            p.sendTitle("", api.tr(p.getUniqueId(), "bp.powerup.second-chance"), 0, 30, 10);
+        }
+    }
+
     /** True only for the round's own colour-display item (tagged), never a player's own matching concrete. */
     private boolean isColourItem(ItemStack item) {
         if (item == null) return false;
         ItemMeta meta = item.getItemMeta();
-        return meta != null && meta.getPersistentDataContainer().has(colourItemKey, PersistentDataType.BYTE);
+        return meta != null && (meta.getPersistentDataContainer().has(colourItemKey, PersistentDataType.BYTE)
+                || powerupOf(item) != null);       // the powerup items can not be dropped or moved either
     }
 
     // ── Colour item protection — cancel every way it could be moved/used ──────
@@ -326,16 +559,6 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     private void tick() {
         if (!getState().isRunning()) return;
 
-        // Track who is standing on a surviving colour (for clutch detection).
-        for (Player p : alivePlayers()) {
-            BPPlayer bp = players.get(p.getUniqueId());
-            if (bp == null) continue;
-            boolean onTarget = standsOnKeep(p);
-            // Stepping onto a correct colour in the last second = a clutch save.
-            if (onTarget && !bp.wasOnTarget() && secondsLeft <= 1) bp.markClutch();
-            bp.setWasOnTarget(onTarget);
-        }
-
         updateDisplays();
 
         if (secondsLeft <= 0) { eliminate(); return; }
@@ -344,6 +567,19 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         for (Player p : alivePlayers()) {
             p.sendTitle("§e§l" + secondsLeft, "", 0, 18, 2);
             if (secondsLeft == 1) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.6f); // warning
+        }
+        if (secondsLeft == 1) {
+            // Clutch window: whoever is NOT on a surviving colour this many ticks before the end but is on one when the
+            // floor goes (stepped on in the last moment) gets the clutch. Default 10 ticks = half a second.
+            long window = Math.max(2, Math.min(20, plugin.getConfig().getLong("block-party.game.clutch-window-ticks", 10)));
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!getState().isRunning()) return;
+                for (Player p : alivePlayers()) {
+                    BPPlayer bp = players.get(p.getUniqueId());
+                    if (bp != null) bp.setWasOnTarget(standsOnKeep(p));
+                }
+                clutchWindowArmed = true;
+            }, 20L - window);
         }
         if (secondsLeft <= 3) {
             for (Player p : alivePlayers()) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, 1f, 1.6f);
@@ -356,14 +592,19 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
 
         for (Player p : alivePlayers()) p.sendTitle(api.tr(p.getUniqueId(), "bp.vanish"), "", 0, 15, 5);
 
+        useSecondChances();
+
         List<BPPlayer> survivors = new ArrayList<>();
         List<BPPlayer> dropped   = new ArrayList<>();
         for (Player p : alivePlayers()) {
             BPPlayer bp = players.get(p.getUniqueId());
             if (bp == null) continue;
-            if (standsOnKeep(p)) survivors.add(bp);
-            else                                     dropped.add(bp);
+            if (standsOnKeep(p)) {
+                if (clutchWindowArmed && !bp.wasOnTarget()) bp.markClutch();          // stepped on in the last moment
+                survivors.add(bp);
+            } else dropped.add(bp);
         }
+        clutchWindowArmed = false;
 
         // Remove every non-surviving colour — droppers fall into the void.
         floor.removeAllExcept(keepColours);
@@ -423,6 +664,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         p.playSound(p.getLocation(), Sound.ENTITY_BLAZE_DEATH, 1f, 0.8f);
         int slot = plugin.getConfig().getInt("block-party.inventory-slot", 4);
         p.getInventory().setItem(slot, null); // remove the colour-display item on elimination
+        removePowerupItems(p);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             nl.kmc.core.Ghosts.apply(p);
             if (arena.getSpectator() != null) p.teleport(arena.getSpectator());
@@ -478,7 +720,25 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
 
     // ── Chaos events ──────────────────────────────────────────────────────────
 
+    /** An admin forced this event for the next round (/blockparty chaos <event>). */
+    private ChaosEvent forcedChaos;
+
+    /** @return a message for the admin */
+    public String forceChaos(String name) {
+        if (name == null || name.equalsIgnoreCase("clear") || name.equalsIgnoreCase("random") || name.equalsIgnoreCase("none")) {
+            forcedChaos = null;
+            return "§7Chaos-events zijn weer willekeurig.";
+        }
+        try {
+            forcedChaos = ChaosEvent.valueOf(name.toUpperCase(java.util.Locale.ROOT));
+            return "§aDe volgende ronde krijgt het chaos-event §e" + forcedChaos.name() + "§a (ook voor ronde 5 en ook als chaos uitstaat).";
+        } catch (IllegalArgumentException e) {
+            return "§cOnbekend event. Kies uit: " + java.util.Arrays.stream(ChaosEvent.values()).map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).collect(java.util.stream.Collectors.joining(", "));
+        }
+    }
+
     private ChaosEvent rollChaos(long alive) {
+        if (forcedChaos != null) { ChaosEvent f = forcedChaos; forcedChaos = null; return f; }
         var cfg = plugin.getConfig();
         if (!cfg.getBoolean("block-party.chaos.enabled", true)) return null;
         if (round < cfg.getInt("block-party.chaos.start-round", 5)) return null;

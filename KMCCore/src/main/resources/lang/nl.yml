@@ -392,6 +392,32 @@ bingo:
 
 # ── Block Party ───────────────────────────────────────────────────────────────
 bp:
+  powerup:
+    got: "&d✦ Je kreeg: {0}"
+    passive: "&7Tweede Kans werkt vanzelf: hij redt je als je zou afvallen."
+    too-late: "&cTe laat: gebruik een powerup terwijl de vloer er nog ligt."
+    frozen: "&b❄ {0} bevroor je!"
+    second-chance: "&6&l✦ TWEEDE KANS!"
+    color_bomb:
+      name: "&a&lColor Bomb"
+      lore: "&7Rechtsklik: de vloer om je heen wordt de juiste kleur."
+    color_tp:
+      name: "&d&lColor Teleport"
+      lore: "&7Rechtsklik: teleporteer naar de dichtstbijzijnde juiste kleur."
+    second_chance:
+      name: "&6&lTweede Kans"
+      lore: "&7Valt je af? Dan sta je op een veilig blok (eenmalig)."
+    speed_boost:
+      name: "&e&lSpeed Boost"
+      lore: "&7Rechtsklik: een paar seconden Speed II."
+    freeze:
+      name: "&b&lFrost"
+      lore: "&7Rechtsklik: iedereen om je heen gaat even trager."
+    used:
+      color_bomb: "&aColor Bomb! De vloer om je heen is veilig."
+      color_tp: "&dTeleport naar een veilige kleur!"
+      speed_boost: "&eSpeed Boost!"
+      freeze: "&bFrost! De anderen zijn trager."
   intro-sub: "&dVind de juiste kleur"
   tut:
     "1": "&7Vind de &fjuiste kleur &7voordat de tijd om is."
@@ -666,6 +692,7 @@ floor:
     "4": "&c&l» &fDe veilige route is langzamer, een shortcut is sneller maar riskanter."
     "5": "&c&l» &fValt je in de leegte? Bij Descent ga je terug naar je checkpoint met een tijdstraf, bij Last Survivors ben je uit."
     "6": "&c&l» &fDescent: eerst bij de finish onderaan wint. Survivors: de laatste die overblijft wint."
+    "7": "&c&l» &fBlokken waar je op staat vallen kort daarna weg, net als bij TNT Run: blijf in beweging!"
   go:
     title: "&c&lDAAL AF!"
     descent: "&7Eerst bij de finish onderaan"
@@ -845,11 +872,13 @@ speedbuild:
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
+  exhausted: "&cJe bent uitgeput! Wacht tot je honger terugkomt."
   intro-sub: "&bBreek de vloer onder je tegenstanders"
   tut:
     "1": "&7Breek de sneeuwvloer onder je tegenstanders weg."
     "2": "&7Val jij in de void? Dan ben je uitgeschakeld."
     "3": "&7Laatste speler die overblijft wint!"
+    "4": "&7Graven kost honger: je honger komt langzaam terug, dus verspil geen blokken."
   go-sub: "&eBreek de vloer!"
   out:
     title: "&c&lUitgeschakeld!"
@@ -929,10 +958,11 @@ dodgebolt:
   intro-sub: "&eTwee teams, één duel"
   tut:
     "1": "&c&l» &fTwee teams staan tegenover elkaar op hun eigen platform."
-    "2": "&c&l» &fEen pijl-treffer schakelt een speler uit voor de ronde."
-    "3": "&c&l» &fPak pijlen op die landen of verschijnen — zonder pijlen kun je niet schieten."
+    "2": "&c&l» &fEen treffer schakelt een speler uit voor de ronde."
+    "3": "&c&l» &fGooi sneeuwballen (met een korte wachttijd), of schiet pijlen als de game dat zo heeft ingesteld."
     "4": "&c&l» &fHet team dat de meeste rondes wint, wint het duel!"
   bow: "&c&lDodgebolt-boog"
+  snowball: "&b&lSneeuwbal"
   round:
     title: "&c&lRONDE {0}"
     sub: "&7Stand: &e{0} &7- &e{1}"
@@ -1257,6 +1287,7 @@ arcade:
   down:
     title: "&c&lUITGESCHAKELD"
     sub: "&7Je komt over {0}s terug"
+    sub-out: "&7Je ligt eruit tot het einde van de ronde"
 
 knockout:
   intro-sub: "&cSla ze van het platform"
@@ -1265,7 +1296,13 @@ knockout:
     "2": "&c&l» &fEen eliminatie telt voor de speler die als laatste raakte."
     "3": "&c&l» &fElke ronde heeft een modifier — pas je aan!"
     "4": "&c&l» &fIn de laatste seconden kom je niet meer terug."
+    "5": "&c&l» &fSta alleen op de heuvel (het gouden midden) voor extra punten: met meer spelers is hij betwist."
   weapon: "&c&lKnockout-stok"
+  hill:
+    holding: "&6♛ Heuvel: &e+{0} punten"
+    contested: "&c⚔ De heuvel is betwist!"
+    free: "&8vrij"
+    contested-short: "&cbetwist"
   kill: "&c✔ Je hebt {0} eruit geslagen"
   round:
     title: "&c&lRONDE {0}/{1}"
@@ -1283,6 +1320,7 @@ knockout:
     mod: "&7Modifier: {0}"
     kills: "&7Eliminaties &a{0}"
     deaths: "&7Uitgeschakeld &c{0}"
+    hill: "&7Heuvel: {0}"
     points: "&7Punten &a{0}"
 
 crafting:
@@ -1305,6 +1343,11 @@ crafting:
   tool:
     pickaxe: "&6&lHouweel"
     axe: "&6&lBijl"
+    pickaxe_fortune: "&d&lHouweel &7(Fortuin III)"
+    pickaxe_silk: "&b&lHouweel &7(Zijdeachtige aanraking)"
+    shovel: "&6&lSchop"
+    hoe: "&6&lHak"
+    sword: "&c&lZwaard &7(voor mobs)"
   pile:
     mining: "&7Je mijnt nu &e{0}&7 — sla de blokken van deze stapel kapot"
     took: "&a+{0} {1} &8(je draagt {2}/{3})"

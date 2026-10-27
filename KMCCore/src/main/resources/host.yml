@@ -1024,6 +1024,7 @@ games:
     lore: "De toren brokkelt af, en de enige weg is naar beneden."
     rules:
       - "Platforms worden eerst oranje, dan rood en storten daarna in."
+      - "Een blok waar je op staat valt kort daarna weg, net als bij TNT Run: blijf in beweging."
       - "Spring van niveau naar niveau en kies tussen veilig en snel."
       - "Val je in de leegte, dan ga je terug naar je checkpoint, of ben je uit bij Last Survivors."
     controls:
@@ -1197,17 +1198,17 @@ games:
     duration: "ongeveer 6 minuten"
     closing: "Houd je ogen open en blijf in beweging!"
   dodgebolt:
-    description: "De finale: twee teams, één boog per platform en één treffer is genoeg."
+    description: "De finale: twee teams, een sneeuwbal in je hand en één treffer is genoeg."
     objective: "Win twee van de drie rondes."
     lore: "Alleen de twee beste teams halen dit podium, en één pijl beslist alles."
     rules:
-      - "Twee teams staan op eigen platforms met een boog en een paar pijlen."
+      - "Twee teams staan op eigen platforms en gooien sneeuwballen met een korte wachttijd."
       - "Wie geraakt wordt, is eruit voor die ronde."
       - "Het team dat twee rondes wint, wint de finale."
     controls:
-      - "Trek je boog en richt op de tegenstanders."
+      - "Rechtsklik om een sneeuwbal naar de tegenstanders te gooien."
     warnings:
-      - "Pijlen zijn schaars: schiet niet zomaar."
+      - "Na elke worp moet je even wachten: mik goed."
     duration: "ongeveer 8 minuten"
     closing: "Dit is het moment waar jullie voor kwamen!"
   elytra_endrium:
@@ -1307,10 +1308,12 @@ games:
     rules:
       - "Elk team krijgt bestellingen met items om te craften."
       - "Grondstoffen mijn je uit de bergen, ze groeien na een tijdje terug."
+      - "Bij de Mob-buit staan mobs zonder AI: sla ze voor buskruit, leer, bot, touw of wol."
       - "Je craft met je werkbank en levert in bij het inleverpunt van je team."
       - "Hoe sneller en hoe meer bestellingen op rij, hoe meer punten."
     controls:
-      - "Mijn de blokken met je houweel of bijl."
+      - "Mijn de blokken met het juiste gereedschap: dat levert meer op."
+      - "Sla de mobs met je zwaard voor extra grondstoffen."
       - "Rechtsklik op het werkbank-item om te craften."
     warnings:
       - "Je kunt maar een beperkt aantal items dragen: lever op tijd in."

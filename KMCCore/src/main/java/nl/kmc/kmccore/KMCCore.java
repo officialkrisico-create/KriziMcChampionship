@@ -150,7 +150,13 @@ public final class KMCCore extends JavaPlugin {
         presenter = new nl.kmc.kmccore.npc.PresenterManager(this);
         var vanillaAdv = new nl.kmc.kmccore.achievements.VanillaAdvancements(this);
         getServer().getPluginManager().registerEvents(vanillaAdv, this);
-        getServer().getScheduler().runTaskLater(this, vanillaAdv::writeSnippet, 100L);
+        getServer().getScheduler().runTaskLater(this, () -> {
+            vanillaAdv.writeSnippet();
+            if (getConfig().getBoolean("achievements.hide-vanilla-tabs", true)) {
+                String msg = vanillaAdv.applyToSpigot();
+                if (msg != null) getLogger().warning("[Achievements] " + msg);
+            }
+        }, 100L);
         podium = new nl.kmc.kmccore.presentation.PodiumManager(this);
         checklist = new nl.kmc.kmccore.checklist.Checklist(new java.io.File(getDataFolder(), "checklist.yml"));
         host = new nl.kmc.kmccore.host.HostManager(this);
@@ -169,6 +175,7 @@ public final class KMCCore extends JavaPlugin {
         platformPm.registerEvents(storyManager, this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.SpectatorAutoHook(this), this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.GhostListener(this), this);
+        platformPm.registerEvents(new nl.kmc.kmccore.platform.RecipeToastListener(this), this);
         arenas = new nl.kmc.kmccore.arena.ArenaService(this);
         arenas.start();
         arenas.bind(new nl.kmc.kmccore.arena.LobbyBinding(this));

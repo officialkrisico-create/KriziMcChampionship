@@ -201,8 +201,6 @@ public final class WeaponFactory {
 
             case SHIELD -> buff(plugin, Material.SHIELD, "SHIELD_BUFF", "Shield", NamedTextColor.AQUA,
                     "Vangt de eerstvolgende treffer op");
-            case DOUBLE_POINTS -> buff(plugin, Material.GOLD_INGOT, "DOUBLE_POINTS_BUFF", "Double Points", NamedTextColor.GOLD,
-                    "Je kills tellen een tijdje dubbel");
             case HIGH_JUMP -> buff(plugin, Material.RABBIT_FOOT, "HIGH_JUMP_BUFF", "High Jump", NamedTextColor.GREEN,
                     "Spring een tijdje veel hoger");
             case CLOAK -> buff(plugin, Material.PHANTOM_MEMBRANE, "CLOAK_BUFF", "Cloak", NamedTextColor.DARK_AQUA,

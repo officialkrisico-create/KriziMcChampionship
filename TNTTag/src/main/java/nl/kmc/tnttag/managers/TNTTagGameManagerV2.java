@@ -432,14 +432,31 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         }, delay);
     }
 
-    private void triggerChaos() {
+    public static final List<String> CHAOS_EVENTS = List.of("LOW_GRAVITY", "SPEED_FRENZY", "DARKNESS", "TRACKER_FAILURE",
+            "DOUBLE_TROUBLE", "TELEPORT_MADNESS", "SHRINKING_ARENA");
+
+    /** Starts a chaos event right now (/tnttag chaos <event>). @return a message for the admin */
+    public String forceChaos(String name) {
+        if (!isLive()) return "§cEr is geen ronde bezig.";
+        String ev = name == null ? "" : name.toUpperCase(java.util.Locale.ROOT);
+        if (!CHAOS_EVENTS.contains(ev)) return "§cOnbekend event. Kies uit: " + String.join(", ", CHAOS_EVENTS).toLowerCase(java.util.Locale.ROOT);
+        var arena = plugin.getArenaManager().getArena();
+        if (ev.equals("SHRINKING_ARENA") && (arena.getCenter() == null || arena.getBorderRadius() <= 0))
+            return "§cShrinking Arena heeft een midden en een border nodig (/tnttag setcenter en setborder).";
+        triggerChaos(ev);
+        return "§aChaos-event §e" + ev + "§a gestart.";
+    }
+
+    private void triggerChaos() { triggerChaos(null); }
+
+    private void triggerChaos(String forced) {
         List<String> pool = new ArrayList<>(List.of(
                 "LOW_GRAVITY", "SPEED_FRENZY", "DARKNESS", "TRACKER_FAILURE", "DOUBLE_TROUBLE", "TELEPORT_MADNESS"));
         var arena = plugin.getArenaManager().getArena();
         boolean canBorder = arena.getCenter() != null && arena.getBorderRadius() > 0;
         if (canBorder) pool.add("SHRINKING_ARENA");
 
-        String ev = pool.get(new Random().nextInt(pool.size()));
+        String ev = forced != null ? forced : pool.get(new Random().nextInt(pool.size()));
         announceChaos(ev);
         activeChaos = ev;
 

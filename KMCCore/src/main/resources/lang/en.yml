@@ -392,6 +392,32 @@ bingo:
 
 # ── Block Party ───────────────────────────────────────────────────────────────
 bp:
+  powerup:
+    got: "&d✦ You got: {0}"
+    passive: "&7Second Chance works by itself: it saves you if you would drop out."
+    too-late: "&cToo late: use a powerup while the floor is still there."
+    frozen: "&b❄ {0} froze you!"
+    second-chance: "&6&l✦ SECOND CHANCE!"
+    color_bomb:
+      name: "&a&lColor Bomb"
+      lore: "&7Right-click: the floor around you becomes the right colour."
+    color_tp:
+      name: "&d&lColor Teleport"
+      lore: "&7Right-click: teleport to the nearest right colour."
+    second_chance:
+      name: "&6&lSecond Chance"
+      lore: "&7Drop out? You land on a safe block instead (once)."
+    speed_boost:
+      name: "&e&lSpeed Boost"
+      lore: "&7Right-click: Speed II for a few seconds."
+    freeze:
+      name: "&b&lFrost"
+      lore: "&7Right-click: everybody around you slows down for a moment."
+    used:
+      color_bomb: "&aColor Bomb! The floor around you is safe."
+      color_tp: "&dTeleported to a safe colour!"
+      speed_boost: "&eSpeed Boost!"
+      freeze: "&bFrost! The others are slower."
   intro-sub: "&dFind the right colour"
   tut:
     "1": "&7Find the &fright colour &7before time runs out."
@@ -665,7 +691,8 @@ floor:
     "3": "&c&l» &fAn orange and then red platform is about to collapse: get off!"
     "4": "&c&l» &fThe safe route is slower, a shortcut is faster but riskier."
     "5": "&c&l» &fFall into the void? In Descent you go back to your checkpoint with a time penalty, in Last Survivors you are out."
-    "6": "&c&l» &fDescent: first to the finish at the bottom wins. Survivors: the last one standing wins."
+    "6": "&c&l» &fDescent: first to the finish at the bottom wins. Survivors: the last one left wins."
+    "7": "&c&l» &fBlocks you stand on vanish a moment later, like TNT Run: keep moving!"
   go:
     title: "&c&lDESCEND!"
     descent: "&7First to the finish at the bottom"
@@ -845,11 +872,13 @@ speedbuild:
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
+  exhausted: "&cYou are exhausted! Wait for your hunger to come back."
   intro-sub: "&bBreak the floor beneath your opponents"
   tut:
     "1": "&7Break the snow floor from under your opponents."
     "2": "&7Fall into the void? You are eliminated."
     "3": "&7Last player standing wins!"
+    "4": "&7Digging costs hunger: it comes back slowly, so do not waste blocks."
   go-sub: "&eBreak the floor!"
   out:
     title: "&c&lEliminated!"
@@ -929,10 +958,11 @@ dodgebolt:
   intro-sub: "&eTwo teams, one duel"
   tut:
     "1": "&c&l» &fTwo teams face each other on their own platform."
-    "2": "&c&l» &fAn arrow hit knocks a player out for the round."
-    "3": "&c&l» &fPick up arrows that land or appear — without arrows you cannot shoot."
+    "2": "&c&l» &fA hit knocks a player out for the round."
+    "3": "&c&l» &fThrow snowballs (with a short cooldown), or shoot arrows if the game is set up that way."
     "4": "&c&l» &fThe team that wins the most rounds wins the duel!"
   bow: "&c&lDodgebolt bow"
+  snowball: "&b&lSnowball"
   round:
     title: "&c&lROUND {0}"
     sub: "&7Score: &e{0} &7- &e{1}"
@@ -1257,6 +1287,7 @@ arcade:
   down:
     title: "&c&lKNOCKED OUT"
     sub: "&7You are back in {0}s"
+    sub-out: "&7You are out until the end of the round"
 
 knockout:
   intro-sub: "&cKnock them off the platform"
@@ -1264,7 +1295,8 @@ knockout:
     "1": "&c&l» &fKnock your opponents off the platform with your stick."
     "2": "&c&l» &fAn elimination counts for the player who hit last."
     "3": "&c&l» &fEvery round has a modifier — adapt!"
-    "4": "&c&l» &fIn the last seconds you no longer come back."
+    "4": "&c&l» &fIn the last seconds you do not come back."
+    "5": "&c&l» &fStand alone on the hill (the golden middle) for extra points: with more players it is contested."
   weapon: "&c&lKnockout stick"
   kill: "&c✔ You knocked {0} out"
   round:
@@ -1303,6 +1335,11 @@ crafting:
     done: "&a&l✔ Order #{0} done! &7base &f{1} &8+ &7items &f{2} &8+ &7speed &f{3} &8+ &7streak &f{4} &8= &e&l{5} points"
     other: "&6[Crafting] &e{0} &7finished order #{1} &8(+{2})"
   tool:
+    pickaxe_fortune: "&d&lPickaxe &7(Fortune III)"
+    pickaxe_silk: "&b&lPickaxe &7(Silk Touch)"
+    shovel: "&6&lShovel"
+    hoe: "&6&lHoe"
+    sword: "&c&lSword &7(for mobs)"
     pickaxe: "&6&lPickaxe"
     axe: "&6&lAxe"
   pile:

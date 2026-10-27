@@ -622,13 +622,7 @@ public final class HostManager implements Listener {
 
     /** Trims a speech from the end (keeping its last line) until it fits the time that is available. */
     private Speech fit(Speech s, long budgetTicks) {
-        List<SpeechLine> lines = new ArrayList<>(s.lines);
-        long total = 0;
-        for (SpeechLine l : lines) total += l.delayTicks() + l.holdTicks();
-        while (total > budgetTicks && lines.size() > 2) {
-            SpeechLine removed = lines.remove(lines.size() - 2);     // keep the closing line
-            total -= removed.delayTicks() + removed.holdTicks();
-        }
+        List<SpeechLine> lines = HostFit.trim(s.lines, budgetTicks);        // whole sentences only, closing kept
         Speech fitted = new Speech(s.key, s.dialogueId, lines, s.priority, s.audience, s.target, s.teamId, s.skippable,
                 s.cooldownSeconds, s.maxWaitMs, s.once);
         return fitted.withMetaOf(s);

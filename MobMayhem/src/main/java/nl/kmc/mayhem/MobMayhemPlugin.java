@@ -19,6 +19,11 @@ import java.util.List;
 
 public final class MobMayhemPlugin extends AbstractGamePlugin {
 
+    /** A wave modifier an admin forced for every wave that starts (/mm chaos <modifier>); null = random as configured. */
+    private nl.kmc.mayhem.waves.WaveModifier forcedModifier;
+    public nl.kmc.mayhem.waves.WaveModifier getForcedModifier() { return forcedModifier; }
+    public void setForcedModifier(nl.kmc.mayhem.waves.WaveModifier m) { forcedModifier = m; }
+
     public static final String GAME_ID = "mob_mayhem";
 
     private ArenaManager           arenaManager;

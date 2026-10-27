@@ -69,22 +69,19 @@ public class PlayerState {
     // ---- Timed buffs (picked up, not held) -------------------------
 
     private long shieldUntilMs;
-    private long doublePointsUntilMs;
     private long rapidFireUntilMs;
 
     public void giveShield(long ms)       { shieldUntilMs = System.currentTimeMillis() + ms; }
-    public void giveDoublePoints(long ms) { doublePointsUntilMs = System.currentTimeMillis() + ms; }
     public void giveRapidFire(long ms)    { rapidFireUntilMs = System.currentTimeMillis() + ms; }
 
     public boolean hasShield()       { return System.currentTimeMillis() < shieldUntilMs; }
-    public boolean hasDoublePoints() { return System.currentTimeMillis() < doublePointsUntilMs; }
     public boolean hasRapidFire()    { return System.currentTimeMillis() < rapidFireUntilMs; }
 
     /** The shield absorbs exactly one hit, then it is gone. */
     public void breakShield() { shieldUntilMs = 0; }
 
     /** All timed buffs end (on death). */
-    public void clearBuffs() { shieldUntilMs = 0; doublePointsUntilMs = 0; rapidFireUntilMs = 0; }
+    public void clearBuffs() { shieldUntilMs = 0; rapidFireUntilMs = 0; }
 
     // ---- Cooldown --------------------------------------------------
 

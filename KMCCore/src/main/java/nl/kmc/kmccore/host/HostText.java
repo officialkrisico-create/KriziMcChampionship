@@ -83,6 +83,26 @@ public final class HostText {
         return lines;
     }
 
+    /**
+     * {@link #wrap} that avoids a last line of one or two stray words: a slightly narrower width is used when that keeps
+     * the same number of lines and makes the last line longer.
+     */
+    public static List<String> wrapBalanced(String text, int width) {
+        List<String> best = wrap(text, width);
+        int n = best.size();
+        if (n < 2) return best;
+        int w0 = Math.max(8, width);
+        int lastLen = visibleLength(best.get(n - 1));
+        if (lastLen * 3 >= w0) return best;
+        for (int w = w0 - 1; w >= Math.max(8, w0 * 6 / 10); w--) {
+            List<String> c = wrap(text, w);
+            if (c.size() != n) break;                       // would need an extra line
+            int len = visibleLength(c.get(n - 1));
+            if (len > lastLen) { best = c; lastLen = len; if (lastLen * 3 >= w0) break; }
+        }
+        return best;
+    }
+
     /** Index in {@code word} after {@code visibleChars} visible characters (codes are not counted). */
     private static int cutIndex(String word, int visibleChars) {
         int seen = 0;
@@ -138,24 +158,29 @@ public final class HostText {
             String candidate = page.isEmpty() ? pageStart + sentence : page + " " + sentence;
             if (wrap(candidate, width).size() <= per) { page = candidate; active = trackCodes(active, sentence); continue; }
             if (!page.isEmpty()) {
-                pages.add(String.join("\n", wrap(page, width)));
+                pages.add(String.join("\n", wrapBalanced(page, width)));
                 page = "";
             }
             pageStart = active;
             String own = pageStart + sentence;
-            List<String> lines = wrap(own, width);
+            List<String> lines = wrapBalanced(own, width);
             if (lines.size() <= per) {
                 page = own;
                 active = trackCodes(active, sentence);
             } else {                             // longer than a page by itself: cut at words, in page-sized chunks
-                for (int i = 0; i < lines.size(); i += per) {
-                    pages.add(String.join("\n", lines.subList(i, Math.min(lines.size(), i + per))));
+                // spread the lines evenly over the pages: never a last page with one stray line
+                int count = (lines.size() + per - 1) / per;
+                int base = lines.size() / count, extra = lines.size() % count, at = 0;
+                for (int i = 0; i < count; i++) {
+                    int size = base + (i < extra ? 1 : 0);
+                    pages.add(String.join("\n", lines.subList(at, at + size)));
+                    at += size;
                 }
                 active = trackCodes(active, sentence);
                 pageStart = active;
             }
         }
-        if (!page.isEmpty()) pages.add(String.join("\n", wrap(page, width)));
+        if (!page.isEmpty()) pages.add(String.join("\n", wrapBalanced(page, width)));
         if (pages.isEmpty()) pages.add("");
         return pages;
     }

@@ -121,6 +121,10 @@ public class TagCommand implements CommandExecutor, TabCompleter {
                 plugin.getArenaManager().load();
                 sender.sendMessage(ChatColor.GREEN + "Config herladen.");
             }
+            case "chaos" -> {
+                var tm = plugin.getTntManagerV2();
+                sender.sendMessage(tm == null ? "§cNiet beschikbaar." : tm.forceChaos(args.length > 1 ? args[1] : ""));
+            }
             default -> usage(sender);
         }
         return true;
@@ -138,10 +142,13 @@ public class TagCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
+        if (args.length == 2 && args[0].equalsIgnoreCase("chaos"))
+            return nl.kmc.tnttag.managers.TNTTagGameManagerV2.CHAOS_EVENTS.stream().map(String::toLowerCase)
+                    .filter(n -> n.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 1) {
             return List.of("start", "stop", "setworld", "addspawn", "clearspawns",
                     "setvoidy", "setcenter", "setborder", "setspectator",
-                    "addpowerup", "clearpowerups", "status", "reload").stream()
+                    "addpowerup", "clearpowerups", "status", "chaos", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         }

@@ -84,8 +84,7 @@ public class BingoCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(ChatColor.RED + "Gebruik: /bingo settemplate <worldName>");
                     return true;
                 }
-                if (Bukkit.getWorld(args[1]) == null
-                        && !new java.io.File(Bukkit.getWorldContainer(), args[1]).isDirectory()) {
+                if (!nl.kmc.core.WorldFiles.exists(args[1])) {
                     sender.sendMessage(ChatColor.RED + "World '" + args[1] + "' niet gevonden.");
                     return true;
                 }

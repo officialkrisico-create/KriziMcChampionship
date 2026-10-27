@@ -62,6 +62,21 @@ public final class DodgeboltListener implements Listener {
     public void onLaunch(ProjectileLaunchEvent e) {
         DodgeboltGameManagerV2 gm = running();
         if (gm == null) return;
+        if (e.getEntity() instanceof org.bukkit.entity.Snowball ball && ball.getShooter() instanceof Player sp
+                && gm.isParticipant(sp.getUniqueId())) {
+            if (!gm.isRoundLive()) { e.setCancelled(true); return; }
+            // the thrown snowball is consumed: a new one comes back at once, the item cooldown paces the throws
+            final int cd = gm.snowballCooldownTicks();
+            final int slot = sp.getInventory().getHeldItemSlot();
+            org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
+                if (!sp.isOnline() || !gm.isRoundLive()) return;
+                DbPlayer d = gm.get(sp.getUniqueId());
+                if (d == null || !d.isAlive()) return;
+                sp.getInventory().setItem(slot, gm.snowballFor(sp));
+                sp.setCooldown(org.bukkit.Material.SNOWBALL, cd);
+            });
+            return;
+        }
         if (e.getEntity() instanceof AbstractArrow arrow && arrow.getShooter() instanceof Player p
                 && gm.isParticipant(p.getUniqueId())) {
             arrow.setPickupStatus(AbstractArrow.PickupStatus.ALLOWED);   // arrows that land can be picked up again

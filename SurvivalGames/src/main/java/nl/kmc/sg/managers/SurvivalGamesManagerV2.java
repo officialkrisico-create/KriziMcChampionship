@@ -380,6 +380,29 @@ public final class SurvivalGamesManagerV2 extends BaseGameManager {
 
     // ── Internals ─────────────────────────────────────────────────────────────
 
+    /**
+     * {@code /sg chaos <supply|corndrop|refill|restock|deathmatch>}: the timed events of the game, right now.
+     * @return a message for the admin
+     */
+    public String forceEvent(String what) {
+        if (!getState().isRunning()) return "§cEr is geen game bezig.";
+        switch (what == null ? "" : what.toLowerCase(java.util.Locale.ROOT)) {
+            case "supply" -> { return supplyDrops.forceEvent("RANDOM_DROP") ? "§aEen supply drop komt eraan." : "§cGeen plek voor een drop."; }
+            case "corndrop" -> { return supplyDrops.forceEvent("CORNUCOPIA_DROP") ? "§aEen epische drop bij de cornucopia komt eraan." : "§cGeen cornucopia."; }
+            case "refill" -> { return supplyDrops.forceEvent("REFILL_CORNUCOPIA") ? "§aDe cornucopia-kisten zijn herladen." : "§cGeen cornucopia of geen zeldzame kisten."; }
+            case "restock" -> {
+                plugin.getChestStocker().stockAllAsync(() -> tellKey("sg.restock", plugin.getChestStocker().getStockedCount()));
+                return "§aAlle kisten worden opnieuw gevuld.";
+            }
+            case "deathmatch" -> {
+                if (deathmatchActive) return "§7Het deathmatch loopt al.";
+                startDeathmatch();
+                return "§aHet deathmatch begint nu.";
+            }
+            default -> { return "§cKies uit: supply, corndrop, refill, restock, deathmatch"; }
+        }
+    }
+
     private void startDeathmatch() {
         deathmatchActive = true;
         supplyDrops.stopScheduling();

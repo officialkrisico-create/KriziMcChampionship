@@ -203,11 +203,13 @@ public final class DodgeboltGameManagerV2 extends BaseGameManager {
             int idx = d.getSide() == Side.A ? ia++ : ib++;
             if (!sp.isEmpty()) GamePlayerUtil.safeTeleport(p, sp.get(idx % sp.size()));
             GamePlayerUtil.freezePlayer(p, 20 * 30);
-            p.getInventory().setItem(0, bowFor(p));
+            p.getInventory().setItem(0, weaponFor(p));
             p.getInventory().setHeldItemSlot(0);
         }
-        handOutArrows(Side.A);
-        handOutArrows(Side.B);
+        if (!snowballMode()) {                         // the bow needs arrows; the snowball weapon is unlimited
+            handOutArrows(Side.A);
+            handOutArrows(Side.B);
+        }
 
         int intro = Math.max(2, plugin.getConfig().getInt("game.round-intro-seconds", 4));
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -262,6 +264,27 @@ public final class DodgeboltGameManagerV2 extends BaseGameManager {
         }
     }
 
+    /** The weapon of the match: {@code game.weapon} SNOWBALL (unlimited snowballs with a cooldown) or BOW (arrows). */
+    public boolean snowballMode() { return "SNOWBALL".equalsIgnoreCase(plugin.getConfig().getString("game.weapon", "SNOWBALL")); }
+
+    /** The cooldown between two snowballs, in ticks. */
+    public int snowballCooldownTicks() {
+        return Math.max(5, (int) Math.round(plugin.getConfig().getInt("game.snowball-cooldown-ms", 1500) / 50.0));
+    }
+
+    private ItemStack weaponFor(Player p) { return snowballMode() ? snowballFor(p) : bowFor(p); }
+
+    /** One snowball with a name; a new one is handed over after every throw (see the listener). */
+    public ItemStack snowballFor(Player p) {
+        ItemStack ball = new ItemStack(Material.SNOWBALL, 1);
+        ItemMeta meta = ball.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(api.tr(p.getUniqueId(), "dodgebolt.snowball"));
+            ball.setItemMeta(meta);
+        }
+        return ball;
+    }
+
     private ItemStack bowFor(Player p) {
         ItemStack bow = new ItemStack(Material.BOW);
         ItemMeta meta = bow.getItemMeta();
@@ -291,7 +314,7 @@ public final class DodgeboltGameManagerV2 extends BaseGameManager {
         secondsLeft--;
         sinceSupply++;
         int every = overtimeUsed ? 5 : Math.max(5, plugin.getConfig().getInt("game.supply-seconds", 15));
-        if (sinceSupply >= every) { sinceSupply = 0; dropSupply(); }
+        if (sinceSupply >= every) { sinceSupply = 0; if (!snowballMode()) dropSupply(); }
         updateBossBar();
         if (secondsLeft <= 0) resolveTimeUp();
     }
@@ -323,7 +346,7 @@ public final class DodgeboltGameManagerV2 extends BaseGameManager {
             overtimeUsed = true;
             secondsLeft = Math.max(10, plugin.getConfig().getInt("game.overtime-seconds", 30));
             sinceSupply = 0;
-            dropSupply();
+            if (!snowballMode()) dropSupply();
             tellKey("game.overtime.chat", secondsLeft);
             titleKey("game.overtime", 5, 40, 10);
             return;

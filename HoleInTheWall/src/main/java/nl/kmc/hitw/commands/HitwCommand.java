@@ -92,6 +92,7 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
             }
             case "testwall" -> testWall(sender, args);
             case "clearwalls" -> { stopDemo(); gm.getWallManager().clear(); sender.sendMessage(ChatColor.GREEN + "Muren verwijderd."); }
+            case "chaos", "event" -> sender.sendMessage(gm.forceEvent(args.length > 1 ? args[1] : ""));
             default -> usage(sender);
         }
         return true;
@@ -138,9 +139,11 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
+        if (args.length == 2 && (args[0].equalsIgnoreCase("chaos") || args[0].equalsIgnoreCase("event")) && plugin.getGameManagerV2() != null)
+            return plugin.getGameManagerV2().eventIds().stream().filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 1) {
             return List.of("start", "stop", "setcenter", "setradius", "setspectator", "build", "status",
-                    "reload", "types", "testwall", "clearwalls").stream()
+                    "reload", "types", "testwall", "clearwalls", "chaos").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("testwall")) {

@@ -58,6 +58,10 @@ public final class FloorFallingManager extends ArcadeGameManager {
     private final Map<UUID, Set<Integer>> tokenOf = new HashMap<>();
     private final Map<UUID, Long> hintAt = new HashMap<>();
     private final TemporaryBlocks blocks = new TemporaryBlocks();
+    /** Every block of every collapsible section: only these can vanish under somebody's feet (TNT Run style). */
+    private final Set<Block> sectionBlocks = new HashSet<>();
+    /** Blocks somebody stood on: when (in game ticks) each of them disappears. */
+    private final Map<Block, Long> vanishAt = new LinkedHashMap<>();
     private List<Group> groups = List.of();
     private long[] collapseAt = new long[0];
     private int step;
@@ -77,7 +81,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
     @Override protected String titleColored() { return "§c§lFLOOR IS FALLING"; }
     @Override protected String introSubKey() { return "@floor.intro-sub"; }
     @Override protected List<String> tutorialKeys() {
-        return List.of("@floor.tut.1", "@floor.tut.2", "@floor.tut.3", "@floor.tut.4", "@floor.tut.5", "@floor.tut.6");
+        return List.of("@floor.tut.1", "@floor.tut.2", "@floor.tut.3", "@floor.tut.4", "@floor.tut.5", "@floor.tut.6", "@floor.tut.7");
     }
     @Override protected Combat combat() { return Combat.NONE; }
 
@@ -103,6 +107,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
         eliminateOnFall = mode == Mode.SURVIVORS || "ELIMINATE".equalsIgnoreCase(cfg.getString("game.fall-mode", "RESPAWN"));
         progress.clear(); deepest.clear(); levelPaid.clear(); alive.clear(); eliminationOrder.clear();
         tokensTaken.clear(); tokenOf.clear(); hintAt.clear(); secs.clear();
+        sectionBlocks.clear(); vanishAt.clear();
         ranking = List.of();
         for (UUID id : players) { progress.put(id, new Progress(id)); alive.add(id); deepest.put(id, 1); }
         durationTicks = cfg.getInt("game.max-seconds", 600) * 20L;
@@ -145,6 +150,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
             groups = extended;
             collapseAt = at;
         }
+        for (Sec sec : secs.values()) sectionBlocks.addAll(sec.blocks);
         step = 0;
         warnedStep = -1;
         warnSecondHalf = -1;
@@ -180,6 +186,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
             Location l = p.getLocation();
 
             if (l.getY() < course.voidY) { fell(p, pr); continue; }
+            footprint(p, l);
 
             int lvl = FallLogic.levelOf(l.getY(), course.floors);
             if (lvl > deepest.getOrDefault(id, 1)) deeper(p, lvl);
@@ -204,6 +211,39 @@ public final class FloorFallingManager extends ArcadeGameManager {
         if (shouldEnd()) end();
     }
 
+    // ── Footprints: a block you stand on goes shortly after (TNT Run) ───────────────
+
+    private boolean footprintsOn() { return gamePlugin.getConfig().getBoolean("footprints.enabled", true); }
+
+    /** The blocks under the player's feet that belong to a section start to vanish. */
+    private void footprint(Player p, Location l) {
+        if (!footprintsOn() || !p.isOnGround()) return;
+        long delay = Math.max(2, Math.round(gamePlugin.getConfig().getDouble("footprints.delay-seconds", 0.6) * 20));
+        int y = (int) Math.floor(l.getY() - 0.01);
+        for (double[] o : new double[][]{{0, 0}, {0.3, 0.3}, {-0.3, 0.3}, {0.3, -0.3}, {-0.3, -0.3}}) {
+            Block b = course.world.getBlockAt((int) Math.floor(l.getX() + o[0]), y, (int) Math.floor(l.getZ() + o[1]));
+            if (!sectionBlocks.contains(b) || b.getType().isAir()) continue;
+            vanishAt.putIfAbsent(b, ticks + delay);
+        }
+    }
+
+    /** Lets the blocks go whose time has come. */
+    private void vanishFootprints() {
+        if (vanishAt.isEmpty()) return;
+        var it = vanishAt.entrySet().iterator();
+        World w = course.world;
+        while (it.hasNext()) {
+            var en = it.next();
+            if (ticks < en.getValue()) continue;
+            it.remove();
+            Block b = en.getKey();
+            if (b.getType().isAir()) continue;
+            w.spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 6, 0.3, 0.3, 0.3, 0, b.getBlockData());
+            w.playSound(b.getLocation(), Sound.BLOCK_SAND_BREAK, 0.4f, 0.8f);
+            blocks.set(b, Material.AIR);
+        }
+    }
+
     private boolean shouldEnd() {
         if (ticks >= durationTicks) return true;
         if (mode == Mode.SURVIVORS) return alive.isEmpty() || (players.size() > 1 && alive.size() <= 1);
@@ -218,6 +258,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
     // ── Collapse ──────────────────────────────────────────────────────────────
 
     private void driveCollapse() {
+        vanishFootprints();
         if (step >= groups.size()) return;
         long at = collapseAt[step];
         if (warnedStep != step && ticks >= at - warnTicks) warn(step);
@@ -489,6 +530,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
     protected void cleanupGame() {
         blocks.restoreAll();                 // the whole arena comes back, however the game ended
         secs.clear();
+        sectionBlocks.clear(); vanishAt.clear();
         groups = List.of();
         collapseAt = new long[0];
         progress.clear(); deepest.clear(); levelPaid.clear(); alive.clear(); eliminationOrder.clear();

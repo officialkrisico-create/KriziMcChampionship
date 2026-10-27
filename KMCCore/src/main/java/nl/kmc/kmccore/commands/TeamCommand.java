@@ -49,8 +49,10 @@ public class TeamCommand implements CommandExecutor, TabCompleter {
                 if (args.length < 2) { sender.sendMessage(MessageUtil.color("&cGebruik: /kmcteam remove <speler>")); return true; }
                 OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
                 if (target == null) { sender.sendMessage(MessageUtil.get("player-not-found").replace("{player}", args[1])); return true; }
+                KMCTeam before = plugin.getTeamManager().getTeamByPlayer(target.getUniqueId());   // the team he is in now, for the message
                 if (plugin.getTeamManager().removePlayerFromTeam(target.getUniqueId())) {
-                    sender.sendMessage(MessageUtil.get("team.removed").replace("{player}", args[1]));
+                    sender.sendMessage(MessageUtil.get("team.removed").replace("{player}", args[1])
+                            .replace("{team}", before != null ? before.getDisplayName() : "?"));
                 } else {
                     sender.sendMessage(MessageUtil.get("team.not-in-team").replace("{player}", args[1]));
                 }

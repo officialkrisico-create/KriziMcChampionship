@@ -46,7 +46,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
 
     // ── Data ──────────────────────────────────────────────────────────────────
 
-    private record PileType(String id, String name, Material icon, List<Material> items, int perTake, int stock, int restock) {}
+    private record PileType(String id, String name, Material icon, List<Material> items, int perTake, int stock, int restock,
+                            Map<org.bukkit.entity.EntityType, Material> mobs) {}
 
     private static final class Pile {
         final String id;
@@ -63,6 +64,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     private NamespacedKey workbenchKey;
     /** Marks the mining tools (they are not carried goods). */
     private NamespacedKey toolKey;
+    /** Which of the tools it is (the language key and the slot). */
+    private NamespacedKey toolIdKey;
     /** What each player mines at each pile: "<player>:<pile>" to the item. (Old menu system, no longer used.) */
     private final Map<String, Material> mining = new HashMap<>();
     /** The mounds are built from real blocks and put back after the game. */
@@ -166,13 +169,33 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                 }
                 if (!items.contains(m)) items.add(m);
             }
+            // mobs without AI that stand here and give an item when they are hit (instead of a mound of blocks)
+            Map<org.bukkit.entity.EntityType, Material> mobs = new LinkedHashMap<>();
+            ConfigurationSection ms = t.getConfigurationSection("mobs");
+            if (ms != null) for (String mobName : ms.getKeys(false)) {
+                org.bukkit.entity.EntityType et;
+                try { et = org.bukkit.entity.EntityType.valueOf(mobName.toUpperCase(Locale.ROOT)); }
+                catch (IllegalArgumentException ex) { if (problems != null) problems.add("pile-types." + id + ".mobs: onbekende mob " + mobName); continue; }
+                Class<?> cls = et.getEntityClass();
+                if (cls == null || !org.bukkit.entity.LivingEntity.class.isAssignableFrom(cls)) {
+                    if (problems != null) problems.add("pile-types." + id + ".mobs: " + mobName + " is geen levend wezen");
+                    continue;
+                }
+                Material item = Material.matchMaterial(String.valueOf(ms.getString(mobName)));
+                if (item == null || item.isAir() || !item.isItem()) {
+                    if (problems != null) problems.add("pile-types." + id + ".mobs." + mobName + ": onbekend item " + ms.getString(mobName));
+                    continue;
+                }
+                mobs.put(et, item);
+                if (!items.contains(item)) items.add(item);             // what a mob gives is part of the pile
+            }
             if (items.isEmpty()) { if (problems != null) problems.add("pile-types." + id + ": geen geldige items"); continue; }
             Material icon = Material.matchMaterial(t.getString("icon", items.get(0).name()));
             if (icon == null) icon = items.get(0);
             out.put(id, new PileType(id, t.getString("name", OrderLogic.pretty(id)), icon, items,
                     Math.max(1, t.getInt("per-take", cfgInt("piles.per-take", 8))),
                     Math.max(1, t.getInt("stock", cfgInt("piles.stock", 64))),
-                    Math.max(0, t.getInt("restock-amount", cfgInt("piles.restock-amount", 16)))));
+                    Math.max(0, t.getInt("restock-amount", cfgInt("piles.restock-amount", 16))), mobs));
         }
         return out;
     }
@@ -287,6 +310,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         moundOf.clear();
         regrow.clear();
         obtainable.clear();
+        removeMobs();
         types.clear();
         types.putAll(loadTypes(null));
         pool = loadPool(null);
@@ -299,6 +323,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         lastBeep = -1;
         workbenchKey = new NamespacedKey(gamePlugin, "workbench");
         toolKey = new NamespacedKey(gamePlugin, "tool");
+        toolIdKey = new NamespacedKey(gamePlugin, "toolid");
         mining.clear();
 
         // piles (a pile is a block: right-click it)
@@ -312,7 +337,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                 piles.add(pile);
                 pileAt.put(key(at.getBlockX(), at.getBlockY(), at.getBlockZ()), pile);
                 for (Material m : type.items()) obtainable.add(m.name());
-                buildMound(pile);
+                if (type.mobs().isEmpty()) buildMound(pile); else spawnMobs(pile);
                 spawnLabel(pile);
             }
         }
@@ -407,20 +432,63 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                 && it.getItemMeta().getPersistentDataContainer().has(toolKey, org.bukkit.persistence.PersistentDataType.BYTE);
     }
 
-    /** An unbreakable pickaxe and axe: the piles are real blocks that have to be mined. */
+    /** One of the netherite tools every player carries: id (also the language key), item, hotbar slot, enchantments. */
+    private record ToolDef(String id, Material material, int slot, Map<org.bukkit.enchantments.Enchantment, Integer> enchants) { }
+
+    private static List<ToolDef> toolDefs() {
+        Map<org.bukkit.enchantments.Enchantment, Integer> pickFortune = new LinkedHashMap<>();
+        pickFortune.put(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
+        pickFortune.put(org.bukkit.enchantments.Enchantment.FORTUNE, 3);
+        Map<org.bukkit.enchantments.Enchantment, Integer> pickSilk = new LinkedHashMap<>();
+        pickSilk.put(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
+        pickSilk.put(org.bukkit.enchantments.Enchantment.SILK_TOUCH, 1);
+        Map<org.bukkit.enchantments.Enchantment, Integer> eff = new LinkedHashMap<>();
+        eff.put(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
+        Map<org.bukkit.enchantments.Enchantment, Integer> hoe = new LinkedHashMap<>();
+        hoe.put(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
+        hoe.put(org.bukkit.enchantments.Enchantment.FORTUNE, 3);
+        Map<org.bukkit.enchantments.Enchantment, Integer> sword = new LinkedHashMap<>();
+        sword.put(org.bukkit.enchantments.Enchantment.SHARPNESS, 5);
+        sword.put(org.bukkit.enchantments.Enchantment.LOOTING, 3);
+        return List.of(
+                new ToolDef("pickaxe_fortune", Material.NETHERITE_PICKAXE, 0, pickFortune),
+                new ToolDef("pickaxe_silk", Material.NETHERITE_PICKAXE, 1, pickSilk),
+                new ToolDef("axe", Material.NETHERITE_AXE, 2, eff),
+                new ToolDef("shovel", Material.NETHERITE_SHOVEL, 3, eff),
+                new ToolDef("hoe", Material.NETHERITE_HOE, 4, hoe),
+                new ToolDef("sword", Material.NETHERITE_SWORD, 5, sword));
+    }
+
+    private String toolId(ItemStack it) {
+        if (it == null || !it.hasItemMeta()) return null;
+        return it.getItemMeta().getPersistentDataContainer().get(toolIdKey, org.bukkit.persistence.PersistentDataType.STRING);
+    }
+
+    /**
+     * Maxed netherite tools, unbreakable: shovel, two pickaxes (Fortune and Silk Touch), axe, sword and hoe. The piles are
+     * real blocks and mobs that have to be mined and hit; missing tools are handed out again.
+     */
     private void giveTools(Player p) {
-        for (ItemStack it : p.getInventory().getContents()) if (isTool(it)) return;
-        for (int n = 0; n < 2; n++) {
-            ItemStack tool = new ItemStack(n == 0 ? Material.IRON_PICKAXE : Material.IRON_AXE);
+        Set<String> have = new HashSet<>();
+        for (ItemStack it : p.getInventory().getContents()) {
+            String id = toolId(it);
+            if (id != null) have.add(id);
+        }
+        for (ToolDef def : toolDefs()) {
+            if (have.contains(def.id())) continue;
+            ItemStack tool = new ItemStack(def.material());
             ItemMeta m = tool.getItemMeta();
-            m.setDisplayName(api.tr(p.getUniqueId(), n == 0 ? "crafting.tool.pickaxe" : "crafting.tool.axe"));
+            m.setDisplayName(api.tr(p.getUniqueId(), "crafting.tool." + def.id()));
             m.setUnbreakable(true);
-            m.addEnchant(org.bukkit.enchantments.Enchantment.EFFICIENCY, 3, true);
+            def.enchants().forEach((en, lvl) -> m.addEnchant(en, lvl, true));
             m.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS, org.bukkit.inventory.ItemFlag.HIDE_UNBREAKABLE,
                     org.bukkit.inventory.ItemFlag.HIDE_ATTRIBUTES);
             m.getPersistentDataContainer().set(toolKey, org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            m.getPersistentDataContainer().set(toolIdKey, org.bukkit.persistence.PersistentDataType.STRING, def.id());
             tool.setItemMeta(m);
-            p.getInventory().setItem(n, tool);
+            ItemStack old = p.getInventory().getItem(def.slot());
+            p.getInventory().setItem(def.slot(), tool);
+            if (old != null && !isTool(old)) p.getInventory().addItem(old);
         }
     }
 
@@ -755,6 +823,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         }
         Pile pile = moundOf.get(k);
         int perBlock = Math.max(1, cfgInt("piles.yield-per-block", pile != null ? Math.max(1, pile.type.perTake() / 4) : 2));
+        perBlock = toolYield(perBlock, b, p.getInventory().getItemInMainHand());
         int give = Math.min(perBlock, OrderLogic.carryRoom(carried(p), max));
         p.getInventory().addItem(new ItemStack(item, give));
         moundAt.remove(k);
@@ -766,6 +835,104 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         b.getWorld().spawnParticle(Particle.BLOCK, b.getLocation().add(0.5, 0.5, 0.5), 14, 0.3, 0.3, 0.3, 0,
                 item.isBlock() ? item.createBlockData() : Material.STONE.createBlockData());
         p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.2f);
+        actionBar(p, api.tr(id, "crafting.pile.took", give, OrderLogic.pretty(item.name()), carried(p), max));
+    }
+
+    /**
+     * The right tool for the block (it breaks it faster than the bare hand) gives {@code tools.right-tool-multiplier} times
+     * the items, and a Fortune pickaxe gives {@code tools.fortune-multiplier} times more on ore. Silk Touch changes nothing
+     * about the items.
+     */
+    private int toolYield(int base, org.bukkit.block.Block b, ItemStack hand) {
+        if (hand == null || hand.getType().isAir() || !isTool(hand)) return base;
+        double mult = 1.0;
+        try {
+            if (b.getDestroySpeed(hand, false) > 1.01f) mult *= Math.max(1.0, cfgDouble("tools.right-tool-multiplier", 2.0));
+        } catch (Throwable ignored) { }
+        if (b.getType().name().endsWith("_ORE") && hand.getEnchantmentLevel(org.bukkit.enchantments.Enchantment.FORTUNE) > 0)
+            mult *= Math.max(1.0, cfgDouble("tools.fortune-multiplier", 1.5));
+        return Math.max(1, (int) Math.round(base * mult));
+    }
+
+    // ── Mobs without AI: hit them for their item ─────────────────────────────────
+
+    /** The mobs that stand around the mob piles and the item each one gives. */
+    private final Map<UUID, Material> mobItem = new HashMap<>();
+    private final Map<String, Long> mobHitAt = new HashMap<>();
+
+    private void spawnMobs(Pile pile) {
+        World w = pile.at.getWorld();
+        if (w == null) return;
+        int per = Math.max(1, cfgInt("mobs.per-kind", 1));
+        double radius = Math.max(1.0, cfgDouble("mobs.ring-radius", 2.5));
+        List<Map.Entry<org.bukkit.entity.EntityType, Material>> kinds = new ArrayList<>(pile.type.mobs().entrySet());
+        int total = kinds.size() * per, i = 0, placed = 0;
+        for (int rep = 0; rep < per; rep++) {
+            for (var kind : kinds) {
+                double a = 2 * Math.PI * (i++) / total;
+                Location at = pile.at.clone().add(0.5 + Math.cos(a) * radius, 0, 0.5 + Math.sin(a) * radius);
+                for (int up = 0; up < 3 && !at.getBlock().isPassable(); up++) at.add(0, 1, 0);    // not inside a block
+                at.setYaw((float) Math.toDegrees(a) + 90f);
+                try {
+                    var ent = w.spawnEntity(at, kind.getKey());
+                    if (!(ent instanceof org.bukkit.entity.LivingEntity le)) { ent.remove(); continue; }
+                    le.setAI(false);                       // it stands where it is and does nothing (a creeper never blows up)
+                    le.setSilent(true);
+                    le.setInvulnerable(true);
+                    le.setPersistent(false);
+                    le.setRemoveWhenFarAway(false);
+                    le.setCollidable(false);
+                    le.customName(Component.text(OrderLogic.pretty(kind.getValue().name()), NamedTextColor.YELLOW));
+                    le.setCustomNameVisible(true);
+                    mobItem.put(le.getUniqueId(), kind.getValue());
+                    placed++;
+                } catch (Throwable t) {
+                    log.warning("[CraftingCountdown] could not place a " + kind.getKey() + ": " + t);
+                }
+            }
+        }
+        pile.left = placed;
+    }
+
+    private void removeMobs() {
+        for (UUID id : mobItem.keySet()) {
+            var e = Bukkit.getEntity(id);
+            if (e != null) e.remove();
+        }
+        mobItem.clear();
+        mobHitAt.clear();
+    }
+
+    /** A hit on such a mob gives its item (a sword gives more) and never hurts it. */
+    @EventHandler(priority = org.bukkit.event.EventPriority.HIGH)
+    public void onHitMob(org.bukkit.event.entity.EntityDamageByEntityEvent e) {
+        Material item = mobItem.get(e.getEntity().getUniqueId());
+        if (item == null) return;
+        e.setCancelled(true);
+        if (!(e.getDamager() instanceof Player p)) return;
+        UUID id = p.getUniqueId();
+        if (!live || !getState().isRunning() || !isParticipant(id) || !isActive(id)) return;
+        String ck = id + ":" + e.getEntity().getUniqueId();
+        long now = System.currentTimeMillis();
+        Long last = mobHitAt.get(ck);
+        if (last != null && now - last < Math.max(0, cfgInt("mobs.cooldown-ms", 400))) return;
+        mobHitAt.put(ck, now);
+        int max = cfgInt("piles.max-carry", 128);
+        int room = OrderLogic.carryRoom(carried(p), max);
+        if (room <= 0) {
+            actionBar(p, api.tr(id, "crafting.pile.full", max));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+            return;
+        }
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        boolean sword = hand != null && hand.getType().name().endsWith("_SWORD");
+        double mult = sword ? Math.max(1.0, cfgDouble("mobs.sword-multiplier", 2.0)) : 1.0;
+        int give = Math.min(room, Math.max(1, (int) Math.round(cfgInt("mobs.yield-per-hit", 2) * mult)));
+        p.getInventory().addItem(new ItemStack(item, give));
+        var loc = e.getEntity().getLocation().add(0, 1, 0);
+        loc.getWorld().spawnParticle(Particle.ITEM, loc, 8, 0.25, 0.3, 0.25, 0.05, new ItemStack(item));
+        p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 0.6f, 1.2f);
+        try { ((org.bukkit.entity.LivingEntity) e.getEntity()).playHurtAnimation(0f); } catch (Throwable ignored) { }
         actionBar(p, api.tr(id, "crafting.pile.took", give, OrderLogic.pretty(item.name()), carried(p), max));
     }
 
@@ -1008,6 +1175,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             if (p.getOpenInventory().getTopInventory().getHolder() instanceof PileHolder) p.closeInventory();
         }
         blocks.restoreAll();
+        removeMobs();
         moundAt.clear();
         moundOf.clear();
         regrow.clear();

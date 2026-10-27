@@ -149,11 +149,12 @@ public final class MazeProtocolPlugin extends AbstractGamePlugin {
         }
 
         @Override protected List<String> problems() { return MazeProtocolPlugin.this.configProblems(); }
-        @Override protected List<String> extraSubs() { return List.of("plot", "generate", "info"); }
+        @Override protected List<String> extraSubs() { return List.of("plot", "generate", "info", "solution", "tp"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
             if (sub.equals("plot") && a.length == 2) return List.of("add", "clear", "list");
+            if (sub.equals("tp") && a.length == 2) return List.of("start", "exit", "gate", "secret");
             return List.of();
         }
 
@@ -192,6 +193,23 @@ public final class MazeProtocolPlugin extends AbstractGamePlugin {
                     for (var gate : m.gates) g.append(gate.type).append(' ');
                     s.sendMessage("§7Poorten in volgorde: §f" + g);
                 }
+                case "solution" -> {
+                    // of the maze that is built now (a running or test round), else of the configured / first seed
+                    List<String> lines = manager != null ? manager.solution() : List.of();
+                    if (lines.isEmpty()) {
+                        long seed = getConfig().getLong("maze.seed", 0) != 0 ? getConfig().getLong("maze.seed", 0) : 1;
+                        if (a.length > 1) { try { seed = Long.parseLong(a[1]); } catch (NumberFormatException e) { err(s, "De seed is geen getal."); return true; } }
+                        MazeLayout m = MazeGenerator.generateVerified(seed, params(false), 80);
+                        if (m == null) { err(s, "Geen oplosbaar doolhof voor deze instellingen."); return true; }
+                        lines = manager != null ? manager.solution(m) : List.of();
+                        s.sendMessage("§7(Geen doolhof gebouwd: dit is de oplossing van seed " + seed + " met de huidige instellingen; in een spel met teams van één speler kunnen de drukplaten schakelaars zijn.)");
+                    }
+                    for (String line : lines) s.sendMessage(line);
+                }
+                case "tp" -> {
+                    if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return true; }
+                    s.sendMessage(manager != null ? manager.teleportTo(p, a) : "§cNiet beschikbaar.");
+                }
                 case "info" -> {
                     s.sendMessage("§6Maze Protocol §7— plots: §f" + arena.locs("plots").size() + " §7| doolhof: §f" + mazeWidth() + "x" + mazeDepth() + "x"
                             + getConfig().getInt("maze.floors", 3) + " §7| poorten: §f" + gateTypes());
@@ -212,6 +230,13 @@ public final class MazeProtocolPlugin extends AbstractGamePlugin {
         var w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
         arena.setWorld(w);
+        // a test round that shows everything: a fixed maze (the same every time) with every kind of gate, three bonus
+        // rooms and enough time to try it all; /maze solution shows the codes and where everything lies
+        getConfig().set("maze.seed", 4242);
+        getConfig().set("maze.gates", List.of("KEY", "CODE", "SWITCHES", "PLATES", "POWER", "TIMED", "BRIDGE"));
+        getConfig().set("maze.bonus-rooms", 3);
+        getConfig().set("game.max-seconds", 900);
+        saveConfig();
         arena.clearLocs("plots");
         int sx = mazeWidth() * MazeBuilder.PITCH + 1, sz = mazeDepth() * MazeBuilder.PITCH + 1;
         int x0 = a.getBlockX() - (4 * (sx + 8)) / 2, z0 = a.getBlockZ() - (sz + 8);

@@ -53,6 +53,9 @@ game:
   # Max race duration in seconds (0 = no limit, race ends when everyone finishes)
   max-duration-seconds: 600
 
+  # Everybody sees in the dark for the whole race (the old black Night Vision effect block is gone)
+  night-vision: true
+
   # Hide other players' name plates above their head during race (they're distracting)
   hide-nametags: true
 
@@ -185,23 +188,6 @@ effect-blocks:
     message: "&3🌊 &lDEPTH STRIDER!"
     sound: ITEM_ARMOR_EQUIP_IRON
 
-  yellow_haste:
-    material: YELLOW_GLAZED_TERRACOTTA
-    duration: 5
-    effects:
-      - {type: haste, amplifier: 2}
-      - {type: speed, amplifier: 1}
-    message: "&e⚡ &lHASTE!"
-    sound: ENTITY_ENDER_EYE_LAUNCH
-
-  pink_regen:
-    material: PINK_GLAZED_TERRACOTTA
-    duration: 5
-    effects:
-      - {type: regen, amplifier: 1}
-    message: "&d❤ &lREGEN!"
-    sound: ENTITY_PLAYER_LEVELUP
-
   purple_levitation:
     material: PURPLE_GLAZED_TERRACOTTA
     duration: 3
@@ -218,10 +204,3 @@ effect-blocks:
     message: "&6🪂 &lSLOW FALL!"
     sound: ENTITY_PARROT_FLY
 
-  black_night_vision:
-    material: BLACK_GLAZED_TERRACOTTA
-    duration: 30
-    effects:
-      - {type: night_vision, amplifier: 0}
-    message: "&8👁 &lNIGHT VISION!"
-    sound: BLOCK_ENCHANTMENT_TABLE_USE
