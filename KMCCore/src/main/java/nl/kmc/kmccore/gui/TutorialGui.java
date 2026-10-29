@@ -116,9 +116,6 @@ public final class TutorialGui extends Gui {
         links.add(new TutorialTopicGui.Link(
                 item(Material.NETHERITE_PICKAXE, "&a&lJouw profiel", "&7Opent /kmcprofile"),
                 p -> new ProfileGui(plugin, p.getUniqueId(), p.getName()).open(p)));
-        links.add(new TutorialTopicGui.Link(
-                item(Material.DIAMOND, "&a&lTeam power ranking", "&7Opent /kmcpowerrank"),
-                p -> new PowerRankGui(plugin).open(p)));
 
         new TutorialTopicGui(plugin, "&1&lPuntensysteem", cards, links).open(viewer);
     }

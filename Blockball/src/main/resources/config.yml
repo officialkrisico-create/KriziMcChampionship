@@ -35,6 +35,7 @@ start-sequence:
   countdown-seconds: 5
 
 match:
+  round-robin: true          # every team plays every other team (7 matches for 8 teams); false = one pairing only
   first-to: 3                # Rocket League style: the first team to this many goals wins the match
   time-limit-seconds: 300    # when nobody got there: most goals wins, a draw goes to a golden goal
   duration-seconds: 180      # (old key, no longer used)

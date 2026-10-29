@@ -116,4 +116,47 @@ class WallTypesTest {
         assertNotNull(types.get("Double_Hole"));
         assertNull(types.get("missing"));
     }
+
+    private WallTypeDef motif(String id, double slot, String... motifs) {
+        return new WallTypeDef(id, "MOTIF", id, "STONE", 0, slot, 5.0, 0, 0, 1.0, 1.0,
+                java.util.Map.of("motifs", List.of(motifs), "materials", List.of("STONE", "ANDESITE")));
+    }
+
+    @Test
+    void aMotifWallKeepsItsMainSlotPassableAndNearTheAnchor() {
+        types.register(motif("GAUNTLET", 1.7, "L.H.L", "H.L.H", "L.#.H"));
+        types.register(motif("SLALOM", 1.7, ".#.#.", "#.#.#.#"));
+        for (String id : List.of("GAUNTLET", "SLALOM")) {
+            for (int seed = 0; seed < 300; seed++) {
+                double anchor = -10 + (seed % 21);
+                WallShape wall = types.build(id, new WallBuildContext(20, anchor, 5, 17, 1.0, new Random(seed)));
+                assertTrue(wall.hasGap());
+                double c = wall.gapCenter();
+                // nothing solid at head height (1.0 .. 1.5) around the centre of the main slot: a standing player fits through
+                for (Rect r : wall.solids())
+                    assertFalse(r.u0() < c - 0.3 && r.u1() > c + 0.3 && r.y0() <= 1.0 && r.y1() >= 1.5 && r.y0() <= 0.7 + 1e-9 && r.y1() > 0.7,
+                            id + " main slot blocked, seed " + seed);
+                assertTrue(Math.abs(c - anchor) <= 5 + 8.5 || Math.abs(c) >= 17 - 5, id + " gap " + c + " far from anchor " + anchor);
+                assertTrue(wall.material().equals("STONE") || wall.material().equals("ANDESITE"));
+            }
+        }
+    }
+
+    @Test
+    void motifSolidsStayInsideTheWallAndDoNotOverlap() {
+        types.register(motif("HURDLES", 1.8, "LL.LL", "L.L.L"));
+        for (int seed = 0; seed < 200; seed++) {
+            WallShape wall = types.build("HURDLES", new WallBuildContext(20, 0, 8, 17, 1.0, new Random(seed)));
+            List<Rect> r = wall.solids();
+            assertTrue(r.get(0).u0() >= -20 - 1e-9 && r.get(r.size() - 1).u1() <= 20 + 1e-9, "seed " + seed);
+            for (int i = 1; i < r.size(); i++) assertTrue(r.get(i).u0() >= r.get(i - 1).u1() - 1e-9, "seed " + seed);
+        }
+    }
+
+    @Test
+    void anArchOnlyNarrowsTheHoleAboveHeadHeight() {
+        types.register(new WallTypeDef("ARCH", "HOLES", "ARCH", "QUARTZ_BLOCK", 1, 3.8, 5.0, 0, 0, 1.0, 1.0, java.util.Map.of("arch", true)));
+        WallShape wall = types.build("ARCH", new WallBuildContext(20, 0, 4, 17, 1.0, new Random(5)));
+        for (Rect r : wall.solids()) if (r.y0() > 0) assertTrue(r.y0() >= 2.0, "arch corner starts at " + r.y0());
+    }
 }

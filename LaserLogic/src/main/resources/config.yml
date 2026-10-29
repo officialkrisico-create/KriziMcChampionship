@@ -33,7 +33,9 @@ game:
   # How long a team may spend on one puzzle when the puzzle does not say otherwise.
   puzzle-seconds: 120
   # The difficulty of the 1st, 2nd, ... puzzle of every team; the last entry repeats.
-  progression: [EASY, EASY, MEDIUM, MEDIUM, HARD, HARD]
+  progression: [EASY, EASY, MEDIUM, MEDIUM, HARD, EXPERT]
+  # EXPERT puzzles are made for four players; a team with fewer members than this gets a HARD one instead.
+  expert-min-team: 3
 
 board:
   # Where a team stands, relative to its board's origin: [east, up, south].
@@ -46,16 +48,28 @@ rules:
 
 generator:
   # When the configured puzzles of a difficulty are used up, make a new one (solution first, validated).
-  # The generator only makes EASY and MEDIUM puzzles; HARD ones come from the list below.
+  # EASY, MEDIUM and EXPERT are generated; HARD ones come from the list below.
   enabled: true
+  # EXPERT: a big board with one beam per player (own colour, own receiver, 3 mirrors each), many decoys, and every lane
+  # after the first has a first mirror that stays locked until the receiver of the lane before it is lit.
+  expert:
+    width: 17
+    height: 15
+    lanes: 4
+    turns-per-lane: 3
+    seconds: 300
 
 points:
-  easy: 100
-  medium: 175
-  hard: 275
-  first-completion-bonus: 25   # first team to solve its Nth puzzle
-  no-hint-bonus: 15            # solved without using a hint
+  easy: 60
+  medium: 100
+  hard: 160
+  expert: 220
+  first-completion-bonus: 15   # first team to solve its Nth puzzle
+  no-hint-bonus: 10            # solved without using a hint
   team-placement: true
+  # The most a team can earn from puzzles in one game (end-of-game placement comes on top). 0 = no limit.
+  max-per-team: 1500
+  max-per-player: 600
 
 hints:
   enabled: true

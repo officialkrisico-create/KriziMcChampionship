@@ -93,6 +93,9 @@ public final class RisingInfernoGameManagerV2 extends BaseGameManager {
     @Override
     protected void onPrepare() {
         plugin.reloadConfig();
+        // round r of the series is played on map r (the first map when that one is not set up)
+        int map = seriesRound();
+        arena.useMap(arena.mapExists(map) ? map : 1);
         players.clear();
         finishOrder.clear();
         eliminatedOrder.clear();
@@ -168,6 +171,7 @@ public final class RisingInfernoGameManagerV2 extends BaseGameManager {
     }
 
     private void tick() {
+        if (tournamentPaused()) return;
         if (!climbing || !getState().isRunning()) return;
         tickCount++;
         var cfg = plugin.getConfig();

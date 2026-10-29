@@ -168,7 +168,7 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
                 }
                 sender.sendMessage(MessageUtil.color("&6[KMC] Finale: "
                         + (cfg.getBoolean("automation.finale.enabled", true) ? "&aaan" : "&7uit")
-                        + " &7(game: &e" + cfg.getString("automation.finale.game", "dodgebolt")
+                        + " &7(game: &e" + cfg.getString("automation.finale.game", "-")
                         + "&7) — &e/kmcauto finale on|off"));
             }
 

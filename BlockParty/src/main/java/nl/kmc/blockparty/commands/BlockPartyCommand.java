@@ -33,6 +33,7 @@ public final class BlockPartyCommand implements CommandExecutor, TabCompleter {
                 else sender.sendMessage("§a[BlockParty] Game gestart!");
             }
             case "stop" -> {
+                if (gm != null) gm.abortSeries();
                 if (gm != null && gm.isRunning()) { gm.end(); sender.sendMessage("§a[BlockParty] Game gestopt."); }
                 else sender.sendMessage("§7[BlockParty] Geen actieve game.");
             }

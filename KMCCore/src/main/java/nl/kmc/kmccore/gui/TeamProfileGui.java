@@ -72,7 +72,7 @@ public final class TeamProfileGui extends Gui {
         for (UUID id : team.getMembers()) {
             if (slot > 25) break;
             var op = Bukkit.getOfflinePlayer(id);
-            String name = op.getName() != null ? op.getName() : id.toString().substring(0, 8);
+            String name = nl.kmc.kmccore.util.PlayerNames.orShort(id);
             int pts = byPlayer.getOrDefault(id, 0);
             set(slot++, head(op, team.getColor() + name,
                     "&7" + lm.tr(viewer, "teaminfo.event-points") + ": &f" + pts,

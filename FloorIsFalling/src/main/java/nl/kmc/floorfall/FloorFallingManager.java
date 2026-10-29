@@ -202,6 +202,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
         }
 
         if (ticks % 10 == 0) { ranking = RaceLogic.rank(new ArrayList<>(progress.values())); showTokens(); }
+        if (mode == Mode.SURVIVORS) paySurvival();
         long untilNext = step < collapseAt.length ? Math.max(0, collapseAt[step] - ticks) : -1;
         long left = Math.max(0, durationTicks - ticks) / 20;
         bar("§c§lFLOOR IS FALLING §8| §e" + RaceLogic.clock(ticks) + " §8| "
@@ -324,9 +325,11 @@ public final class FloorFallingManager extends ArcadeGameManager {
         lvl = Math.min(lvl, Math.max(1, course.floors.size()));
         if (lvl <= deepest.getOrDefault(id, 1)) return;
         deepest.put(id, lvl);
-        int pts = gamePlugin.getConfig().getInt("points.level", 3);
-        for (int l = levelPaid.getOrDefault(id, 1) + 1; l <= lvl; l++) award("level:" + id + ":" + l, id, pts, PointAward.Reason.OBJECTIVE, "level");
-        levelPaid.put(id, lvl);
+        if (mode == Mode.DESCENT) {            // in Last Survivors falling down earns nothing: only staying up counts
+            int pts = gamePlugin.getConfig().getInt("points.level", 3);
+            for (int l = levelPaid.getOrDefault(id, 1) + 1; l <= lvl; l++) award("level:" + id + ":" + l, id, pts, PointAward.Reason.OBJECTIVE, "level");
+            levelPaid.put(id, lvl);
+        }
         actionBar(p, tr(id, "floor.level", lvl, Math.max(1, course.floors.size())));
     }
 
@@ -403,10 +406,26 @@ public final class FloorFallingManager extends ArcadeGameManager {
         return null;
     }
 
+    /** Last Survivors (TNT Run): everybody who is still up gets points every few seconds; staying up longer pays. */
+    private void paySurvival() {
+        int every = Math.max(1, gamePlugin.getConfig().getInt("points.survive-interval-seconds", 10)) * 20;
+        int pts = gamePlugin.getConfig().getInt("points.survive-interval", 3);
+        if (pts <= 0 || ticks == 0 || ticks % every != 0) return;
+        for (UUID id : alive) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || gone.contains(id) || !isActive(id)) continue;
+            award("alive:" + id + ":" + (ticks / every), id, pts, PointAward.Reason.SURVIVAL_BONUS, "survival");
+        }
+    }
+
     private void eliminate(Player p, String msgKey) {
         UUID id = p.getUniqueId();
         if (!alive.remove(id)) return;
         eliminationOrder.add(id);
+        if (mode == Mode.SURVIVORS) {          // everybody still up outlasted him
+            int pts = gamePlugin.getConfig().getInt("points.outlast", 5);
+            if (pts > 0) for (UUID other : alive) award("outlast:" + id + ":" + other, other, pts, PointAward.Reason.SURVIVAL_BONUS, "outlast");
+        }
         int placeNow = alive.size() + 1;
         for (Player v : Bukkit.getOnlinePlayers())
             if (isParticipant(v.getUniqueId())) v.sendMessage(tr(v.getUniqueId(), msgKey, p.getName()) + nl.kmc.game.api.GamePlayerUtil.placeTag(placeNow));
@@ -485,7 +504,7 @@ public final class FloorFallingManager extends ArcadeGameManager {
         int first = cfg.getInt("points.placement-first", 320), step = cfg.getInt("points.placement-step", 10);
         List<UUID> order = new ArrayList<>();
         if (mode == Mode.SURVIVORS) {
-            order = FallLogic.survivorRanking(new ArrayList<>(alive), eliminationOrder, deepest);
+            order = FallLogic.survivorRanking(new ArrayList<>(alive), eliminationOrder, Map.of());      // depth does not count: only how long you lasted
             for (UUID id : players) if (!order.contains(id)) order.add(id);
             int place = 0;
             for (UUID id : order) {

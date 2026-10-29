@@ -96,15 +96,30 @@ public final class RisingInfernoPlugin extends AbstractGamePlugin {
     @Override protected boolean supportsTestArena() { return true; }
 
     /**
-     * /kmctest: a 25x25 floor with a 30-step tower. The SAFE route is a spiral staircase along the wall (long,
-     * easy); the RISKY route is a helix of single-block pillars through the middle (short, needs jumps) with
-     * bonus orbs on it. Both end at the finish plate in the centre, 31 blocks up.
+     * /kmctest builds THREE different maps next to each other (one per round of the series): the spiral tower, the zigzag
+     * ramps and the pillar field. Each is registered as its own map (/inferno map 1-3).
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
-        final int cx = a.getBlockX(), cz = a.getBlockZ(), y0 = a.getBlockY();
+        int cx = a.getBlockX(), cz = a.getBlockZ(), y0 = a.getBlockY();
+        arena.useMap(1);
+        Location first = buildSpiral(w, cx, y0, cz);
+        arena.useMap(2);
+        buildZigzag(w, cx + 60, y0, cz);
+        arena.useMap(3);
+        buildPillars(w, cx + 120, y0, cz);
+        arena.useMap(1);
+        return first;
+    }
+
+    /**
+     * Map 1, "Spiraal": a 25x25 floor with a 30-step tower. The SAFE route is a spiral staircase along the wall (long,
+     * easy); the RISKY route is a helix of single-block pillars through the middle (short, needs jumps) with
+     * bonus orbs on it. Both end at the finish plate in the centre, 31 blocks up.
+     */
+    private Location buildSpiral(World w, int cx, int y0, int cz) {
         final int steps = 30;
 
         TestArenaKit.fill(w, cx - 14, y0 - 1, cz - 14, cx + 14, y0 + steps + 8, cz + 14, Material.AIR);
@@ -160,6 +175,97 @@ public final class RisingInfernoPlugin extends AbstractGamePlugin {
         List<Location> spawns = TestArenaKit.ring(w, cx, y0 + 1, cz, 5, 12);
         Location spectator = new Location(w, cx + 0.5, y0 + steps + 7, cz + 0.5);
         arena.configure(w, lava, y0 - 1, finish, spawns, orbs, spectator, 75);
+        return spawns.get(0);
+    }
+
+    /**
+     * Map 2, "Zigzag": three long ramps stacked on top of each other, each one block up per block walked, joined by short
+     * flat bridges. The SAFE route follows the ramps (long, two blocks wide). The RISKY route is a tight spiral of
+     * single magma blocks round the middle (short, needs jumps) with bonus orbs; it ends at the finish plate in the middle.
+     */
+    private Location buildZigzag(World w, int cx, int y0, int cz) {
+        TestArenaKit.fill(w, cx - 8, y0 - 1, cz - 8, cx + 8, y0 + 46, cz + 8, Material.AIR);
+        TestArenaKit.platform(w, cx, y0, cz, 7, 7, Material.DEEPSLATE_BRICKS);
+        final int half = 5;
+        int y = y0;
+        int[] lanes = {-5, -1, 3};
+        for (int lane = 0; lane < 3; lane++) {
+            int z = cz + lanes[lane];
+            boolean east = lane % 2 == 0;
+            for (int i = 0; i <= 2 * half; i++) {
+                int x = cx + (east ? -half + i : half - i);
+                y++;
+                w.getBlockAt(x, y, z).setType(Material.CYAN_CONCRETE, false);
+                w.getBlockAt(x, y, z + 1).setType(Material.CYAN_CONCRETE, false);
+            }
+            if (lane < 2) {                                            // a flat bridge to the start of the next lane
+                int x = cx + (east ? half : -half);
+                int nextZ = cz + lanes[lane + 1];
+                for (int zz = z + 2; zz <= nextZ; zz++) {
+                    w.getBlockAt(x, y, zz).setType(Material.CYAN_CONCRETE, false);
+                    w.getBlockAt(x + (east ? -1 : 1), y, zz).setType(Material.CYAN_CONCRETE, false);
+                }
+            }
+        }
+        int top = y + 1;                                               // the finish floor
+        TestArenaKit.platform(w, cx, top, cz, 1, 1, Material.GOLD_BLOCK);
+        // from the end of the last lane (east side) a flat bridge to the plate
+        for (int x = cx + half - 1; x >= cx + 2; x--) {
+            w.getBlockAt(x, top, cz + 3).setType(Material.CYAN_CONCRETE, false);
+            w.getBlockAt(x, top, cz + 4).setType(Material.CYAN_CONCRETE, false);
+        }
+        for (int zz = cz + 2; zz >= cz + 1; zz--) {
+            w.getBlockAt(cx + 2, top, zz).setType(Material.CYAN_CONCRETE, false);
+            w.getBlockAt(cx + 3, top, zz).setType(Material.CYAN_CONCRETE, false);
+        }
+        List<Location> orbs = new ArrayList<>();
+        int steps = top - y0 - 1;
+        for (int j = 0; j < steps; j++) {
+            double ang = j * 0.95;
+            int px = cx + (int) Math.round(3.2 * Math.cos(ang));
+            int pz = cz + (int) Math.round(3.2 * Math.sin(ang));
+            w.getBlockAt(px, y0 + 1 + j, pz).setType(Material.MAGMA_BLOCK, false);
+            if (j > 0 && j % 7 == 0) orbs.add(new Location(w, px + 0.5, y0 + 3 + j, pz + 0.5));
+        }
+        Box lava = Box.of(cx - 7, y0 - 1, cz - 7, cx + 7, y0 - 1, cz + 7);
+        Box finish = Box.of(cx - 1, top + 1, cz - 1, cx + 1, top + 3, cz + 1);
+        List<Location> spawns = TestArenaKit.ring(w, cx, y0 + 1, cz, 5, 12);
+        Location spectator = new Location(w, cx + 0.5, top + 6, cz + 0.5);
+        arena.configure(w, lava, y0 - 1, finish, spawns, orbs, spectator, 90);
+        return spawns.get(0);
+    }
+
+    /**
+     * Map 3, "Pilaren": a field of single pillars, three blocks apart, each one block higher than the one before in a snake
+     * through the field (6 x 6 pillars, so 36 up). There is no safe route: sprint-jump from pillar to pillar. A few bonus
+     * orbs hang over the pillars where a mistake costs the most.
+     */
+    private Location buildPillars(World w, int cx, int y0, int cz) {
+        final int n = 6, gap = 3;
+        TestArenaKit.fill(w, cx - 12, y0 - 1, cz - 12, cx + 12, y0 + 50, cz + 12, Material.AIR);
+        TestArenaKit.platform(w, cx, y0, cz, 11, 11, Material.BLACKSTONE);
+        int h = 0;
+        List<Location> orbs = new ArrayList<>();
+        int lastX = cx, lastZ = cz;
+        for (int row = 0; row < n; row++) {
+            for (int c = 0; c < n; c++) {
+                int col = row % 2 == 0 ? c : n - 1 - c;                // snake: every second row runs the other way
+                int px = cx - (n - 1) * gap / 2 + col * gap;
+                int pz = cz - (n - 1) * gap / 2 + row * gap;
+                h++;
+                w.getBlockAt(px, y0 + h, pz).setType(h % 6 == 0 ? Material.GILDED_BLACKSTONE : Material.POLISHED_BLACKSTONE, false);
+                if (h > 1 && h % 7 == 0) orbs.add(new Location(w, px + 0.5, y0 + h + 2, pz + 0.5));
+                lastX = px; lastZ = pz;
+            }
+        }
+        int top = y0 + h + 1;
+        TestArenaKit.platform(w, lastX, top, lastZ, 1, 1, Material.GOLD_BLOCK);
+        Box lava = Box.of(cx - 11, y0 - 1, cz - 11, cx + 11, y0 - 1, cz + 11);
+        Box finish = Box.of(lastX - 1, top + 1, lastZ - 1, lastX + 1, top + 3, lastZ + 1);
+        // the start: the first pillar is at the north-west corner, so the players stand next to it
+        List<Location> spawns = TestArenaKit.ring(w, cx - (n - 1) * gap / 2 - 2, y0 + 1, cz - (n - 1) * gap / 2 - 2, 2, 12);
+        Location spectator = new Location(w, cx + 0.5, top + 6, cz + 0.5);
+        arena.configure(w, lava, y0 - 1, finish, spawns, orbs, spectator, 100);
         return spawns.get(0);
     }
 

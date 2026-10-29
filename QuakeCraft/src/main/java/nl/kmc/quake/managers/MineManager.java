@@ -70,7 +70,7 @@ public final class MineManager {
 
             Player trigger = null;
             for (var e : mine.loc().getWorld().getNearbyEntities(mine.loc(), triggerR, triggerR, triggerR)) {
-                if (!(e instanceof Player pl) || pl.isDead()) continue;
+                if (!(e instanceof Player pl) || pl.isDead() || nl.kmc.core.Ghosts.isOut(pl)) continue;     // the dead set off nothing
                 if (pl.getUniqueId().equals(mine.owner())) continue; // owner doesn't trip it
                 Player mineOwner = plugin.getServer().getPlayer(mine.owner());
                 if (nl.kmc.quake.util.TeamUtil.areTeammates(plugin, mineOwner, pl)) continue; // teammates don't trip it
@@ -95,7 +95,7 @@ public final class MineManager {
         Player owner = plugin.getServer().getPlayer(mine.owner());
         double radiusSq = radius * radius;
         for (var entity : loc.getWorld().getNearbyEntities(loc, radius, radius, radius)) {
-            if (!(entity instanceof Player target) || target.isDead()) continue;
+            if (!(entity instanceof Player target) || target.isDead() || nl.kmc.core.Ghosts.isOut(target)) continue;
             if (target.getUniqueId().equals(mine.owner())) continue;
             if (target.getLocation().distanceSquared(loc) > radiusSq) continue;
 

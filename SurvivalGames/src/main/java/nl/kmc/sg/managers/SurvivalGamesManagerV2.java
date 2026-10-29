@@ -153,6 +153,7 @@ public final class SurvivalGamesManagerV2 extends BaseGameManager {
         int dmTrigger    = plugin.getConfig().getInt("game.deathmatch-trigger-seconds", 120);
 
         gameTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             remainingSeconds--;
             bloodbathElapsed++;
             if (!deathmatchActive) supplyDrops.tick(bloodbathElapsed);
@@ -171,8 +172,8 @@ public final class SurvivalGamesManagerV2 extends BaseGameManager {
         if (restockSec > 0) {
             restockTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
                 if (!getState().isRunning() || deathmatchActive) return;
-                plugin.getChestStocker().stockAllAsync(() ->
-                        tellKey("sg.restock", plugin.getChestStocker().getStockedCount()));
+                plugin.getChestStocker().restockKnown();
+                tellKey("sg.restock", plugin.getChestStocker().getStockedCount());
             }, restockSec * 20L, restockSec * 20L);
         }
     }
@@ -391,8 +392,9 @@ public final class SurvivalGamesManagerV2 extends BaseGameManager {
             case "corndrop" -> { return supplyDrops.forceEvent("CORNUCOPIA_DROP") ? "§aEen epische drop bij de cornucopia komt eraan." : "§cGeen cornucopia."; }
             case "refill" -> { return supplyDrops.forceEvent("REFILL_CORNUCOPIA") ? "§aDe cornucopia-kisten zijn herladen." : "§cGeen cornucopia of geen zeldzame kisten."; }
             case "restock" -> {
-                plugin.getChestStocker().stockAllAsync(() -> tellKey("sg.restock", plugin.getChestStocker().getStockedCount()));
-                return "§aAlle kisten worden opnieuw gevuld.";
+                int n = plugin.getChestStocker().restockKnown();
+                tellKey("sg.restock", plugin.getChestStocker().getStockedCount());
+                return "§aAlle " + n + " kisten van de map zijn opnieuw gevuld (kapotte kisten komen terug).";
             }
             case "deathmatch" -> {
                 if (deathmatchActive) return "§7Het deathmatch loopt al.";

@@ -19,6 +19,8 @@ public class PlayerState {
     private int     currentLayer;     // 0 = top layer
     private long    eliminatedAtMs;
     private int     eliminationOrder = -1;  // 0 = first to die, increases
+    private double  stamina;                // digging costs stamina (see Spleef stamina.*)
+    private long    freeDigUntilMs;         // powerup: no stamina cost until then
 
     public PlayerState(UUID uuid, String name) {
         this.uuid = uuid;
@@ -45,4 +47,9 @@ public class PlayerState {
     }
 
     public void setCurrentLayer(int layer) { this.currentLayer = layer; }
+
+    public double getStamina()                { return stamina; }
+    public void   setStamina(double stamina)  { this.stamina = stamina; }
+    public long   getFreeDigUntil()           { return freeDigUntilMs; }
+    public void   setFreeDigUntil(long ms)    { this.freeDigUntilMs = ms; }
 }

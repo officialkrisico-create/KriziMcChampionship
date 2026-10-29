@@ -143,6 +143,15 @@ public class SpleefListener implements Listener {
         }
 
         Item item = event.getItem();
+        String special = item.getPersistentDataContainer().get(
+                new org.bukkit.NamespacedKey(plugin, nl.kmc.spleef.managers.PowerupSpawner.TYPE_KEY), org.bukkit.persistence.PersistentDataType.STRING);
+        if (special != null) {                                   // a one-use powerup: applied on the spot, never enters the inventory
+            event.setCancelled(true);
+            plugin.getPowerupSpawner().unregisterPickedUp(item.getUniqueId());
+            item.remove();
+            applySpecial(p, gm, special);
+            return;
+        }
         if (plugin.getPowerupSpawner().isPowerupItem(item.getUniqueId())) {
             plugin.getPowerupSpawner().unregisterPickedUp(item.getUniqueId());
             // Let the pickup proceed — player gets the snowballs in inventory
@@ -150,6 +159,42 @@ public class SpleefListener implements Listener {
             p.sendActionBar(net.kyori.adventure.text.Component.text(
                     plugin.getKmcCore().getLanguageManager().tr(p, "spleef.snowballs")));
         }
+    }
+
+    private void applySpecial(Player p, SpleefGameManagerV2 gm, String kind) {
+        var cfg = plugin.getConfig();
+        var lm = plugin.getKmcCore().getLanguageManager();
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.6f);
+        switch (kind) {
+            case "stamina" -> {
+                gm.refillStamina(p);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.stamina")));
+            }
+            case "free_dig" -> {
+                int s = cfg.getInt("powerups.free-dig-seconds", 8);
+                gm.freeDig(p, s * 1000L);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.free_dig", s)));
+            }
+            case "speed" -> {
+                int s = cfg.getInt("powerups.speed-seconds", 8);
+                effect(p, "speed", s, 1);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.speed", s)));
+            }
+            case "jump" -> {
+                int s = cfg.getInt("powerups.jump-seconds", 8);
+                effect(p, "jump_boost", s, 2);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.jump", s)));
+            }
+            default -> { }
+        }
+    }
+
+    private void effect(Player p, String key, int seconds, int amplifier) {
+        try {
+            var t = io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry(io.papermc.paper.registry.RegistryKey.MOB_EFFECT)
+                    .get(org.bukkit.NamespacedKey.minecraft(key));
+            if (t != null) p.addPotionEffect(new org.bukkit.potion.PotionEffect(t, seconds * 20, amplifier, true, false, true));
+        } catch (Throwable ignored) { }
     }
 
     // ----------------------------------------------------------------

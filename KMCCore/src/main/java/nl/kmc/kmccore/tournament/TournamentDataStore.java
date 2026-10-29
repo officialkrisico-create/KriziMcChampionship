@@ -84,7 +84,7 @@ public final class TournamentDataStore {
 
     public String getName(UUID uuid) {
         String n = cfg.getString("medals." + uuid + ".name");
-        return n != null ? n : uuid.toString().substring(0, 8);
+        return n != null ? n : nl.kmc.kmccore.util.PlayerNames.orShort(uuid);
     }
 
     /** Players sorted by weighted medal score (descending), most-decorated first. */
@@ -128,7 +128,7 @@ public final class TournamentDataStore {
     public int getLifetimeMvp(UUID uuid)   { return cfg.getInt("mvp.lifetime." + uuid, 0); }
     public String getMvpName(UUID uuid) {
         String n = cfg.getString("mvp.name." + uuid);
-        return n != null ? n : uuid.toString().substring(0, 8);
+        return n != null ? n : nl.kmc.kmccore.util.PlayerNames.orShort(uuid);
     }
 
     /** Resets the per-tournament MVP tally (call at tournament start). */

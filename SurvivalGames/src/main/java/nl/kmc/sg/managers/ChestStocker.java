@@ -46,6 +46,12 @@ public class ChestStocker {
     private final List<Location> rareChests = new ArrayList<>();
     private BukkitTask scanTask;
 
+    /** A chest of the map as it was at the start of the game: where, how it stood, and what loot tier it has. */
+    private record Known(Location loc, org.bukkit.block.data.BlockData data, Tier tier) { }
+
+    /** Only the chests found by the scan at the start. Chests that players place themselves are never part of it. */
+    private final Map<Long, Known> known = new LinkedHashMap<>();
+
     public ChestStocker(SurvivalGamesPlugin plugin) {
         this.plugin = plugin;
         loadLootTables();
@@ -104,6 +110,11 @@ public class ChestStocker {
      */
     public void stockAllAsync(Runnable onComplete) {
         cancelTasks();
+        for (Known k : known.values()) {                     // chests that were looted empty (and broke) last game come back
+            Block kb = k.loc().getBlock();
+            if (kb.getType().isAir()) kb.setBlockData(k.data(), false);
+        }
+        known.clear();
         stockedChests.clear();
         rareChests.clear();
         double rareChance = Math.max(0, Math.min(1, plugin.getConfig().getDouble("loot.rare-chest-chance", 0.1)));
@@ -160,6 +171,7 @@ public class ChestStocker {
                     // A few outer chests are "rare": they hold cornucopia-tier loot, so exploring pays off.
                     if (tier == Tier.OUTER && tierRng.nextDouble() < rareChance) tier = Tier.CORNUCOPIA;
                     if (tier == Tier.CORNUCOPIA) rareChests.add(b.getLocation());
+                    known.put(key, new Known(b.getLocation(), b.getBlockData().clone(), tier));
                     fillChest((Chest) b.getState(), tier);
                     count[0]++;
                 }
@@ -278,15 +290,31 @@ public class ChestStocker {
         return b.getLocation();
     }
 
-    /** Refills every cornucopia/rare chest found during the last scan; returns how many were refilled. */
+    /**
+     * Puts one chest of the map back in order: a chest that was looted empty (and broke) is placed again, then it gets
+     * new loot. Whatever stands there now (a block a player placed) is left alone.
+     */
+    private boolean bring(Known k) {
+        if (k.loc().getWorld() == null) return false;
+        Block b = k.loc().getBlock();
+        if (b.getType().isAir()) b.setBlockData(k.data(), false);
+        if (b.getType() != Material.CHEST && b.getType() != Material.TRAPPED_CHEST) return false;
+        if (!(b.getState() instanceof Chest chest)) return false;
+        fillChest(chest, k.tier());
+        return true;
+    }
+
+    /** The periodic restock: every chest of the map is full again (broken ones are placed back); returns how many. */
+    public int restockKnown() {
+        int n = 0;
+        for (Known k : known.values()) if (bring(k)) n++;
+        return n;
+    }
+
+    /** Refills every cornucopia/rare chest of the map (broken ones come back); returns how many were refilled. */
     public int restockRareChests() {
         int n = 0;
-        for (Location l : rareChests) {
-            if (l.getWorld() == null) continue;
-            Block b = l.getBlock();
-            if (b.getType() != Material.CHEST && b.getType() != Material.TRAPPED_CHEST) continue;
-            if (b.getState() instanceof Chest chest) { fillChest(chest, Tier.CORNUCOPIA); n++; }
-        }
+        for (Known k : known.values()) if (k.tier() == Tier.CORNUCOPIA && bring(k)) n++;
         return n;
     }
 
@@ -294,7 +322,7 @@ public class ChestStocker {
         if (scanTask != null) { scanTask.cancel(); scanTask = null; }
     }
 
-    public int getStockedCount() { return stockedChests.size(); }
+    public int getStockedCount() { return known.isEmpty() ? stockedChests.size() : known.size(); }
 
     private static long encodePos(int x, int y, int z) {
         return ((long) (x & 0xFFFFFF) << 40)

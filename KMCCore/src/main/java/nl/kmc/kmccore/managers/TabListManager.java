@@ -166,7 +166,7 @@ public class TabListManager {
             List<String> names = new ArrayList<>();
             for (UUID u : t.getMembers()) {
                 Player online = Bukkit.getPlayer(u);
-                String n = online != null ? online.getName() : Bukkit.getOfflinePlayer(u).getName();
+                String n = online != null ? online.getName() : nl.kmc.kmccore.util.PlayerNames.of(u);
                 if (n == null) continue;
                 names.add((online != null ? c : "§8") + n);
             }

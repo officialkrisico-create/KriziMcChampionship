@@ -78,15 +78,18 @@ public final class MazeProtocolPlugin extends AbstractGamePlugin {
     List<GateType> gateTypes() {
         List<GateType> out = new ArrayList<>();
         for (String s : getConfig().getStringList("maze.gates")) {
-            try { out.add(GateType.valueOf(s.trim().toUpperCase(Locale.ROOT))); } catch (IllegalArgumentException ignored) { }
+            try {
+                GateType g = GateType.valueOf(s.trim().toUpperCase(Locale.ROOT));
+                if (g != GateType.SWITCHES) out.add(g);            // the switch gate is retired: it never worked well in play
+            } catch (IllegalArgumentException ignored) { }
         }
         return out;
     }
 
-    /** @param noPlates a team of one cannot press two plates at once: those gates become switch gates */
+    /** @param noPlates a team of one cannot press two plates at once: those gates become key gates */
     Params params(boolean noPlates) {
         List<GateType> gates = new ArrayList<>();
-        for (GateType g : gateTypes()) gates.add(noPlates && g == GateType.PLATES ? GateType.SWITCHES : g);
+        for (GateType g : gateTypes()) gates.add(noPlates && g == GateType.PLATES ? GateType.KEY : g);
         return new Params(mazeWidth(), mazeDepth(), getConfig().getInt("maze.floors", 3), gates,
                 getConfig().getInt("maze.bonus-rooms", 2), getConfig().getInt("maze.timed-seconds", 15));
     }
@@ -233,7 +236,7 @@ public final class MazeProtocolPlugin extends AbstractGamePlugin {
         // a test round that shows everything: a fixed maze (the same every time) with every kind of gate, three bonus
         // rooms and enough time to try it all; /maze solution shows the codes and where everything lies
         getConfig().set("maze.seed", 4242);
-        getConfig().set("maze.gates", List.of("KEY", "CODE", "SWITCHES", "PLATES", "POWER", "TIMED", "BRIDGE"));
+        getConfig().set("maze.gates", List.of("KEY", "CODE", "PLATES", "POWER", "TIMED", "BRIDGE"));
         getConfig().set("maze.bonus-rooms", 3);
         getConfig().set("game.max-seconds", 900);
         saveConfig();

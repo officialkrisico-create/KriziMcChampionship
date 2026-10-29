@@ -197,6 +197,7 @@ public final class PowerupManager {
             npc = at.getWorld().spawn(at, org.bukkit.entity.Mannequin.class, m -> {
                 m.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(p.getPlayerProfile()));
                 m.setImmovable(false);
+                m.setDescription(null);                      // no "NPC" line under the name
                 m.setInvulnerable(false);
                 m.setCustomName(ChatColor.GRAY + p.getName());
                 m.setCustomNameVisible(false);

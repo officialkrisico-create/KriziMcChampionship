@@ -168,6 +168,7 @@ public class RaceManager {
 
         // Live tick — updates lap timers + scoreboard + checkpoint detection
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (nl.kmc.game.api.BaseGameManager.tournamentPaused()) return;
             long t = System.currentTimeMillis();
             for (RacerData rd : racers.values()) rd.tickUpdate(t);
             plugin.getRaceScoreboard().refresh();

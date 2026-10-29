@@ -12,6 +12,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -34,6 +35,21 @@ import java.util.logging.Logger;
  * <p>Game plugins override only the abstract methods.
  */
 public abstract class BaseGameManager implements Listener {
+
+    /**
+     * True while the tournament host has paused the event: a paused tournament between games, or {@code /pause} during a
+     * game (everybody stands still and is untouchable). A game's timers and spawners check this and wait.
+     */
+    public static boolean tournamentPaused() {
+        try {
+            var core = nl.kmc.kmccore.KMCCore.getInstance();
+            if (core == null) return false;
+            var am = core.getAutomationManager();
+            if (am != null && am.getState() == nl.kmc.kmccore.managers.AutomationManager.State.PAUSED) return true;
+            return core.getDirector() != null && core.getDirector().isFrozen();
+        } catch (Throwable t) { return false; }
+    }
+
 
     protected final Logger             log;
     protected final JavaPlugin         plugin;
@@ -300,6 +316,41 @@ public abstract class BaseGameManager implements Listener {
         return l;
     }
 
+    /**
+     * Every game sidebar ends the way the lobby sidebar does: the game's own lines on top, then "Jouw Team:" with the team in
+     * its colour and its points, then "Jouw Punten:" with the player's total. A game that already shows a team block
+     * (the default board) is left as it is.
+     */
+    private java.util.List<String> withLobbyFooter(Player viewer, java.util.List<String> own) {
+        if (own == null) return null;
+        try {
+            java.util.UUID id = viewer.getUniqueId();
+            String head = api.tr(id, "scoreboard.your-team"), head2 = api.tr(id, "game.board.your-team");
+            for (String s : own) if (head.equals(s) || head2.equals(s)) return own;
+            java.util.List<String> footer = new java.util.ArrayList<>();
+            nl.kmc.core.domain.KMCTeam mine = api.teams().getTeamByPlayer(id).orElse(null);
+            footer.add("");
+            if (mine != null) {
+                footer.add(head);
+                footer.add(mine.getColor() + mine.getDisplayName() + " §8- §e" + mine.getPoints() + "p");
+                footer.add(" ");
+            }
+            int pts = 0;
+            var core = nl.kmc.kmccore.KMCCore.getInstance();
+            if (core != null && core.getPlayerDataManager() != null) {
+                var pd = core.getPlayerDataManager().get(id);
+                if (pd != null) pts = pd.getPoints();
+            }
+            footer.add(api.tr(id, "scoreboard.your-points", pts));
+            int room = Math.max(0, 15 - footer.size());                 // a sidebar holds 15 lines: the footer stays, the game's lines give way
+            java.util.List<String> out = new java.util.ArrayList<>(own.size() > room ? own.subList(0, room) : own);
+            out.addAll(footer);
+            return out;
+        } catch (Throwable t) {
+            return own;
+        }
+    }
+
     /** Localised label for the current lifecycle phase, for sidebars. */
     protected final String phaseLabel(Player viewer) {
         java.util.UUID id = viewer.getUniqueId();
@@ -318,7 +369,7 @@ public abstract class BaseGameManager implements Listener {
         try {
             api.games().setScoreboard(registration.getId(), new nl.kmc.core.api.GameScoreboard() {
                 @Override public String title(Player viewer) { return getScoreboardTitle(); }
-                @Override public java.util.List<String> lines(Player viewer) { return getScoreboardLines(viewer); }
+                @Override public java.util.List<String> lines(Player viewer) { return withLobbyFooter(viewer, getScoreboardLines(viewer)); }
             });
         } catch (Throwable t) { log.warning("setScoreboard failed: " + t); }
     }
@@ -344,8 +395,35 @@ public abstract class BaseGameManager implements Listener {
             validation.getWarnings().forEach(w -> log.warning("  " + w));
         }
 
+        // A game needs at least two players on a team (fake players of /kmcbot count): alone it makes no sense.
+        long present = plugin.getServer().getOnlinePlayers().stream()
+                .filter(p -> api.teams().getTeamByPlayer(p.getUniqueId()).isPresent()).count();
+        int need = Math.max(2, registration.getMinPlayers());
+        boolean solo = false;
+        try { solo = nl.kmc.kmccore.KMCCore.getInstance().getConfig().getBoolean("games.allow-solo-start", false); } catch (Throwable ignored) { }
+        if (present < need && !solo) {
+            String msg = "§c[" + registration.getDisplayName() + "] Te weinig spelers: " + present + "/" + need
+                    + " (alleen spelers in een team tellen mee; /kmcbot add <n> voegt nepspelers toe).";
+            log.warning(msg.replaceAll("§.", ""));
+            for (Player op : plugin.getServer().getOnlinePlayers()) if (op.isOp()) op.sendMessage(msg);
+            return false;
+        }
+
         overtimeExtensions = 0;
+        leftDuringGame.clear();
         overtimeActive = false;
+        // A game with series.rounds > 1 is played that many times in a row; the points of every round are scaled so the
+        // whole series is worth one game (nl.kmc.core.PointScale), and the presentation is only shown before round 1.
+        if (!seriesRestarting) { cancelSeriesTask(); seriesRound = 1; seriesAborted = false; }
+        seriesRestarting = false;
+        int seriesTotal = seriesRounds();
+        if (seriesTotal > 1) {
+            nl.kmc.core.PointScale.set(1.0 / seriesTotal);
+            nl.kmc.core.Series.begin(registration.getId(), seriesRound, seriesTotal);
+        } else {
+            nl.kmc.core.PointScale.clear();
+            nl.kmc.core.Series.end(registration.getId());
+        }
         transitionTo(GameState.PREPARING);
         nl.kmc.core.RunningGames.open(registration.getId(), handlesPlayerPvp(), () -> participants);
         if (hidesNametags()) nl.kmc.core.RunningGames.hideNametags(registration.getId(), true);
@@ -370,6 +448,7 @@ public abstract class BaseGameManager implements Listener {
 
     /** Cleans up a half-started game and returns to IDLE (no result fired). */
     private void abortToIdle() {
+        endSeries();
         cancelTask(countdownTask);
         cancelTask(graceTask);
         stopMvpCrown();
@@ -425,6 +504,7 @@ public abstract class BaseGameManager implements Listener {
             GameSfx.playToAll(plugin, participantPlayers(), "game-start",
                     org.bukkit.Sound.EVENT_RAID_HORN, 1f, 1f);
             // The MVP crown is lobby-only now (KMCCore LobbyMvpCrown) — no particles during games.
+            bootsMode = BootsMode.startIfEnabled(plugin, this::participantPlayers);      // boots-mode.enabled in the game's config
             onGameStart();
             graceTask = -1;
         }, graceSeconds * 20L);
@@ -439,6 +519,7 @@ public abstract class BaseGameManager implements Listener {
      */
     public void end() {
         if (state == GameState.ENDED) return;
+        if (bootsMode != null) { bootsMode.stop(); bootsMode = null; }
         cancelTask(countdownTask);
         cancelTask(graceTask);
         stopMvpCrown();
@@ -475,6 +556,99 @@ public abstract class BaseGameManager implements Listener {
      */
     protected void fireResult(String winnerDescription, UUID mvpUuid, String mvpName,
                               List<UUID> finishOrder) {
+        if (seriesRound >= 1 && seriesRound < seriesRounds() && !seriesAborted) {
+            betweenRounds(winnerDescription, mvpUuid, mvpName, finishOrder);          // not the last round: play the next one
+            return;
+        }
+        endSeries();
+        deliverResult(winnerDescription, mvpUuid, mvpName, finishOrder);
+    }
+
+    // ── Series: the game is played several times in a row ─────────────────────────
+
+    private int seriesRound;
+    private boolean seriesRestarting;
+    private boolean seriesAborted;
+    private int seriesTask = -1;
+
+    /** How many rounds this game is played in a row (`series.rounds` in the game's config; 1 = just once). */
+    protected int seriesRounds() { return Math.max(1, plugin.getConfig().getInt("series.rounds", 1)); }
+
+    /** The round of the series that is being played (1 when there is no series). */
+    public int seriesRound() { return Math.max(1, seriesRound); }
+
+    /** An admin stops the game for good: the series is over, no next round follows. */
+    public void abortSeries() {
+        seriesAborted = true;
+        cancelSeriesTask();
+        endSeries();
+    }
+
+    private void cancelSeriesTask() {
+        if (seriesTask != -1) { Bukkit.getScheduler().cancelTask(seriesTask); seriesTask = -1; }
+    }
+
+    private void endSeries() {
+        cancelSeriesTask();
+        seriesRound = 0;
+        nl.kmc.core.PointScale.clear();
+        nl.kmc.core.Series.end(registration.getId());
+    }
+
+    private void betweenRounds(String winner, UUID mvpUuid, String mvpName, List<UUID> finishOrder) {
+        final int done = seriesRound, total = seriesRounds();
+        int breakTicks = Math.max(120, plugin.getConfig().getInt("series.break-seconds", 12) * 20);
+        for (Player p : plugin.getServer().getOnlinePlayers()) {
+            if (api.teams().getTeamByPlayer(p.getUniqueId()).isEmpty()) continue;
+            java.util.UUID id = p.getUniqueId();
+            p.sendTitle(api.tr(id, "series.round-over.title", done, total), api.tr(id, "series.round-over.sub", winner == null ? "-" : winner), 5, 50, 10);
+            p.sendMessage(api.tr(id, "series.round-over.chat", done, total, winner == null ? "-" : winner, done + 1));
+        }
+        seriesTask = Bukkit.getScheduler().scheduleSyncDelayedTask(plugin, () -> {
+            seriesTask = -1;
+            if (seriesAborted) return;
+            seriesRestarting = true;
+            seriesRound = done + 1;
+            if (!start()) {                                           // the next round can not start: close the series now
+                seriesRestarting = false;
+                endSeries();
+                deliverResult(winner, mvpUuid, mvpName, finishOrder);
+            }
+        }, breakTicks);
+    }
+
+    /**
+     * Every game pays the team placement bonus (the 1000/600/300/100 of points.yml): the teams are ranked from the players'
+     * finishing order (a player 1st of N counts N, last counts 1; the best total wins). Games that already pay it themselves
+     * (all arcade games, SkyWars, Bingo, Mob Mayhem) turn this off.
+     */
+    protected boolean autoTeamPlacement() { return plugin.getConfig().getBoolean("points.team-placement", true); }
+
+    private void payTeamPlacement(List<UUID> finishOrder) {
+        if (finishOrder == null || finishOrder.size() < 2 || !autoTeamPlacement()) return;
+        Map<String, int[]> score = new LinkedHashMap<>();                 // team -> {total, best placement}
+        int n = finishOrder.size();
+        for (int i = 0; i < n; i++) {
+            var team = api.teams().getTeamByPlayer(finishOrder.get(i));
+            if (team.isEmpty()) continue;
+            int[] sc = score.computeIfAbsent(team.get().getId(), k -> new int[]{0, Integer.MAX_VALUE});
+            sc[0] += n - i;
+            sc[1] = Math.min(sc[1], i);
+        }
+        List<Map.Entry<String, int[]>> ranked = new ArrayList<>(score.entrySet());
+        ranked.sort((a, b) -> a.getValue()[0] != b.getValue()[0] ? Integer.compare(b.getValue()[0], a.getValue()[0])
+                : Integer.compare(a.getValue()[1], b.getValue()[1]));
+        int place = 1;
+        for (var en : ranked) {
+            try { api.points().awardTeamPlacement(en.getKey(), place, registration.getId()); }
+            catch (Throwable t) { log.warning("awardTeamPlacement failed: " + t); }
+            place++;
+        }
+    }
+
+    private void deliverResult(String winnerDescription, UUID mvpUuid, String mvpName,
+                               List<UUID> finishOrder) {
+        payTeamPlacement(finishOrder);
         List<GameStats> stats = statsService.getActiveStatsList();
         GameResultEvent event = new GameResultEvent(
                 registration, winnerDescription, mvpUuid, mvpName, stats, finishOrder);
@@ -491,7 +665,9 @@ public abstract class BaseGameManager implements Listener {
     /** An admin force-ended this game ({@code /kmcauto endgame}, skip) — really stop it, don't let it run on. */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onGameStopRequest(nl.kmc.core.event.GameStopRequestEvent event) {
-        if (registration.getId().equals(event.getGameId()) && state != GameState.ENDED && state != GameState.IDLE) end();
+        if (!registration.getId().equals(event.getGameId())) return;
+        abortSeries();
+        if (state != GameState.ENDED && state != GameState.IDLE) end();
     }
 
     // ── Reconnect ─────────────────────────────────────────────────────────────
@@ -506,7 +682,28 @@ public abstract class BaseGameManager implements Listener {
         if (snapshot != null) {
             reconnectSnapshots.put(p.getUniqueId(), snapshot);
             log.info("Captured reconnect snapshot for " + p.getName());
+        } else {
+            leftDuringGame.add(p.getUniqueId());
         }
+    }
+
+    /** Players who left in the middle of the game and have no snapshot to come back to: they come back as a ghost. */
+    private final Set<UUID> leftDuringGame = new HashSet<>();
+
+    /**
+     * Whoever leaves in the middle of a game is out of it. Coming back they must not walk around the arena as an ordinary
+     * player (mining, taking items ...): they watch as a ghost until the game is over.
+     */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onPlayerRejoin(PlayerJoinEvent event) {
+        Player p = event.getPlayer();
+        if (!leftDuringGame.remove(p.getUniqueId())) return;
+        if (state == GameState.IDLE || state == GameState.ENDED) return;
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline() || state == GameState.IDLE || state == GameState.ENDED) return;
+            nl.kmc.core.Ghosts.apply(p);
+            p.sendMessage("§7Je was weg tijdens de game en kijkt nu mee tot hij voorbij is.");
+        }, 5L);
     }
 
     /**
@@ -567,6 +764,9 @@ public abstract class BaseGameManager implements Listener {
     }
 
     /** Currently-online participants, for sound/effect fan-out. */
+    /** The race-like games: team boots, and nearby players show only their boots. */
+    private BootsMode bootsMode;
+
     private List<Player> participantPlayers() {
         return participants.stream()
                 .map(Bukkit::getPlayer)

@@ -52,6 +52,17 @@ mobs:
   sword-multiplier: 2.0        # items x this when hitting with a sword
   cooldown-ms: 400             # per player and mob between two hits that count
 
+# Every delivery station gets a chest of its team next to it: drop what you do not need (or cannot carry) in it, your
+# team mates can take it out. Other teams cannot open it. It disappears after the game.
+team-chest:
+  enabled: true
+
+# Which block stands for an item inside a mound. Items that are no blocks get a look-alike by default; set any item to
+# any block here, e.g. COBBLESTONE: STONE gives a mound of stone that drops cobblestone.
+mound-blocks: {}
+#  COBBLESTONE: STONE
+#  OAK_PLANKS: OAK_LOG
+
 # What a pile gives and how it refills (a pile type can override per-take, stock and restock-amount).
 piles:
   per-take: 8              # items per pick

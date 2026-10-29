@@ -310,6 +310,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         moundOf.clear();
         regrow.clear();
         obtainable.clear();
+        chestAt.clear();
+        loadMoundBlocks();
         removeMobs();
         types.clear();
         types.putAll(loadTypes(null));
@@ -345,6 +347,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             Location s = stations.get(i);
             stationAt.put(key(s.getBlockX(), s.getBlockY(), s.getBlockZ()), i);
             ensureCraftingTable(s);
+            if (gamePlugin.getConfig().getBoolean("team-chest.enabled", true)) ensureTeamChest(s, i);
         }
 
         // teams: one station each (stations are shared, with a warning, when there are fewer than teams)
@@ -768,6 +771,19 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         var b = e.getClickedBlock();
         long k = key(b.getX(), b.getY(), b.getZ());
 
+        Integer chestStation = chestAt.get(k);
+        if (chestStation != null) {                                 // a team chest: only the team it belongs to may open it
+            TeamState mine = teams.get(teamId(id));
+            if (mine != null && mine.station == chestStation) {
+                e.setUseInteractedBlock(org.bukkit.event.Event.Result.ALLOW);
+                return;
+            }
+            e.setCancelled(true);
+            actionBar(p, api.tr(id, "crafting.chest.foreign"));
+            p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
+            return;
+        }
+
         Integer st = stationAt.get(k);
         if (st == null) return;
         e.setCancelled(true);
@@ -810,6 +826,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         if (!live || !getState().isRunning() || !isParticipant(id)) return;
         var b = e.getBlock();
         long k = key(b.getX(), b.getY(), b.getZ());
+        if (chestAt.containsKey(k)) { e.setCancelled(true); return; }          // the team chests stay
         Material item = moundAt.get(k);
         if (item == null) return;
         e.setCancelled(true);                        // we remove the block ourselves and give the item
@@ -878,7 +895,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                     if (!(ent instanceof org.bukkit.entity.LivingEntity le)) { ent.remove(); continue; }
                     le.setAI(false);                       // it stands where it is and does nothing (a creeper never blows up)
                     le.setSilent(true);
-                    le.setInvulnerable(true);
+                    // NOT invulnerable: the server skips the damage event for an invulnerable mob, so a hit would
+                    // never reach onHitMob. Every damage to it is cancelled by onMobDamaged instead.
                     le.setPersistent(false);
                     le.setRemoveWhenFarAway(false);
                     le.setCollidable(false);
@@ -901,6 +919,12 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         }
         mobItem.clear();
         mobHitAt.clear();
+    }
+
+    /** Nothing ever hurts such a mob (fire, lava, a stray arrow ...). */
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
+    public void onMobDamaged(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (mobItem.containsKey(e.getEntity().getUniqueId())) e.setCancelled(true);
     }
 
     /** A hit on such a mob gives its item (a sword gives more) and never hurts it. */
@@ -938,8 +962,27 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
 
     // ── Mounds ────────────────────────────────────────────────────────────────
 
-    /** The block that stands for an item inside a mound (items that are no blocks get a look-alike). */
-    private static Material blockFor(Material item) {
+    /** Items whose mound block was set in the config (`mound-blocks:`), loaded at the start of every game. */
+    private final Map<Material, Material> moundBlocks = new HashMap<>();
+
+    private void loadMoundBlocks() {
+        moundBlocks.clear();
+        var sec = gamePlugin.getConfig().getConfigurationSection("mound-blocks");
+        if (sec == null) return;
+        for (String k : sec.getKeys(false)) {
+            Material item = Material.matchMaterial(k), block = Material.matchMaterial(sec.getString(k, ""));
+            if (item == null || block == null || !block.isBlock()) { log.warning("[CraftingCountdown] bad mound-blocks entry: " + k); continue; }
+            moundBlocks.put(item, block);
+        }
+    }
+
+    /** The block that stands for an item inside a mound: from `mound-blocks`, else a fitting default. */
+    private Material blockFor(Material item) {
+        Material custom = moundBlocks.get(item);
+        return custom != null ? custom : defaultBlockFor(item);
+    }
+
+    private static Material defaultBlockFor(Material item) {
         return switch (item) {
             case COAL -> Material.COAL_ORE;
             case IRON_INGOT -> Material.IRON_ORE;
@@ -986,6 +1029,28 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             }
         }
         pile.left = n;
+    }
+
+    /** The team chests: block key -> the station (team) it belongs to. */
+    private final Map<Long, Integer> chestAt = new HashMap<>();
+
+    /**
+     * Every delivery station gets a chest of its team: drop what you do not need (or cannot carry) in it, and your
+     * team mates can take it out. Placed on a free spot next to the station and put away again after the game.
+     */
+    private void ensureTeamChest(Location station, int index) {
+        World w = station.getWorld();
+        if (w == null) return;
+        int sx = station.getBlockX(), sy = station.getBlockY(), sz = station.getBlockZ();
+        int[][] around = {{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, 1}, {1, -1}, {-3, 0}, {3, 0}, {0, -3}, {0, 3}};
+        for (int[] o : around) {
+            var b = w.getBlockAt(sx + o[0], sy, sz + o[1]);
+            if (!b.getType().isAir()) continue;
+            blocks.set(b, Material.CHEST);
+            chestAt.put(key(b.getX(), b.getY(), b.getZ()), index);
+            return;
+        }
+        log.warning("[CraftingCountdown] no free spot for the team chest next to station " + (index + 1));
     }
 
     /** Every delivery station has a crafting table within reach: one is placed next to it when there is none. */

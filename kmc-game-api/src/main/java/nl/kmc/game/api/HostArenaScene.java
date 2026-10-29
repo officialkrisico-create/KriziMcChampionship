@@ -24,6 +24,7 @@ public final class HostArenaScene {
      *         go on by itself
      */
     public static boolean play(String gameId, Location center, Collection<? extends Player> players, Runnable done) {
+        if (nl.kmc.core.Series.later(gameId)) return false;            // round 2 and 3 of a series: nothing is explained again
         try {
             KMCCore core = KMCCore.getInstance();
             var host = core == null ? null : core.getHost();

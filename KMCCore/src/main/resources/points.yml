@@ -78,6 +78,14 @@ team-placement:
   apply-multiplier: true
 
 # -----------------------------------------------------------------------
+# GAME SCALE — the balance knob per game
+# Multiplies EVERYTHING a game pays (kills, objectives, placements, team bonuses) with this factor, so one game can
+# not be worth far more or less than the others. Games that are not listed pay 1.0. See docs/PUNTEN.md for what every
+# game pays now. Example: mob_mayhem: 0.5 halves Mob Mayhem.
+# -----------------------------------------------------------------------
+game-scale: {}
+
+# -----------------------------------------------------------------------
 # BONUS REWARDS (special events)
 # -----------------------------------------------------------------------
 bonus:

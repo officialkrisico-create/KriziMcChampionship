@@ -47,8 +47,20 @@ public final class InfernoCommand implements CommandExecutor, TabCompleter {
             }
             case "stop" -> {
                 var gm = plugin.getGameManagerV2();
+                if (gm != null) gm.abortSeries();
                 if (gm != null && gm.isRunning()) { gm.end(); s.sendMessage("§e[Rising Inferno] Gestopt."); }
                 else s.sendMessage("§7Er loopt geen game.");
+            }
+            case "map" -> {
+                int n = -1;
+                try { n = a.length > 1 ? Integer.parseInt(a[1]) : -1; } catch (NumberFormatException ignored) { }
+                if (n < 1 || n > InfernoArena.MAX_MAPS) {
+                    s.sendMessage("§7Kaart " + arena.currentMap() + " (" + arena.mapCount() + " ingesteld). Gebruik: §f/" + label + " map <1-" + InfernoArena.MAX_MAPS
+                            + ">§7 om een andere kaart in te stellen of te bekijken; ronde 1/2/3 speelt kaart 1/2/3.");
+                } else {
+                    arena.useMap(n);
+                    s.sendMessage("§a[Rising Inferno] Je stelt nu kaart " + n + " in" + (arena.mapExists(n) ? "" : " (nog leeg)") + ".");
+                }
             }
             case "status", "info" -> {
                 var gm = plugin.getGameManagerV2();
@@ -117,17 +129,18 @@ public final class InfernoCommand implements CommandExecutor, TabCompleter {
     }
 
     private void help(CommandSender s, String l) {
-        s.sendMessage("§c§lRising Inferno §7— /" + l + " start|stop|status|lava|finish|spawn|orb|spectator|rise");
+        s.sendMessage("§c§lRising Inferno §7— /" + l + " start|stop|status|map|lava|finish|spawn|orb|spectator|rise");
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
-        if (a.length == 1) return Arrays.asList("start", "stop", "status", "lava", "finish", "spawn", "orb", "spectator", "rise");
+        if (a.length == 1) return Arrays.asList("start", "stop", "status", "map", "lava", "finish", "spawn", "orb", "spectator", "rise");
         if (a.length == 2) {
             return switch (a[0].toLowerCase(Locale.ROOT)) {
                 case "lava" -> Arrays.asList("pos1", "pos2", "base");
                 case "finish" -> Arrays.asList("pos1", "pos2");
                 case "spawn", "orb" -> Arrays.asList("add", "clear");
+                case "map" -> Arrays.asList("1", "2", "3");
                 default -> List.of();
             };
         }

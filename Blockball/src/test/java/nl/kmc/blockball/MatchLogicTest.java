@@ -128,4 +128,30 @@ class MatchLogicTest {
         t.record("d", 150, 1, 2, false);
         assertEquals(List.of("a", "b", "d", "c"), t.ranking());
     }
+
+    @Test
+    void aRoundRobinLetsEveryTeamPlayEveryOtherTeamOnce() {
+        for (int teams = 2; teams <= 9; teams++) {
+            List<String> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < teams; i++) ids.add("t" + i);
+            var waves = MatchLogic.planRoundRobin(ids, 4);
+            java.util.Set<String> pairs = new java.util.HashSet<>();
+            java.util.Map<String, Integer> played = new java.util.HashMap<>();
+            for (var wave : waves) {
+                java.util.Set<String> inWave = new java.util.HashSet<>();
+                assertTrue(wave.size() <= 4, "a wave holds at most the number of fields");
+                for (var h : wave) {
+                    assertTrue(inWave.add(h.a()), "a team plays at most once per wave");
+                    if (h.bye()) continue;
+                    assertTrue(inWave.add(h.b()), "a team plays at most once per wave");
+                    String key = h.a().compareTo(h.b()) < 0 ? h.a() + "-" + h.b() : h.b() + "-" + h.a();
+                    assertTrue(pairs.add(key), "every pair meets once: " + key);
+                    played.merge(h.a(), 1, Integer::sum);
+                    played.merge(h.b(), 1, Integer::sum);
+                }
+            }
+            assertEquals(teams * (teams - 1) / 2, pairs.size(), teams + " teams");
+            for (String t : ids) assertEquals(teams - 1, played.getOrDefault(t, 0), t + " plays every other team");
+        }
+    }
 }

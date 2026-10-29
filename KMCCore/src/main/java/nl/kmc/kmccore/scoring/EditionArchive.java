@@ -200,8 +200,7 @@ public final class EditionArchive {
     }
 
     private static String name(UUID u) {
-        var op = org.bukkit.Bukkit.getOfflinePlayer(u);
-        return op.getName() != null ? op.getName() : u.toString().substring(0, 8);
+        return nl.kmc.kmccore.util.PlayerNames.orShort(u);
     }
 
     private static String name(KMCCore plugin, UUID u) {

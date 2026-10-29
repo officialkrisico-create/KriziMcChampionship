@@ -76,7 +76,7 @@ public final class CreditsCeremony {
                 List<String> names = new ArrayList<>();
                 for (UUID u : team.getMembers()) {
                     var op = Bukkit.getOfflinePlayer(u);
-                    names.add(op.getName() != null ? op.getName() : u.toString().substring(0, 8));
+                    names.add(nl.kmc.kmccore.util.PlayerNames.orShort(u));
                 }
                 return List.of(team.getColor() + "§l" + team.getDisplayName(),
                         "§7" + String.join("§8, §7", names),

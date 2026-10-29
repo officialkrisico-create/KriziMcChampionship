@@ -25,8 +25,8 @@ import java.util.UUID;
  * <ul>
  *   <li><b>Dry-run</b> — play one game with {@link DryRun} on: no points, kills, medals, MVP or momentum,
  *       and the whole tournament state is restored from a snapshot afterwards as a safety net.</li>
- *   <li><b>Emergency freeze</b> — stops every player in place (a game's own timers keep running; it is a
- *       noodrem for incidents, not a real pause).</li>
+ *   <li><b>Pause</b> — {@code /pause} during a game stops every player in place and makes them untouchable, the mobs
+ *       stop thinking, and the games' timers, spawners and rounds wait ({@code BaseGameManager.tournamentPaused()}).</li>
  * </ul>
  */
 public final class DirectorService implements Listener {
@@ -45,6 +45,8 @@ public final class DirectorService implements Listener {
     private boolean frozen;
     private BukkitTask freezeTask;
     private final java.util.Map<UUID, GameMode> frozenModes = new java.util.HashMap<>();
+    /** Mobs that were thinking when the pause began: they get their wits back at the resume. */
+    private final java.util.Set<UUID> pausedMobs = new java.util.HashSet<>();
 
     public DirectorService(KMCCore plugin) {
         this.plugin  = plugin;
@@ -154,9 +156,17 @@ public final class DirectorService implements Listener {
                 p.sendTitle("§c§l⏸ PAUZE", "§7Even wachten...", 5, 60, 10);
             }
             freezeTask = Bukkit.getScheduler().runTaskTimer(plugin, this::holdEveryoneStill, 1L, 2L);
+            for (org.bukkit.World w : Bukkit.getWorlds())
+                for (org.bukkit.entity.Mob le : w.getEntitiesByClass(org.bukkit.entity.Mob.class))
+                    if (le.isValid() && le.isAware()) { le.setAware(false); pausedMobs.add(le.getUniqueId()); }
             Bukkit.broadcastMessage("§6§l[KMC] §c⏸ Noodpauze §7— iedereen staat even stil.");
         } else {
             if (freezeTask != null) { freezeTask.cancel(); freezeTask = null; }
+            for (UUID id : pausedMobs) {
+                var e = Bukkit.getEntity(id);
+                if (e instanceof org.bukkit.entity.Mob le) le.setAware(true);
+            }
+            pausedMobs.clear();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.sendTitle("§a§l▶ DOOR!", "", 0, 25, 10);
             }

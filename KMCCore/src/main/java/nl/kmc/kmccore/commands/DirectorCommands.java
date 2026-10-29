@@ -23,8 +23,10 @@ public final class DirectorCommands {
     }
 
     /**
-     * /pause          — pause the tournament (between games now; during a game: right after it)
-     * /pause now      — emergency freeze: every player stands still (game timers keep running)
+     * /pause          — during a game: pause it right now (everybody stands still and is untouchable, the timers wait);
+     *                   between games: pause the tournament
+     * /pause now      — the same freeze, also between games
+     * /pause after    — pause the tournament as soon as the running game is over
      * /pause cancel   — withdraw a queued pause
      */
     public static final class PauseCommand implements CommandExecutor, TabCompleter {
@@ -38,11 +40,22 @@ public final class DirectorCommands {
             String sub = args.length > 0 ? args[0].toLowerCase() : "";
             switch (sub) {
                 case "now" -> plugin.getDirector().setFrozen(true);
+                case "after" -> {
+                    boolean now = am.requestPause();
+                    sender.sendMessage(MessageUtil.color(now
+                            ? "&e[KMC] Toernooi gepauzeerd. Hervatten: &f/resume"
+                            : "&e[KMC] Pauze staat klaar: het toernooi pauzeert zodra deze game voorbij is. &7(intrekken: /pause cancel)"));
+                }
                 case "cancel" -> {
                     am.cancelQueuedPause();
                     sender.sendMessage(MessageUtil.color("&7[KMC] Aangevraagde pauze ingetrokken."));
                 }
                 case "" -> {
+                    if (plugin.getGameManager().isGameActive()) {           // a game is on: stop it right here
+                        plugin.getDirector().setFrozen(true);
+                        sender.sendMessage(MessageUtil.color("&e[KMC] Game gepauzeerd: iedereen staat stil en niemand kan geraakt worden. Hervatten: &f/resume"));
+                        return true;
+                    }
                     if (!am.isRunning() && am.getState() != nl.kmc.kmccore.managers.AutomationManager.State.PAUSED) {
                         sender.sendMessage(MessageUtil.color("&c[KMC] De automatisering draait niet."));
                         return true;
@@ -52,14 +65,14 @@ public final class DirectorCommands {
                             ? "&e[KMC] Toernooi gepauzeerd. Hervatten: &f/resume"
                             : "&e[KMC] Pauze staat klaar: het toernooi pauzeert zodra deze game voorbij is. &7(intrekken: /pause cancel)"));
                 }
-                default -> sender.sendMessage(MessageUtil.color("&cGebruik: /pause [now|cancel]"));
+                default -> sender.sendMessage(MessageUtil.color("&cGebruik: /pause [now|after|cancel]"));
             }
             return true;
         }
 
         @Override
         public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
-            return args.length == 1 ? List.of("now", "cancel").stream()
+            return args.length == 1 ? List.of("now", "after", "cancel").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase())).toList() : List.of();
         }
     }

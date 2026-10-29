@@ -142,7 +142,8 @@ public final class HitwConfig {
                     t.getDouble("y-min", 0.0),
                     t.getDouble("y-max", 1.0),
                     t.getDouble("thickness", 1.0),
-                    t.getDouble("speed-mult", 1.0)));
+                    t.getDouble("speed-mult", 1.0),
+                    t.getValues(false)));
         }
     }
 

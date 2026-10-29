@@ -47,9 +47,10 @@ maze:
   width: 9
   depth: 5
   floors: 3
-  # The gates on the way to the exit, in the order a team meets them. Types: KEY, CODE, SWITCHES, PLATES, POWER,
-  # TIMED, BRIDGE. PLATES needs two players (a team of one gets a SWITCHES gate instead).
-  gates: [KEY, CODE, SWITCHES, POWER]
+  # The gates on the way to the exit, in the order a team meets them. Types: KEY, CODE, PLATES, POWER,
+  # TIMED, BRIDGE. PLATES needs two players (a team of one gets a KEY gate instead). The old SWITCHES gate is retired
+  # and ignored when it is still listed.
+  gates: [KEY, CODE, POWER, TIMED]
   # Optional rooms behind a cracked wall (a Scout opens it); each pays a bonus once.
   bonus-rooms: 2
   # How long a TIMED gate stays open after the Engineer pulls the lever.

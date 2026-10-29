@@ -121,6 +121,23 @@ class PointsManagerTest {
         assertEquals(10, points.getBasePointsForPlacement(1000));
     }
 
+    @Test
+    void placementCurve_neverGivesALowerPlaceMoreThanAHigherOne_withTheShippedPoints() throws IOException {
+        // the real points.yml: 1st-8th are explicit, 32nd is explicit: everything in between is a straight line down
+        Files.writeString(tempDir.resolve("points.yml"), java.nio.file.Files.readString(
+                java.nio.file.Path.of("src/main/resources/points.yml")));
+        PointsManager real = new PointsManager(plugin);
+        int previous = Integer.MAX_VALUE;
+        for (int place = 1; place <= 40; place++) {
+            int pts = real.getBasePointsForPlacement(place);
+            assertTrue(pts <= previous, "place " + place + " (" + pts + ") must not pay more than place " + (place - 1) + " (" + previous + ")");
+            previous = pts;
+        }
+        assertEquals(150, real.getBasePointsForPlacement(8));
+        assertEquals(10, real.getBasePointsForPlacement(32));
+        assertTrue(real.getBasePointsForPlacement(9) <= 150, "9th place pays at most as much as 8th");
+    }
+
     // ── awardPlayerPoints: the central "player + team together" rule ──────
 
     @Test

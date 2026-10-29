@@ -27,6 +27,9 @@ public class PowerupSpawner {
     private BukkitTask spawnTask;
     private final Random rng = new Random();
 
+    /** Tag on the drops that are a special powerup (everything except snowballs). */
+    public static final String TYPE_KEY = "spleef_powerup";
+
     /** Item entity UUIDs that are powerups (for de-duping pickups). */
     private final Set<java.util.UUID> activePowerupIds = new HashSet<>();
 
@@ -61,6 +64,21 @@ public class PowerupSpawner {
 
     // ----------------------------------------------------------------
 
+    /** A weighted pick from `powerups.weights` (snowballs when nothing is configured). */
+    private String pickKind() {
+        var sec = plugin.getConfig().getConfigurationSection("powerups.weights");
+        if (sec == null) return "snowballs";
+        int total = 0;
+        for (String k : sec.getKeys(false)) total += Math.max(0, sec.getInt(k));
+        if (total <= 0) return "snowballs";
+        int roll = rng.nextInt(total), sum = 0;
+        for (String k : sec.getKeys(false)) {
+            sum += Math.max(0, sec.getInt(k));
+            if (roll < sum) return k.toLowerCase();
+        }
+        return "snowballs";
+    }
+
     private void spawnOne(Arena arena) {
         var layer = arena.getTopLayer();
         if (layer == null || arena.getWorld() == null) return;
@@ -77,8 +95,21 @@ public class PowerupSpawner {
                 continue;
             }
 
-            int snowballCount = plugin.getConfig().getInt("powerups.snowball-count", 4);
-            ItemStack stack = new ItemStack(Material.SNOWBALL, snowballCount);
+            String kind = pickKind();
+            ItemStack stack;
+            String label;
+            switch (kind) {
+                case "stamina"  -> { stack = new ItemStack(Material.COOKED_BEEF);  label = ChatColor.GREEN + "⚡ Stamina Refill"; }
+                case "free_dig" -> { stack = new ItemStack(Material.GOLDEN_SHOVEL); label = ChatColor.GOLD + "⛏ Free Dig"; }
+                case "speed"    -> { stack = new ItemStack(Material.SUGAR);        label = ChatColor.AQUA + "Speed"; }
+                case "jump"     -> { stack = new ItemStack(Material.RABBIT_FOOT);  label = ChatColor.LIGHT_PURPLE + "Leap"; }
+                default -> {
+                    int snowballCount = plugin.getConfig().getInt("powerups.snowball-count", 4);
+                    stack = new ItemStack(Material.SNOWBALL, snowballCount);
+                    label = ChatColor.AQUA + "❄ Snowballs ❄";
+                    kind = "snowballs";
+                }
+            }
 
             Location dropLoc = new Location(arena.getWorld(),
                     x + 0.5, layer.getYLevel() + 1.2, z + 0.5);
@@ -86,8 +117,11 @@ public class PowerupSpawner {
             entity.setVelocity(new org.bukkit.util.Vector(0, 0.1, 0));
             entity.setUnlimitedLifetime(true);
             entity.setGlowing(true);
-            entity.setCustomName(ChatColor.AQUA + "❄ Snowballs ❄");
+            entity.setCustomName(label);
             entity.setCustomNameVisible(true);
+            if (!kind.equals("snowballs"))
+                entity.getPersistentDataContainer().set(new NamespacedKey(plugin, TYPE_KEY),
+                        org.bukkit.persistence.PersistentDataType.STRING, kind);
 
             activePowerupIds.add(entity.getUniqueId());
 

@@ -44,7 +44,7 @@ points:
   # The points of a shortcut / bonus zone are set per zone (/sprint shortcut add <id> <points>); this is the display value.
   shortcut: 10
   # Team placement on top of the player points (off: the players' points already count for the team).
-  team-placement: false
+  team-placement: true
 
 penalty:
   # Added to the final time when a runner falls into the void or uses the return feather.
@@ -60,3 +60,8 @@ kit:
 # Arena data written by /sprint (arena.world, spawns, checkpoints, cpspawn, finish, shortcuts, bonuses, pads, void-y)
 arena:
   world: ""
+
+# ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
+boots-mode:
+  enabled: true
+  radius: 12

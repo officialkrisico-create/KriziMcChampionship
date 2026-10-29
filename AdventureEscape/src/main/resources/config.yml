@@ -204,3 +204,8 @@ effect-blocks:
     message: "&6🪂 &lSLOW FALL!"
     sound: ENTITY_PARROT_FLY
 
+
+# ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
+boots-mode:
+  enabled: true
+  radius: 12

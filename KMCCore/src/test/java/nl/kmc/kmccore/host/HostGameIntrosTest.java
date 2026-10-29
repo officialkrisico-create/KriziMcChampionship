@@ -11,7 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Every game in the tournament pool (and the Dodgebolt finale) has a full host introduction in the shipped host.yml. */
+/** Every game in the tournament pool has a full host introduction in the shipped host.yml. */
 class HostGameIntrosTest {
 
     private static YamlConfiguration load(String resource) throws Exception {
@@ -25,7 +25,6 @@ class HostGameIntrosTest {
         ConfigurationSection intros = load("/host.yml").getConfigurationSection("games");
         ConfigurationSection pool = load("/config.yml").getConfigurationSection("games.list");
         List<String> ids = new ArrayList<>(pool.getKeys(false));
-        ids.add("dodgebolt");
         List<String> problems = new ArrayList<>();
         for (String id : ids) {
             ConfigurationSection g = intros.getConfigurationSection(id);

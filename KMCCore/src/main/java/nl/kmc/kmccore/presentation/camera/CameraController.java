@@ -261,6 +261,9 @@ public final class CameraController {
                         LOG.info("[Cinematic] " + p.getName() + " could not attach to the camera — direct teleports.");
                         p.teleport(pos);
                     } else {
+                        // Not on the camera (yet): a player who came from another world, or who let go of it, would
+                        // otherwise fly around freely in spectator mode. Keep them on the camera's spot meanwhile.
+                        if (p.getWorld() != world || p.getLocation().distanceSquared(pos) > 4.0) p.teleport(pos);
                         p.setSpectatorTarget(camera);
                     }
                 }

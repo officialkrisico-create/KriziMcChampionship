@@ -112,72 +112,103 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
         }
 
         gameTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             remainingSeconds--;
             updateBossBar();
             if (remainingSeconds <= 0) end();
         }, 20L, 20L);
         voidCheckTask = Bukkit.getScheduler().runTaskTimer(plugin, this::checkVoid, 5L, 5L);
         startStamina();
+        plugin.getPowerupSpawner().start(plugin.getArenaManager().getArena());          // the drops on the floor
     }
 
-    // ── Stamina: digging costs hunger, and the hunger slowly comes back ──────────────
+    // ── Stamina: digging costs stamina (shown on the experience bar) and it comes back quickly ─────────────
 
     private BukkitTask staminaTask;
 
     private boolean staminaOn() { return plugin.getConfig().getBoolean("stamina.enabled", true); }
 
-    /** Everybody starts full; every N ticks each living player gets one hunger point back. */
+    private double staminaMax() { return Math.max(1.0, plugin.getConfig().getDouble("stamina.max", 30)); }
+
+    /** Hunger itself stays full the whole game (food below 7 would stop sprinting); the XP bar is the stamina. */
     private void startStamina() {
         stopStamina();
         if (!staminaOn()) return;
-        final int every = Math.max(5, (int) Math.round(plugin.getConfig().getDouble("stamina.regen-seconds-per-point", 1.5) * 20));
-        for (UUID id : players.keySet()) {
-            Player p = Bukkit.getPlayer(id);
+        final double max = staminaMax();
+        final double perRun = Math.max(0.05, plugin.getConfig().getDouble("stamina.regen-per-second", 4.0)) * 5 / 20.0;
+        for (var e : players.entrySet()) {
+            e.getValue().setStamina(max);
+            Player p = Bukkit.getPlayer(e.getKey());
             if (p == null) continue;
             p.setFoodLevel(20);
             p.setSaturation(20f);
+            showStamina(p, e.getValue());
         }
-        staminaTask = Bukkit.getScheduler().runTaskTimer(plugin, new Runnable() {
-            int tick;
-            @Override public void run() {
-                tick += 5;
-                boolean regen = tick >= every;
-                if (regen) tick = 0;
-                for (var e : players.entrySet()) {
-                    if (!e.getValue().isAlive()) continue;
-                    Player p = Bukkit.getPlayer(e.getKey());
-                    if (p == null) continue;
-                    p.setSaturation(20f);                 // only our own numbers move the bar, not sprinting or jumping
-                    if (regen && p.getFoodLevel() < 20) p.setFoodLevel(p.getFoodLevel() + 1);
-                }
+        staminaTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            for (var e : players.entrySet()) {
+                PlayerState ps = e.getValue();
+                if (!ps.isAlive()) continue;
+                Player p = Bukkit.getPlayer(e.getKey());
+                if (p == null) continue;
+                p.setFoodLevel(20);
+                p.setSaturation(20f);
+                if (ps.getStamina() < max) ps.setStamina(Math.min(max, ps.getStamina() + perRun));
+                showStamina(p, ps);
             }
         }, 5L, 5L);
     }
 
+    private void showStamina(Player p, PlayerState ps) {
+        double max = staminaMax();
+        p.setLevel((int) Math.floor(ps.getStamina()));
+        p.setExp((float) Math.max(0, Math.min(0.999, ps.getStamina() / max)));
+    }
+
     private void stopStamina() {
         if (staminaTask != null) { staminaTask.cancel(); staminaTask = null; }
+        for (UUID id : players.keySet()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) { p.setLevel(0); p.setExp(0f); }
+        }
+    }
+
+    /** A powerup: the stamina bar is full again at once. */
+    public void refillStamina(Player p) {
+        PlayerState ps = players.get(p.getUniqueId());
+        if (ps == null) return;
+        ps.setStamina(staminaMax());
+        showStamina(p, ps);
+    }
+
+    /** A powerup: for this many ms digging costs no stamina. */
+    public void freeDig(Player p, long ms) {
+        PlayerState ps = players.get(p.getUniqueId());
+        if (ps != null) ps.setFreeDigUntil(System.currentTimeMillis() + ms);
     }
 
     /**
-     * Digging a floor block costs hunger. @return false when the player is too hungry (exhausted) to dig: the break
-     * has to be cancelled then.
+     * Digging a floor block costs stamina. @return false when the player is too tired to dig: the break has to be
+     * cancelled then.
      */
     public boolean trySpendStamina(Player p) {
         if (!staminaOn()) return true;
-        int cost = Math.max(0, plugin.getConfig().getInt("stamina.hunger-per-block", 1));
-        int food = p.getFoodLevel();
-        if (food < Math.max(1, cost)) {
+        PlayerState ps = players.get(p.getUniqueId());
+        if (ps == null || System.currentTimeMillis() < ps.getFreeDigUntil()) return true;
+        double cost = Math.max(0, plugin.getConfig().getDouble("stamina.cost-per-block", 1));
+        if (ps.getStamina() < Math.max(1.0, cost)) {
             p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "spleef.exhausted")));
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_BURP, 0.4f, 0.6f);
             return false;
         }
-        p.setFoodLevel(food - cost);
+        ps.setStamina(ps.getStamina() - cost);
+        showStamina(p, ps);
         return true;
     }
 
     @Override
     protected void onGameEnd() {
         stopStamina();
+        plugin.getPowerupSpawner().stop();
         if (gameTimerTask != null) { gameTimerTask.cancel(); gameTimerTask = null; }
         if (voidCheckTask != null) { voidCheckTask.cancel(); voidCheckTask = null; }
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }

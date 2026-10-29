@@ -50,9 +50,8 @@ public final class GgManager {
         if (System.currentTimeMillis() > openUntilMs) { p.sendMessage(lm.tr(p, "gg.closed")); return; }
         if (!sentThisWindow.add(p.getUniqueId())) { p.sendMessage(lm.tr(p, "gg.already")); return; }
 
-        var team = plugin.getTeamManager().getTeamByPlayer(p.getUniqueId());
-        String name = (team != null ? team.getColor().toString() : "§f") + p.getName();
-        for (Player v : Bukkit.getOnlinePlayers()) v.sendMessage(lm.tr(v, "gg.line", name));
+        // only the sender sees a short confirmation: a line for everybody ran through the standings in the chat
+        p.sendMessage(lm.tr(p, "gg.self"));
         p.getWorld().spawnParticle(Particle.HEART, p.getLocation().add(0, 2.1, 0), 6, 0.4, 0.2, 0.4, 0);
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f, 1.7f);
         try { plugin.getTournamentDataStore().addGg(p.getUniqueId()); } catch (Throwable ignored) { }

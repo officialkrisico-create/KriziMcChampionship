@@ -30,9 +30,7 @@ public final class PlatformCommands implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
         var lm = plugin.getLanguageManager();
         switch (cmd.getName().toLowerCase(Locale.ROOT)) {
-            case "clip" -> clip(s, a);
             case "kmcaudit" -> audit(s, a);
-            case "kmcapi" -> api(s, a);
             case "kmchud" -> {
                 if (!(s instanceof Player p)) { s.sendMessage("§cAlleen spelers."); return true; }
                 if (a.length > 0 && a[0].equalsIgnoreCase("test")) {
@@ -194,9 +192,7 @@ public final class PlatformCommands implements CommandExecutor, TabCompleter {
         return switch (n) {
             case "kmchud" -> HudScale.MODES;
             case "kmcspec" -> List.of("menu", "follow", "stop");
-            case "kmcapi" -> List.of("status", "start", "stop");
             case "kmcaudit" -> List.of("clear");
-            case "clip" -> List.of("list", "start");
             case "teamprofile", "kmcemblem" -> {
                 List<String> out = new ArrayList<>();
                 if (n.equals("kmcemblem")) { out.add("give"); out.add("wear"); }

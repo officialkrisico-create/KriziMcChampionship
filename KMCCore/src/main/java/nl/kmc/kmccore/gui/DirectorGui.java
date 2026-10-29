@@ -106,7 +106,7 @@ public final class DirectorGui extends Gui {
                         "&6&lFinale: " + (finale ? "&aaan" : "&7uit"),
                         "&7De top 2 teams spelen na de laatste ronde",
                         "&7een beslissende game (&e"
-                                + plugin.getConfig().getString("automation.finale.game", "dodgebolt") + "&7).",
+                                + plugin.getConfig().getString("automation.finale.game", "-") + "&7).",
                         "&eKlik om te wisselen"),
                 p -> {
                     plugin.getConfig().set("automation.finale.enabled", !finale);

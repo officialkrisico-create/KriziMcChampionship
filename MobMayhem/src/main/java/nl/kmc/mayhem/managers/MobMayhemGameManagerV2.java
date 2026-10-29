@@ -28,6 +28,9 @@ import java.util.*;
  */
 public final class MobMayhemGameManagerV2 extends BaseGameManager {
 
+    @Override protected boolean autoTeamPlacement() { return false; }        // this game pays the team placement itself
+
+
     private final MobMayhemPlugin plugin;
 
     /** Per-team gameplay state. */
@@ -216,6 +219,7 @@ public final class MobMayhemGameManagerV2 extends BaseGameManager {
         // game.finish-grace-seconds more and then the game closes.
         gameStartMs = System.currentTimeMillis();
         heartbeatTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             long active = teamStates.values().stream()
                     .filter(ts -> !ts.isEliminated() && !finishedTeams.contains(ts.getTeamId())).count();
             if (active == 0) { end(); return; }

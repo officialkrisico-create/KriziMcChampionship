@@ -64,7 +64,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         int hints;                 // hints used on the current puzzle
         int solved, points, hintsTotal;
         long solveTicks;
-        final int[] byDifficulty = new int[3];
+        final int[] byDifficulty = new int[3];          // easy, medium, hard (expert counts as hard)
         final Set<String> used = new HashSet<>();
         BoardView view;
         boolean beamDirty = true;
@@ -263,6 +263,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
             case EASY -> cfgInt("points.easy", 100);
             case MEDIUM -> cfgInt("points.medium", 175);
             case HARD -> cfgInt("points.hard", 275);
+            case EXPERT -> cfgInt("points.expert", 260);
         };
     }
 
@@ -342,7 +343,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         for (Player p : activePlayers()) giveHintItem(p);
     }
 
-    private PuzzleDef nextDefinition(TeamState ts, int number) {
+    private PuzzleDef nextDefinition(String team, TeamState ts, int number) {
         List<String> order = gamePlugin.getConfig().getStringList("game.progression");
         PuzzleDef.Difficulty want = PuzzleDef.Difficulty.EASY;
         if (!order.isEmpty()) {
@@ -351,8 +352,10 @@ public final class LaserLogicManager extends ArcadeGameManager {
         }
         // the shipped EASY puzzles were far too easy: every puzzle comes one step up (game.difficulty-shift)
         int shift = Math.max(0, cfgInt("game.difficulty-shift", 1));
-        for (int i = 0; i < shift && want != PuzzleDef.Difficulty.HARD; i++)
+        for (int i = 0; i < shift && (want == PuzzleDef.Difficulty.EASY || want == PuzzleDef.Difficulty.MEDIUM); i++)
             want = want == PuzzleDef.Difficulty.EASY ? PuzzleDef.Difficulty.MEDIUM : PuzzleDef.Difficulty.HARD;
+        // an EXPERT puzzle is built for four: a smaller team gets a HARD one instead
+        if (want == PuzzleDef.Difficulty.EXPERT && membersOf(team).size() < cfgInt("game.expert-min-team", 3)) want = PuzzleDef.Difficulty.HARD;
         List<PuzzleDef> fresh = new ArrayList<>(), any = new ArrayList<>();
         for (PuzzleDef d : pool) {
             if (d.difficulty() != want) continue;
@@ -361,7 +364,14 @@ public final class LaserLogicManager extends ArcadeGameManager {
         }
         if (!fresh.isEmpty()) return fresh.get(rnd.nextInt(fresh.size()));
         // the configured puzzles of this difficulty are used up: a generated one (solution first), else a repeat
-        if (gamePlugin.getConfig().getBoolean("generator.enabled", true)) {
+        if (want == PuzzleDef.Difficulty.EXPERT && gamePlugin.getConfig().getBoolean("generator.enabled", true)) {
+            int lanes = Math.max(2, Math.min(4, Math.max(membersOf(team).size(), cfgInt("generator.expert.lanes", 4))));
+            PuzzleDef g = PuzzleGenerator.generateExpert("gen" + number, cfgInt("generator.expert.width", 17),
+                    cfgInt("generator.expert.height", 15), lanes, cfgInt("generator.expert.turns-per-lane", 3),
+                    pointsFor(want), cfgInt("generator.expert.seconds", 300), rnd);
+            if (g != null) return g;
+        }
+        if (want != PuzzleDef.Difficulty.EXPERT && gamePlugin.getConfig().getBoolean("generator.enabled", true)) {
             int turns = want == PuzzleDef.Difficulty.EASY ? 3 : want == PuzzleDef.Difficulty.MEDIUM ? 6 : 9;
             int size = want == PuzzleDef.Difficulty.EASY ? 9 : want == PuzzleDef.Difficulty.MEDIUM ? 11 : 13;
 
@@ -378,7 +388,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         // clear the lookups of the previous board
         mirrorAt.values().removeIf(v -> v[0].equals(team));
         ts.number++;
-        PuzzleDef def = nextDefinition(ts, ts.number);
+        PuzzleDef def = nextDefinition(team, ts, ts.number);
         if (def == null) { log.severe("[LaserLogic] geen puzzel beschikbaar voor " + team); return; }
         ts.used.add(def.id());
         ts.def = def;
@@ -583,7 +593,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         long solveTicks = ticks - ts.startedTick;
         ts.solved++;
         ts.solveTicks += solveTicks;
-        ts.byDifficulty[ts.def.difficulty().ordinal()]++;
+        ts.byDifficulty[Math.min(2, ts.def.difficulty().ordinal())]++;
 
         List<UUID> crew = membersOf(team);
         int base = ts.def.points();

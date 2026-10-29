@@ -172,8 +172,7 @@ public final class ScoreReport {
     private static String nameOf(KMCCore plugin, UUID id) {
         var pd = plugin.getPlayerDataManager().get(id);
         if (pd != null && pd.getName() != null) return pd.getName();
-        var op = Bukkit.getOfflinePlayer(id);
-        return op.getName() != null ? op.getName() : id.toString().substring(0, 8);
+        return nl.kmc.kmccore.util.PlayerNames.orShort(id);
     }
 
     private static String teamTag(KMCCore plugin, UUID id) {

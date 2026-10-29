@@ -31,6 +31,9 @@ import java.util.*;
  */
 public final class BingoGameManagerV2 extends BaseGameManager {
 
+    @Override protected boolean autoTeamPlacement() { return false; }        // this game pays the team placement itself
+
+
     private final BingoPlugin plugin;
 
     private BingoCard                   currentCard;
@@ -161,6 +164,7 @@ public final class BingoGameManagerV2 extends BaseGameManager {
         updateBossBar();
 
         gameTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             remainingSeconds--;
             updateBossBar();
             if (remainingSeconds <= 0) end();

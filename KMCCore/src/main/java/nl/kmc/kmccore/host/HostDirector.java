@@ -38,6 +38,7 @@ final class HostDirector {
 
     private final KMCCore plugin;
     private final Function<String, Sound> sounds;
+    private final HostSfx sfx;
 
     private BukkitTask task;
     private boolean cameraRunning;
@@ -54,6 +55,7 @@ final class HostDirector {
     private Predicate<Player> viewers;
     private java.util.Set<java.util.UUID> noCamera = java.util.Set.of();
     private long nextBeat;
+    private long nextBed;
     private long secondBeat;
     private double walkSpeed;
     private boolean particles;
@@ -62,9 +64,10 @@ final class HostDirector {
 
     private record Event(long t, Runnable run) { }
 
-    HostDirector(KMCCore plugin, Function<String, Sound> sounds) {
+    HostDirector(KMCCore plugin, Function<String, Sound> sounds, HostSfx sfx) {
         this.plugin = plugin;
         this.sounds = sounds;
+        this.sfx = sfx;
     }
 
     private boolean flag(String path, boolean def) { return plugin.getConfig().getBoolean("host.scene." + path, def); }
@@ -294,6 +297,16 @@ final class HostDirector {
                 secondBeat = -1;
             }
         }
+        // an ambient bed under the speech, to everybody: it gets darker as the tension rises
+        if (flag("ambience", true) && tick >= nextBed) {
+            String[] low = {"AMBIENT_CAVE", "BLOCK_WATER_AMBIENT", "ITEM_ELYTRA_FLYING"};
+            String[] mid = {"BLOCK_CAMPFIRE_CRACKLE", "ENTITY_PHANTOM_AMBIENT", "AMBIENT_CAVE", "BLOCK_FIRE_AMBIENT"};
+            String[] high = {"ENTITY_WARDEN_AMBIENT", "ENTITY_GHAST_AMBIENT", "ENTITY_WITHER_AMBIENT", "ENTITY_ENDER_DRAGON_GROWL"};
+            String[] set = ten >= 0.6 ? high : ten >= 0.3 ? mid : low;
+            Sound bed = sounds.apply(set[(int) ((tick / 7) % set.length)]);
+            sfx.everywhere(bed, (float) (0.25 + 0.4 * ten), (float) (0.8 - 0.3 * ten), viewers);
+            nextBed = tick + Math.round(70 - 40 * ten);
+        }
         if (particles && ten >= 0.15 && tick % 3 == 0) {
             int n = 1 + (int) Math.round(ten * 6);
             Location c = at.clone().add(0, 1.0, 0);
@@ -358,6 +371,7 @@ final class HostDirector {
             case "thunder" -> {
                 if (!thunder) return;
                 Vector side = SceneMath.right(dir).multiply(lineIdx % 2 == 0 ? 6 : -6);
+                sfx.play("thunder", viewers);
                 world.strikeLightningEffect(at.clone().add(side).add(dir.clone().multiply(4)));
                 world.strikeLightningEffect(at.clone().subtract(side).subtract(dir.clone().multiply(3)));
             }
@@ -365,8 +379,7 @@ final class HostDirector {
                 Location c = at.clone().add(0, 1.2, 0);
                 world.spawnParticle(Particle.TOTEM_OF_UNDYING, c, 70, 0.8, 0.9, 0.8, 0.45);
                 world.spawnParticle(Particle.FIREWORK, c, 50, 1.0, 1.0, 1.0, 0.1);
-                Sound s = sounds.apply("ENTITY_FIREWORK_ROCKET_BLAST");
-                if (s != null) world.playSound(at, s, 1.2f, 0.9f);
+                sfx.play("launch", viewers);
             }
             case "rise" -> {
                 for (int i = 0; i < 10; i++) {
@@ -376,8 +389,7 @@ final class HostDirector {
                 }
             }
             case "stomp" -> {
-                Sound s = sounds.apply("ENTITY_GENERIC_EXPLODE");
-                if (s != null) world.playSound(at, s, 1.0f, 0.6f);
+                sfx.play("impact", viewers);
                 world.spawnParticle(Particle.CLOUD, at.clone().add(0, 0.1, 0), 25, 0.7, 0.05, 0.7, 0.05);
             }
             default -> { }

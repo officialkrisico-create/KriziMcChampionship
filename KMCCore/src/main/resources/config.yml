@@ -64,8 +64,8 @@ automation:
 
   # Finale: after the last regular game the top 2 teams play one decisive game.
   finale:
-    enabled: true
-    game: dodgebolt
+    enabled: false            # the finale game (Dodgebolt) is gone: set a game id here and enabled: true for a new finale
+    game: ""
     intro-seconds: 30
     # Extra points for the champion team (0 = none; the finale winner is champion regardless).
     winner-bonus: 0
@@ -199,6 +199,8 @@ teams:
 # Games
 # -----------------------------------------------------------------------
 games:
+  # A game needs at least two players in a team to start (fake players of /kmcbot count). true = allow a start with one.
+  allow-solo-start: false
   # Minimum rounds before same game can repeat
   repeat-cooldown: 2
 

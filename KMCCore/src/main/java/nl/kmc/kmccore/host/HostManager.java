@@ -69,6 +69,7 @@ public final class HostManager implements Listener {
     private final Random rnd = new Random();
     private final Set<String> warnedPlaceholders = new HashSet<>();
     private final Map<String, Sound> soundCache = new HashMap<>();
+    private final HostSfx sfx;
     private final HostDirector director;
 
     // playback
@@ -90,7 +91,8 @@ public final class HostManager implements Listener {
         this.plugin = plugin;
         this.content = new HostContent(plugin);
         this.queue = new HostQueue(plugin.getConfig().getInt("host.dialogue.queue-size", 16));
-        this.director = new HostDirector(plugin, this::sound);
+        this.sfx = new HostSfx(plugin, this::sound);
+        this.director = new HostDirector(plugin, this::sound, sfx);
         content.load();
         reportWarnings();
         applyConfig();
@@ -1051,10 +1053,15 @@ public final class HostManager implements Listener {
                 p.sendMessage(HostText.color(str("npc.name", "&6&lKMC Host")) + " §8» §f" + plain);
         }
 
+        // A sound the line asks for (a cue or a Minecraft sound) is played to everybody at his own place, wherever the host stands
+        // and even without a placed host; only the little talking blip is positional.
+        if (flag("effects.sounds", true) && l.sound() != null) {
+            if (HostSfx.isCue(l.sound())) sfx.play(l.sound(), viewers);
+            else sfx.everywhere(sound(l.sound()), (float) dbl("effects.volume", 0.8), (float) dbl("effects.pitch", 1.1), viewers);
+        }
         if (spot == null || spot.getWorld() == null) return;
-        if (flag("effects.sounds", true)) {
-            String name = l.sound() != null ? l.sound() : str("effects.talk-sound", "ENTITY_VILLAGER_YES");
-            Sound snd = sound(name);
+        if (flag("effects.sounds", true) && l.sound() == null) {
+            Sound snd = sound(str("effects.talk-sound", "ENTITY_VILLAGER_YES"));
             if (snd != null) {
                 float vol = (float) dbl("effects.volume", 0.8);
                 float pitch = (float) dbl("effects.pitch", 1.1);
@@ -1150,6 +1157,11 @@ public final class HostManager implements Listener {
             if (admin != null) admin.sendMessage("§c[KMC] Er loopt een echte sessie (/kmcauto); test de host zonder sessie.");
             return false;
         }
+        // A test that is still running is stopped, so the same command can be repeated at once (a thorough check).
+        if (a != null && a.isDemoStage()) a.skipDemoStage();
+        if (nl.kmc.kmccore.tournament.WinnerCeremony.isDemo()) nl.kmc.kmccore.tournament.WinnerCeremony.skip();
+        if (nl.kmc.kmccore.tournament.AwardsCeremony.isDemo()) nl.kmc.kmccore.tournament.AwardsCeremony.skip();
+        skipAll();
         if (nl.kmc.kmccore.tournament.EventEndSequence.isRunning()) {
             if (admin != null) admin.sendMessage("§c[KMC] De eindceremonie loopt al; wacht tot die klaar is of sla hem over.");
             return false;

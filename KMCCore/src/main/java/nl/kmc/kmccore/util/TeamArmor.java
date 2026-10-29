@@ -144,7 +144,7 @@ public final class TeamArmor {
      * Matches the standard KMC team palette (RED, BLUE, GREEN, YELLOW,
      * etc.) — falls back to white for unmapped colors.
      */
-    private static Color chatColorToColor(ChatColor cc) {
+    public static Color chatColorToColor(ChatColor cc) {
         if (cc == null) return Color.WHITE;
         return switch (cc) {
             case RED          -> Color.fromRGB(0xCC0000);

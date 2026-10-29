@@ -117,11 +117,11 @@ public final class TimeBudget {
             case "off" -> 0;
             default -> midBreak > 0 && rounds > 1 ? 1 : 0;
         };
-        boolean finale = cfg.getBoolean("automation.finale.enabled", true);
+        boolean finale = cfg.getBoolean("automation.finale.enabled", false) && !cfg.getString("automation.finale.game", "").isBlank();
         if (finale && !readyMode.equalsIgnoreCase("off")) readyChecks++;
 
-        int finaleSeconds = cfg.getInt("automation.finale.intro-seconds", 30)
-                + (int) Math.round(cfg.getDouble("games.list.dodgebolt.estimated-minutes", 8.0) * 60);
+        int finaleSeconds = !finale ? 0 : cfg.getInt("automation.finale.intro-seconds", 30)
+                + (int) Math.round(cfg.getDouble("games.list." + cfg.getString("automation.finale.game", "") + ".estimated-minutes", 8.0) * 60);
 
         return new Params(
                 Math.max(0, games), Math.max(1, gamesPerRound), opening,

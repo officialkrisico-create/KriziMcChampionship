@@ -112,3 +112,8 @@ arena:
   powerups: []
   void-y: 0
   border-radius: 0
+
+# ── Series: this game is played this many times in a row; every round pays a share, so the whole series is worth one game ──
+series:
+  rounds: 3
+  break-seconds: 12     # pause between two rounds (players wait in the lobby)

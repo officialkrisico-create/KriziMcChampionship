@@ -158,8 +158,8 @@ public final class CoreValidators {
                 else if (size > 4) r.warn("Team " + team.getDisplayName(), size + " spelers (max. 4 aanbevolen)", "/kmcteam remove");
             }
 
-            if (cfg.getBoolean("automation.finale.enabled", true)) {
-                String fg = cfg.getString("automation.finale.game", "dodgebolt");
+            if (cfg.getBoolean("automation.finale.enabled", false) && !cfg.getString("automation.finale.game", "").isBlank()) {
+                String fg = cfg.getString("automation.finale.game", "");
                 var fgame = plugin.getGameManager().getGame(fg);
                 // Not an error: without a ready finale game the tournament simply ends on points.
                 if (fgame == null) r.warn("Finale", "Finale-game '" + fg + "' bestaat niet — toernooi eindigt op punten", "automation.finale.game");

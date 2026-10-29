@@ -31,6 +31,9 @@ import java.util.*;
  */
 public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
+    @Override protected boolean autoTeamPlacement() { return false; }        // this game pays the team placement itself
+
+
     private final SkyWarsPlugin plugin;
 
     private final Map<UUID, PlayerStats> stats = new LinkedHashMap<>();
@@ -142,6 +145,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         tellKey("sw.pvp-live");
 
         gameTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             remainingSeconds--;
             updateBossBar();
             // Other plugins (Multiverse world settings) may switch PvP off again — keep it on while we fight.
@@ -161,7 +165,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         if (restockSec > 0) {
             restockTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
                 if (!getState().isRunning() || deathmatchActive) return;
-                int n = plugin.getChestStocker().stockAll();
+                int n = plugin.getChestStocker().restockKnown();
                 tellKey("sw.restock", n);
             }, restockSec * 20L, restockSec * 20L);
         }
@@ -457,6 +461,27 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
                 p.setGameMode(GameMode.SURVIVAL);   // SkyWars is about building bridges and looting — not adventure mode
                 GamePlayerUtil.freezePlayer(p, countdownTicks);
             }
+        }
+    }
+
+    /**
+     * {@code /sw chaos <restock|deathmatch|ring>}: the timed events of the game, right now.
+     * @return a message for the admin
+     */
+    public String forceEvent(String what) {
+        if (!getState().isRunning()) return "§cEr is geen game bezig.";
+        switch (what == null ? "" : what.toLowerCase(java.util.Locale.ROOT)) {
+            case "restock" -> {
+                int n = plugin.getChestStocker().restockKnown();
+                tellKey("sw.restock", n);
+                return "§aAlle " + n + " kisten van de map zijn opnieuw gevuld (kapotte kisten komen terug).";
+            }
+            case "deathmatch", "ring" -> {
+                if (deathmatchActive) return "§7Het deathmatch loopt al.";
+                beginDeathmatch();
+                return "§aHet deathmatch begint nu.";
+            }
+            default -> { return "§cKies uit: restock, deathmatch"; }
         }
     }
 

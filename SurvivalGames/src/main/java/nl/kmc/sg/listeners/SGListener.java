@@ -116,8 +116,16 @@ public class SGListener implements Listener {
         Player p = event.getPlayer();
         if (p.getGameMode() == GameMode.CREATIVE) return;
         if (gm.getStatsMap().get(p.getUniqueId()) == null) return;
-        if (event.getBlock().getType() == Material.TNT) return;
+        if (event.getBlock().getType() == Material.TNT && gm.isPvpAllowed()) return;      // TNT only once the PvP is on, not in the grace period
         event.setCancelled(true);
+    }
+
+    /** TNT hurts and throws people around but never breaks the map (no griefing). */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onTntExplode(org.bukkit.event.entity.EntityExplodeEvent event) {
+        SurvivalGamesManagerV2 gm = gm();
+        if (gm == null || !gm.getState().isRunning()) return;
+        if (event.getEntity() instanceof TNTPrimed) event.blockList().clear();
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

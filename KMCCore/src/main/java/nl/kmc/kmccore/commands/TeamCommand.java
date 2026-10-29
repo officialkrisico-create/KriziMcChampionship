@@ -68,7 +68,7 @@ public class TeamCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(MessageUtil.color("&7Leden (" + team.getMembers().size() + "):"));
                 for (UUID uuid : team.getMembers()) {
                     Player p = Bukkit.getPlayer(uuid);
-                    String nm = p != null ? p.getName() : Bukkit.getOfflinePlayer(uuid).getName();
+                    String nm = p != null ? p.getName() : nl.kmc.kmccore.util.PlayerNames.of(uuid);
                     sender.sendMessage(MessageUtil.color("  &7- &f" + (nm != null ? nm : uuid.toString())));
                 }
             }

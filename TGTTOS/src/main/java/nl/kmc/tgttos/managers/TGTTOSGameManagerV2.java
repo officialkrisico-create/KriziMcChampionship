@@ -419,6 +419,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
     /** One-second tick: drive the threshold check, countdown, and live display. */
     private void mapTick() {
+        if (tournamentPaused()) return;
         if (!getState().isRunning()) return;
         mapElapsed++;
 

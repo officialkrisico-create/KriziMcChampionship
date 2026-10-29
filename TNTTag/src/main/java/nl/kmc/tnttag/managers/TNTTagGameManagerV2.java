@@ -247,6 +247,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         online().forEach(p -> p.playSound(p.getLocation(), Sound.ENTITY_TNT_PRIMED, 0.7f, 1.2f));
 
         roundTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             remainingRoundSeconds--;
             updateBossBar();
             if (remainingRoundSeconds <= 0) explodeRound();
@@ -292,6 +293,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
 
     // ── Per-tick: proximity transfer + beeping + visuals ──────────────────────
     private void tick() {
+        if (tournamentPaused()) return;
         if (!isLive()) return;
         double range = plugin.getConfig().getDouble("game.tag-range", 1.6);
         double rangeSq = range * range;
@@ -815,7 +817,10 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         return out;
     }
 
-    private boolean flowOn(String key) { return plugin.getConfig().getBoolean("start-flow." + key, true); }
+    private boolean flowOn(String key) {
+        if (!"countdown".equals(key) && nl.kmc.core.Series.later(registration.getId())) return false;       // round 2 and 3: only the countdown
+        return plugin.getConfig().getBoolean("start-flow." + key, true);
+    }
     private int seconds(String key, int def) { return Math.max(0, plugin.getConfig().getInt("start-sequence." + key, def)); }
     private int totalStartSeconds() {
         int t = 0;

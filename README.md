@@ -1395,16 +1395,17 @@ The automation (`/kmcauto`) is steered from a few places:
 | Presets | `/kmcauto preset list|show|apply|save <name>` — built in: `standard`, `short`, `special`, `test` |
 | Number of games | `/kmcauto games <n>` (rounds follow from `automation.games-per-round`) |
 | Estimated duration | `/kmcauto time [games]` — also in the start menu and director panel |
-| Pause | `/pause` (between games now; during a game right after it), `/resume`, `/pause cancel` |
-| Emergency freeze | `/pause now` — every player stands still; **game timers keep running** |
+| Pause | `/pause` — during a game: everybody stands still and is untouchable, mobs stand still and the timers, spawners and rounds of the games wait (`BaseGameManager.tournamentPaused()`); between games: pauses the tournament. `/resume`, `/pause after` (pause when the game is over), `/pause cancel` |
+| Freeze | `/pause now` — the same freeze, also between games |
+| Series of rounds | `series.rounds` in a game's config.yml (SkyWars, Spleef, Floor Is Falling, Elytra Endrium, TNT Tag, Block Party and Rising Inferno ship with 3): the game is played that many times in a row, each round pays 1/N of the points (`PointScale`), only round 1 has the introduction; `series.break-seconds` between rounds |
+| Boots mode | `boots-mode.enabled` / `boots-mode.radius` in a game's config.yml (Adventure Escape, Skybound Sprint, Elytra Endrium, Block Party, Hole in the Wall): team-coloured boots, and players within the radius show only their boots |
 | Rerun the last game | `/kmcauto rerun` — points, rounds and medals are rolled back, then the game is replayed |
 | Dry-run a game | `/kmcauto dryrun <game>` — no points, kills, medals, MVP or achievements; state restored afterwards |
 | Finale on/off | `/kmcauto finale on|off` |
 
-**Finale.** After the last regular game the top two teams play `automation.finale.game` (default
-`dodgebolt`, best of three). The winner of the finale is the tournament champion. The game is marked
-`finale-only`, so it is never part of the vote. Set it up with `/dodgebolt` (spawns per side, spectator
-spot, void level) or generate a test arena with `/kmctest dodgebolt`.
+**Finale.** The old finale game (Dodgebolt) has been removed, so by default the tournament ends on points. A finale can be switched on again
+with `automation.finale.enabled: true` and `automation.finale.game: <game id>`: after the last regular game the top two teams play that game; the game
+is marked `finale-only` in `games.list.<id>.finale-only` so it is never part of the vote.
 
 **Ready check.** After the long mid-tournament break (`automation.ready-check.mode`: `off`,
 `mid-break`, `every-break`) every team gets a clickable "is your team ready?" message. Anyone in the team
@@ -1495,14 +1496,14 @@ two colours (e.g. **RoodBlauw** = south-west). Change the mapping in `walls.side
 
 | Feature | What it does | Config / command |
 |---|---|---|
-| Live-data API + overlay | Read-only JSON (`/api/state`) and a ready OBS browser-source page (`/overlay`): round, multiplier, game, next game (surprise hidden), team + player standings, live game points, recent moments. Off by default, localhost only unless you set `bind` + `token`. | `live-api.*`, `/kmcapi status\|start\|stop`, `/overlay?hide=evcard&token=...` |
+| Live-data API + overlay | Read-only JSON (`/api/state`) and a ready OBS browser-source page (`/overlay`): round, multiplier, game, next game (surprise hidden), team + player standings, live game points, recent moments. Off by default, localhost only unless you set `bind` + `token`. | `live-api.*` (the `/kmcapi` command is gone), `/overlay?hide=evcard&token=...` |
 | Chunk preload + async paste | The arena chunks are loaded before the flyover; `SchematicManager.pasteSchematicAsync` reads the schematic off-thread and preloads chunks before pasting. | `start-flow.preload-chunks` |
 | Safe teleports | Every plugin teleport that would put a player inside blocks is nudged to the first free spot; unsafe ones are listed with the calling class. | `safe-teleport.*`, `/kmcaudit [clear]` |
 | Spline recorder | Fly a route and it writes itself (thinned with Ramer-Douglas-Peucker, timing preserved). | `/kmccamera record <route> [ticks]`, `record game <gameId>` (= `arena-<gameId>`), `record stop [tolerance]` |
 | Language on first join | New players get the language menu (nl/en). | `language.ask-on-first-join` |
 | HUD scale | Per-player sidebar density. | `/kmchud normal\|compact\|minimal` |
 | Spectator kit | Compass teleport menu, follow mode and leader tracker for every game, automatically. | `spectator-kit.enabled` |
-| Clip markers | Timecodes of game start/end, kills, clutch plays, track records, finishes, rounds; players add their own. Written to `clip-markers.csv`. | `/clip <text>`, `/clip list`, `/clip start` (stream clock), `clips.enabled` |
+| Clip markers | Timecodes of game start/end, kills, clutch plays, track records, finishes, rounds; players add their own. Written to `clip-markers.csv`. | `clips.enabled` (no command any more) |
 | Team emblems | A banner per team (colour from the team, pattern from its id, overridable). | `/kmcemblem [give\|wear\|<team>]`, `emblems.<team>.*` |
 | Team profile | Emblem, rank, wins, best game, top scorer, members; click through the other teams. | `/teamprofile [team]` |
 | Storyline | A chapter at every round start and a recap after each game (lead change, biggest climb, closest gap). Custom chapter text per round possible. | `story.*` |
@@ -1603,7 +1604,6 @@ the places, champions and awards all use the same podium and camera. Without a p
 | `/kmcmedals` | Medal cabinet + Most Decorated leaderboard |
 | `/kmcmvp` | Game MVPs (this tournament + all-time) |
 | `/kmcmomentum` | Biggest rise/fall + hot streaks |
-| `/kmcpowerrank` | Team power rankings (ELO) |
 | `/kmchof` | Hall of Fame GUI |
 | `/kmcvote` | Vote for the next game (when vote is open) |
 | `/kmcachievements` | Your unlocked achievements |

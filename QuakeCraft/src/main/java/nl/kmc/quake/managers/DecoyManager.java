@@ -52,6 +52,7 @@ public final class DecoyManager {
             npc = owner.getWorld().spawn(loc, Mannequin.class, m -> {
                 m.setProfile(io.papermc.paper.datacomponent.item.ResolvableProfile.resolvableProfile(owner.getPlayerProfile()));
                 m.setImmovable(false);
+                m.setDescription(null);                      // no "NPC" line under the name
                 m.setInvulnerable(true);
                 m.setPersistent(false);
                 m.customName(net.kyori.adventure.text.Component.text(owner.getName(), net.kyori.adventure.text.format.NamedTextColor.GRAY));

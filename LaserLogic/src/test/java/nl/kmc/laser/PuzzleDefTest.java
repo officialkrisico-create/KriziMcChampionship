@@ -95,4 +95,26 @@ class PuzzleDefTest {
         }
         assertTrue(made >= 40, "the generator should succeed for most attempts, made " + made);
     }
+
+    @Test
+    void anExpertPuzzleIsBigSolvableAndNeedsAllFourLanes() {
+        java.util.Random rnd = new java.util.Random(7);
+        int made = 0;
+        for (int i = 0; i < 20; i++) {
+            PuzzleDef def = PuzzleGenerator.generateExpert("x" + i, 17, 15, 4, 3, 220, 300, rnd);
+            if (def == null) continue;
+            made++;
+            assertEquals(PuzzleDef.Difficulty.EXPERT, def.difficulty());
+            assertTrue(def.validate().isEmpty(), def.validate().toString());
+            assertEquals(4, def.board().find(LaserBoard.Type.EMITTER).size(), "one beam per player");
+            assertEquals(4, def.board().find(LaserBoard.Type.RECEIVER).size());
+            assertEquals(4, def.board().goalReceivers().size(), "every receiver has to be lit");
+            assertEquals(12, def.board().find(LaserBoard.Type.MIRROR).size());
+            long locked = def.board().find(LaserBoard.Type.MIRROR).stream()
+                    .filter(m -> def.board().get(m[0], m[1]).unlockedBy != null).count();
+            assertEquals(3, locked, "lanes 2-4 start locked behind the receiver before them");
+            assertFalse(LaserSim.solved(def.board(), PuzzleDef.MAX_STEPS), "not solved as given");
+        }
+        assertTrue(made >= 10, "the expert generator should succeed for most attempts, made " + made);
+    }
 }

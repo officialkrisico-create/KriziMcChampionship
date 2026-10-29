@@ -173,7 +173,7 @@ public final class LiveApiServer {
                 var op = Bukkit.getOfflinePlayer(id);
                 if (!first) sb.append(',');
                 first = false;
-                sb.append(q(op.getName() != null ? op.getName() : id.toString().substring(0, 8)));
+                sb.append(q(nl.kmc.kmccore.util.PlayerNames.orShort(id)));
             }
             sb.append("]}");
         }

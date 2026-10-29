@@ -274,10 +274,7 @@ public abstract class ArcadeGameManager extends BaseGameManager {
 
     /** True while the tournament host has paused the event. */
     protected boolean paused() {
-        try {
-            var am = nl.kmc.kmccore.KMCCore.getInstance().getAutomationManager();
-            return am != null && am.getState() == nl.kmc.kmccore.managers.AutomationManager.State.PAUSED;
-        } catch (Throwable t) { return false; }
+        return tournamentPaused();
     }
 
     @Override
@@ -393,11 +390,29 @@ public abstract class ArcadeGameManager extends BaseGameManager {
 
     // ── Scoring ───────────────────────────────────────────────────────────────
 
+    /**
+     * The most a game may pay out, so one game can never swamp the tournament: `points.max-per-player` and
+     * `points.max-per-team` in the game's config (0 or missing = no limit). Only what is earned in play counts (this
+     * book); the end-of-game placement points come on top.
+     */
+    private int capPoints(String team, UUID player, int points) {
+        if (points <= 0) return points;
+        var cfg = gamePlugin.getConfig();
+        int perPlayer = cfg.getInt("points.max-per-player", 0), perTeam = cfg.getInt("points.max-per-team", 0);
+        if (perPlayer > 0 && player != null) points = Math.min(points, perPlayer - book.player(player));
+        if (perTeam > 0 && team != null && !team.startsWith("solo_")) points = Math.min(points, perTeam - book.team(team));
+        return Math.max(0, points);
+    }
+
     /** Gives a player points once per {@code key}. The player's team gets them through the normal KMC rules. */
+    @Override protected boolean autoTeamPlacement() { return false; }        // the arcade games pay the team placement themselves
+
     protected final boolean award(String key, UUID player, int points, PointAward.Reason reason, String category) {
         if (points == 0 || player == null) return false;
         String k = key == null ? null : runId + ":" + key;
         String team = teamId(player);
+        points = capPoints(team, player, points);
+        if (points == 0) return false;
         if (!book.add(k, player, team, category, points)) return false;
         api.points().givePoints(player, points, reason, registration.getId());
         return true;
@@ -414,6 +429,8 @@ public abstract class ArcadeGameManager extends BaseGameManager {
             return false;
         }
         String k = key == null ? null : runId + ":" + key;
+        points = capPoints(team, null, points);
+        if (points == 0) return false;
         if (!book.add(k, null, team, category, points)) return false;
         api.points().giveTeamPoints(team, points, reason, registration.getId());
         return true;
@@ -712,20 +729,8 @@ public abstract class ArcadeGameManager extends BaseGameManager {
     @Override
     protected final List<String> getScoreboardLines(Player viewer) {
         if (!getState().isRunning() || players.isEmpty()) return defaultScoreboardLines(viewer);
-        // The same look as every other game: the game's own lines first, then the "Jouw team" block that the
-        // older games show too (team in its colour with its points), and the viewer's own points.
-        UUID id = viewer.getUniqueId();
-        List<String> out = new ArrayList<>(sidebar(viewer));
-        String team = teamId(id);
-        if (team != null && !team.startsWith("solo_") && isParticipant(id)) {
-            out.add("");
-            out.add(api.tr(id, "game.board.your-team"));
-            out.add(teamName(team) + " §8- §e" + shownTeamPoints(team) + "p");
-        } else if (isParticipant(id)) {
-            out.add("");
-        }
-        if (isParticipant(id)) out.add(api.tr(id, "arcade.sb.your-points", book.player(id)));
-        return out;
+        // The game's own lines; the lobby-style "Jouw Team" / "Jouw Punten" footer is added for every game by the base class.
+        return new ArrayList<>(sidebar(viewer));
     }
 
     @Override protected PlayerGameState capturePlayerState(Player player) { return null; }

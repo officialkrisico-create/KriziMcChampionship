@@ -138,6 +138,8 @@ sb:
     top: "&e&lTOP PLAYERS"
     kd: "&7Kills &a{0}  &7Deaths &c{1}"
     streak: "&7Streak &6{0}"
+    round: "&7Round &e{0}&7/&e{1}"
+    break: "&7Next round in &f{0}s"
 
 # Big-moment commentary ({0} = player name)
 commentary:
@@ -393,6 +395,7 @@ bingo:
 # ── Block Party ───────────────────────────────────────────────────────────────
 bp:
   powerup:
+    dropped: "&d✦ Powerups are lying on the floor!"
     got: "&d✦ You got: {0}"
     passive: "&7Second Chance works by itself: it saves you if you would drop out."
     too-late: "&cToo late: use a powerup while the floor is still there."
@@ -798,6 +801,12 @@ maze:
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
+  round:
+    end:
+      title: "&6&lROUND {0} OVER"
+      sub: "&7Best of the round: &e{0} &7({1} kills)"
+      chat: "&6[QuakeCraft] &eRound {0}/{1} over! &7Best: &f{2} &7({3} kills, +{4} pts)"
+    start: "&7Round {0}/{1}"
   go-sub: "&eGood luck and have fun!"
   intro-sub: "&eFirst to reach the kill limit wins"
   tut:
@@ -872,18 +881,23 @@ speedbuild:
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
-  exhausted: "&cYou are exhausted! Wait for your hunger to come back."
+  exhausted: "&cYou are exhausted! Wait for your stamina (XP bar) to come back."
   intro-sub: "&bBreak the floor beneath your opponents"
   tut:
     "1": "&7Break the snow floor from under your opponents."
     "2": "&7Fall into the void? You are eliminated."
     "3": "&7Last player standing wins!"
-    "4": "&7Digging costs hunger: it comes back slowly, so do not waste blocks."
+    "4": "&7Digging costs stamina (your XP bar): it comes back quickly, and powerups fill it at once."
   go-sub: "&eBreak the floor!"
   out:
     title: "&c&lEliminated!"
   shovel: "&b&lSpleef Shovel"
   snowballs: "&b❄ Snowballs! Right-click to throw"
+  pu:
+    stamina: "&a⚡ Stamina refill! Your bar is full again."
+    free_dig: "&6⛏ Free digging for {0} seconds!"
+    speed: "&bSpeed for {0} seconds!"
+    jump: "&dJump boost for {0} seconds!"
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
@@ -952,51 +966,6 @@ director:
     versus: "{0} &7vs {1}"
     points: "&7Standings: &e{0} &7- &e{1} &7points"
     title: "&6&l🏆 FINAL"
-
-# ── Dodgebolt (finale) ────────────────────────────────────────────────────────
-dodgebolt:
-  intro-sub: "&eTwo teams, one duel"
-  tut:
-    "1": "&c&l» &fTwo teams face each other on their own platform."
-    "2": "&c&l» &fA hit knocks a player out for the round."
-    "3": "&c&l» &fThrow snowballs (with a short cooldown), or shoot arrows if the game is set up that way."
-    "4": "&c&l» &fThe team that wins the most rounds wins the duel!"
-  bow: "&c&lDodgebolt bow"
-  snowball: "&b&lSnowball"
-  round:
-    title: "&c&lROUND {0}"
-    sub: "&7Score: &e{0} &7- &e{1}"
-    result: "&6[Dodgebolt] &eRound {0}: {1} &8— &7{2} &8(&e{3} &7- &e{4}&8)"
-    draw: "&7&lDRAW"
-    won: "{0} &a&lWINS THE ROUND"
-  go:
-    title: "&a&lSHOOT!"
-    sub: "&7Hit the opponent"
-  supply: "&e➶ New arrows on your platform!"
-  nobody: "nobody"
-  reason:
-    more-alive: "more players left"
-    more-kills: "most hits"
-    draw: "level — the round is replayed"
-    eliminated: "all opponents knocked out"
-  out:
-    title: "&c&lHIT!"
-    sub: "&7You are out until the next round"
-  hit: "&c☠ &f{0} &7was hit by &f{1}"
-  arrow: "&c☠ &f{0} &7was hit"
-  void: "&c☠ &f{0} &7fell off the platform"
-  quit: "&c☠ &f{0} &7left the game"
-  final:
-    header: "&6&l═══ DODGEBOLT — FINAL STANDINGS ═══"
-    winner: "&eWinner: {0} &8(&e{1} &7- &e{2}&8)"
-    title: "&6&l🏆 WINNER"
-  sb:
-    round: "&7Round &e{0}"
-    alive: "&7Left: &a{0} &7vs &a{1}"
-    time: "&7Time: &c{0}s"
-    in: "&aYou are still in!"
-    out: "&cEliminated"
-    kills: "&7Hits: &e{0}"
 
 # ── Score report, awards, credits, feedback, statsbook, records ───────────────
 score:
@@ -1150,12 +1119,18 @@ cams:
   kill: "&c☠ &7Eliminated by &f{0}"
   finish: "&6&l🏁 &e{0} &7wins the race!"
 
+series:
+  round-over:
+    title: "&6&lROUND {0}/{1} OVER"
+    sub: "&7{0}"
+    chat: "&6[KMC] &eRound {0}/{1} over: &f{2}&e. &7Round {3} starts shortly..."
 gg:
   button: "&a&l[ GG ]"
   hover: "Click to say GG!"
   closed: "&7The GG window has closed."
   already: "&7You already said GG!"
   line: "&a&lGG &7— &f{0}"
+  self: "&a&lGG! &7+1 sportsmanship"
 
 consolation:
   title: "&6&lTHE WOODEN SPOON"
@@ -1348,6 +1323,8 @@ crafting:
     cooldown: "&7Wait a moment: &e{0}s &7left at this pile."
     full: "&cYou are carrying the maximum ({0}). Deliver first!"
     empty: "&c{0} is out — the pile refills shortly."
+  chest:
+    foreign: "&cThis is another team's chest."
   submit:
     ok: "&a{0} items delivered"
     nothing: "&7You carry nothing your order needs."

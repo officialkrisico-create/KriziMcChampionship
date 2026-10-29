@@ -102,7 +102,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         @Override
         public void awardPlayerPlacement(UUID uuid, int placement, int totalPlayers, String gameId) {
             plugin.getPlayerDataManager().getOrCreate(uuid, null);
-            plugin.getPointsManager().awardPlayerPlacement(uuid, placement);
+            plugin.getPointsManager().awardPlayerPlacement(uuid, placement, gameId);
             // Top-3 in a minigame earns a medal (centralised — every game gets it for free).
             if (placement >= 1 && placement <= 3 && !nl.kmc.core.DryRun.active()) {
                 var pd = plugin.getPlayerDataManager().get(uuid);
@@ -112,7 +112,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
 
         @Override
         public void awardTeamPlacement(String teamId, int placement, String gameId) {
-            plugin.getPointsManager().awardTeamPlacement(teamId, placement);
+            plugin.getPointsManager().awardTeamPlacement(teamId, placement, gameId);
         }
 
         @Override public double getCurrentMultiplier() { return plugin.getPointsManager().getCurrentMultiplier(); }

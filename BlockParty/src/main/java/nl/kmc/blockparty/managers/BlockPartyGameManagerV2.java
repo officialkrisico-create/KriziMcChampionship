@@ -146,6 +146,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
 
     @Override
     protected void onGameEnd() {
+        removePowerupDrops();
         if (roundTask != null) { roundTask.cancel(); roundTask = null; }
         if (bossBar  != null) { bossBar.removeAll(); bossBar = null; }
         if (startFlow != null) { startFlow.cancel(); startFlow = null; }
@@ -347,18 +348,59 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         return true;
     }
 
-    /** A few players get a powerup at the start of a round (from `start-round`, every `every-n-rounds`). */
+    private NamespacedKey dropKey() { return new NamespacedKey(plugin, "blockparty_powerup_drop"); }
+
+    /**
+     * Powerups lie on the floor as glowing items for a round (from `start-round`, every `every-n-rounds`): walk over one to
+     * pick it up. How many depends on `chance` x the players alive (at least one).
+     */
     private void handOutPowerups() {
         if (!powerupsOn()) return;
         var cfg = plugin.getConfig();
         int start = cfg.getInt("block-party.powerups.start-round", 3), every = Math.max(1, cfg.getInt("block-party.powerups.every-n-rounds", 1));
         if (round < start || (round - start) % every != 0) return;
-        List<Player> pool = new ArrayList<>();
-        for (Player p : alivePlayers()) if (heldPowerup(p) == null) pool.add(p);
-        if (pool.isEmpty()) return;
-        Collections.shuffle(pool, random);
-        int n = Math.max(1, (int) Math.round(alivePlayers().size() * cfg.getDouble("block-party.powerups.chance", 0.25)));
-        for (int i = 0; i < Math.min(n, pool.size()); i++) givePowerup(pool.get(i), rollPowerup());
+        List<Player> alive = alivePlayers();
+        if (alive.isEmpty() || arena.getWorld() == null || arena.getPos1() == null || arena.getPos2() == null) return;
+        int n = Math.max(1, (int) Math.round(alive.size() * cfg.getDouble("block-party.powerups.chance", 0.25)));
+        UUID lang = alive.get(0).getUniqueId();
+        for (int i = 0; i < n; i++) {
+            BpPowerup b = rollPowerup();
+            double x = arena.minX() + 1 + random.nextDouble() * Math.max(1, arena.maxX() - arena.minX() - 1);
+            double z = arena.minZ() + 1 + random.nextDouble() * Math.max(1, arena.maxZ() - arena.minZ() - 1);
+            Location at = new Location(arena.getWorld(), x, arena.floorY() + 1.2, z);
+            ItemStack stack = new ItemStack(b.icon());
+            ItemMeta m = stack.getItemMeta();
+            if (m != null) { m.getPersistentDataContainer().set(powerupKey(), PersistentDataType.STRING, b.configKey()); stack.setItemMeta(m); }
+            var drop = arena.getWorld().dropItem(at, stack);
+            drop.setVelocity(new org.bukkit.util.Vector(0, 0.1, 0));
+            drop.setUnlimitedLifetime(true);
+            drop.setGlowing(true);
+            drop.customName(net.kyori.adventure.text.Component.text(api.tr(lang, "bp.powerup." + b.configKey() + ".name")));
+            drop.setCustomNameVisible(true);
+            drop.getPersistentDataContainer().set(dropKey(), PersistentDataType.BYTE, (byte) 1);
+        }
+        for (Player p : alive) p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.powerup.dropped")));
+    }
+
+    /** Takes the powerups that still lie on the floor away. */
+    private void removePowerupDrops() {
+        if (arena.getWorld() == null) return;
+        for (org.bukkit.entity.Item it : arena.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class))
+            if (it.getPersistentDataContainer().has(dropKey(), PersistentDataType.BYTE)) it.remove();
+    }
+
+    @EventHandler
+    public void onPickupPowerup(org.bukkit.event.entity.EntityPickupItemEvent e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        var item = e.getItem();
+        if (!item.getPersistentDataContainer().has(dropKey(), PersistentDataType.BYTE)) return;
+        e.setCancelled(true);
+        BPPlayer bp = players.get(p.getUniqueId());
+        if (!getState().isRunning() || bp == null || !bp.isAlive()) return;
+        BpPowerup b = powerupOf(item.getItemStack());
+        if (b == null) return;
+        item.remove();
+        givePowerup(p, b);                     // in the picker's own language; replaces a powerup he already held
     }
 
     private BpPowerup rollPowerup() {
@@ -558,6 +600,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     /** One-second tick: update displays, track clutch positions, fire elimination at zero. */
     private void tick() {
         if (!getState().isRunning()) return;
+        if (tournamentPaused()) return;
 
         updateDisplays();
 
@@ -589,6 +632,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
 
     private void eliminate() {
         if (roundTask != null) { roundTask.cancel(); roundTask = null; }
+        removePowerupDrops();
 
         for (Player p : alivePlayers()) p.sendTitle(api.tr(p.getUniqueId(), "bp.vanish"), "", 0, 15, 5);
 

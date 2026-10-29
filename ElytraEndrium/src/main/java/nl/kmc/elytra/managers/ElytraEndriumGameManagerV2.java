@@ -138,6 +138,7 @@ public final class ElytraEndriumGameManagerV2 extends BaseGameManager {
         updateBossBar();
 
         gameTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
             remainingSeconds--;
             updateBossBar();
             if (remainingSeconds <= 0) end();

@@ -39,7 +39,7 @@ public class SkyWarsCommand implements CommandExecutor, TabCompleter {
             }
             case "stop" -> {
                 var gm = plugin.getSkyWarsGameManagerV2();
-                if (gm != null) gm.end();
+                if (gm != null) { gm.abortSeries(); gm.end(); }
                 sender.sendMessage(ChatColor.RED + "Game gestopt.");
             }
             case "setworld" -> {
@@ -157,6 +157,10 @@ public class SkyWarsCommand implements CommandExecutor, TabCompleter {
                 plugin.getArenaManager().setMiddleRadius(parseInt(args[1], 6));
                 sender.sendMessage(ChatColor.GREEN + "Middle search radius: " + args[1]);
             }
+            case "chaos" -> {
+                var gm = plugin.getSkyWarsGameManagerV2();
+                sender.sendMessage(gm == null ? ChatColor.RED + "Niet beschikbaar." : gm.forceEvent(args.length > 1 ? args[1] : ""));
+            }
             case "stockchests" -> {
                 int n = plugin.getChestStocker().stockAll();
                 sender.sendMessage(ChatColor.GREEN + "" + n + " chests gevuld.");
@@ -207,10 +211,13 @@ public class SkyWarsCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             return List.of("start", "stop", "setworld", "setvoidy",
                     "addisland", "removeisland", "listislands",
-                    "setmiddle", "setmidradius", "stockchests",
+                    "setmiddle", "setmidradius", "stockchests", "chaos",
                     "status", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("chaos")) {
+            return List.of("restock", "deathmatch", "ring").stream().filter(o -> o.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("setworld")) {
             return Bukkit.getWorlds().stream().map(World::getName)

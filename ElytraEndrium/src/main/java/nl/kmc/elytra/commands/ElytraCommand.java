@@ -57,7 +57,7 @@ public class ElytraCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "stop" -> {
-                if (plugin.getGameManagerV2() != null) plugin.getGameManagerV2().end();
+                if (plugin.getGameManagerV2() != null) { plugin.getGameManagerV2().abortSeries(); plugin.getGameManagerV2().end(); }
                 sender.sendMessage(ChatColor.RED + "Game gestopt.");
             }
             case "setworld" -> {

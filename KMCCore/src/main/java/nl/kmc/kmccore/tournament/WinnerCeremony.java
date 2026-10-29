@@ -310,8 +310,7 @@ public final class WinnerCeremony {
     }
 
     private String name(UUID id) {
-        var off = Bukkit.getOfflinePlayer(id);
-        return off.getName() != null ? off.getName() : id.toString().substring(0, 8);
+        return nl.kmc.kmccore.util.PlayerNames.orShort(id);
     }
 
     private void schedule(long delaySeconds, Runnable r) {

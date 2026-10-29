@@ -15,10 +15,16 @@ game:
   # The previous time and day cycle are restored afterwards.
   fixed-time: 18000
 
-  # First INDIVIDUAL player to reach this kill count wins
-  kill-target: 25
+  # A match is this many rounds; the winner is who has the most kills over all of them. A round ends when somebody
+  # reaches kill-target kills IN THAT ROUND, or when the round time is up. rounds: 1 = one long round (max-duration-seconds).
+  rounds: 3
+  round-duration-seconds: 180
+  round-break-seconds: 8
+
+  # First player to reach this many kills (in the round) ends the round
+  kill-target: 12
   
-  # Maximum game duration. When timer hits 0, player with most kills wins.
+  # Maximum duration of the match when rounds is 1. When timer hits 0, player with most kills wins.
   max-duration-seconds: 600
   
   # Pre-game countdown
@@ -446,6 +452,9 @@ points:
   per-kill: 10
   # Bonus kill via headshot (railgun hit at/above eye height)
   headshot: 12
+
+  # Bonus for the best of every round except the last (the final standing pays out at the end)
+  round-win: 30
 
   # Win-game bonus — the individual player with the most kills at
   # game end (1st place ranked by kills) gets this.

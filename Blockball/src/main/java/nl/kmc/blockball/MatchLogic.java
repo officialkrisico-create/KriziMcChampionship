@@ -122,6 +122,33 @@ public final class MatchLogic {
 
     // ── Standings ─────────────────────────────────────────────────────────────
 
+    /**
+     * A full round robin (the circle method): every team plays every other team once, 7 matches for 8 teams. Every round has
+     * every team in at most one match (an odd team count gives one team a bye per round), and the matches of a round are
+     * spread over waves of at most {@code fields} matches that are played at the same time.
+     */
+    public static List<List<Heat>> planRoundRobin(List<String> teams, int fields) {
+        int f = Math.max(1, fields);
+        List<String> t = new ArrayList<>(teams);
+        if (t.size() < 2) return plan(teams, fields);
+        if (t.size() % 2 == 1) t.add(null);                              // the bye
+        int n = t.size();
+        List<List<Heat>> waves = new ArrayList<>();
+        for (int round = 0; round < n - 1; round++) {
+            List<Heat> heats = new ArrayList<>();
+            for (int i = 0; i < n / 2; i++) {
+                String a = t.get(i), b = t.get(n - 1 - i);
+                if (a == null && b == null) continue;
+                if (a == null) heats.add(new Heat(b, null));
+                else if (b == null) heats.add(new Heat(a, null));
+                else heats.add(new Heat(a, b));
+            }
+            for (int i = 0; i < heats.size(); i += f) waves.add(new ArrayList<>(heats.subList(i, Math.min(heats.size(), i + f))));
+            t.add(1, t.remove(n - 1));                                   // the first team stays, the others turn one place
+        }
+        return waves;
+    }
+
     public static final class Standing {
         public final String team;
         public int points, goalsFor, goalsAgainst, played, wins;

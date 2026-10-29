@@ -64,7 +64,10 @@ public final class HostValues {
         var teams = plugin.getTeamManager().getTeamsSortedByPoints();
         m.put("team_count", teams.isEmpty() ? "" : String.valueOf(teams.size()));
         // the seats on the rescue plane = the size of a team: only the winning team flies home
-        int seats = plugin.getTeamManager().getMaxPlayersPerTeam();
+        // the real size of the biggest team (teams of two = two seats); only without teams the configured maximum is used
+        int seats = 0;
+        for (var t : teams) seats = Math.max(seats, t.getMembers().size());
+        if (seats <= 0) seats = plugin.getTeamManager().getMaxPlayersPerTeam();
         if (seats > 0) {
             m.put("seats", String.valueOf(seats));
             m.put("seats_word", seatsWord(seats));

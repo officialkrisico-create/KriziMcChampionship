@@ -47,7 +47,7 @@ public class TagCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "stop" -> {
-                if (plugin.getTntManagerV2() != null) plugin.getTntManagerV2().end();
+                if (plugin.getTntManagerV2() != null) { plugin.getTntManagerV2().abortSeries(); plugin.getTntManagerV2().end(); }
                 sender.sendMessage(ChatColor.RED + "Game gestopt.");
             }
             case "setworld" -> {

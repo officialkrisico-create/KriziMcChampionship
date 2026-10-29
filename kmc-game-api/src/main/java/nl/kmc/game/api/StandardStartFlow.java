@@ -306,7 +306,11 @@ public final class StandardStartFlow {
         }, Math.max(0, delayTicks)));
     }
 
-    private boolean flowEnabled(String key) { return plugin.getConfig().getBoolean("start-flow." + key, true); }
+    private boolean flowEnabled(String key) {
+        // from the second round of a series on nothing is explained again: only the countdown
+        if (!"countdown".equals(key) && nl.kmc.core.Series.later(gameId)) return false;
+        return plugin.getConfig().getBoolean("start-flow." + key, true);
+    }
     private int seconds(String key, int def) { return Math.max(0, plugin.getConfig().getInt("start-sequence." + key, def)); }
 
     /** Lazily resolves the Jump Boost effect type via Paper's registry — avoids a hard class dependency. */

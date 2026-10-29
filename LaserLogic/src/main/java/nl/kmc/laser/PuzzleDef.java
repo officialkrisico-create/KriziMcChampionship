@@ -12,7 +12,7 @@ import java.util.*;
  */
 public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int points, int timeLimitSeconds) {
 
-    public enum Difficulty { EASY, MEDIUM, HARD }
+    public enum Difficulty { EASY, MEDIUM, HARD, EXPERT }
 
     public static final int MAX_STEPS = 500;
 

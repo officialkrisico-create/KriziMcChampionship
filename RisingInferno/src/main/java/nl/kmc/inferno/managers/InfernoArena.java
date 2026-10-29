@@ -12,11 +12,19 @@ import java.util.List;
 
 /**
  * The tower: lava area, where the lava starts, the finish box, start positions, bonus orbs and an optional
- * spectator spot. Stored under {@code arena:} in config.yml.
+ * spectator spot. Stored under {@code arena:} in config.yml. A game is played on up to {@link #MAX_MAPS} maps (one per round
+ * of the series): map 1 is {@code arena:}, map 2 is {@code arena2:}, map 3 is {@code arena3:}; {@link #useMap} switches
+ * which one this object shows and edits.
  */
 public final class InfernoArena {
 
+    public static final int MAX_MAPS = 3;
+
     private final RisingInfernoPlugin plugin;
+    private int map = 1;
+
+    private String section() { return map <= 1 ? "arena" : "arena" + map; }
+    private String k(String key) { return section() + "." + key; }
 
     private World world;
     private Box lavaArea;            // only x/z matter (y is ignored)
@@ -37,38 +45,61 @@ public final class InfernoArena {
 
     // ── Persistence ───────────────────────────────────────────────────────────
 
+    /** Switches to map {@code n} (1…3) and reads it. */
+    public void useMap(int n) {
+        map = Math.max(1, Math.min(MAX_MAPS, n));
+        picksClear();
+        load();
+    }
+
+    public int currentMap() { return map; }
+
+    /** Whether map {@code n} has been set up (its finish is there). */
+    public boolean mapExists(int n) {
+        return plugin.getConfig().isSet((n <= 1 ? "arena" : "arena" + n) + ".finish.x1");
+    }
+
+    /** How many maps are set up (map 1 first, no gaps counted). */
+    public int mapCount() {
+        int c = 0;
+        for (int i = 1; i <= MAX_MAPS; i++) if (mapExists(i)) c++;
+        return c;
+    }
+
+    private void picksClear() { java.util.Arrays.fill(picks, null); }
+
     public void load() {
         var cfg = plugin.getConfig();
-        String w = cfg.getString("arena.world", "");
+        String w = cfg.getString(k("world"), "");
         world = w != null && !w.isBlank() ? Bukkit.getWorld(w) : null;
-        lavaArea = box(cfg.getConfigurationSection("arena.lava-area"));
-        lavaBaseY = cfg.isSet("arena.lava-base-y") ? cfg.getInt("arena.lava-base-y") : null;
-        finish = box(cfg.getConfigurationSection("arena.finish"));
-        riseSeconds = cfg.getInt("arena.rise-seconds", 0);
+        lavaArea = box(cfg.getConfigurationSection(k("lava-area")));
+        lavaBaseY = cfg.isSet(k("lava-base-y")) ? cfg.getInt(k("lava-base-y")) : null;
+        finish = box(cfg.getConfigurationSection(k("finish")));
+        riseSeconds = cfg.getInt(k("rise-seconds"), 0);
         spawns.clear();
         orbs.clear();
-        for (Object o : cfg.getList("arena.spawns", List.of())) {
+        for (Object o : cfg.getList(k("spawns"), List.of())) {
             Location l = loc(o);
             if (l != null) spawns.add(l);
         }
-        for (Object o : cfg.getList("arena.orbs", List.of())) {
+        for (Object o : cfg.getList(k("orbs"), List.of())) {
             Location l = loc(o);
             if (l != null) orbs.add(l);
         }
-        spectator = loc(cfg.getConfigurationSection("arena.spectator") != null
-                ? cfg.getConfigurationSection("arena.spectator").getValues(false) : null);
+        spectator = loc(cfg.getConfigurationSection(k("spectator")) != null
+                ? cfg.getConfigurationSection(k("spectator")).getValues(false) : null);
     }
 
     public void save() {
         var cfg = plugin.getConfig();
-        cfg.set("arena.world", world != null ? world.getName() : "");
-        setBox(cfg, "arena.lava-area", lavaArea);
-        cfg.set("arena.lava-base-y", lavaBaseY);
-        setBox(cfg, "arena.finish", finish);
-        cfg.set("arena.rise-seconds", riseSeconds);
-        cfg.set("arena.spawns", spawns.stream().map(InfernoArena::map).toList());
-        cfg.set("arena.orbs", orbs.stream().map(InfernoArena::map).toList());
-        cfg.set("arena.spectator", spectator != null ? map(spectator) : null);
+        cfg.set(k("world"), world != null ? world.getName() : "");
+        setBox(cfg, k("lava-area"), lavaArea);
+        cfg.set(k("lava-base-y"), lavaBaseY);
+        setBox(cfg, k("finish"), finish);
+        cfg.set(k("rise-seconds"), riseSeconds);
+        cfg.set(k("spawns"), spawns.stream().map(InfernoArena::map).toList());
+        cfg.set(k("orbs"), orbs.stream().map(InfernoArena::map).toList());
+        cfg.set(k("spectator"), spectator != null ? map(spectator) : null);
         plugin.saveConfig();
     }
 

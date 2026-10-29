@@ -8,7 +8,9 @@
 #   text:      "tekst"  of  {nl: "tekst", en: "text"}   (taal = host.language in config.yml)
 #   delay:     seconden wachten voor deze regel (standaard host.dialogue.default-delay)
 #   duration:  seconden zichtbaar (standaard: naar lengte, tussen min en max)
-#   sound:     een Minecraft-geluid, bijvoorbeeld ENTITY_PLAYER_LEVELUP
+#   sound:     een Minecraft-geluid, bijvoorbeeld ENTITY_PLAYER_LEVELUP, of een effect uit meerdere geluiden: cue:<naam>
+#              (chime rise launch reveal fanfare roar thunder impact rumble radio waves wind fire plane heartbeat whoosh danger drumroll);
+#              iedereen hoort het op zijn eigen plek, ook ver van de host
 #   requires:  [placeholder, ...]   regel wordt overgeslagen als een van deze leeg is
 #
 # Een dialoog mag hebben: lines (vaste volgorde) of variants (er wordt er één willekeurig gekozen),
@@ -67,6 +69,7 @@ dialogues:
     lines:
       # ── Ontwaken: stil, kil, bijna fluisterend ──
       - text: "&7&oRustig... adem in. Jullie leven nog."
+        sound: cue:waves
         shot: fly
         act: crouch
         tension: 1
@@ -75,6 +78,7 @@ dialogues:
         title: "&c&l✈ NEERGESTORT"
         subtitle: "&7&oDag 1"
       - text: "&7&oHet laatste wat je je herinnert: turbulentie, rook, een gil door de cabine."
+        sound: cue:plane
         shot: wide
         act: stand
         walk: forward:2
@@ -83,14 +87,16 @@ dialogues:
         shot: push
         fx: stomp
         tension: 3
-        sound: ENTITY_GENERIC_EXPLODE
+        sound: cue:impact
       # ── De situatie ──
       - text: "&7&oJullie zijn neergestort op een eiland dat op geen enkele kaart staat."
+        sound: cue:wind
         shot: low
         act: crouch
         tension: 4
         delay: 1
       - text: "&7&oGeen telefoon. Geen signaal. Van het vliegtuig is een wrak over."
+        sound: cue:fire
         shot: orbit
         tension: 4
       - text: "&7&oMaar het radiobaken in de staart werkt nog. En iemand heeft het gehoord."
@@ -98,8 +104,9 @@ dialogues:
         act: nod
         tension: 5
         delay: 1
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:radio
       - text: "&7&oEen reddingsvliegtuig is onderweg. Het landt op het strand zodra het weer het toelaat."
+        sound: cue:plane
         shot: crane
         walk: back:2
         act: stand
@@ -110,7 +117,7 @@ dialogues:
         tension: 7
         delay: 2
         duration: 4
-        sound: ENTITY_WARDEN_HEARTBEAT
+        sound: cue:heartbeat
       - text: "&c&o{seats_cap}. Van jullie allemaal."
         shot: closeup
         act: crouch
@@ -123,6 +130,7 @@ dialogues:
         shot: top
         tension: 7
       - text: "&7&oDe rest blijft achter op het eiland. En geloof me: dat is geen grap."
+        sound: cue:rumble
         shot: orbit
         walk: right:2
         act: turn
@@ -133,20 +141,24 @@ dialogues:
         tension: 7
       # ── De proef ──
       - text: "&7&oHet eiland test jullie. Elke game is een proef: wie sterk is, haalt punten. Wie punten heeft, krijgt een stoel."
+        sound: cue:danger
         shot: push
         act: stand
         tension: 8
       - text: "&7&oIn {rounds} rondes valt de beslissing, en elke ronde telt zwaarder dan de vorige."
+        sound: cue:drumroll
         requires: [rounds]
         shot: crane
         tension: 8
       - text: "&7&oHoor je dat? Dat is het vliegtuig, ver weg... of je eigen hartslag."
+        sound: cue:plane
         shot: low
         act: crouch
         tension: 9
         delay: 2
         duration: 4
       - text: "&7&oDe zon zakt. De zee wordt stil. En het eiland wacht."
+        sound: cue:waves
         shot: closeup
         tension: 9
         delay: 1.5
@@ -161,7 +173,7 @@ dialogues:
         duration: 3.5
         title: "&c&lOVERLEVEN"
         subtitle: "&e{tournament_name}"
-        sound: ENTITY_LIGHTNING_BOLT_THUNDER
+        sound: cue:thunder
       - text: "{seats_cap} stoelen. Maak ze jullie eigen."
         shot: fly
         act: hop
@@ -169,8 +181,7 @@ dialogues:
         walk: home
         tension: 5
         delay: 0.5
-        sound: ENTITY_FIREWORK_ROCKET_LAUNCH
-
+        sound: cue:launch
   # ── Opening: speelt bij /kmcauto start ──────────────────────────────────────
   opening:
     only-on-start: true
@@ -180,7 +191,7 @@ dialogues:
     lines:
       - text: "Welkom bij de {tournament_name}!"
         duration: 4
-        sound: ENTITY_PLAYER_LEVELUP
+        sound: cue:rise
         shot: crane
         act: wave
         fx: burst
@@ -197,7 +208,7 @@ dialogues:
         shot: closeup
         tension: 5
       - text: "Zijn jullie klaar? Dan gaan we beginnen!"
-        sound: ENTITY_FIREWORK_ROCKET_LAUNCH
+        sound: cue:launch
         shot: fly
         act: hop
         fx: burst
@@ -217,11 +228,13 @@ dialogues:
         shot: orbit
         tension: 3
       - text: "Hoe later de ronde, hoe zwaarder je punten meetellen: de multiplier stijgt."
+        sound: cue:rise
         shot: low
         act: crouch
         fx: rise
         tension: 5
       - text: "Aan het eind is er één team dat de {seats_word} stoelen in het reddingsvliegtuig krijgt."
+        sound: cue:rumble
         shot: crane
         act: stand
         fx: stomp
@@ -248,7 +261,7 @@ dialogues:
     max-wait-seconds: 40
     lines:
       - text: "En nu... de teams!"
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
       - text: "Dit zijn de {team_count} teams die om de titel strijden."
         requires: [team_count]
 
@@ -258,7 +271,7 @@ dialogues:
     max-wait-seconds: 14
     lines:
       - text: "Dames en heren, maak je klaar voor {team_color}{team}§f!"
-        sound: ENTITY_FIREWORK_ROCKET_TWINKLE
+        sound: cue:reveal
         duration: 3
       - text: "{team_color}{team_slogan}"
         requires: [team_slogan]
@@ -287,8 +300,7 @@ dialogues:
     max-wait-seconds: 30
     lines:
       - text: "Het volgende spel is {game}!"
-        sound: ENTITY_PLAYER_LEVELUP
-
+        sound: cue:rise
   # ── Resultaten ───────────────────────────────────────────────────────────────
   results-game:
     staged: true                  # alleen de host beweegt: de camera blijft uit (scoreverslag, GG-knop)
@@ -353,7 +365,7 @@ dialogues:
     lines:
       - text: "Wissel aan de top! {leaderboard_leader} neemt de leiding over."
         requires: [leaderboard_leader]
-        sound: ENTITY_PLAYER_LEVELUP
+        sound: cue:rise
         shot: none
         act: jump
         fx: burst
@@ -445,7 +457,7 @@ dialogues:
     once: true
     lines:
       - text: "Het is zover!"
-        sound: ENTITY_ENDER_DRAGON_GROWL
+        sound: cue:roar
         shot: low
         act: crouch
         fx: thunder
@@ -467,7 +479,7 @@ dialogues:
     priority: CRITICAL
     lines:
       - text: "Het toernooi is voorbij. Tijd voor de uitslag!"
-        sound: ENTITY_ENDER_DRAGON_GROWL
+        sound: cue:roar
         shot: crane
         act: wave
         fx: rise
@@ -483,7 +495,7 @@ dialogues:
       - text: "Een stevige prestatie, en een plek op het podium..."
         shot: orbit
         tension: 6
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   win-second-build:
     staged: true
     priority: CRITICAL
@@ -492,7 +504,7 @@ dialogues:
         shot: low
         act: crouch
         tension: 7
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   finale-third:
     staged: true
     priority: CRITICAL
@@ -543,7 +555,7 @@ dialogues:
         tension: 7
       - text: "De winnaars van de {tournament_name} zijn..."
         duration: 3
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
         shot: push
         fx: thunder
         tension: 10
@@ -554,7 +566,7 @@ dialogues:
       - text: "{place_team}§f!"
         requires: [place_team]
         duration: 5
-        sound: UI_TOAST_CHALLENGE_COMPLETE
+        sound: cue:reveal
         shot: orbit
         act: spin
         fx: burst
@@ -582,14 +594,14 @@ dialogues:
         tension: 7
       - text: "De winnaars van de {tournament_name} zijn..."
         duration: 3
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
         shot: push
         fx: thunder
         tension: 10
       - text: "{place_team}§f!"
         requires: [place_team]
         duration: 5
-        sound: UI_TOAST_CHALLENGE_COMPLETE
+        sound: cue:reveal
         shot: orbit
         act: spin
         fx: burst
@@ -609,7 +621,7 @@ dialogues:
         shot: closeup
         act: nod
         tension: 7
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   mvp-reveal:
     staged: true
     priority: CRITICAL
@@ -620,7 +632,7 @@ dialogues:
         act: jump
         fx: burst
         tension: 10
-        sound: UI_TOAST_CHALLENGE_COMPLETE
+        sound: cue:reveal
       - text: "{mvp_count} keer de beste van een game. Wat een prestatie!"
         requires: [mvp_count]
         shot: push
@@ -655,8 +667,7 @@ dialogues:
         act: wave
         fx: burst
         tension: 4
-        sound: ENTITY_PLAYER_LEVELUP
-
+        sound: cue:rise
   # ── Awards ──
   # Per prijs: opbouw (drie varianten, elk met andere camera) en onthulling. {award_name} is zonder kleur/symbool.
   awards-intro:
@@ -664,7 +675,7 @@ dialogues:
     priority: CRITICAL
     lines:
       - text: "Dames en heren, het moment waar jullie op wachten: de awards!"
-        sound: ENTITY_FIREWORK_ROCKET_LAUNCH
+        sound: cue:launch
         shot: crane
         act: wave
         fx: burst
@@ -688,7 +699,7 @@ dialogues:
         shot: low
         act: crouch
         tension: 8
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   awards-build-2:
     staged: true
     priority: CRITICAL
@@ -705,7 +716,7 @@ dialogues:
         act: turn
         fx: rise
         tension: 8
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   awards-build-3:
     staged: true
     priority: CRITICAL
@@ -722,7 +733,7 @@ dialogues:
         shot: push
         act: stand
         tension: 8
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   awards-reveal-1:
     staged: true
     priority: CRITICAL
@@ -788,7 +799,7 @@ dialogues:
         shot: low
         fx: thunder
         tension: 10
-        sound: BLOCK_NOTE_BLOCK_BELL
+        sound: cue:chime
   awards-mvp-reveal:
     staged: true
     priority: CRITICAL
@@ -798,7 +809,7 @@ dialogues:
         act: spin
         fx: burst
         tension: 10
-        sound: UI_TOAST_CHALLENGE_COMPLETE
+        sound: cue:reveal
         duration: 4
       - text: "Met {award_value}. Een absolute topprestatie!"
         requires: [award_value]
@@ -815,7 +826,7 @@ dialogues:
         act: wave
         fx: burst
         tension: 4
-        sound: ENTITY_PLAYER_LEVELUP
+        sound: cue:rise
       - text: "Bedankt voor jullie inzet en tot de volgende KMC!"
         shot: crane
         act: nod
@@ -1020,8 +1031,8 @@ games:
     closing: "Wie vindt de snelste route?"
   floor_is_falling:
     description: "De vloer onder je stort stuk voor stuk in terwijl je naar beneden moet."
-    objective: "Daal als eerste af naar de finish, of blijf als laatste over."
-    lore: "De toren brokkelt af, en de enige weg is naar beneden."
+    objective: "Blijf zo lang mogelijk overeind: hoe langer je het volhoudt, hoe meer punten, en wie als laatste overblijft wint."
+    lore: "De toren brokkelt af, en wie blijft staan verliest zijn vloer."
     rules:
       - "Platforms worden eerst oranje, dan rood en storten daarna in."
       - "Een blok waar je op staat valt kort daarna weg, net als bij TNT Run: blijf in beweging."
@@ -1032,7 +1043,7 @@ games:
     warnings:
       - "Blijf niet staan: de vloer onder je gaat."
     duration: "ongeveer 5 minuten"
-    closing: "Hoe lager, hoe dichter bij de winst!"
+    closing: "Blijf in beweging, dan blijf je erbij!"
   maze_protocol:
     description: "Een doolhof vol sloten, codes en schakelaars, met vier rollen die elk iets anders zien."
     objective: "Open als team alle poorten en bereik als eerste de uitgang."
@@ -1197,20 +1208,6 @@ games:
       - "Let op de kant waar de muur vandaan komt: de kleuren zijn de windrichtingen."
     duration: "ongeveer 6 minuten"
     closing: "Houd je ogen open en blijf in beweging!"
-  dodgebolt:
-    description: "De finale: twee teams, een sneeuwbal in je hand en één treffer is genoeg."
-    objective: "Win twee van de drie rondes."
-    lore: "Alleen de twee beste teams halen dit podium, en één pijl beslist alles."
-    rules:
-      - "Twee teams staan op eigen platforms en gooien sneeuwballen met een korte wachttijd."
-      - "Wie geraakt wordt, is eruit voor die ronde."
-      - "Het team dat twee rondes wint, wint de finale."
-    controls:
-      - "Rechtsklik om een sneeuwbal naar de tegenstanders te gooien."
-    warnings:
-      - "Na elke worp moet je even wachten: mik goed."
-    duration: "ongeveer 8 minuten"
-    closing: "Dit is het moment waar jullie voor kwamen!"
   elytra_endrium:
     description: "Race met een elytra door ringen over een parcours in de lucht."
     objective: "Haal de meeste checkpoints en finish zo snel mogelijk."

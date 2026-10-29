@@ -50,10 +50,10 @@ public final class Checklist {
         DEFAULTS.put("validate", "Alle games geconfigureerd (/kmcvalidate)");
         DEFAULTS.put("dryrun", "Dry-run van de rotatie gedaan (/kmcauto dryrun)");
         DEFAULTS.put("setup", "Aantal games, rondes, pauzes en finale ingesteld (/kmcauto start-menu)");
-        DEFAULTS.put("finale", "Finale-arena (Dodgebolt) klaar en getest");
+        DEFAULTS.put("finale", "Finale-arena (alleen met een finale-game ingesteld) klaar en getest");
         DEFAULTS.put("hud", "Tablist en HUD gecontroleerd (/kmchud test)");
         DEFAULTS.put("ceremony", "Opening en ceremonie bekeken (/kmcauto start, /kmcauto skip)");
-        DEFAULTS.put("stream", "Stream: OBS-overlay en clip-markers getest");
+        DEFAULTS.put("stream", "Stream: OBS-overlay getest");
         DEFAULTS.put("tutorial", "Spelers weten hoe het werkt (/tutorial) en hebben hun taal gekozen");
         DEFAULTS.put("bots", "Testbots verwijderd (/kmcbot remove) en testdata gewist");
         DEFAULTS.put("backup", "Backup van de wereld en de plugins gemaakt");

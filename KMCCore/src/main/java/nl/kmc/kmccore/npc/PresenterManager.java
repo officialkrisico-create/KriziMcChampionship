@@ -385,6 +385,11 @@ public final class PresenterManager {
         if (body == null || !body.isValid() || bubble == null || !bubble.isValid()) spawn();
     }
 
+    /** True for the host's body and speech bubble (they can not be hurt, not even by a creative admin). */
+    public boolean owns(org.bukkit.entity.Entity e) {
+        return e != null && ((body != null && body.getUniqueId().equals(e.getUniqueId())) || (bubble != null && bubble.getUniqueId().equals(e.getUniqueId())));
+    }
+
     private void spawn() {
         if (spot == null || spot.getWorld() == null) return;
         removeEntities();

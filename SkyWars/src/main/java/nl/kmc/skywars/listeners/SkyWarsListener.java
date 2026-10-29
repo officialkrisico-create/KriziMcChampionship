@@ -158,8 +158,13 @@ public class SkyWarsListener implements Listener {
      */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTntPlace(BlockPlaceEvent event) {
-        SkyWarsGameManagerV2 gm = gm(); if (gm == null || !gm.isPvpAllowed()) return;
+        SkyWarsGameManagerV2 gm = gm();
+        if (gm == null || !gm.getState().isRunning()) return;
         if (event.getBlock().getType() != Material.TNT) return;
+        if (!gm.isPvpAllowed()) {                              // no TNT before the PvP is on (it would just sit there)
+            if (gm.getStatsMap().get(event.getPlayer().getUniqueId()) != null) event.setCancelled(true);
+            return;
+        }
 
         Player placer = event.getPlayer();
         if (gm.getStatsMap().get(placer.getUniqueId()) == null) return;
@@ -185,6 +190,14 @@ public class SkyWarsListener implements Listener {
 
         block.getWorld().playSound(block.getLocation(),
                 Sound.ENTITY_TNT_PRIMED, 1f, 1f);
+    }
+
+    /** TNT hurts and throws people around but never breaks the map (no griefing). */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onTntExplode(org.bukkit.event.entity.EntityExplodeEvent event) {
+        SkyWarsGameManagerV2 gm = gm();
+        if (gm == null || !gm.getState().isRunning()) return;
+        if (event.getEntity() instanceof TNTPrimed) event.blockList().clear();
     }
 
     /** When a chest is looted empty during the match, break it so players can see it's done. */

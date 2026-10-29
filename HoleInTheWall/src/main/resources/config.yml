@@ -148,6 +148,142 @@ wall-types:
     thickness: 1.0
     speed-mult: 1.6
 
+  # ── More wall types ───────────────────────────────────────────────────
+  # shape MOTIF: a row of slots of gap-width blocks each, the rest of the wall is solid. Motif characters:
+  #   .  open     L  low bar (jump over it)     H  high bar (sneak under it)     #  solid
+  # 'materials' = a random one of them per wall.
+  ARCH:
+    shape: HOLES
+    display-name: "ARCH"
+    materials: [QUARTZ_BLOCK, SMOOTH_QUARTZ, CALCITE]
+    material: QUARTZ_BLOCK
+    holes: 1
+    gap-width: 3.8
+    arch: true                       # the top of the hole narrows
+    height: 5.0
+    thickness: 1.0
+    speed-mult: 1.0
+  WIDE:
+    shape: HOLES
+    display-name: "WIDE OPEN"
+    materials: [LIME_CONCRETE, GREEN_CONCRETE]
+    material: LIME_CONCRETE
+    holes: 1
+    gap-width: 6.0
+    height: 5.0
+    thickness: 1.0
+    speed-mult: 1.0
+  NARROW:
+    shape: HOLES
+    display-name: "NARROW"
+    materials: [BLACK_CONCRETE, GRAY_CONCRETE]
+    material: BLACK_CONCRETE
+    holes: 1
+    gap-width: 1.8
+    height: 5.0
+    thickness: 1.0
+    speed-mult: 0.9
+  TRIPLE:
+    shape: HOLES
+    display-name: "TRIPLE"
+    materials: [LIGHT_BLUE_CONCRETE, BLUE_CONCRETE]
+    material: LIGHT_BLUE_CONCRETE
+    holes: 3
+    gap-width: 2.0
+    height: 5.0
+    thickness: 1.0
+    speed-mult: 1.0
+  COMB:
+    shape: HOLES
+    display-name: "COMB"
+    materials: [MAGENTA_CONCRETE, PURPLE_CONCRETE]
+    material: MAGENTA_CONCRETE
+    holes: 6
+    gap-width: 1.5
+    height: 5.0
+    thickness: 1.0
+    speed-mult: 1.0
+  JUMP_ZONE:
+    shape: MOTIF
+    display-name: "JUMP ZONE"
+    materials: [YELLOW_TERRACOTTA, ORANGE_TERRACOTTA]
+    material: YELLOW_TERRACOTTA
+    motifs: ["L"]
+    gap-width: 5.0                   # one wide low bar: jump over it
+    height: 5.0
+    thickness: 0.6
+    speed-mult: 1.0
+  CROUCH_ZONE:
+    shape: MOTIF
+    display-name: "CROUCH ZONE"
+    materials: [CYAN_TERRACOTTA, LIGHT_BLUE_TERRACOTTA]
+    material: CYAN_TERRACOTTA
+    motifs: ["H"]
+    gap-width: 4.0                   # one wide tunnel: sneak under it
+    height: 5.0
+    thickness: 0.8
+    speed-mult: 1.0
+  DEEP_TUNNEL:
+    shape: MOTIF
+    display-name: "DEEP TUNNEL"
+    materials: [DEEPSLATE_BRICKS, DEEPSLATE_TILES]
+    material: DEEPSLATE_BRICKS
+    motifs: ["H"]
+    gap-width: 4.0
+    height: 5.0
+    thickness: 3.5                   # a long tunnel
+    speed-mult: 0.9
+  JUMP_OR_DUCK:
+    shape: MOTIF
+    display-name: "JUMP OR DUCK"
+    materials: [RED_TERRACOTTA, BROWN_TERRACOTTA]
+    material: RED_TERRACOTTA
+    motifs: ["L.H", "H.L"]           # mirrored at random
+    gap-width: 1.9
+    height: 5.0
+    thickness: 0.8
+    speed-mult: 1.0
+  SLALOM:
+    shape: MOTIF
+    display-name: "SLALOM"
+    materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: WHITE_CONCRETE
+    motifs: [".#.#.", "#.#.#.#"]
+    gap-width: 1.7
+    height: 5.0
+    thickness: 1.0
+    speed-mult: 1.0
+  HURDLES:
+    shape: MOTIF
+    display-name: "HURDLES"
+    materials: [ORANGE_CONCRETE, RED_CONCRETE]
+    material: ORANGE_CONCRETE
+    motifs: ["LL.LL", "L.L.L"]
+    gap-width: 1.8
+    height: 5.0
+    thickness: 0.6
+    speed-mult: 1.0
+  GAUNTLET:
+    shape: MOTIF
+    display-name: "GAUNTLET"
+    materials: [PURPLE_TERRACOTTA, MAGENTA_TERRACOTTA]
+    material: PURPLE_TERRACOTTA
+    motifs: ["L.H.L", "H.L.H", "L.#.H"]
+    gap-width: 1.7
+    height: 5.0
+    thickness: 0.8
+    speed-mult: 1.0
+  LOW_AND_HIGH:
+    shape: MOTIF
+    display-name: "LOW & HIGH"
+    materials: [GOLD_BLOCK, RAW_GOLD_BLOCK]
+    material: GOLD_BLOCK
+    motifs: ["LHLH", "HLHL"]
+    gap-width: 2.2
+    height: 5.0
+    thickness: 0.7
+    speed-mult: 1.0
+
 # ----------------------------------------------------------------------
 # Patterns — a pattern is a run of walls from ONE direction; the next pattern comes from another.
 # weight = how likely; min-time/max-time = seconds into the round it can appear;
@@ -199,6 +335,72 @@ patterns:
     min-time: 30
     rotation: 6
     steps: [ { type: NORMAL, count: 2 } ]
+  arches:
+    weight: 3
+    steps: [ { type: ARCH, count: 4 } ]
+  wide_and_narrow:
+    weight: 3
+    min-time: 6
+    steps:
+      - { type: WIDE,   count: 1 }
+      - { type: NARROW, count: 1 }
+      - { type: WIDE,   count: 1 }
+      - { type: NARROW, count: 1 }
+  triples:
+    weight: 3
+    min-time: 10
+    steps: [ { type: TRIPLE, count: 3 } ]
+  comb:
+    weight: 2
+    min-time: 22
+    steps: [ { type: COMB, count: 3 } ]
+  jump_zone:
+    weight: 3
+    min-time: 6
+    steps: [ { type: JUMP_ZONE, count: 3 } ]
+  crouch_zone:
+    weight: 3
+    min-time: 10
+    steps: [ { type: CROUCH_ZONE, count: 3 } ]
+  tunnel_run:
+    weight: 2
+    min-time: 18
+    steps: [ { type: DEEP_TUNNEL, count: 2 }, { type: JUMP_ZONE, count: 1 } ]
+  jump_or_duck:
+    weight: 3
+    min-time: 14
+    steps: [ { type: JUMP_OR_DUCK, count: 4 } ]
+  slalom:
+    weight: 3
+    min-time: 12
+    steps: [ { type: SLALOM, count: 3 } ]
+  hurdle_run:
+    weight: 3
+    min-time: 16
+    steps: [ { type: HURDLES, count: 3 } ]
+  gauntlet:
+    weight: 2
+    min-time: 30
+    steps: [ { type: GAUNTLET, count: 3 } ]
+  everything:
+    weight: 2
+    min-time: 35
+    steps:
+      - { type: ARCH,         count: 1 }
+      - { type: JUMP_OR_DUCK, count: 1 }
+      - { type: SLALOM,       count: 1 }
+      - { type: LOW_AND_HIGH, count: 1 }
+      - { type: COMB,         count: 1 }
+      - { type: FAST,         count: 1 }
+  warm_up_wide:
+    weight: 2
+    max-time: 20
+    steps: [ { type: WIDE, count: 3 }, { type: ARCH, count: 2 } ]
+  sweeping_arches:
+    weight: 1
+    min-time: 40
+    rotation: 5
+    steps: [ { type: ARCH, count: 2 }, { type: TRIPLE, count: 1 } ]
 
 # ----------------------------------------------------------------------
 # Special events — temporary twists. Every number below is a parameter, so new events are just new entries.
@@ -266,3 +468,8 @@ points:
     default: 5
   # Walls survived in one round that triggers the "Needle Threader" achievement
   walls-milestone: 25
+
+# ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
+boots-mode:
+  enabled: true
+  radius: 12

@@ -33,7 +33,6 @@
         <module name="MazeProtocol" />
         <module name="SpeedBuild" />
         <module name="TGTTOS" />
-        <module name="Dodgebolt" />
         <module name="kmc-storage" />
         <module name="ZoneZero" />
         <module name="DungeonDraft" />
@@ -42,6 +41,7 @@
     </annotationProcessing>
     <bytecodeTargetLevel>
       <module name="CoreCharge" target="21" />
+      <module name="Dodgebolt" target="21" />
       <module name="FactoryFrenzy" target="21" />
       <module name="LuckyBlock" target="25" />
       <module name="ParkourWarrior" target="21" />

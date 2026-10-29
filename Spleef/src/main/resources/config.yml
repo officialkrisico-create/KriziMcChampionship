@@ -53,12 +53,14 @@ game:
 # Snowball powerups
 # ================================================================
 
-# Stamina: breaking a floor block costs hunger and the hunger comes back slowly, so you cannot dig for ever
-# without thinking. At 0 you are too tired to dig until some hunger has come back.
+# Stamina: breaking a floor block costs stamina (shown on the experience bar, your hunger stays full so you can
+# keep sprinting) and it comes back quickly, so you cannot dig for ever without thinking. Below 1 you are too tired
+# to dig until some has come back.
 stamina:
   enabled: true
-  hunger-per-block: 1          # hunger points (half drumsticks) per broken block; the bar holds 20
-  regen-seconds-per-point: 1.5 # one point back every this many seconds
+  max: 30                      # the size of the bar
+  cost-per-block: 1            # per broken block
+  regen-per-second: 4.0        # how fast it comes back
 
 powerups:
   enabled: true
@@ -68,6 +70,17 @@ powerups:
   
   # How many snowballs in each drop
   snowball-count: 4
+
+  # What a drop can be (relative chances). Everything except snowballs is used up the moment you walk over it.
+  #   snowballs      a stack of snowballs to knock people around
+  #   stamina        STAMINA REFILL: your stamina bar is full again at once
+  #   free_dig       FREE DIG: digging costs no stamina for free-dig-seconds
+  #   speed          SPEED: Speed II for speed-seconds
+  #   jump           LEAP: Jump Boost for jump-seconds
+  weights: { snowballs: 40, stamina: 25, free_dig: 15, speed: 12, jump: 8 }
+  free-dig-seconds: 8
+  speed-seconds: 8
+  jump-seconds: 8
   
   # Knockback strength when a snowball hits a player
   # 1.0 = vanilla, 2.0 = double, etc.
@@ -128,3 +141,8 @@ arena:
   layers: {}
   player-spawns: []
   void-y: 0
+
+# ── Series: this game is played this many times in a row; every round pays a share, so the whole series is worth one game ──
+series:
+  rounds: 3
+  break-seconds: 12     # pause between two rounds (players wait in the lobby)

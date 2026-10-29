@@ -134,6 +134,8 @@ public class PointsManager {
     private int credit(UUID uuid, int amount, Ctx ctx) {
         if (amount <= 0) return 0;
         if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }   // dry-run: no points
+        amount = nl.kmc.core.PointScale.apply(amount);                                   // a round of a series pays a share
+        amount = gameScale(ctx != null ? ctx.gameId() : null, amount);                                         // the per-game balance knob
 
         PlayerData pd = plugin.getPlayerDataManager().get(uuid);
         if (pd == null) return 0;
@@ -161,6 +163,8 @@ public class PointsManager {
     private int creditTeam(String teamId, int amount, Ctx ctx) {
         if (amount <= 0) return 0;
         if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }
+        amount = nl.kmc.core.PointScale.apply(amount);
+        amount = gameScale(ctx != null ? ctx.gameId() : null, amount);
         KMCTeam t = plugin.getTeamManager().getTeam(teamId);
         if (t == null) return 0;
         int before = amount;
@@ -251,6 +255,24 @@ public class PointsManager {
         if (pointsCfg.contains(path)) return pointsCfg.getInt(path);
         if (position > getMaxTrackedPosition()) return getPlacementLast();
 
+        // Between two explicit places (8th = 150 and 32nd = 10) the points fall in a straight line from one to the other: the smooth
+        // curve from the 1st place used to give the 9th place 374, far more than the 4th to the 8th.
+        var ov = pointsCfg.getConfigurationSection("placement.overrides");
+        if (ov != null) {
+            int lo = -1, hi = -1;
+            for (String k : ov.getKeys(false)) {
+                try {
+                    int n = Integer.parseInt(k);
+                    if (n < position && n > lo) lo = n;
+                    if (n > position && (hi < 0 || n < hi)) hi = n;
+                } catch (NumberFormatException ignored) { }
+            }
+            if (lo > 0 && hi > 0) {
+                int vLo = ov.getInt(String.valueOf(lo)), vHi = ov.getInt(String.valueOf(hi));
+                return (int) Math.round(vLo + (vHi - vLo) * (position - lo) / (double) (hi - lo));
+            }
+        }
+
         int first = getPlacementFirst();
         int last  = getPlacementLast();
         int maxPos = getMaxTrackedPosition();
@@ -259,11 +281,29 @@ public class PointsManager {
     }
 
     /** Awards placement points (routes through central method → team auto-credited). */
-    public int awardPlayerPlacement(UUID uuid, int position) {
+    public int awardPlayerPlacement(UUID uuid, int position) { return awardPlayerPlacement(uuid, position, null); }
+
+    public int awardPlayerPlacement(UUID uuid, int position, String gameId) {
         int base   = getBasePointsForPlacement(position);
         double mul = placementUsesMultiplier() ? getCurrentMultiplier() : 1.0;
         int award  = (int) Math.round(base * mul);
-        return credit(uuid, award, new Ctx("PLACEMENT", null, base, mul));
+        return credit(uuid, award, new Ctx("PLACEMENT", gameId, base, mul));
+    }
+
+    /**
+     * The balance knob per game: `game-scale.<gameId>` in points.yml multiplies everything that game pays (kills, objectives,
+     * placements, team bonuses), so a game that pays too much or too little can be tuned without touching its own config.
+     */
+    private int gameScale(String gameId, int amount) {
+        if (amount <= 0) return amount;
+        if (gameId == null) {                                  // e.g. a kill: the game that is being played now
+            var active = plugin.getGameManager() != null ? plugin.getGameManager().getActiveGame() : null;
+            if (active != null) gameId = active.getId();
+        }
+        if (gameId == null) return amount;
+        double f = pointsCfg.getDouble("game-scale." + gameId, 1.0);
+        if (f <= 0 || f == 1.0) return amount;
+        return Math.max(1, (int) Math.round(amount * f));
     }
 
     // ----------------------------------------------------------------
@@ -298,7 +338,9 @@ public class PointsManager {
     // beyond individual scores. Does NOT affect personal points.
     // ----------------------------------------------------------------
 
-    public int awardTeamPlacement(String teamId, int position) {
+    public int awardTeamPlacement(String teamId, int position) { return awardTeamPlacement(teamId, position, null); }
+
+    public int awardTeamPlacement(String teamId, int position, String gameId) {
         KMCTeam team = plugin.getTeamManager().getTeam(teamId);
         if (team == null) return 0;
         if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }   // dry-run: no team bonus
@@ -314,7 +356,7 @@ public class PointsManager {
         double mul = pointsCfg.getBoolean("team-placement.apply-multiplier", true)
                 ? getCurrentMultiplier() : 1.0;
         int award = (int) Math.round(base * mul);
-        return creditTeam(teamId, award, new Ctx("TEAM_PLACEMENT", null, base, mul));
+        return creditTeam(teamId, award, new Ctx("TEAM_PLACEMENT", gameId, base, mul));
     }
 
     // ----------------------------------------------------------------

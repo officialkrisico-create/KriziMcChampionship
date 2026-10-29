@@ -120,19 +120,10 @@ commands:
     description: "Say GG after a game (sportsmanship button)"
     usage: /gg
 
-  clip:
-    description: "Mark a moment for the editors (/clip <text>), list markers, start the stream clock"
-    usage: /clip <text|list|start>
-
   kmcaudit:
     description: "Safe-teleport audit: which teleports were corrected or unsafe"
     usage: /kmcaudit [clear]
     permission: kmc.audit
-
-  kmcapi:
-    description: "Live-data API / stream overlay server"
-    usage: /kmcapi <status|start|stop>
-    permission: kmc.api.admin
 
   kmcspec:
     description: "Spectator: teleport menu, follow a player"
@@ -269,12 +260,6 @@ commands:
     permission: kmc.medals
     aliases: [momentum]
 
-  kmcpowerrank:
-    description: View team power rankings (ELO)
-    usage: /kmcpowerrank
-    permission: kmc.medals
-    aliases: [powerrank, powerrankings]
-
   kmcwinner:
     description: Preview or skip the Winner Ceremony 2.0 (admin)
     usage: /kmcwinner [test|skip]
@@ -343,7 +328,6 @@ permissions:
   kmc.lobby.build:      { description: Build in the lobby (anti-grief exempt), default: op }
   kmc.audit:            { description: View the safe-teleport audit, default: op }
   kmc.api.admin:        { description: Control the live-data API,   default: op }
-  kmc.clip.admin:       { description: Reset the clip-marker clock, default: op }
   kmc.tournament.admin: { description: Manage tournament,       default: op }
   kmc.game.admin:       { description: Manage games,            default: op }
   kmc.npc.admin:        { description: Manage NPCs,             default: op }

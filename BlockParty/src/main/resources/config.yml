@@ -123,7 +123,7 @@ block-party:
     enabled: true
     start-round: 3
     every-n-rounds: 1
-    chance: 0.25               # share of the players alive that gets one (at least one player)
+    chance: 0.25               # powerups per round = this x the players alive (at least one); they lie on the floor, walk over one
     slot: 5                    # 0-8; the round's colour block is in slot inventory-slot
     weights: { color_bomb: 20, color_tp: 20, second_chance: 15, speed_boost: 25, freeze: 20 }
     color-bomb-radius: 2
@@ -159,3 +159,13 @@ post-game-reset-ticks: 100
 
 reconnect:
   timeout-seconds: 120
+
+# ── Series: this game is played this many times in a row; every round pays a share, so the whole series is worth one game ──
+series:
+  rounds: 3
+  break-seconds: 12     # pause between two rounds (players wait in the lobby)
+
+# ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
+boots-mode:
+  enabled: true
+  radius: 12

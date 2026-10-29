@@ -62,6 +62,11 @@ public class PowerupSpawner {
             if (item != null && !item.isDead()) item.remove();
         }
         activeAt.clear();
+        // Anything tagged that is still lying around (a replaced spawn, a reload ...) goes too.
+        var tag = new NamespacedKey(plugin, SPAWNER_KEY);
+        for (World w : Bukkit.getWorlds())
+            for (Item it : w.getEntitiesByClass(Item.class))
+                if (it.getPersistentDataContainer().has(tag, PersistentDataType.STRING)) it.remove();
     }
 
     /** Refills one specific location if it's currently empty. */

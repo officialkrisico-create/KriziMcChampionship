@@ -28,16 +28,22 @@ import java.util.*;
  * The live player ranking on NPCs: place a mannequin at slot 1…10 ({@code /kmcnpc rank set <1-10>}) and it
  * wears the skin of whoever is at that rank, with the place, the points and the team above its head —
  * updated every few seconds. One extra display ({@code /kmcnpc rank own}) shows <em>each viewer</em> their
- * own position (other players do not see it).
+ * own position (other players do not see it). The same goes for the <em>teams</em>
+ * ({@code /kmcnpc rank team set <1-8>}): a mannequin in the team's colour, with the skin of its best scorer.
  */
 public final class RankNpcManager implements Listener {
 
     public static final int MAX_SLOT = 10;
+    public static final int MAX_TEAM_SLOT = 8;
 
     private final KMCCore plugin;
     private final File file;
     private final Map<Integer, Location> slots = new TreeMap<>();
     private Location ownSpot;
+    private final Map<Integer, Location> teamSlots = new TreeMap<>();
+    private final Map<Integer, Mannequin> teamBodies = new HashMap<>();
+    private final Map<Integer, TextDisplay> teamLabels = new HashMap<>();
+    private final Map<Integer, String> teamShown = new HashMap<>();
 
     private final Map<Integer, Mannequin> bodies = new HashMap<>();
     private final Map<Integer, TextDisplay> labels = new HashMap<>();
@@ -86,9 +92,28 @@ public final class RankNpcManager implements Listener {
         return true;
     }
 
+    public void setTeamSlot(int rank, Location where) {
+        if (rank < 1 || rank > MAX_TEAM_SLOT) return;
+        removeTeamEntities(rank);
+        teamSlots.put(rank, where.clone());
+        save();
+        refresh();
+    }
+
+    public boolean removeTeamSlot(int rank) {
+        if (teamSlots.remove(rank) == null) return false;
+        removeTeamEntities(rank);
+        save();
+        return true;
+    }
+
+    public Map<Integer, Location> getTeamSlots() { return Collections.unmodifiableMap(teamSlots); }
+
     public void removeAllSlots() {
         for (int r : new ArrayList<>(slots.keySet())) removeSlotEntities(r);
         slots.clear();
+        for (int r : new ArrayList<>(teamSlots.keySet())) removeTeamEntities(r);
+        teamSlots.clear();
         removeOwnSpot();
         save();
         sweepOrphans();
@@ -111,6 +136,82 @@ public final class RankNpcManager implements Listener {
             catch (Throwable t) { plugin.getLogger().fine("rank npc " + rank + ": " + t); }
         }
         refreshOwn(board);
+        refreshTeams();
+    }
+
+    private void refreshTeams() {
+        if (teamSlots.isEmpty()) return;
+        List<KMCTeam> ranking = plugin.getTeamManager().getTeamsSortedByPoints();
+        for (var e : teamSlots.entrySet()) {
+            Location at = e.getValue();
+            if (at.getWorld() == null || !at.getChunk().isLoaded()) continue;
+            KMCTeam team = e.getKey() <= ranking.size() ? ranking.get(e.getKey() - 1) : null;
+            try { renderTeamSlot(e.getKey(), at, team); }
+            catch (Throwable t) { plugin.getLogger().fine("team rank npc " + e.getKey() + ": " + t); }
+        }
+    }
+
+    private void renderTeamSlot(int rank, Location at, KMCTeam team) {
+        Mannequin body = teamBodies.get(rank);
+        TextDisplay label = teamLabels.get(rank);
+        if (body == null || !body.isValid()) {
+            body = at.getWorld().spawn(at, Mannequin.class, m -> {
+                m.setImmovable(true);
+                m.setGravity(false);
+                m.setInvulnerable(true);
+                m.setSilent(true);
+                m.setPersistent(false);
+                m.setCustomNameVisible(false);
+                m.setDescription(null);
+                m.getPersistentDataContainer().set(tagKey(), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            });
+            teamBodies.put(rank, body);
+            teamShown.remove(rank);
+        }
+        if (label == null || !label.isValid()) {
+            label = at.getWorld().spawn(at.clone().add(0, 2.35, 0), TextDisplay.class, d -> {
+                d.setBillboard(Display.Billboard.CENTER);
+                d.setPersistent(false);
+                d.setSeeThrough(false);
+                d.setShadowed(true);
+                d.setDefaultBackground(false);
+                d.setBackgroundColor(org.bukkit.Color.fromARGB(0, 0, 0, 0));
+                d.getPersistentDataContainer().set(tagKey(), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+            });
+            teamLabels.put(rank, label);
+        }
+        String id = team != null ? team.getId() : null;
+        if (!Objects.equals(teamShown.get(rank), id)) {
+            if (team != null) dressTeam(body, team);
+            if (id != null) teamShown.put(rank, id); else teamShown.remove(rank);
+        }
+        if (team == null) label.text(legacy("§f§l" + rank + ".\n§8—"));
+        else label.text(legacy("§f§l" + rank + ".\n" + team.getColor() + "§l" + team.getDisplayName()
+                + "\n§e" + team.getPoints() + " §6●\n§7" + team.getMembers().size() + " spelers"));
+    }
+
+    /** The skin of the team's best scorer, a full leather set in the team's colour. */
+    private void dressTeam(Mannequin body, KMCTeam team) {
+        try {
+            PlayerData best = null;
+            for (PlayerData pd : plugin.getPlayerDataManager().getLeaderboard())
+                if (team.hasMember(pd.getUuid())) { best = pd; break; }
+            if (best != null) applySkin(body, best);
+            org.bukkit.Color c = nl.kmc.kmccore.util.TeamArmor.chatColorToColor(team.getColor());
+            var eq = body.getEquipment();
+            eq.setHelmet(leather(org.bukkit.Material.LEATHER_HELMET, c));
+            eq.setChestplate(leather(org.bukkit.Material.LEATHER_CHESTPLATE, c));
+            eq.setLeggings(leather(org.bukkit.Material.LEATHER_LEGGINGS, c));
+            eq.setBoots(leather(org.bukkit.Material.LEATHER_BOOTS, c));
+        } catch (Throwable t) {
+            plugin.getLogger().fine("team rank npc dress " + team.getId() + ": " + t);
+        }
+    }
+
+    private static org.bukkit.inventory.ItemStack leather(org.bukkit.Material m, org.bukkit.Color c) {
+        var it = new org.bukkit.inventory.ItemStack(m);
+        if (it.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta lm) { lm.setColor(c); it.setItemMeta(lm); }
+        return it;
     }
 
     private void renderSlot(int rank, Location at, PlayerData pd) {
@@ -222,6 +323,8 @@ public final class RankNpcManager implements Listener {
         for (Mannequin b : bodies.values()) if (b != null && b.getUniqueId().equals(id)) return true;
         for (TextDisplay l : labels.values()) if (l != null && l.getUniqueId().equals(id)) return true;
         for (TextDisplay l : ownLabels.values()) if (l != null && l.getUniqueId().equals(id)) return true;
+        for (Mannequin b : teamBodies.values()) if (b != null && b.getUniqueId().equals(id)) return true;
+        for (TextDisplay l : teamLabels.values()) if (l != null && l.getUniqueId().equals(id)) return true;
         return false;
     }
 
@@ -256,6 +359,12 @@ public final class RankNpcManager implements Listener {
                 if (removeSlot(e.getKey())) n++;
             }
         }
+        for (var e : new ArrayList<>(teamSlots.entrySet())) {
+            Location l = e.getValue();
+            if (l.getWorld() != null && l.getWorld().equals(at.getWorld()) && l.distanceSquared(at) <= radius * radius) {
+                if (removeTeamSlot(e.getKey())) n++;
+            }
+        }
         if (ownSpot != null && ownSpot.getWorld() != null && ownSpot.getWorld().equals(at.getWorld())
                 && ownSpot.distanceSquared(at) <= radius * radius) {
             if (removeOwnSpot()) n++;
@@ -284,6 +393,14 @@ public final class RankNpcManager implements Listener {
         shown.remove(rank);
     }
 
+    private void removeTeamEntities(int rank) {
+        Mannequin b = teamBodies.remove(rank);
+        if (b != null) b.remove();
+        TextDisplay l = teamLabels.remove(rank);
+        if (l != null) l.remove();
+        teamShown.remove(rank);
+    }
+
     private void clearOwn() {
         for (TextDisplay d : ownLabels.values()) if (d != null) d.remove();
         ownLabels.clear();
@@ -295,7 +412,17 @@ public final class RankNpcManager implements Listener {
         for (int r : new ArrayList<>(bodies.keySet())) removeSlotEntities(r);
         for (Entity e : new ArrayList<Entity>(labels.values())) e.remove();
         labels.clear();
+        for (int r : new ArrayList<>(teamBodies.keySet())) removeTeamEntities(r);
+        for (Entity e : new ArrayList<Entity>(teamLabels.values())) e.remove();
+        teamLabels.clear();
         clearOwn();
+    }
+
+    /** The rank NPCs and their texts can not be hurt, not even by a creative-mode admin. */
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
+    public void onDamage(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (e.getEntity().getPersistentDataContainer().has(tagKey(), org.bukkit.persistence.PersistentDataType.BYTE)
+                || (plugin.getPresenter() != null && plugin.getPresenter().owns(e.getEntity()))) e.setCancelled(true);
     }
 
     @EventHandler
@@ -324,12 +451,22 @@ public final class RankNpcManager implements Listener {
             }
         }
         ownSpot = y.getLocation("own");
+        var ts = y.getConfigurationSection("team-slots");
+        if (ts != null) {
+            for (String k : ts.getKeys(false)) {
+                try {
+                    Location l = ts.getLocation(k);
+                    if (l != null) teamSlots.put(Integer.parseInt(k), l);
+                } catch (NumberFormatException ignored) { }
+            }
+        }
     }
 
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
         for (var e : slots.entrySet()) y.set("slots." + e.getKey(), e.getValue());
         if (ownSpot != null) y.set("own", ownSpot);
+        for (var e : teamSlots.entrySet()) y.set("team-slots." + e.getKey(), e.getValue());
         try { y.save(file); }
         catch (IOException ex) { plugin.getLogger().warning("Could not save rank-npcs.yml: " + ex.getMessage()); }
     }

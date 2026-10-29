@@ -107,7 +107,6 @@ public final class FanFavoriteManager {
     }
 
     private String nameOf(UUID uuid) {
-        var off = Bukkit.getOfflinePlayer(uuid);
-        return off.getName() != null ? off.getName() : uuid.toString().substring(0, 8);
+        return nl.kmc.kmccore.util.PlayerNames.orShort(uuid);
     }
 }

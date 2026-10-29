@@ -138,6 +138,8 @@ sb:
     top: "&e&lTOP SPELERS"
     kd: "&7Kills &a{0}  &7Deaths &c{1}"
     streak: "&7Reeks &6{0}"
+    round: "&7Ronde &e{0}&7/&e{1}"
+    break: "&7Volgende ronde over &f{0}s"
 
 # Commentary op grote momenten ({0} = spelernaam)
 commentary:
@@ -393,6 +395,7 @@ bingo:
 # ── Block Party ───────────────────────────────────────────────────────────────
 bp:
   powerup:
+    dropped: "&d✦ Er liggen powerups op de vloer!"
     got: "&d✦ Je kreeg: {0}"
     passive: "&7Tweede Kans werkt vanzelf: hij redt je als je zou afvallen."
     too-late: "&cTe laat: gebruik een powerup terwijl de vloer er nog ligt."
@@ -696,7 +699,7 @@ floor:
   go:
     title: "&c&lDAAL AF!"
     descent: "&7Eerst bij de finish onderaan"
-    survivors: "&7Blijf als laatste over"
+    survivors: "&7Blijf in beweging: wie het langst blijft staan wint"
   warn: "&c⚠ De vloer van niveau {0} stort zo in!"
   level: "&eNiveau {0}/{1}"
   cp: "&c✔ Checkpoint {0}/{1}"
@@ -798,6 +801,12 @@ maze:
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
+  round:
+    end:
+      title: "&6&lRONDE {0} VOORBIJ"
+      sub: "&7Beste van de ronde: &e{0} &7({1} kills)"
+      chat: "&6[QuakeCraft] &eRonde {0}/{1} voorbij! &7Beste: &f{2} &7({3} kills, +{4} ptn)"
+    start: "&7Ronde {0}/{1}"
   go-sub: "&eVeel succes en plezier!"
   intro-sub: "&eEerste die de kill-limiet haalt wint"
   tut:
@@ -872,18 +881,23 @@ speedbuild:
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
-  exhausted: "&cJe bent uitgeput! Wacht tot je honger terugkomt."
+  exhausted: "&cJe bent uitgeput! Wacht tot je stamina (XP-balk) terugkomt."
   intro-sub: "&bBreek de vloer onder je tegenstanders"
   tut:
     "1": "&7Breek de sneeuwvloer onder je tegenstanders weg."
     "2": "&7Val jij in de void? Dan ben je uitgeschakeld."
     "3": "&7Laatste speler die overblijft wint!"
-    "4": "&7Graven kost honger: je honger komt langzaam terug, dus verspil geen blokken."
+    "4": "&7Graven kost stamina (je XP-balk): die komt snel terug, maar pak powerups voor een volle balk."
   go-sub: "&eBreek de vloer!"
   out:
     title: "&c&lUitgeschakeld!"
   shovel: "&b&lSpleef-schep"
   snowballs: "&b❄ Sneeuwballen! Rechtsklik om te gooien"
+  pu:
+    stamina: "&a⚡ Stamina-refill! Je balk is weer vol."
+    free_dig: "&6⛏ Gratis graven voor {0} seconden!"
+    speed: "&bSpeed voor {0} seconden!"
+    jump: "&dSprongboost voor {0} seconden!"
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
@@ -952,51 +966,6 @@ director:
     versus: "{0} &7tegen {1}"
     points: "&7Stand: &e{0} &7- &e{1} &7punten"
     title: "&6&l🏆 FINALE"
-
-# ── Dodgebolt (finale) ────────────────────────────────────────────────────────
-dodgebolt:
-  intro-sub: "&eTwee teams, één duel"
-  tut:
-    "1": "&c&l» &fTwee teams staan tegenover elkaar op hun eigen platform."
-    "2": "&c&l» &fEen treffer schakelt een speler uit voor de ronde."
-    "3": "&c&l» &fGooi sneeuwballen (met een korte wachttijd), of schiet pijlen als de game dat zo heeft ingesteld."
-    "4": "&c&l» &fHet team dat de meeste rondes wint, wint het duel!"
-  bow: "&c&lDodgebolt-boog"
-  snowball: "&b&lSneeuwbal"
-  round:
-    title: "&c&lRONDE {0}"
-    sub: "&7Stand: &e{0} &7- &e{1}"
-    result: "&6[Dodgebolt] &eRonde {0}: {1} &8— &7{2} &8(&e{3} &7- &e{4}&8)"
-    draw: "&7&lGELIJKSPEL"
-    won: "{0} &a&lWINT DE RONDE"
-  go:
-    title: "&a&lSCHIET!"
-    sub: "&7Raak de tegenstander"
-  supply: "&e➶ Nieuwe pijlen op je platform!"
-  nobody: "niemand"
-  reason:
-    more-alive: "meer spelers over"
-    more-kills: "meeste treffers"
-    draw: "gelijke stand — de ronde wordt overgespeeld"
-    eliminated: "alle tegenstanders uitgeschakeld"
-  out:
-    title: "&c&lGERAAKT!"
-    sub: "&7Je ligt eruit tot de volgende ronde"
-  hit: "&c☠ &f{0} &7is geraakt door &f{1}"
-  arrow: "&c☠ &f{0} &7is geraakt"
-  void: "&c☠ &f{0} &7viel van het platform"
-  quit: "&c☠ &f{0} &7heeft de game verlaten"
-  final:
-    header: "&6&l═══ DODGEBOLT — EINDSTAND ═══"
-    winner: "&eWinnaar: {0} &8(&e{1} &7- &e{2}&8)"
-    title: "&6&l🏆 WINNAAR"
-  sb:
-    round: "&7Ronde &e{0}"
-    alive: "&7Over: &a{0} &7vs &a{1}"
-    time: "&7Tijd: &c{0}s"
-    in: "&aJe bent nog in!"
-    out: "&cUitgeschakeld"
-    kills: "&7Treffers: &e{0}"
 
 # ── Score-rapport, awards, credits, feedback, statsbook, records ──────────────
 score:
@@ -1150,12 +1119,18 @@ cams:
   kill: "&c☠ &7Uitgeschakeld door &f{0}"
   finish: "&6&l🏁 &e{0} &7wint de race!"
 
+series:
+  round-over:
+    title: "&6&lRONDE {0}/{1} VOORBIJ"
+    sub: "&7{0}"
+    chat: "&6[KMC] &eRonde {0}/{1} voorbij: &f{2}&e. &7Ronde {3} begint zo..."
 gg:
   button: "&a&l[ GG ]"
   hover: "Klik om GG te zeggen!"
   closed: "&7Het GG-venster is gesloten."
   already: "&7Je hebt al GG gezegd!"
   line: "&a&lGG &7— &f{0}"
+  self: "&a&lGG! &7+1 sportiviteit"
 
 consolation:
   title: "&6&lDE HOUTEN LEPEL"
@@ -1354,6 +1329,8 @@ crafting:
     cooldown: "&7Even wachten: nog &e{0}s &7bij deze stapel."
     full: "&cJe draagt al het maximum ({0}). Lever eerst in!"
     empty: "&c{0} is op — de stapel vult zich zo weer aan."
+  chest:
+    foreign: "&cDit is de teamkist van een ander team."
   submit:
     ok: "&a{0} items ingeleverd"
     nothing: "&7Je hebt niets bij je wat jullie bestelling nodig heeft."

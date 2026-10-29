@@ -858,8 +858,9 @@ public class AutomationManager {
 
     private boolean shouldPlayFinale() {
         var cfg = plugin.getConfig();
-        if (!cfg.getBoolean("automation.finale.enabled", true)) return false;
-        String gameId = cfg.getString("automation.finale.game", "dodgebolt");
+        if (!cfg.getBoolean("automation.finale.enabled", false)) return false;
+        if (cfg.getString("automation.finale.game", "").isBlank()) return false;                // no finale game: the tournament ends on points
+        String gameId = cfg.getString("automation.finale.game", "");
         KMCGame game = plugin.getGameManager().getGame(gameId);
         if (game == null) {
             plugin.getLogger().warning("[KMC] Finale staat aan maar game '" + gameId + "' bestaat niet — geen finale.");
@@ -1094,7 +1095,7 @@ public class AutomationManager {
             case READY_CHECK  -> beginReadyStep();
             case VOTING       -> enterVoting();
             case PRE_START    -> enterPreStart(finalePhase
-                    ? plugin.getGameManager().getGame(plugin.getConfig().getString("automation.finale.game", "dodgebolt"))
+                    ? plugin.getGameManager().getGame(plugin.getConfig().getString("automation.finale.game", ""))
                     : plugin.getGameManager().getNextGame());
             default           -> {}
         }
@@ -1168,7 +1169,7 @@ public class AutomationManager {
     private void continueAfterReady() {
         if (finalePhase) {
             enterPreStart(plugin.getGameManager().getGame(
-                    plugin.getConfig().getString("automation.finale.game", "dodgebolt")));
+                    plugin.getConfig().getString("automation.finale.game", "")));
         } else if (plugin.getConfig().getBoolean("games.voting-enabled", true)) {
             enterVoting();
         } else {
@@ -1645,7 +1646,7 @@ public class AutomationManager {
                 List<String> names = new ArrayList<>();
                 for (java.util.UUID id : members) {
                     var op = Bukkit.getOfflinePlayer(id);
-                    String name = op.getName() != null ? op.getName() : id.toString().substring(0, 8);
+                    String name = nl.kmc.kmccore.util.PlayerNames.orShort(id);
                     names.add((op.isOnline() ? "&a" : "&7") + name);
                 }
                 // Wrapped so a full team never runs off the edge of the chat window.

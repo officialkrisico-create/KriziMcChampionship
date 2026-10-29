@@ -40,6 +40,21 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     private BossBar    bossBar;
     private int        remainingSeconds;
 
+    // ── Rounds: a match is several rounds; the winner is who has the most kills over all of them ─────────
+    private int round = 1;
+    private int breakLeft;
+    /** Kills a player had when the current round began (round kills = kills - this). */
+    private final Map<UUID, Integer> roundBase = new HashMap<>();
+
+    private int rounds() { return Math.max(1, plugin.getConfig().getInt("game.rounds", 3)); }
+
+    private int roundSeconds() {
+        return rounds() > 1 ? plugin.getConfig().getInt("game.round-duration-seconds", 180)
+                            : plugin.getConfig().getInt("game.max-duration-seconds", 600);
+    }
+
+    private int roundKills(PlayerState ps) { return ps.getKills() - roundBase.getOrDefault(ps.getUuid(), 0); }
+
     private World   arenaWorld;
     private boolean arenaWorldPreviousPvp;
     private long    arenaWorldPreviousTime;
@@ -52,7 +67,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
      * tutorial, countdown) are config-driven and designed to be reused by
      * future KMC minigames that want a cinematic start.
      */
-    public enum MatchPhase { INITIALIZING, INTRODUCTION, TUTORIAL, COUNTDOWN, RUNNING, ENDING, POST_GAME }
+    public enum MatchPhase { INITIALIZING, INTRODUCTION, TUTORIAL, COUNTDOWN, RUNNING, ROUND_BREAK, ENDING, POST_GAME }
 
     private MatchPhase phase = MatchPhase.INITIALIZING;
 
@@ -112,7 +127,9 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     // ── Start-flow entry point (base lifecycle has reached ACTIVE) ────────────
     @Override
     protected void onGameStart() {
-        remainingSeconds = plugin.getConfig().getInt("game.max-duration-seconds", 600);
+        round = 1;
+        roundBase.clear();
+        remainingSeconds = roundSeconds();
         arenaWorld = plugin.getArenaManager().getArenaWorld();
         if (arenaWorld != null) {
             arenaWorldPreviousPvp = arenaWorld.getPVP();      // vanilla PvP stays as it is: only the weapons kill
@@ -159,11 +176,18 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         updateBossBar();
 
         gameTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused()) return;
+            if (phase == MatchPhase.ROUND_BREAK) {                       // between two rounds
+                if (--breakLeft <= 0) startNextRound();
+                else updateBossBar();
+                return;
+            }
             remainingSeconds--;
             updateBossBar();
             ensureBaseSpeed();
-            if (remainingSeconds <= 0) { if (!tryOvertime()) end(); return; }
-            if (checkKillTargetReached()) end();
+            boolean last = round >= rounds();
+            if (remainingSeconds <= 0) { if (!last) endRound(); else if (!tryOvertime()) end(); return; }
+            if (checkKillTargetReached()) { if (last) end(); else endRound(); }
         }, 20L, 20L);
 
         if (plugin.getConfig().getBoolean("powerup-spawning.enabled", true)) {
@@ -184,12 +208,18 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         List<String> l = new ArrayList<>();
         int killTarget = plugin.getConfig().getInt("game.kill-target", 25);
 
+        if (phase == MatchPhase.ROUND_BREAK) {
+            l.add(api.tr(id, "sb.quake.round", round, rounds()));
+            l.add(api.tr(id, "sb.quake.break", breakLeft));
+            return l;
+        }
         if (phase != MatchPhase.RUNNING) {
             l.add(api.tr(id, "sb.quake.starting"));
             l.add(api.tr(id, "sb.quake.first-to", killTarget));
             return l;
         }
 
+        if (rounds() > 1) l.add(api.tr(id, "sb.quake.round", round, rounds()));
         l.add(api.tr(id, "sb.quake.time", String.format("%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)));
         l.add(api.tr(id, "sb.quake.first-to", killTarget));
         l.add("");
@@ -483,7 +513,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     }
 
     public void handleHit(Player shooter, Player target, String weapon, boolean headshot) {
-        if (!isCombatEnabled()) return;
+        if (!isCombatEnabled() || tournamentPaused()) return;
         if (shooter == null || target == null || shooter.equals(target)) return;
         if (target.isDead() || nl.kmc.core.Ghosts.isOut(target)) return;
 
@@ -570,7 +600,58 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     private boolean checkKillTargetReached() {
         int target = plugin.getConfig().getInt("game.kill-target", 25);
         if (isOvertime() && topKills() > overtimeBaseKills) return true;   // sudden death: next kill wins
-        return players.values().stream().anyMatch(ps -> ps.getKills() >= target);
+        return players.values().stream().anyMatch(ps -> roundKills(ps) >= target);
+    }
+
+    // ── Rounds ──────────────────────────────────────────────────────────────────
+
+    /** The round is over (target reached or time up): the best of the round gets a bonus, a short break, then the next round. */
+    private void endRound() {
+        if (phase != MatchPhase.RUNNING) return;
+        phase = MatchPhase.ROUND_BREAK;
+        breakLeft = Math.max(3, plugin.getConfig().getInt("game.round-break-seconds", 8));
+        int top = 0;
+        for (PlayerState ps : players.values()) top = Math.max(top, roundKills(ps));
+        List<PlayerState> best = new ArrayList<>();
+        for (PlayerState ps : players.values()) if (top > 0 && roundKills(ps) == top) best.add(ps);
+        int bonus = plugin.getConfig().getInt("points.round-win", 30);
+        for (PlayerState ps : best) {
+            if (bonus > 0) api.points().givePoints(ps.getUuid(), bonus, nl.kmc.core.domain.PointAward.Reason.BONUS, registration.getId());
+        }
+        String names = best.isEmpty() ? "-" : best.stream().map(PlayerState::getName).collect(java.util.stream.Collectors.joining(", "));
+        for (Player p : participants()) {
+            UUID id = p.getUniqueId();
+            p.sendTitle(api.tr(id, "qc.round.end.title", round), api.tr(id, "qc.round.end.sub", names, top), 0, 50, 10);
+            p.sendMessage(api.tr(id, "qc.round.end.chat", round, rounds(), names, top, bonus));
+            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+            nl.kmc.game.api.GamePlayerUtil.freezePlayer(p, breakLeft * 20);
+        }
+        updateBossBar();
+    }
+
+    private void startNextRound() {
+        round++;
+        remainingSeconds = roundSeconds();
+        for (PlayerState ps : players.values()) roundBase.put(ps.getUuid(), ps.getKills());
+        phase = MatchPhase.RUNNING;
+        for (UUID id : players.keySet()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            GamePlayerUtil.unfreezePlayer(p);
+            GamePlayerUtil.unfreezeJump(p);
+            nl.kmc.core.Ghosts.clear(p);
+            Location spawn = safeRandomRespawn(p);
+            if (spawn != null) p.teleport(spawn);
+            protectedUntil.put(id, System.currentTimeMillis() + plugin.getConfig().getLong("game.spawn-protection-ms", 2000));
+            p.setGameMode(GameMode.ADVENTURE);
+            p.setHealth(20); p.setFoodLevel(20);
+            p.setFireTicks(0); p.setFallDistance(0);
+            p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType()));
+            giveBaseLoadout(p);
+            p.sendTitle(ChatColor.GREEN + "" + ChatColor.BOLD + "GO!", api.tr(id, "qc.round.start", round, rounds()), 0, 40, 10);
+        }
+        nl.kmc.quake.util.Sfx.playGlobal(plugin, "match.start", Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+        updateBossBar();
     }
 
     // ── Overtime: level on kills at the end → sudden death ────────────────────

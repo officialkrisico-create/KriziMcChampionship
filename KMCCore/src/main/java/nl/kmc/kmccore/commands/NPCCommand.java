@@ -70,6 +70,21 @@ public class NPCCommand implements CommandExecutor {
         var rm = plugin.getRankNpcManager();
         String sub = args.length >= 2 ? args[1].toLowerCase() : "list";
         switch (sub) {
+            case "team" -> {
+                String what = args.length >= 3 ? args[2].toLowerCase() : "";
+                int n = args.length >= 4 ? parse(args[3]) : -1;
+                if (what.equals("set") && n >= 1 && n <= nl.kmc.kmccore.npc.RankNpcManager.MAX_TEAM_SLOT && sender instanceof Player p) {
+                    rm.setTeamSlot(n, p.getLocation());
+                    sender.sendMessage(MessageUtil.color("&a[KMC] Team-plek &e#" + n + " &aingesteld op jouw positie (kleur en skin van het team op die plek)."));
+                } else if (what.equals("remove") && n >= 1) {
+                    sender.sendMessage(MessageUtil.color(rm.removeTeamSlot(n) ? "&a[KMC] Verwijderd." : "&7Niet gevonden."));
+                } else {
+                    sender.sendMessage(MessageUtil.color("&6[KMC] Team-rank-NPC's: &e" + rm.getTeamSlots().size() + "&7/" + nl.kmc.kmccore.npc.RankNpcManager.MAX_TEAM_SLOT));
+                    rm.getTeamSlots().forEach((k, l) -> sender.sendMessage(MessageUtil.color(
+                            "  &7#" + k + " &8— &f" + l.getWorld().getName() + " " + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ())));
+                    sender.sendMessage(MessageUtil.color("&7/kmcnpc rank team set <1-8> | remove <n>"));
+                }
+            }
             case "set" -> {
                 if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return; }
                 int n = args.length >= 3 ? parse(args[2]) : -1;
@@ -100,7 +115,7 @@ public class NPCCommand implements CommandExecutor {
                         + " &8| &7eigen plek: " + (rm.getOwnSpot() != null ? "&aja" : "&7nee")));
                 rm.getSlots().forEach((n, l) -> sender.sendMessage(MessageUtil.color(
                         "  &7#" + n + " &8— &f" + l.getWorld().getName() + " " + l.getBlockX() + "," + l.getBlockY() + "," + l.getBlockZ())));
-                sender.sendMessage(MessageUtil.color("&7/kmcnpc rank set <1-10> | own | remove <n|own|all> | refresh"));
+                sender.sendMessage(MessageUtil.color("&7/kmcnpc rank set <1-10> | own | team set <1-8> | remove <n|own|all> | refresh"));
             }
         }
     }

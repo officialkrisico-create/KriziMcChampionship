@@ -226,6 +226,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
 
     /** One server tick of a live round. */
     private void tick() {
+        if (tournamentPaused()) return;
         if (!roundActive || !getState().isRunning()) return;
         roundTicks++;
         double t = roundTicks * DT;

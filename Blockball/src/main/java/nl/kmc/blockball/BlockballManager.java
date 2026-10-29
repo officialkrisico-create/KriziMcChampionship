@@ -207,7 +207,8 @@ public final class BlockballManager extends ArcadeGameManager {
         matchCounter = 0;
         waveIndex = -1;
         nextWaveAt = -1;
-        waves = MatchLogic.plan(activeTeams(), fields.size());
+        waves = cfgBool("match.round-robin", true) ? MatchLogic.planRoundRobin(activeTeams(), fields.size())
+                                                     : MatchLogic.plan(activeTeams(), fields.size());
     }
 
     @Override

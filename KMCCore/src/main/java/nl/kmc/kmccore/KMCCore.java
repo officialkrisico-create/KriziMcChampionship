@@ -202,7 +202,6 @@ public final class KMCCore extends JavaPlugin {
         getApi().onTournamentStart(() -> {
             tournamentDataStore.resetTournamentMvp();
             tournamentDataStore.resetMomentum();
-            nl.kmc.kmccore.tournament.PowerRankings.reveal(this);
         });
 
         lobbyMvpCrown = new nl.kmc.kmccore.lobby.LobbyMvpCrown(this);
@@ -277,7 +276,7 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmcdirector",    new nl.kmc.kmccore.commands.DirectorCommands.DirectorCommand(this));
         setCmd("gg",             new nl.kmc.kmccore.commands.HistoryCommands.GgCommand(this));
         var platformCmd = new nl.kmc.kmccore.platform.PlatformCommands(this);
-        for (String c : new String[] {"clip", "kmcaudit", "kmcapi", "kmchud", "kmcemblem", "teamprofile", "kmcspec"})
+        for (String c : new String[] {"kmcaudit", "kmchud", "kmcemblem", "teamprofile", "kmcspec"})
             setCmd(c, platformCmd);
         setCmd("kmcseason",      new nl.kmc.kmccore.commands.HistoryCommands.SeasonCommand(this));
         setCmd("kmctrack",       new nl.kmc.kmccore.commands.HistoryCommands.TrackCommand(this));
@@ -309,7 +308,6 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmcmedals",          new GuiCommands.MedalsCommand(this));
         setCmd("kmcmvp",             new GuiCommands.MvpCommand(this));
         setCmd("kmcmomentum",        new GuiCommands.MomentumCommand(this));
-        setCmd("kmcpowerrank",       new GuiCommands.PowerRankCommand(this));
         setCmd("kmcwinner",          new GuiCommands.WinnerCeremonyCommand(this));
         setCmd("kmcvalidate",        new ValidateCommand(this));
     }

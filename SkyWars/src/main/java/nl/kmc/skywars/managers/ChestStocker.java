@@ -43,6 +43,12 @@ public class ChestStocker {
     private final Set<Long> stockedChests = new HashSet<>();
     private final Map<Tier, List<LootEntry>> lootTables = new EnumMap<>(Tier.class);
 
+    /** A chest of the map as it was at the start of the game: where, how it stood and its loot tier. */
+    private record Known(Location loc, org.bukkit.block.data.BlockData data, Tier tier) { }
+
+    /** Only the chests found at the start. Chests that players place themselves are never refilled. */
+    private final Map<Long, Known> known = new LinkedHashMap<>();
+
     public ChestStocker(SkyWarsPlugin plugin) {
         this.plugin = plugin;
         loadLootTables();
@@ -101,6 +107,11 @@ public class ChestStocker {
      * loot, the middle uses MIDDLE loot.
      */
     public int stockAll() {
+        for (Known k : known.values()) {                    // chests that were looted empty (and broke) last game come back
+            Block kb = k.loc().getBlock();
+            if (kb.getType().isAir()) kb.setBlockData(k.data(), false);
+        }
+        known.clear();
         resetForNewGame();
         int total = 0;
         var arena = plugin.getArenaManager();
@@ -135,6 +146,7 @@ public class ChestStocker {
                     if (b.getType() != Material.CHEST && b.getType() != Material.TRAPPED_CHEST) continue;
                     long key = encodePos(b.getX(), b.getY(), b.getZ());
                     if (!stockedChests.add(key)) continue;
+                    known.put(key, new Known(b.getLocation(), b.getBlockData().clone(), tier));
                     fillChest((Chest) b.getState(), tier);
                     count++;
                 }
@@ -211,4 +223,20 @@ public class ChestStocker {
     }
 
     public int getStockedCount() { return stockedChests.size(); }
+
+    /**
+     * The periodic restock: every chest of the map gets new loot, a chest that was looted empty (and broke) is placed
+     * again, and a chest a player placed himself is left alone. Returns how many chests were filled.
+     */
+    public int restockKnown() {
+        int n = 0;
+        for (Known k : known.values()) {
+            if (k.loc().getWorld() == null) continue;
+            Block b = k.loc().getBlock();
+            if (b.getType().isAir()) b.setBlockData(k.data(), false);
+            if (b.getType() != Material.CHEST && b.getType() != Material.TRAPPED_CHEST) continue;
+            if (b.getState() instanceof Chest chest) { fillChest(chest, k.tier()); n++; }
+        }
+        return n;
+    }
 }
