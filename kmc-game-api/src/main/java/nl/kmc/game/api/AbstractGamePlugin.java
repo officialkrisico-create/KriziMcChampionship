@@ -1,11 +1,9 @@
 package nl.kmc.game.api;
 
-import nl.kmc.core.KMCConstants;
-import nl.kmc.core.KMCCorePlugin;
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.core.event.GameStartEvent;
 import nl.kmc.core.service.GameRegistryService;
-import nl.kmc.core.service.PlayerService;
+import nl.kmc.core.service.PlayerDirectory;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.stats.service.StatisticsService;
 import org.bukkit.Bukkit;
@@ -67,7 +65,7 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
     /** The V1 KMCCore plugin, always available. */
     protected KMCCore kmcCore;
 
-    /** The V2 game manager, or {@code null} when only the V1 path is active. */
+    /** The game manager; set before {@link #onGameEnable()}. */
     protected BaseGameManager gameManagerV2;
 
     // ── Abstract metadata ─────────────────────────────────────────────────────
@@ -131,7 +129,7 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
     protected abstract BaseGameManager createGameManagerV2(StatisticsService stats, GameRegistration reg);
 
     /**
-     * Called after V2 bootstrap (or V1 fallback) is complete.
+     * Called after the bootstrap is complete.
      * Register game-specific commands, listeners, and managers here.
      */
     protected abstract void onGameEnable();
@@ -144,14 +142,6 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
     protected abstract void onGameDisable();
 
     // ── Optional hooks ────────────────────────────────────────────────────────
-
-    /**
-     * Called when the V1 automation engine selects this game.
-     * Override to start the V1 game manager. Default is a no-op.
-     *
-     * @param gameId the game id chosen by the V1 automation engine
-     */
-    protected void onV1GameStart(String gameId) {}
 
     /**
      * The config sections (dotted paths allowed) that hold this game's arena: world, spawns, regions, checkpoints.
@@ -184,108 +174,90 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
     public final void onEnable() {
         saveDefaultConfig();
 
-        // KMCCore (V1) is required
-        if (!(getServer().getPluginManager().getPlugin("KMCCore") instanceof KMCCore core)) {
-            getLogger().severe("KMCCore not found — disabling " + getDescription().getName() + ".");
+        if (!(getServer().getPluginManager().getPlugin("KMCCore") instanceof KMCCore core) || !core.isEnabled()) {
+            getLogger().severe("KMCCore not found or not enabled — disabling " + getDescription().getName() + ".");
             setEnabled(false);
             return;
         }
         kmcCore = core;
         bindArena();
 
-        // ── V2 tournament bootstrap ──────────────────────────────────────────
-        KMCCorePlugin coreV2 = (KMCCorePlugin) getServer().getPluginManager()
-                .getPlugin(KMCConstants.CORE_V2_PLUGIN_NAME);
+        // ── Tournament bootstrap ─────────────────────────────────────────────
+        PlayerDirectory     players       = core.getServices().get(PlayerDirectory.class);
+        GameRegistryService gameRegistry  = core.getServices().get(GameRegistryService.class);
+        StatisticsService   statsService  = new StatisticsService(this, players);
 
-        if (coreV2 != null) {
-            PlayerService       playerService = coreV2.getContainer().get(PlayerService.class);
-            GameRegistryService gameRegistry  = coreV2.getContainer().get(GameRegistryService.class);
-            StatisticsService   statsService  = new StatisticsService(this, playerService);
+        GameRegistration reg = GameRegistration.builder(gameId(), displayName())
+                .icon(icon())
+                .minPlayers(minPlayers())
+                .description(description())
+                .objective(objective())
+                .scoringLines(scoringLines())
+                .build();
 
-            GameRegistration reg = GameRegistration.builder(gameId(), displayName())
-                    .icon(icon())
-                    .minPlayers(minPlayers())
-                    .description(description())
-                    .objective(objective())
-                    .scoringLines(scoringLines())
-                    .build();
+        gameRegistry.register(reg);
+        try { kmcCore.getGameManager().ensureRegistered(gameId(), displayName(), icon(), minPlayers()); }
+        catch (Throwable t) { getLogger().warning("Could not add " + gameId() + " to the KMC rotation: " + t); }
+        gameManagerV2 = createGameManagerV2(statsService, reg);
 
-            gameRegistry.register(reg);
-            try { kmcCore.getGameManager().ensureRegistered(gameId(), displayName(), icon(), minPlayers()); }
-            catch (Throwable t) { getLogger().warning("Could not add " + gameId() + " to the KMC rotation: " + t); }
-            gameManagerV2 = createGameManagerV2(statsService, reg);
+        // Build intro card
+        GameIntroCard.Builder cardBuilder = GameIntroCard.builder(gameId(), displayName())
+                .objective(objective());
+        for (String line : scoringLines()) cardBuilder.addScoringLine(line);
+        GameIntroCardRegistry.register(cardBuilder.build());
 
-            // Build intro card
-            GameIntroCard.Builder cardBuilder = GameIntroCard.builder(gameId(), displayName())
-                    .objective(objective());
-            for (String line : scoringLines()) cardBuilder.addScoringLine(line);
-            GameIntroCardRegistry.register(cardBuilder.build());
-
-            // Let /kmctest generate a throw-away arena for this game, if it knows how.
-            if (supportsTestArena())
-                TestArenaRegistry.register(gameId(), displayName(), (admin, origin) -> {
-                    org.bukkit.Location view = buildTestArena(admin, origin);
-                    // Tell right away whether the game accepts the arena, instead of failing at the first start.
-                    try {
-                        java.util.List<String> issues = gameManagerV2.getArenaIssues();
-                        if (issues.isEmpty()) admin.sendMessage("§a✔ §7" + displayName() + " is klaar om te starten.");
-                        else {
-                            admin.sendMessage("§e⚠ §7" + displayName() + " is nog niet klaar:");
-                            issues.forEach(i -> admin.sendMessage("§7  - §f" + i));
-                        }
-                    } catch (Throwable ignored) { }
-                    return view;
-                });
-
-            // Listen for tournament engine start signal
-            String id         = gameId();
-            String pluginName = getDescription().getName();
-            getServer().getPluginManager().registerEvents(new Listener() {
-                @EventHandler
-                public void onGameStart(GameStartEvent event) {
-                    if (!id.equals(event.getGame().getId())) return;
-                    getLogger().info("[" + pluginName + "] Tournament start signal — resetting arena then launching.");
-                    Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
-                        // Restore the arena (async: chunks preloaded, schematic read off-thread; no-op if
-                        // not configured), then start the game 1 second later so world changes settle.
-                        // The arena's world must be loaded (and blocks restored when set to) before anything else.
-                        kmcCore.getArenas().prepareForStart(id, early -> {
-                            for (String problem : early) getLogger().warning("[" + pluginName + "] arena: " + problem);
-                            resetArenaThen(() -> Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
-                            if (!gameManagerV2.start()) {
-                                java.util.List<String> issues = new java.util.ArrayList<>(gameManagerV2.getArenaIssues());
-                                for (String problem : early) if (!issues.contains(problem)) issues.add(problem);
-                                getLogger().warning("[" + pluginName + "] V2 start() rejected — arena not ready:");
-                                issues.forEach(i -> getLogger().warning("  - " + i));
-                                // Tell online admins in chat so they don't have to read console.
-                                for (org.bukkit.entity.Player op : Bukkit.getOnlinePlayers()) {
-                                    if (!op.isOp() && !op.hasPermission("kmc.admin")) continue;
-                                    op.sendMessage("§c[" + pluginName + "] Arena niet klaar:");
-                                    if (issues.isEmpty()) op.sendMessage("§7  (geen details — check de arena setup)");
-                                    issues.forEach(i -> op.sendMessage("§7  - §f" + i));
-                                }
-                            }
-                        }, 20L));
-                        });
-                    }, 20L);
-                }
-            }, this);
-
-            // Register this game in the unified Setup Dashboard.
-            nl.kmc.core.setup.SetupService setupService =
-                    coreV2.getContainer().get(nl.kmc.core.setup.SetupService.class);
-            if (setupService != null) setupService.register(buildGameSetup());
-
-            getLogger().info("[" + pluginName + "] V2 tournament integration enabled.");
-
-        } else {
-            // V1 fallback — delegate to subclass
-            String id = gameId();
-            kmcCore.getApi().onGameStart(gameId -> {
-                if (!id.equals(gameId)) return;
-                onV1GameStart(gameId);
+        // Let /kmctest generate a throw-away arena for this game, if it knows how.
+        if (supportsTestArena())
+            TestArenaRegistry.register(gameId(), displayName(), (admin, origin) -> {
+                org.bukkit.Location view = buildTestArena(admin, origin);
+                // Tell right away whether the game accepts the arena, instead of failing at the first start.
+                try {
+                    java.util.List<String> issues = gameManagerV2.getArenaIssues();
+                    if (issues.isEmpty()) admin.sendMessage("§a✔ §7" + displayName() + " is klaar om te starten.");
+                    else {
+                        admin.sendMessage("§e⚠ §7" + displayName() + " is nog niet klaar:");
+                        issues.forEach(i -> admin.sendMessage("§7  - §f" + i));
+                    }
+                } catch (Throwable ignored) { }
+                return view;
             });
-        }
+
+        // Listen for tournament engine start signal
+        String id         = gameId();
+        String pluginName = getDescription().getName();
+        getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onGameStart(GameStartEvent event) {
+                if (!id.equals(event.getGame().getId())) return;
+                getLogger().info("[" + pluginName + "] Tournament start signal — resetting arena then launching.");
+                Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
+                    // Restore the arena (async: chunks preloaded, schematic read off-thread; no-op if
+                    // not configured), then start the game 1 second later so world changes settle.
+                    // The arena's world must be loaded (and blocks restored when set to) before anything else.
+                    kmcCore.getArenas().prepareForStart(id, early -> {
+                        for (String problem : early) getLogger().warning("[" + pluginName + "] arena: " + problem);
+                        resetArenaThen(() -> Bukkit.getScheduler().runTaskLater(AbstractGamePlugin.this, () -> {
+                        if (!gameManagerV2.start()) {
+                            java.util.List<String> issues = new java.util.ArrayList<>(gameManagerV2.getArenaIssues());
+                            for (String problem : early) if (!issues.contains(problem)) issues.add(problem);
+                            getLogger().warning("[" + pluginName + "] V2 start() rejected — arena not ready:");
+                            issues.forEach(i -> getLogger().warning("  - " + i));
+                            // Tell online admins in chat so they don't have to read console.
+                            for (org.bukkit.entity.Player op : Bukkit.getOnlinePlayers()) {
+                                if (!op.isOp() && !op.hasPermission("kmc.admin")) continue;
+                                op.sendMessage("§c[" + pluginName + "] Arena niet klaar:");
+                                if (issues.isEmpty()) op.sendMessage("§7  (geen details — check de arena setup)");
+                                issues.forEach(i -> op.sendMessage("§7  - §f" + i));
+                            }
+                        }
+                    }, 20L));
+                    });
+                }, 20L);
+            }
+        }, this);
+
+        // Register this game in the unified Setup Dashboard.
+        core.getServices().get(nl.kmc.core.setup.SetupService.class).register(buildGameSetup());
 
         onGameEnable();
         getLogger().info(getDescription().getName() + " enabled!");

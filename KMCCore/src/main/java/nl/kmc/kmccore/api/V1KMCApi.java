@@ -21,10 +21,7 @@ import java.util.*;
  * {@code PlayerDataManager}, {@code TournamentManager}) so that game writes and
  * the lobby read from the <b>same</b> store ({@code kmccore.db}).
  *
- * <p>This replaces the old split where games wrote to the V2 services
- * ({@code kmc_v2.db}) while the lobby read V1 — the cause of the points
- * "split-brain". KMCCore registers this via {@code KMCApiProvider.set(...)};
- * {@code KMCCoreV2} no longer registers its own.
+ * <p>KMCCore registers this via {@code KMCApiProvider.set(...)}; it is the only implementation.
  */
 public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
 
@@ -58,7 +55,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
 
     // ── PlayerData (V1) → KMCPlayer (V2) view ─────────────────────────────────
 
-    private static KMCPlayer toKMCPlayer(PlayerData pd) {
+    public static KMCPlayer toKMCPlayer(PlayerData pd) {
         if (pd == null) return null;
         KMCPlayer p = new KMCPlayer(pd.getUuid(), pd.getName());
         p.setTeamId(pd.getTeamId());

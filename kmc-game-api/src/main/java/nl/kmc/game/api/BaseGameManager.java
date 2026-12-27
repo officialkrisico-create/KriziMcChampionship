@@ -620,7 +620,7 @@ public abstract class BaseGameManager implements Listener {
     /**
      * Every game pays the team placement bonus (the 1000/600/300/100 of points.yml): the teams are ranked from the players'
      * finishing order (a player 1st of N counts N, last counts 1; the best total wins). Games that already pay it themselves
-     * (all arcade games, SkyWars, Bingo, Mob Mayhem) turn this off.
+     * (all arcade games, SkyWars, Bingo) turn this off.
      */
     protected boolean autoTeamPlacement() { return plugin.getConfig().getBoolean("points.team-placement", true); }
 

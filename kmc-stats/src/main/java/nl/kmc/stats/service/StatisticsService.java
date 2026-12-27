@@ -2,7 +2,7 @@ package nl.kmc.stats.service;
 
 import nl.kmc.core.event.GameEndEvent;
 import nl.kmc.core.event.KMCKillEvent;
-import nl.kmc.core.service.PlayerService;
+import nl.kmc.core.service.PlayerDirectory;
 import nl.kmc.stats.model.GameStats;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -22,14 +22,14 @@ public final class StatisticsService implements Listener {
     private static final Logger LOG = Logger.getLogger(StatisticsService.class.getName());
 
     private final JavaPlugin    plugin;
-    private final PlayerService players;
+    private final PlayerDirectory players;
 
     // Active game stats accumulator: playerUuid → GameStats
     private final Map<UUID, GameStats> activeStats = new ConcurrentHashMap<>();
     // All completed game stat records this tournament
     private final List<GameStats> history = new ArrayList<>();
 
-    public StatisticsService(JavaPlugin plugin, PlayerService players) {
+    public StatisticsService(JavaPlugin plugin, PlayerDirectory players) {
         this.plugin  = plugin;
         this.players = players;
     }

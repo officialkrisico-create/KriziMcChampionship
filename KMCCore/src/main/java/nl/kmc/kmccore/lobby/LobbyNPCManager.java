@@ -74,7 +74,6 @@ public class LobbyNPCManager implements Listener {
     public LobbyNPCManager(KMCCore plugin) {
         this.plugin = plugin;
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
-        ensureEasterEggTable();
     }
 
     /** Spawns a stats/HoF/easter-egg NPC at the given location. */
@@ -188,40 +187,27 @@ public class LobbyNPCManager implements Listener {
         return max + 1;
     }
 
-    private void ensureEasterEggTable() {
-        plugin.getDatabaseManager().runWithConnection(c -> {
-            try (var st = c.createStatement()) {
-                st.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS player_easter_eggs (
-                        uuid VARCHAR(36) NOT NULL,
-                        egg_id INT NOT NULL,
-                        found_at BIGINT NOT NULL,
-                        PRIMARY KEY (uuid, egg_id)
-                    )""");
-            }
-        });
-    }
-
     private Set<Integer> foundEggsFor(UUID uuid) {
         return foundEggsCache.computeIfAbsent(uuid, this::loadFoundEggs);
     }
 
     private Set<Integer> loadFoundEggs(UUID uuid) {
         Set<Integer> out = new HashSet<>();
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().read("the found easter eggs", c -> {
             try (var ps = c.prepareStatement("SELECT egg_id FROM player_easter_eggs WHERE uuid = ?")) {
                 ps.setString(1, uuid.toString());
                 try (var rs = ps.executeQuery()) {
                     while (rs.next()) out.add(rs.getInt("egg_id"));
                 }
             }
-        });
+            return null;
+        }, null);
         return out;
     }
 
     private void markFound(UUID uuid, int eggId) {
         foundEggsFor(uuid).add(eggId);
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().write("a found easter egg", c -> {
             try (var ps = c.prepareStatement(
                     "INSERT OR IGNORE INTO player_easter_eggs (uuid, egg_id, found_at) VALUES (?, ?, ?)")) {
                 ps.setString(1, uuid.toString());

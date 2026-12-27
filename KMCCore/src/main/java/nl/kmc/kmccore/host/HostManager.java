@@ -441,14 +441,6 @@ public final class HostManager implements Listener {
         return g != null ? HostText.strip(g.getDisplayName()) : String.valueOf(id);
     }
 
-    public void onFinaleAnnounce(KMCTeam a, KMCTeam b) {
-        if (!mayAuto() || !flag("finale.enabled", true) || a == null || b == null) return;
-        Map<String, String> v = HostValues.tournament(plugin, content);
-        v.put("finalist_a", HostValues.colored(a));
-        v.put("finalist_b", HostValues.colored(b));
-        speak("finale-announce", v, "finale:announce", true, null, null, null);
-    }
-
     /** The podium reveals 3rd or 2nd place. */
     public void onPlaceReveal(KMCTeam team, int place) {
         if (!mayAuto() || !flag("finale.enabled", true) || team == null) return;
@@ -1285,7 +1277,7 @@ public final class HostManager implements Listener {
 
     /** What {@code /kmchost <what>} can play: the parts of a tournament the host presents, for testing. */
     public static final List<String> DEMOS = List.of("lore", "opening", "rules", "overview", "teams", "lineup",
-            "results", "standings", "finale", "third", "second", "champion", "mvp", "podium", "awards");
+            "results", "standings", "third", "second", "champion", "mvp", "podium", "awards");
 
     /**
      * The host is about to present a test part: it steps onto the podium, where it stands during a real session
@@ -1349,7 +1341,6 @@ public final class HostManager implements Listener {
             case "lore" -> flag("lore-intro.enabled", true) ? str("lore-intro.dialogue", "kmc-lore") : "kmc-lore";
             case "results" -> "results-game";
             case "standings" -> "standings-normal";
-            case "finale" -> "finale-announce";
             default -> null;
         };
         if (id == null) return false;
@@ -1390,8 +1381,6 @@ public final class HostManager implements Listener {
         v.putIfAbsent("top_player_points", "340");
         v.putIfAbsent("climber", b);
         v.putIfAbsent("climber_places", "2");
-        v.put("finalist_a", a);
-        v.put("finalist_b", b);
         v.put("place", "1");
         v.put("place_team", a);
         v.put("place_points", "1200");
@@ -1445,7 +1434,7 @@ public final class HostManager implements Listener {
         List<String> ids = new ArrayList<>();
         for (String s : List.of("opening", "how-it-works", "tournament-overview", "teams-start", "team-intro",
                 "games-lineup", "next-game", "results-game", "standings-normal", "standings-close",
-                "standings-new-leader", "standings-runaway", "finale-announce", "finale-third", "finale-second",
+                "standings-new-leader", "standings-runaway", "finale-third", "finale-second",
                 "finale-champion", "finale-awards", "info-about", "info-how", "test-bubble", "kmc-lore")) {
             if (content.dialogue(s) != null) ids.add(s);
         }

@@ -1,7 +1,7 @@
 # KMC Tournament — Wiki & Setup Guide
 
 A multi-game tournament system for Paper 26.3 / Java 25. One core plugin
-manages teams, points, and tournament flow; 16 mini-game plugins plug in
+manages teams, points, and tournament flow; 19 mini-game plugins plug in
 as the rotation.
 
 > **Audience:** server operators setting this up for the first time,
@@ -25,7 +25,6 @@ as the rotation.
   - [QuakeCraft](#quakecraft)
   - [Spleef](#spleef)
   - [TGTTOS](#tgttos)
-  - [Mob Mayhem](#mob-mayhem)
   - [TNT Tag](#tnt-tag)
   - [Skybound Sprint (the former Parkour Warrior)](#skybound-sprint)
   - [Adventure Escape](#adventure-escape)
@@ -45,7 +44,7 @@ as the rotation.
 ### Core features (KMCCore)
 
 - **Team system** — players assigned to colored teams, persistent across games
-- **Tournament mode** — chains all 16 games with round multipliers (×1 up to ×5)
+- **Tournament mode** — chains the chosen games with round multipliers (×1 up to ×5)
 - **Points system** — all per-game scoring funnels through a central API; team aggregation automatic
 - **Leaderboards** — `/kmclb teams` and `/kmclb players` (paginated)
 - **Hall of Fame** — top-stat NPCs permanently displayed in lobby (kills / wins / streak)
@@ -71,7 +70,7 @@ as the rotation.
 - **Server health monitor** — TPS, RAM, online count — `/kmchealth`
 - **Discord integration** — automatic webhook posts for game results and achievements
 
-### The 16 mini-games
+### The 19 mini-games
 
 | Game | Style | Players |
 |---|---|---|
@@ -79,11 +78,8 @@ as the rotation.
 | **QuakeCraft** | PvP, railguns, first to kill limit | Teams |
 | **Spleef** | Floor-breaking, last alive | Teams |
 | **TGTTOS** | Race to the other side, multi-round | Teams |
-| **Mob Mayhem** | Co-op wave defense | Teams |
 | **TNT Tag** | Hot-potato with TNT | Solo |
 | **Skybound Sprint** | Floating multilevel parkour time trial (checkpoints, shortcuts, launch pads) | Solo with team scoring |
-| **Floor Is Falling** | The floors collapse while you race down (or outlast the others) | Solo with team scoring |
-| **Maze Protocol** | Cooperative maze race, four roles that see different things | Teams |
 | **Adventure Escape** | Puzzle escape room with effect blocks | Teams |
 | **Bomberman** | Bombs, crates and powerups on a grid, last team standing wins | Teams |
 | **Bingo** | Collect items to complete a bingo card | Teams |
@@ -91,6 +87,12 @@ as the rotation.
 | **Speed Build** | Solo schematic-accuracy build challenge | Solo |
 | **Hole in the Wall** | Dodge giant walls sweeping over a round platform, multi-round | Solo with team scoring |
 | **Formula MC** | Boat racing over a hand-built ice circuit — laps, checkpoints, no collisions | Solo with team scoring |
+| **Knockout Kings** | Knock everybody off the platform | Solo with team scoring |
+| **Crafting Countdown** | Gather, craft and deliver orders against the clock | Teams |
+| **Zone Zero** | Capture and hold zones | Teams |
+| **Laser Logic** | Mirror and laser puzzles | Teams |
+| **Blockball** | Football with a block ball | Teams |
+| **Dungeon Draft** | Clear a dungeon you draft room by room | Teams |
 
 ---
 
@@ -139,7 +141,8 @@ Copy all JARs from each module's `target/` folder into your server's `plugins/` 
 KMCCore/target/KMCCore-*.jar
 SkyWars/target/SkyWars-*.jar
 bingo/target/bingo-*.jar
-... (all 16 game JARs)
+kmc-game-api/target/kmc-game-api-*.jar
+... (all 19 game JARs)
 ```
 
 ### 2. Plugin load order
@@ -149,13 +152,21 @@ The order is:
 
 | Priority | Plugin | Role |
 |---|---|---|
-| 1 | `kmc-core` | Shared domain models and API interfaces |
-| 2 | `kmc-storage` | Database abstraction layer |
-| 3 | `kmc-stats` | Statistics and achievement service |
-| 4 | `kmc-game-api` | Base game manager and plugin template |
-| 5 | `kmc-tournament-engine` | Tournament lifecycle engine |
-| 6 | `KMCCore` | Main plugin — teams, points, lobby, commands |
-| 7+ | All 16 game plugins | Any order |
+| 1 | `KMCCore` | Teams, points, lobby, commands, database, statistics and achievements |
+| 2 | `kmc-game-api` | Base game manager and plugin template, `/kmctest`, `/kmcbot` |
+| 3+ | All 19 game plugins | Any order |
+
+`kmc-core` and `kmc-stats` are libraries inside the KMCCore jar, **not** plugins. Coming from an earlier build? Remove the jars
+of `kmc-core`, `kmc-stats` and `kmc-tournament-engine` from `plugins/`; KMCCore reports it in the console and in `/kmcvalidate`
+when one of them is still loaded.
+
+### Data and backups
+
+Everything is stored in one SQLite file, `plugins/KMCCore/kmccore.db`. Saving happens on a background thread, in order, and the
+server waits for it when it stops. When a new version changes the database, a complete copy is first written to
+`plugins/KMCCore/backups/`; without that copy nothing is changed and KMCCore refuses to start. To go back: stop the server, remove
+`kmccore.db`, `kmccore.db-wal` and `kmccore.db-shm`, and put the copy back under the name `kmccore.db`. The achievements of the former
+`plugins/KMCCoreV2/kmc_v2.db` are imported once; that file is left in place and is no longer used.
 
 ### 3. First startup
 
@@ -297,9 +308,10 @@ If you want to pick games manually instead of voting:
 ```
 
 Available game IDs: `team_skywars`, `quake_craft`, `spleef_teams`,
-`tgttos`, `mob_mayhem`, `tnt_tag`, `skybound_sprint`, `floor_is_falling`, `maze_protocol`,
+`tgttos`, `tnt_tag`, `skybound_sprint`,
 `adventure_escape`, `bingo_teams`, `block_party`,
-`speed_build`
+`speed_build`, `hole_in_the_wall`, `formula_mc`, `knockout_kings`, `crafting_countdown`, `zone_zero`,
+`laser_logic`, `blockball`, `dungeon_draft`, `bomberman`
 
 (These are the exact keys from `games.list` in `plugins/KMCCore/config.yml` —
 the source of truth for what `/kmcauto` and `/kmcgame set` actually accept.)
@@ -344,10 +356,8 @@ Each stage shows **ceremony text** (from `ceremonies.yml`) and plays a
 stage with no ceremony/route configured is simply skipped — the tournament
 always continues safely.
 
-> There are two engines in the codebase: the V1 `/kmcauto` (recommended,
-> fully featured) and a V2 `/kmctournament` engine. Both now run the same
-> ceremonies, cinematics, and repetitions. Use **`/kmcauto`** unless you have
-> a specific reason to use the V2 engine — don't run both at once.
+> `/kmc start|stop|pause|resume|skip|status` is short for `/kmcauto ...`, `/kmc end` for `/kmctournament end` and `/kmc host ...`
+> for `/kmchost ...`. There is one engine behind all of them.
 
 ---
 
@@ -357,8 +367,8 @@ Between every game, all players return to the central **Lobby**. The lobby
 is a protected zone — no PvP, no block breaking.
 
 Before each game there is a **ready-up** phase, then players are teleported
-to the arena. Several games (MobMayhem, Block Party, Parkour
-Warrior, Speed Build — more being added over time) run a full
+to the arena. Several games (Block Party, Skybound Sprint,
+Speed Build — more being added over time) run a full
 start presentation at this point instead of a bare countdown — see
 [Special moments](#special-moments). The rest still use a plain countdown.
 Players are frozen in place until their game's countdown/presentation ends,
@@ -581,50 +591,6 @@ or your gap to them.
 
 ---
 
-### Mob Mayhem
-
-Wave-based co-op survival. Each team gets its own cloned copy of a template
-world and fights through waves of mobs independently — the team that
-survives the most waves wins. Difficulty escalates every wave (more mob
-types, two boss waves by default, random modifiers like Blood Moon,
-Double Mobs, Low Visibility), and points scale with mob type and wave
-reached.
-
-**Setup:**
-```
-/mm settemplate <template-world>  ← template is cloned per team at game start
-/mm setspawn                      ← stand at spawn point in the template (open air!)
-/mm addmobspawn                   ← add mob spawn points, repeat (need 4+, open air)
-/mm addpowerupspawn                ← optional — add spots for speed/strength/heal pickups
-/mm status                        ← verify readiness before testing
-```
-
-> **Open-air check:** the cloned arena is a byte-for-byte copy of the
-> template, so a spawn point recorded underground stays underground in
-> every clone. `/mm start` now warns loudly (console + chat) if a player or
-> mob spawn point turns out to be inside solid terrain.
-
-**Waves:** 10 built-in waves by default. Override them entirely with a
-`waves:` section in `plugins/MobMayhem/config.yml` (`waves.<n>.mobs.<TYPE>:
-<count>`) — leave it unset/commented to keep the built-in progression.
-
-**Achievements:** Survivor (wave 10), Untouchable (wave 5 with no deaths),
-Exterminator / Mob Slayer (50 / 100 kills in one game), Boss Slayer, Last
-Stand (last player standing).
-
-**Optional — void everything outside the arena:**
-```yaml
-arena:
-  voidify-margin: 40   # 0 = disabled (default)
-```
-Clears everything outside the arena's bounding box to air in every cloned
-world, so mobs/players can't wander into the rest of the template's
-terrain. Never touches the template itself.
-
-**Run:** `/mm start` (aliases `/mobmayhem`, `/mayhem`)
-
----
-
 ### TNT Tag
 
 Hot-potato with TNT. Survive each round — tag others to pass the bomb.
@@ -663,40 +629,6 @@ for checkpoints, shortcuts and bonuses. Progress and ranking are plain Java (`Ra
 ```
 
 Test course: `/kmctest skybound_sprint` (two routes, climb, launch pad, bridge with gaps, bonus platform).
-
-### Floor Is Falling
-
-A tall arena whose floors collapse section by section (warning: orange, then red, then gone). Modes: **DESCENT** (race
-down to the finish, mandatory checkpoints, a fall = back to your last checkpoint with a penalty, or out with
-`game.fall-mode: ELIMINATE`) and **SURVIVORS** (a fall ends your round; the finish floor collapses last). Only blocks of
-configured sections are ever removed, inside the configured bounds; every change is restored afterwards.
-
-```
-/floor world   /floor spawn add   /floor pos1+pos2 → /floor bounds | /floor finish
-/floor pos1+pos2 → /floor section add <id> <order> [level] [extra-seconds]   (same order = together, order 0 = never)
-/floor level add                               ← stand on a floor: its height becomes a level (top first)
-/floor pos1+pos2 → /floor checkpoint add       ← tall enough to catch somebody who falls past it
-/floor token add   /floor voidy [y]   /floor mode descent|survivors   /floor info   /floor validate
-```
-
-Test tower: `/kmctest floor_is_falling` (five levels, 36 sections, gates, two tokens).
-
-### Maze Protocol
-
-A cooperative maze race. Every team plays the same seeded, multilevel maze in a plot of its own; four roles that see
-different things: the **Navigator** (map item), the **Scout** (clue boards, secret walls), the **Engineer** (switches,
-levers, code keypad) and the **Runner** (keys and energy cells). Gates on the way to the exit: KEY, CODE, SWITCHES, PLATES,
-POWER, TIMED, BRIDGE. The maze is generated from a seed and proven solvable (`MazeVerifier`) before it is built; objectives
-are tracked per team by an `ObjectiveBoard` (unlock once, pay once). Smaller teams combine roles (`roles.policy`).
-
-```
-/maze world
-/maze plot add         ← one per team: the north-west bottom corner of an empty plot (size is shown)
-/maze generate [seed]  ← shows a maze and whether it is solvable;   /maze validate   /maze start [dry]
-/mazerole              ← shows your role again
-```
-
-Test: `/kmctest maze_protocol` (eight plots in the sky).
 
 ---
 
@@ -1120,11 +1052,8 @@ and Speed Build**, which don't have a `reload` subcommand yet (change their
 /quakecraft     start | stop | status | reload
 /spleef         start | stop | status | reload
 /tgttos         start | stop | status | reload
-/mm             start | stop | status | reload   (aliases /mobmayhem, /mayhem)
 /tnttag         start | stop | status | reload
 /sprint         start | stop | status | validate
-/floor          start | stop | status | validate
-/maze           start | stop | status | validate
 /adventure      start | stop | status | reload
 /bingo          start | stop | status | reload
 /blockparty     start | stop | status              (no reload)
@@ -1174,7 +1103,7 @@ Routes are matched to tournament moments by their ID:
 | `game-intro-<gameId>` | Before a specific game (e.g. `game-intro-team_skywars`) |
 | `arena-<gameId>` | Arena flyover before that game starts |
 | `winner-<gameId>` | After that game ends |
-| `closing` | Tournament finale |
+| `closing` | End of the tournament |
 
 ### Recording a route in-game
 
@@ -1339,28 +1268,25 @@ built-in, so nothing is ever silent.
 
 ---
 
-## Event direction (presets, finale, pause, rerun)
+## Event direction (presets, pause, rerun)
 
 The automation (`/kmcauto`) is steered from a few places:
 
 | What | How |
 |---|---|
-| Number of games, finale, breaks, presets | the `/kmcauto start` menu (also shows the estimated duration) |
-| Everything live (skip, pause, rerun, round, finale, emergency stop) | `/kmcdirector` |
+| Number of games, breaks, presets | the `/kmcauto start` menu (also shows the estimated duration) |
+| Everything live (skip, pause, rerun, round, emergency stop) | `/kmcdirector` |
 | Presets | `/kmcauto preset list|show|apply|save <name>` — built in: `standard`, `short`, `special`, `test` |
 | Number of games | `/kmcauto games <n>` (rounds follow from `automation.games-per-round`) |
 | Estimated duration | `/kmcauto time [games]` — also in the start menu and director panel |
 | Pause | `/pause` — during a game: everybody stands still and is untouchable, mobs stand still and the timers, spawners and rounds of the games wait (`BaseGameManager.tournamentPaused()`); between games: pauses the tournament. `/resume`, `/pause after` (pause when the game is over), `/pause cancel` |
 | Freeze | `/pause now` — the same freeze, also between games |
-| Series of rounds | `series.rounds` in a game's config.yml (SkyWars, Spleef, Floor Is Falling, TNT Tag, Block Party and Rising Inferno ship with 3): the game is played that many times in a row, each round pays 1/N of the points (`PointScale`), only round 1 has the introduction; `series.break-seconds` between rounds |
+| Series of rounds | `series.rounds` in a game's config.yml (SkyWars, Spleef, TNT Tag and Block Party ship with 3): the game is played that many times in a row, each round pays 1/N of the points (`PointScale`), only round 1 has the introduction; `series.break-seconds` between rounds |
 | Boots mode | `boots-mode.enabled` / `boots-mode.radius` in a game's config.yml (Adventure Escape, Skybound Sprint, Block Party, Hole in the Wall): team-coloured boots, and players within the radius show only their boots |
 | Rerun the last game | `/kmcauto rerun` — points, rounds and medals are rolled back, then the game is replayed |
 | Dry-run a game | `/kmcauto dryrun <game>` — no points, kills, medals, MVP or achievements; state restored afterwards |
-| Finale on/off | `/kmcauto finale on|off` |
 
-**Finale.** The old finale game (Dodgebolt) has been removed, so by default the tournament ends on points. A finale can be switched on again
-with `automation.finale.enabled: true` and `automation.finale.game: <game id>`: after the last regular game the top two teams play that game; the game
-is marked `finale-only` in `games.list.<id>.finale-only` so it is never part of the vote.
+**End of the tournament.** After the last game the points table decides who wins; there is no separate finale game.
 
 **Ready check.** After the long mid-tournament break (`automation.ready-check.mode`: `off`,
 `mid-break`, `every-break`) every team gets a clickable "is your team ready?" message. Anyone in the team
@@ -1395,7 +1321,7 @@ Skip a part with `/kmcauto skip`. Settings: `end-sequence.*`, `awards-ceremony.*
 **Games report highlights and sector times** through `api.games()`:
 `recordHighlight(uuid, "clutch"|"racer"|"parkour"|"teammate", value, gameId)` feeds the awards;
 `recordSector(gameId, trackId, sector, uuid, name, millis)` feeds the track records (sector 0 = whole lap/course).
-Formula MC, Adventure Escape, Skybound Sprint, Floor Is Falling and TGTTOS report sector times.
+Formula MC, Adventure Escape, Skybound Sprint and TGTTOS report sector times.
 
 ## Presentation (wave 3)
 
@@ -1415,21 +1341,6 @@ Formula MC, Adventure Escape, Skybound Sprint, Floor Is Falling and TGTTOS repor
 | Surprise game | Mark a game as surprise in the automation menu (right click). Name, icon and objective stay hidden in votes and the line-up card until the game is chosen. | right click in `/kmcauto` setup |
 
 ## Games & lobby (wave 4)
-
-### Rising Inferno (new game, `RisingInferno.jar`)
-Climb a tower while the lava rises: a long safe route or a short risky route with bonus orbs. The lava is one
-scaled block display (no real lava blocks, nothing to clean up). Placement points + 30 for finishing + 10 per orb.
-
-```
-/inferno lava pos1 | pos2     corners of the area the lava fills (block you stand on)
-/inferno lava base            lava starts at the block you stand on
-/inferno finish pos1 | pos2   finish box (3 blocks high)
-/inferno spawn add | clear    start positions
-/inferno orb add | clear      bonus orbs (put them on the risky route)
-/inferno rise <seconds>       how long the lava needs to reach the top (0 = config default)
-/inferno start | stop | status
-```
-`/kmctest rising_inferno` builds a 30-step test tower (spiral = safe, magma helix = risky).
 
 ### Formula MC: qualifying, boost pads, power-ups, weather
 - **Qualifying** (`qualifying.*`, `/fmc quali on|off`): everyone drives one timed lap, the fastest starts on pole (+10 points).
@@ -1470,14 +1381,12 @@ Common to all of them:
 - `/kmctest <gameId>` builds a test arena and configures the game in one go.
 - Every point goes through the normal KMC scoring (`api.points()`), keyed so a checkpoint/capture/bonus is paid once per run.
 - The game loop stands still while the tournament is paused; combat games respawn with spawn protection.
-- Game time of the energy/ability games (Crown Control) is game data — never coins.
 
 | Game | Id | Command | Setup (besides world + spawns) |
 |---|---|---|---|
 | Knockout Kings | `knockout_kings` | `/knockout` | `pos1`+`pos2` then `platform`, `respawn add`, `killy` |
 | Crafting Countdown | `crafting_countdown` | `/craftcountdown` | `station add` (the delivery block you look at, one per team), `pile add <type>` (the block you look at); pile types, recipes (item-pool), orders and points in config |
 | Zone Zero | `zone_zero` | `/zonezero` | `pos1`+`pos2` then `zone add <id>` (2 or more zones spread over the map; all are open all game) |
-| Crown Control | `crown_control` | `/crown` | `pos1`+`pos2` then `zone`; optional `lockdown add <id>`; menu: nether star or `/crown use` |
 | Laser Logic | `laser_logic` | `/laser` (`/ll`) | `board add` (the lowest-x/z corner of a team's puzzle board, one per team); puzzles in config (`puzzle list`/`show`) |
 | Blockball | `blockball` | `/blockball` (`/bb`) | per field: `pos1`+`pos2` then `field add <id>`, `goal <id> a|b` (pos1+pos2 each), `ball <id>`, `fspawn <id> a|b`; `spawn add` = waiting spot |
 | Dungeon Draft | `dungeon_draft` | `/dungeon` (`/dd`) | `lane add` (origin block of a team's lane, one per team); rooms (`rooms:`), health, shop and points in config |
@@ -1502,7 +1411,7 @@ Test arenas: `/kmctest laser_logic`, `blockball`, `dungeon_draft`.
 ### The KMC host (presenter NPC, announcer and lore guy)
 
 The presenter NPC is also the **host**: it presents the opening, the teams, every game, the results, the standings
-and the finale in a speech bubble above its head (one shared text display, reused for every sentence). It only
+and the podium in a speech bubble above its head (one shared text display, reused for every sentence). It only
 speaks by itself while a KMCAuto session runs; placing the NPC, a join or a plugin reload never starts a speech.
 
 | State | Meaning |
@@ -1515,8 +1424,8 @@ speaks by itself while a KMCAuto session runs; placing the NPC, a join or a plug
 - Setup: `/kmchost setspawn` (or `/kmcnpc presenter set`), skin with `/kmchost skin <speler>`. Texts: `plugins/KMCCore/host.yml`
   (dialogues, lore, per-game extras, menu). Behaviour: `host:` in `config.yml`.
 - Reacts to real KMC moments only: ceremony stages, the team showcase, the pre-start of a game (goal, rules and scoring
-  come from the game's own registration), booked game results, the standings after the leaderboard animation, the finale
-  and the podium, and game objectives that games report (`GameObjectiveEvent`: goals, puzzles, orders, rooms, bosses, ...).
+  come from the game's own registration), booked game results, the standings after the leaderboard animation, the
+  podium, and game objectives that games report (`GameObjectiveEvent`: goals, puzzles, orders, rooms, bosses, ...).
 - One queue with priorities, cooldowns and de-duplication; an interrupted or too-old speech is dropped, never replayed.
 - Right-click the host: menu (about, how it works, game, rules, standings, my stats, lore, replay). Players can only make
   it speak; nothing in the menu changes scores or games.

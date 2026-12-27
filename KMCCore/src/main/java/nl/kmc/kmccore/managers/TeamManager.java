@@ -128,7 +128,7 @@ public class TeamManager {
         if (team == null) return false;
 
         team.removeMember(uuid);
-        PlayerData pd = plugin.getPlayerDataManager().get(uuid);
+        PlayerData pd = plugin.getPlayerDataManager().peek(uuid);   // also when they are offline, or they are back after a restart
         if (pd != null) {
             pd.setTeamId(null);
             plugin.getDatabaseManager().savePlayer(pd);

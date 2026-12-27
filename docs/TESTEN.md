@@ -13,7 +13,7 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 | 1 | Beheer: validatie, checklist, teams, menu's, bots | 30 min |
 | 2 | Host, lore, teamshowcase, podium, awards | 40 min |
 | 3 | Toernooiverloop van start tot einde | 45 min |
-| 4 | Alle games (26): per game alles uitgeschreven (voorbereiding, start, scoreboard, tablist, spelverloop, wereldregels, game-specifiek) | 15-20 uur, verdeeld over meerdere sessies |
+| 4 | Alle games (19): per game alles uitgeschreven (voorbereiding, start, scoreboard, tablist, spelverloop, wereldregels, game-specifiek) | 15-20 uur, verdeeld over meerdere sessies |
 | 4B | Alle powerups, items, events en modifiers, elk apart | 2-3 uur |
 | 5 | Lobby, data, platform, stream | 30 min |
 | 6 | Randgevallen: pauze, stoppen, uitval, veel spelers | 30 min |
@@ -23,6 +23,11 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 ---
 
 ## 0. Bouwen, deployen, opstarten
+
+- [ ] **Eén core:** in `plugins/` staan 21 KMC-jars: KMCCore, kmc-game-api en 19 games. De oude jars van kmc-core (KMCCoreV2), kmc-stats en kmc-tournament-engine zijn weg. Staat er nog een, dan meldt de console dat in rood en geeft `/kmcvalidate` bij Database de fout "Oude plugins".
+- [ ] **Eerste start met een bestaande database:** de console toont "Database backup before the migration" en "Database migrated to version 2"; de kopie staat in `plugins/KMCCore/backups/`. Teams, spelers, punten, Hall of Fame en achievements zijn hetzelfde als ervoor. De tweede start maakt geen nieuwe kopie.
+- [ ] **Oude tweede database:** bestaat `plugins/KMCCoreV2/kmc_v2.db`, dan toont de console één keer "Imported … achievement(s)"; het bestand blijft staan.
+- [ ] **Stoppen tijdens een toernooi:** deel punten uit en typ meteen `stop`; na het opstarten kloppen de punten van spelers en teams.
 
 ## 1. Beheer
 
@@ -36,6 +41,9 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 - [V] Config-doctor/validatie in het Validation Center (`/kmcauto` → Event-checklist).
 
 ### 1.2 Teams en spelers
+- [ ] **`/kmc`:** `start`, `stop`, `pause`, `resume`, `skip` en `status` doen hetzelfde als `/kmcauto`, `end` hetzelfde als `/kmctournament end` en `host …` hetzelfde als `/kmchost`; zonder rechten wordt er niets aangevuld of uitgevoerd.
+- [ ] **Offline speler uit een team halen** (`/kmcteam remove`), server herstarten: hij zit er nog steeds niet in.
+- [ ] **Na het einde van een toernooi** staan de punten én de deaths van iedereen op 0, ook van spelers die offline zijn; hun beste winstreak blijft staan.
 - [V] `/kmcteam` aanmaken, spelers toevoegen/verwijderen, teamgrootte (`teams.max-players-per-team`) wordt gehandhaafd.
 - [ ] `/kmcteam add <naam> <team>` voor iemand die nog nooit online was: Mojang-opzoeking, echte UUID; hij staat meteen met zijn naam in de teamlijst, in het teamprofiel en in de tablist (grijs zolang hij offline is), en wordt dezelfde account als hij later joint.
 - [V] `/kmcrandomteams` verdeelt iedereen eerlijk; `/teamprofile` toont alle 8 teams.
@@ -53,22 +61,19 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 - [ ] **Discord:** maak een webhook (Serverinstellingen > Integraties > Webhooks > Nieuwe webhook > URL kopiëren), zet `discord.enabled: true` en `discord.webhook-url` in de config van KMCCore, herstart en doe `/kmcauto discord`: er komt een testbericht. Daarna komen de start van het toernooi, elke ronde, elke game (start) en de uitslag van elke game met de stand van de teams, en het eindklassement in het kanaal; een dry-run post niets.
 - [ ] **Publieke scorepagina:** zet `live-api.enabled: true` en `live-api.public-scores: true` (voor anderen ook `bind: "0.0.0.0"` en de poort open); `http://<server>:8765/scores` toont op een telefoon de ronde, de game, de teams met leden en balkjes, de top spelers en een lijngrafiek van de punten na elke game; hij ververst elke 3 s; `/overlay` blijft achter de token.
 
-- [ ] **Pauzefilm:** in de lange pauze halverwege vertelt de host een hoofdstuk van het eilandverhaal (`break-story-1..3` in host.yml, elke keer het volgende; uit te zetten met `host.break-story.enabled: false`); `/kmchost` toont de andere host-onderdelen; bij de pauze voor de finale verteld hij niets.
+- [ ] **Pauzefilm:** in de lange pauze halverwege vertelt de host een hoofdstuk van het eilandverhaal (`break-story-1..3` in host.yml, elke keer het volgende; uit te zetten met `host.break-story.enabled: false`); `/kmchost` toont de andere host-onderdelen.
 - [ ] **Grootste stijger:** na een game noemt de host in de resultaten ook het team dat de meeste plekken is gestegen ("De grootste stijger: …"); als niemand steeg of het de eerste game is, ontbreekt de regel.
 - [ ] **Winnaar-cameravlucht met confetti:** na elke game vliegt de camera een keer om de beste speler van die game (`winner-flyover.*`, 6 s) terwijl er confetti valt (meer bij een grotere marge tussen nr. 1 en 2) en daarna klinkt het deuntje van zijn team; een cinematic-route `winner-<gameId>` gaat voor; niets bij een dry-run, en niemand blijft in spectator hangen.
 - [ ] **Commentator in de actionbar:** een clutch, bosskill of laatste overlevende verschijnt als één regel in de actionbar (`commentary.display`: ACTIONBAR, TITLE of BOTH) in de taal van elke speler.
 - [ ] **Muziek en resource pack:** zet `.ogg`-bestanden in `plugins/KMCCore/pack/sounds/`, `/kmcmusic pack build` maakt `pack/kmc-pack.zip` en toont de tracks en de SHA-1; zet de zip online (of `http://<server>:8765/pack.zip` met de Live API aan), vul `music.pack-url` in en zet `music.enabled` aan: spelers krijgen de pack bij het joinen; `/kmcmusic play <naam>` speelt een track, `stop` stopt hem; `music.games.<gameId>` laat een track spelen zolang die game loopt en `music.lobby` tussen de games; zonder pack hoort een speler niets en gebeurt er niets geks.
 - [ ] **Al bestaand en nu bevestigd:** het aftelbeeld (grote gekleurde cijfers met geluid, `flow`), de teamdeuntjes bij de teampresentatie en de winnaar, de intro van elke speler bij de teampresentatie, en de reacties van de host op de stand (nieuwe koploper, gelijkopgaand, ver voorop) zijn er al; kijk of ze goed klinken.
 
-- [ ] **Killfeed en killstreaks:** SkyWars en Knockout Kings (games die `announceElimination` melden) tonen een regel `☠ slachtoffer ← killer` in de chat voor iedereen, met `🔥 N` vanaf 3 op rij; bij 3, 5, 7 en 10 op rij staat er een actionbar-melding en klinkt een geluid; een streak eindigt als de killer zelf wordt uitgeschakeld en begint opnieuw in de volgende game; Quake, TNT Tag en Mob Mayhem hebben hun eigen feed en staan in `killfeed.skip-games`.
+- [ ] **Killfeed en killstreaks:** SkyWars en Knockout Kings (games die `announceElimination` melden) tonen een regel `☠ slachtoffer ← killer` in de chat voor iedereen, met `🔥 N` vanaf 3 op rij; bij 3, 5, 7 en 10 op rij staat er een actionbar-melding en klinkt een geluid; een streak eindigt als de killer zelf wordt uitgeschakeld en begint opnieuw in de volgende game; Quake en TNT Tag hebben hun eigen feed en staan in `killfeed.skip-games`.
 - [ ] **Quake killcam:** wie geraakt wordt kijkt 3 seconden (`game.killcam-seconds`) in spectatorbeeld mee met zijn killer en respawnt daarna op een veilige plek met spawnbescherming; 0 = meteen respawnen; de killstreak-melding komt ook in de actionbar en de killer hoort een geluid.
-- [ ] **Bewegende kronen (Crown Control):** met `crowns.relocate-seconds: 30` springt een kroon die niemand draagt na 30 s naar een andere plek in de zone (3 s van tevoren een ring van deeltjes), met de melding "Een kroon is verplaatst!"; een gedragen kroon beweegt niet; 0 = blijft liggen.
-- [ ] **Mob Mayhem baasbalk:** bij een baswave (golf 7 en 10) staat bovenin een rode balk "★ BOSS ★ <soort>" met de levens van de baas voor de levende spelers van dat team; hij verdwijnt als de baas dood is of de golf eindigt (`game.boss-bar: false` zet hem uit).
 - [ ] **TGTTOS-twists:** naast Fog of War krijgt een map met kans `game.twist-chance` (0,3) een twist uit `game.twists`: SNEL (Speed), SPRING (Jump Boost), VEER (Slow Falling), DUISTER (Darkness) of ZWAAR (Slowness) voor iedereen die nog racet, met een titel; het effect stopt bij de finish en na de map.
 - [ ] **Adventure Escape uitleg:** de host-uitleg en de tutorial zeggen nu dat het een rondjesrace met effect-blokken is (checkpoints in volgorde, kleuren: wit snelheid, rood springen, lichtblauw elytra, limoen dolfijn, cyaan waterlopen, paars zweven, oranje zacht vallen, sleutel-item = terug naar het checkpoint, extra tijd voor de anderen na de eerste finish); klopt dat met hoe het echt speelt?
 - [ ] **Geest-camera (bestond al):** `/kmcspec` en het kompas laten een geest een speler volgen; de volgmodus teleporteert mee. Een echte derdepersoonscamera is niet gedaan, zeg het als je dat wilt.
 
-- [ ] **Mob Mayhem-klassen:** voor wave 1 opent een menu "Kies je klasse" met TANK (8 extra halve harten, schild, ijzeren borstplaat, stenen zwaard, tegenhouden), HEALER (heelt teamgenoten binnen 6 blokken elke 4 s een beetje en heeft een heilstaf van blaze rod: grote heal om de 25 s) en SCHUTTER (-4 halve harten, boog Power II, 40 pijlen die elke 4 s met 1 terugkomen); wie niet kiest krijgt wat het team mist (eerst tank, dan healer vanaf 3 spelers, dan schutter); de klasse blijft na een wederopstanding; de aanpassingen verdwijnen na de game (`classes.*`, `classes.enabled: false` zet het uit).
 - [ ] **Laser Logic-editor:** `/laser editor new <naam> <EASY|MEDIUM|HARD|EXPERT> <breedte> <hoogte>`, dan `place <x> <y> <emitter|mirror|splitter|absorber|filter|receiver|wall> [dir=EAST color=RED orient=SLASH id=m1 ...]`, `wall`, `clear`, `required`, `time`, `points`; `show` tekent het bord met coördinaten, `check` doet de controle van het spel (oplosbaar, niet al opgelost, geldige ids) en toont de oplossing; `save` zet hem in `plugins/LaserLogic/puzzles-custom.yml`; `load <naam>` (ook een puzzel uit config.yml), `list`, `delete`, `cancel`; opgeslagen puzzels doen mee in de volgende game en in `/laser puzzle list`.
 - [ ] **Blockball herhaling en curl:** na een doelpunt toont een gloeiende kopie van de bal in de teamkleur met een spoor van deeltjes de laatste ~2,5 s van de bal op halve snelheid (de actionbar zegt HERHALING), terwijl het doelpunt gevierd wordt; daarna gaat de bal naar het midden (`replay.*`). Een schot of trap waarbij je tegelijk de camera snel draait krult de bal (naar rechts draaien = rechtsom); op de grond krult hij niet; `controls.curl-enabled: false` zet het uit.
 - [ ] **Lobby-parkour:** `/kmcparkour setstart`, `addcheckpoint` (in volgorde) en `setfinish` op de plek waar je staat; wie op de start staat begint de klok (actionbar met de tijd), checkpoints in volgorde, vallen brengt je terug naar het laatste checkpoint, de finish toont je tijd en of het een record is; `/kmcparkour top` en `best`; het doet niets zolang er een game loopt of buiten de lobby-wereld; geen punten.
@@ -77,9 +82,9 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 - [ ] **Geest-camera in derde persoon:** een geest (uitgeschakeld) volgt met `/kmcspec follow` een speler met een camera erachter en erboven die soepel meebeweegt en naar de speler kijkt (geen schokkerige sprongen); `/kmcspec view orbit` laat de camera rond de speler draaien, `view chase` zet hem weer erachter; `/kmcspec distance 2-14` zet de afstand; staat er een muur tussen, dan komt de camera dichterbij; dezelfde speler opnieuw kiezen (kompas) wisselt van doel; `/kmcspec stop` stopt; in de hoofdwereld van een andere arena werkt het ook (teleporteert mee).
 
 ### 1.3 Menu's
-- [V] `/kmcauto` → setup-menu: aantal games, rondes, pauzes, finale, ready-check, verrassingsgames (0-3), per game aan/uit.
+- [V] `/kmcauto` → setup-menu: aantal games, rondes, pauzes, ready-check, verrassingsgames (0-3), per game aan/uit.
 - [V] Presets: er zijn geen standaard-presets; "Maak een preset" slaat je instellingen op, kiezen past ze toe, `/kmcauto preset delete <naam>` verwijdert.
-- [V] `/kmcdirector`: pauze, rerun, finale, dry-run, tijdschatting.
+- [V] `/kmcdirector`: pauze, rerun, dry-run, tijdschatting.
 - [V] Taalmenu bij de eerste join; na een keuze sluit het menu meteen; `/kmclanguage` werkt.
 - [ ] Tablist (MCC-stijl, ook met spelers die nog nooit online waren, teamnamen gecentreerd en vet, `➤` voor je team), sidebar "Top Teams", `/kmchud test` (15 s).
 
@@ -99,7 +104,7 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 - [ ] **Drop-in naar een andere server**: kopieer een zip uit `arenas/_exports/<game>/` naar `arenas/_imports/` van een server waar die game nog GEEN arena heeft en start (of `/kmcarena import`): de arena staat in `/kmcarena list`, is actief, de wereld `kmc_<game>` is aangemaakt, de blokken staan erin, de zip staat in `_imports/_done/`, en `/kmcarena validate <game>` is groen. Heeft de game al een arena: die blijft, de import komt erbij als extra arena met de melding hoe je hem activeert. Een zip voor een game die niet geïnstalleerd is, blijft in `_imports/` staan met een duidelijke melding. `arena-import.auto: false` slaat het opstarten over.
 - [ ] `/kmcarena import <bestand.zip>` (zip in `arenas/_imports/`): komt binnen als NIEUWE arena (nooit over een bestaande, ook niet met een bestaande naam); een kapot of vreemd zip (pad-trucs, te groot) wordt geweigerd; daarna `use ... confirm` en `load` als aparte stappen.
 - [ ] `/kmcarena tp skywars` brengt je naar de arena (of het veilige platform van de void-wereld); de oude subcommando'ds `setorigin`, `setteamspawn`, `addsolospawn`, `status`, `paste`, `reset` werken nog.
-- [ ] **`/<game> tp`:** bij elke game (bijv. `/qc tp`, `/blockparty tp`; alleen precies `/<commando> tp`, dus `/maze tp gate 2` blijft het eigen maze-commando) teleporteert een admin naar de actieve arena van die game; een gewone speler krijgt het niet.
+- [ ] **`/<game> tp`:** bij elke game (bijv. `/qc tp`, `/blockparty tp`; alleen precies `/<commando> tp`) teleporteert een admin naar de actieve arena van die game; een gewone speler krijgt het niet.
 - [ ] `/kmcteam remove <speler>` meldt de teamnaam ("verwijderd uit team Rood"), geen `{team}`; `/kmcseason` toont de teams met een banner in teamkleur/embleem.
 - [ ] Een dode speler (geest, nieuw doodssysteem) kan niemand meer slaan, schieten of iets aanraken, in elke game; het "Nieuwe recept ontgrendeld"-bericht komt nergens meer (`recipes.block-unlock-toasts`).
 
@@ -129,7 +134,6 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [ ] **Stoelen in de lore:** met teams van twee spelers zegt de lore "twee stoelen" (het aantal spelers van het grootste team), niet meer vier.
 - [ ] **Geluiden van de host:** de lore, opening, uitleg en ceremonies hebben nu geluidseffecten uit meerdere geluiden (`cue:` in `host.yml`: golven, vliegtuig, radio, hartslag, drumroll, donder, fanfare ...) en een geluidsbed dat donkerder wordt als de spanning stijgt (`host.scene.ambience`); iedereen hoort ze op zijn eigen plek, ook ver van de host of zonder geplaatste host; klinkt het te veel of te weinig, zeg welke regel.
 - [V] `/kmchost results`, `standings`: de host springt/wuift, de camera blijft uit (je ziet het scoreverslag nog).
-- [V] `/kmchost finale`: de finale-aankondiging (donder, orbit-shot).
 - [V] `/kmchost podium`: de hele winnaarsceremonie: intro, derde, tweede, kampioenen, MVP, records, afsluiter, als één host-show met doorlopende camera. Spelers op het podium houden hun eigen beeld.
 - [V] `/kmchost second` / `champion` / `mvp`: dezelfde ceremonie vanaf die plek (`third` is de hele ceremonie).
 - [V] `/kmchost awards`: de hele awards-show met de online spelers als winnaars (teamgenoot, clutch, kills, team-prijs, MVP): per prijs opbouw, onthulling met chatkaart/titel/vuurwerk, andere camera per prijs, MVP met aftelling.
@@ -146,7 +150,7 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [ ] **Stemmen als geluid (`host.voice`):** met `record: true` schrijft de host elke vaste regel naar `plugins/KMCCore/host-voice/lines.txt`; `tools/host-voice/generate_host_voice.ps1 -PluginFolder <map>` maakt er `pack/sounds/host_<id>.ogg` van (ffmpeg en een Windows-stem voor die taal nodig); daarna `/kmcmusic pack build`, `host.voice.enabled: true`, `/kmchost reload`: de host speelt het geluid van elke regel die hij heeft; regels met een naam blijven tekst; `/kmchost voice` toont het aantal stemmen.
 
 - [ ] **Record bij de introductie (`host.game-intros.record`):** zodra er een record voor een game in `game-records.yml` staat, noemt de host na de introductie de houder en de punten ("Het record staat op naam van …"); een game zonder record slaat de regel over; `record: false` zet het uit.
-- [ ] **Eerste bloed en eerste doelpunt:** in een PvP-game (ook Quake/TNT Tag/Mob Mayhem) noemt de host de eerste kill van die game bij naam, in Blockball het eerste doelpunt; maar één keer per game, binnen de live-regels (wachttijd 8 s, `host.live-announcements.types.first-blood` / `first-goal`).
+- [ ] **Eerste bloed en eerste doelpunt:** in een PvP-game (ook Quake/TNT Tag) noemt de host de eerste kill van die game bij naam, in Blockball het eerste doelpunt; maar één keer per game, binnen de live-regels (wachttijd 8 s, `host.live-announcements.types.first-blood` / `first-goal`).
 - [ ] **Terugblik voor het podium:** aan het begin van het eindverslag zegt de host drie dingen uit het grootboek (beste prestatie van de avond, het team met de meeste gewonnen games vanaf 2, de grootste klim); een ontbrekend feit wordt overgeslagen; `host.recap.enabled: false` zet het uit; de eindreeks wacht er zo lang op als nodig.
 
 ### 2.2b De host in de arena (begin van elke game)
@@ -177,7 +181,7 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [ ] Na de showcase staat iedereen weer waar hij stond.
 
 ### 2.5 Uitslag en awards
-- [ ] Finale-aankondiging komt ná de leaderboard-animatie; 3e, 2e en kampioen staan echt op het podium op het moment dat de host ze noemt; de rest kijkt via de camera van de host.
+- [ ] 3e, 2e en kampioen staan echt op het podium op het moment dat de host ze noemt; de rest kijkt via de camera van de host.
 - [ ] Slotceremonie toont de echte winnaar, MVP en records.
 - [ ] Awards (echt): de host-show met camera per prijs, onthulling precies als de host de naam noemt, vuurwerk boven het podium, echte data. Zonder host of podium valt het terug op de oude timer-ceremonie.
 - [ ] Fan Favorite-GUI past voor 32+ spelers; credits, feedback en reset lopen netjes door.
@@ -195,7 +199,7 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [V] Halverwege-pauze, ready-check (`/kmcready`), pauze (`/pause`, `/resume`, `/pause now`), rerun, dry-run zonder punten.
 - [V] Een uitgeschakelde of overgeslagen game wordt netjes vervangen (`pickNextReadyGame`).
 - [V] `/event simulate 3 16` draait de echte pipeline: teams én persoonlijke punten, daarna reset (alleen op een testserver!).
-- [ ] **Teambonus bij elke game:** elke game betaalt na afloop de teamplaatsing (1e/2e/3e/4e team: 1000/600/300/100 uit `points.yml`) aan het team, op basis van de eindvolgorde van de spelers (Spleef, Quake, TNT Tag, Block Party, Hole in the Wall, Rising Inferno, Speed Build, TGTTOS, Formula en Adventure; de arcade-games, SkyWars, Bingo en Mob Mayhem deden dit al); TGTTOS, Formula en Adventure Escape houden hun eigen teambonus er nog bij; `points.team-placement: false` in een game-config zet het daar uit; in een serie van 3 rondes telt het per ronde een derde.
+- [ ] **Teambonus bij elke game:** elke game betaalt na afloop de teamplaatsing (1e/2e/3e/4e team: 1000/600/300/100 uit `points.yml`) aan het team, op basis van de eindvolgorde van de spelers (Spleef, Quake, TNT Tag, Block Party, Hole in the Wall, Speed Build, TGTTOS, Formula en Adventure; de arcade-games, SkyWars en Bingo deden dit al); TGTTOS, Formula en Adventure Escape houden hun eigen teambonus er nog bij; `points.team-placement: false` in een game-config zet het daar uit; in een serie van 3 rondes telt het per ronde een derde.
 - [V] Achievements: tab per categorie (L), toasts, vanilla-advancements verborgen, `/kmcachievements`.
 - [X] **Vanilla-tabs weg:** bij de eerste start na deze versie zet KMCCore de vanilla advancement-tabs in `spigot.yml` (console: "[Achievements] The vanilla advancement tabs were added to spigot.yml"; backup `spigot.yml.kmc-backup`); herstart de server één keer, open dan L: alleen de KMC-tabs staan er nog, en er verschijnt nooit meer een vanilla-toast. Uitzetten kan met `achievements.hide-vanilla-tabs: false`.
 - [V] Scoreboard/ledger: `ledger.csv` klopt met de tablist; `/kmcseason` en edities in het archief.
@@ -760,101 +764,6 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Blokken:** niets te breken of te plaatsen (alleen via `allowBlockChange`, standaard uit). **PvP/schade:** geen (`Combat.NONE`), ook geen valschade. **Mobs:** geen.
 - [ ] **Grens:** onder het void-niveau terug naar je checkpoint met straf; de veer-item en launch pad doen precies wat de uitleg zegt.
 
-### Floor Is Falling (`/floor`)
-`/floor` · id `floor_is_falling` · testen met `/kmctest floor_is_falling`, daarna `/floor start dry`
-
-**Voorbereiding**
-- [ ] **Te weinig spelers of teams:** Start met maar één speler in een team (zonder `/kmcbot`) weigert met "Te weinig spelers: 1/2" in de console en in de chat van de ops; met `/kmcbot add 2` start hij wel; zonder arena of zonder setup een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen); `games.allow-solo-start: true` staat een start met één speler toe.
-
-**Start en presentatie**
-- [ ] **Host in de arena:** na de flyover verschijnt de host in de arena van deze game, de camera gaat naar hem, hij zegt de tekst uit `host.yml` (beschrijving, doel, regels, besturing, waarschuwingen) en verdwijnt met een wolkje; nooit langer dan `host.arena-scene.max-seconds`; `/kmchost skip` slaat over.
-- [ ] **3 rondes:** de game wordt 3 keer achter elkaar gespeeld (`series.rounds: 3`, pauze `series.break-seconds` 12 s); na ronde 1 en 2 verschijnt "RONDE x/3 VOORBIJ" met de winnaar, daarna start de volgende ronde met alleen de countdown (geen intro, flyover, tutorial of host); de punten van elke ronde tellen voor een derde (`PointScale`), zodat de hele serie evenveel waard is als één game (controleer in de tablist en de uitsplitsing); pas na ronde 3 komen de eindstand, GG en het leaderboard; `/<game> stop` of `/kmcgame forceskip` midden in de serie stopt hem helemaal (geen volgende ronde).
-- [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
-
-**Scoreboard, tablist en balken**
-- [ ] **Sidebar (lobbystijl):** Game-regels bovenaan; daaronder altijd het blok uit de lobby: "Jouw Team:" met de teamnaam in kleur en de teampunten, en "Jouw Punten:" met je totaal; geen flikkering of dubbele regels, alle regels passen in de breedte (het blok blijft staan, de game-regels geven plaats); na de game weer de gewone sidebar.
-
-**Spel**
-- [ ] **Geest duwt niet en blijft onzichtbaar:** een geest van deze game (uitgeschakeld of gefinisht) duwt niemand weg, blijft onzichtbaar en vliegend tijdens lore-momenten, cutscenes en camera's, na een effect-clear en na een teleport; spelers duwen elkaar niet (`scoreboard.player-collision: false`, de knockback van de game blijft werken).
-- [ ] **Punten (nu echt TNT Run, `game.mode: SURVIVORS`):** elke 10 s dat je nog staat `points.survive-interval` (3), `points.outlast` (5) voor elke speler die voor jou uitvalt, plaatsing naar overlevingstijd (dieper vallen telt niet meer); sidebar = tablist = uitsplitsing; Elke puntenbron uit de game geeft punten aan de speler én het team; sidebar = tablist = uitsplitsing (inclusief multiplier van de ronde); met `dry` geen punten; opnieuw spelen telt niets dubbel.
-
-**Randgevallen**
-- [ ] **Pauze:** `/pause` midden in de game zet iedereen stil en onkwetsbaar (ook geen kills of punten meer), mobs en spawners staan stil en de klok, timers en rondes wachten; `/resume` zet alles weer in gang zonder sprong in de tijd; `/pause after` pauzeert pas als de game voorbij is. (Games met eigen kloktjes op tijdstempels, zoals Formula MC, tellen de pauze nog mee in hun rondetijd.)
-- [ ] **Wegvallen en terugkomen:** Disconnect midden in de game: geen crash of vastloper, de speler is uitgeschakeld of weggehaald en de game gaat door; komt hij terug, dan is hij een geest (onzichtbaar, vliegend) en kan hij niets mijnen, pakken of slaan tot de game voorbij is.
-- [ ] **Weinig en veel spelers:** Met 1–2 spelers en met 32 spelers + bots (`/kmcbot add 8`): geen lag, genoeg spawns/slots/borden, geen fouten bij meer teams dan plekken.
-- [ ] **Twee keer achter elkaar:** Dezelfde game direct opnieuw (rerun): alles weer vers, geen restanten van de vorige ronde, geen dubbele punten.
-- [ ] **Console:** Geen stacktraces of WARN-regels tijdens setup, start, spelen, stop en opnieuw laden (`/kmcvalidate config`).
-- [ ] **Verrassing, stemmen en automatisch:** Komt voor in het `/kmcvote`-menu, als verrassingsgame (`???`) en in de lineup; wordt in een `/kmcauto`-sessie vanzelf gekozen, gestart en afgerond zonder handmatig ingrijpen.
-- [ ] **Statistieken en achievements:** Statistieken en eventuele achievements van de game worden bijgewerkt (`/kmcstats`, `/kmcachievements`); waar de game er nog geen heeft staat hij onder "Nog niet gebouwd".
-
-**Wereldregels**
-
-**Game-specifiek**
-- [ ] `/kmctest floor_is_falling` bouwt een toren van 5 niveaus (36 instortende secties, 4 poort-checkpoints, finish onderaan, 2 tokens); `/floor info` toont het instortschema.
-- [ ] Na 20 s begint de eerste rij: sectie wordt oranje, daarna rood, dan weg (geluid + deeltjes); de volgende volgt steeds sneller (12 s, 1 s sneller per keer, minimaal 4 s); er verdwijnt nooit een blok buiten de secties.
-- [ ] Descent: je valt van niveau naar niveau, "Niveau x/5" en +3 punten per nieuw niveau; je hoeft geen checkpoint apart te halen: wie erlangs valt telt mee; finish onderaan met alle checkpoints → plek, tijd en +20 zonder te vallen.
-- [ ] Vallen in de leegte: terug naar je laatste checkpoint-spot die nog een vloer heeft (anders een dieper checkpoint, anders het begin), 8 s straf; `game.fall-mode: ELIMINATE` zet je eruit.
-- [ ] `/floor mode survivors`: een val is uit (geest), de vloer van de finish stort 15 s na de laatste instorting; de laatste die overblijft wint; ranglijst op volgorde van uitvallen.
-- [ ] Pauze stopt het instorten; na het einde (ook bij `/floor stop`) staat de hele toren er weer; tokens geven 5 punten eenmalig.
-- [ ] **Sporen (TNT Run)**: een blok van een sectie waar je op staat verdwijnt ~0,6 s later (`footprints.delay-seconds`) met een deeltje en een zandgeluid, ook als je stilstaat (dus blijf rennen); er verdwijnen alleen blokken van secties: de checkpoint-poorten, tokens, finish en alles buiten de secties blijven; de startplek valt weg als hij een sectie is (zet hem anders buiten de secties); vallen, checkpoints en de instortende secties werken er nog gewoon naast; na het einde (ook bij `/floor stop`) staat de toren er weer; `footprints.enabled: false` zet het uit; geen lag met 32 spelers.
-- [ ] `/floor validate` weigert: secties buiten `/floor bounds`, een sectie onder de finish of een checkpoint, een finish die niet lager ligt dan de start.
-
-**Wereldregels van deze game**
-- [ ] **Blokken:** alleen de secties van de game verdwijnen en komen terug; andere blokken breken/plaatsen kan niet. **PvP/schade:** geen. **Mobs:** geen.
-- [ ] **Grens:** vallen onder de toren = terug naar een checkpoint met vloer (of eruit in survivors-modus); er verdwijnt nooit een blok buiten de secties.
-
-### Maze Protocol (`/maze`)
-`/maze` · id `maze_protocol` · testen met `/kmctest maze_protocol`, daarna `/maze start dry`
-
-**Voorbereiding**
-- [ ] **Testarena en dry-run:** `/kmctest maze_protocol` maakt of valideert de arena in de eigen void-wereld, `/maze start dry` speelt de game zonder punten te boeken en zonder fouten.
-- [ ] **Te weinig spelers of teams:** Start met maar één speler in een team (zonder `/kmcbot`) weigert met "Te weinig spelers: 1/2" in de console en in de chat van de ops; met `/kmcbot add 2` start hij wel; zonder arena of zonder setup een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen); `games.allow-solo-start: true` staat een start met één speler toe.
-
-**Start en presentatie**
-- [ ] **Host in de arena:** na de flyover verschijnt de host in de arena van deze game, de camera gaat naar hem, hij zegt de tekst uit `host.yml` (beschrijving, doel, regels, besturing, waarschuwingen) en verdwijnt met een wolkje; nooit langer dan `host.arena-scene.max-seconds`; `/kmchost skip` slaat over.
-- [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
-
-**Scoreboard, tablist en balken**
-- [ ] **Sidebar (lobbystijl):** Game-regels bovenaan; daaronder altijd het blok uit de lobby: "Jouw Team:" met de teamnaam in kleur en de teampunten, en "Jouw Punten:" met je totaal; geen flikkering of dubbele regels, alle regels passen in de breedte (het blok blijft staan, de game-regels geven plaats); na de game weer de gewone sidebar.
-
-**Spel**
-- [ ] **Opruimen:** Na het einde, na `/maze stop` en na `/kmcgame forceskip`: geen entities, blokken, displays, bossbars, effecten, border, tijd/weer, geesten, tijdelijke werelden of vreemde inventaris over; iedereen staat terug in de lobby, zichtbaar en in de juiste gamemode.
-
-**Randgevallen**
-- [ ] **Pauze:** `/pause` midden in de game zet iedereen stil en onkwetsbaar (ook geen kills of punten meer), mobs en spawners staan stil en de klok, timers en rondes wachten; `/resume` zet alles weer in gang zonder sprong in de tijd; `/pause after` pauzeert pas als de game voorbij is. (Games met eigen kloktjes op tijdstempels, zoals Formula MC, tellen de pauze nog mee in hun rondetijd.)
-- [ ] **Wegvallen en terugkomen:** Disconnect midden in de game: geen crash of vastloper, de speler is uitgeschakeld of weggehaald en de game gaat door; komt hij terug, dan is hij een geest (onzichtbaar, vliegend) en kan hij niets mijnen, pakken of slaan tot de game voorbij is.
-- [ ] **Twee keer achter elkaar:** Dezelfde game direct opnieuw (rerun): alles weer vers, geen restanten van de vorige ronde, geen dubbele punten.
-- [ ] **Console:** Geen stacktraces of WARN-regels tijdens setup, start, spelen, stop en opnieuw laden (`/kmcvalidate config`).
-- [ ] **Verrassing, stemmen en automatisch:** Komt voor in het `/kmcvote`-menu, als verrassingsgame (`???`) en in de lineup; wordt in een `/kmcauto`-sessie vanzelf gekozen, gestart en afgerond zonder handmatig ingrijpen.
-
-**Wereldregels**
-- [ ] **Blokken slopen:** Alleen wat de game wil kan gebroken worden; al het andere niet (arena, kisten, deuren, itemframes, schilderijen, gewassen, bladeren, vuur); ook niet met explosies, pistons of water/lava; na afloop staat alles weer zoals het was. Probeer het echt: sloop, plaats, sla en kijk wat er gebeurt.
-- [ ] **Blokken plaatsen en emmers:** Alleen toegestane blokken te plaatsen; emmers, vlam, TNT, ender-kristallen en spawn-eieren kunnen de arena niet verpesten; geen blokken buiten de arena of op andermans plek. Probeer het echt met emmers en TNT.
-- [ ] **PvP en schade:** PvP is precies zoals bedoeld (aan, uit of alleen na de grace); teamgenoten, friendly fire, spawnbescherming, valschade, brand, verdrinken, honger, explosies en projectielen kloppen; geen schade voor de start, tijdens ceremonies of na het einde. Laat jezelf vallen, verbranden en raken en kijk wat er gebeurt.
-- [ ] **Mobs:** Alleen de bedoelde mobs verschijnen (natuurlijke spawns uit in de arenawereld en lobby, `arena-worlds.mob-spawning`); mobs vallen geesten of teamgenoten niet aan; geen mobs, items of XP-orbs over na de game.
-- [ ] **Border en grenzen:** Wie buiten de arena komt (void, border, `void-y`, plafond, muren) wordt teruggezet, krijgt schade of is eruit zoals bedoeld; geen manier om eruit te klimmen of te glitchen; de border krimpt en doet schade zoals de config zegt en is zichtbaar. Probeer er echt uit te lopen, te springen en te klimmen.
-- [ ] **Items, inventaris en honger:** Kit en items kloppen bij de start en zijn aan het eind weer weg; droppen, wisselen en verplaatsen alleen waar bedoeld; items oppakken van de grond kan alleen wat mag; honger en natuurlijke regeneratie zoals de game wil; kisten, ovens, trechters en ender-kisten alleen waar bedoeld.
-- [ ] **Recepten en craften:** Craften is geblokkeerd of bedoeld; waar craften erbij hoort (Bingo, Crafting Countdown) werken de vanilla recepten, is het receptenboek bruikbaar en is bij een bestelling of kaartvakje duidelijk wat je nodig hebt; onbedoelde recepten en brouwen, smeden of enchanten leveren geen voordeel op.
-- [ ] **Wereld, tijd, weer en gamerules:** Tijd, weer, moeilijkheid, gamerules en spawn kloppen in de arenawereld en worden na de game hersteld; geen `NoSuchFieldError` of gamerule-fout in de console op Paper 26.3; slapen, portals en de nether doen niets onbedoelds.
-- [ ] **Teleporteren en commando's:** Spelers kunnen tijdens de game niet uit de arena komen met ender pearls, chorus fruit, vuurwerk, elytra of commando's (`/spawn`, `/kill`, `/tp`); alleen admins kunnen dat; de game reageert niet verkeerd op spelerscommando's.
-- [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
-
-**Game-specifiek**
-- [ ] `/kmctest maze_protocol` zet 8 plots in de lucht; `/maze generate` toont een oplosbaar doolhof (poorten, geheime kamers, liften); `/maze validate` meldt te weinig plots of te kleine instellingen.
-- [ ] **Showcase-testarena:** `/kmctest maze_protocol` zet vaste seed 4242 met alle 6 poorttypes (sleutel, code, platen, stroom, timer, brug) en 3 bonuskamers; `/maze solution` toont de oplossing per poort, `/maze tp start|exit|gate <n> [k]|secret <n>` brengt je erheen; loop de hele route met die hulp en controleer dat elke poort met de getoonde code/volgorde opent. Zeg bij een poort die niet klopt welke (type, nummer) en wat je zag.
-- [ ] Start: elk team staat in zijn eigen doolhof (9x5, 3 verdiepingen), kreeg rollen (titel + uitleg in de chat, `/mazerole`); met 1, 2 of 3 spelers worden rollen gecombineerd.
-- [ ] Rolzichtbaarheid: alleen de Scout ziet de codecijfers en de schakelvolgorde; alleen de Engineer ziet de schakelaar-labels en kan het toetsenbord en de hendels gebruiken; alleen de Runner ziet en pakt sleutels en energiecellen; de Navigator opent de kaart met het kaart-item (routes, liften, poorten, soorten kamers, Scouts).
-- [ ] Poorten: sleutel (Runner levert af), code (Engineer toetsenbord, goede code opent, foute kost 5 s), schakelaars (juiste volgorde, fout = reset + straf), energie (Runner), drukplaten (twee spelers tegelijk, 2 s vasthouden), tijdpoort (hendel, 15 s, telt pas als je erdoor bent) en brug (hendel).
-- [ ] Liften (blauwe platen) brengen je een verdieping omhoog/omlaag; een gekraste muur (Scout) opent een bonuskamer (+25, eenmalig); je kunt het doolhof niet uit.
-- [ ] Een teamgenoot die wegvalt: zijn sleutel/cel ligt weer in het doolhof en de rollen worden opnieuw verdeeld.
-- [ ] Einde: eerste team bij de uitgang (na alle poorten) krijgt 320 punten, daarna 10 minder; +30 zonder één foutje; teams die de uitgang niet halen krijgen alleen poort-punten. Na het spel is elk plot weer leeg en zijn alle displays weg.
-
-**Wereldregels van deze game**
-- [ ] **Blokken:** niets te breken of te plaatsen behalve wat de game bedoelt (sleutels, schakelaars, hendels); je kunt het doolhof niet uit of door een muur. **PvP/schade:** geen. **Mobs:** geen.
-- [ ] **Items:** sleutels, energiecellen en de kaart zijn alleen voor de juiste rol; weggevallen spelers laten hun items weer in het doolhof achter.
-
-- [ ] **Maze Protocol testarena (fix):** de sidebar toont nu alleen de poorten (x/6, de uitgang telt niet meer mee); wie in de uitgang staat terwijl er poorten dicht zijn krijgt "De uitgang is nog dicht: los eerst poort 3, 4 op" in de actionbar (elke 3 s) in plaats van niets; probeer: loop/vlieg als admin naar de uitgang zonder alle poorten, en daarna met alle poorten opgelost. (Zie het antwoord: bij 6 poorten + uitgang stond er eerst "7"; mogelijk bedoelde je iets anders met "4 puzzels".)
-
 ### Adventure Escape
 `/adventure` · id `adventure_escape` · testen met `/kmctest adventure_escape`, daarna `/adventure start dry`
 
@@ -920,72 +829,6 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 
 - [ ] **Adventure Escape-shortcuts (`/ae shortcut add <id> <vanaf> <naar>`, `pos1`/`pos2`, `list`, `remove`):** een poort op een kortere route die de checkpoints tussen "vanaf" en "naar" overslaat; alleen als je net "vanaf" gepasseerd bent (0 = begin van de ronde); daarna is "naar" je volgende; de finish telt pas als je alle checkpoints (ook de overgeslagen) hebt; `list` meldt een poort die niet af is; een poort op een andere plek in de volgorde doet niets.
 
-### Mob Mayhem
-`/mm` · id `mob_mayhem` · testen met `/kmctest mob_mayhem`, daarna `/mm start dry`
-
-**Voorbereiding**
-- [ ] **Setup en validatie:** `/kmcvalidate` en `/mm validate` (of `status`) zeggen "klaar" als alles is ingesteld en noemen per punt wat ontbreekt; zonder setup een duidelijke melding, nooit een crash of een halve start.
-- [ ] **Testarena en dry-run:** `/kmctest mob_mayhem` maakt of valideert de arena in de eigen void-wereld, `/mm start dry` speelt de game zonder punten te boeken en zonder fouten.
-- [ ] **Te weinig spelers of teams:** Start met maar één speler in een team (zonder `/kmcbot`) weigert met "Te weinig spelers: 1/2" in de console en in de chat van de ops; met `/kmcbot add 2` start hij wel; zonder arena of zonder setup een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen); `games.allow-solo-start: true` staat een start met één speler toe.
-
-**Start en presentatie**
-- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
-- [ ] **Host in de arena:** na de flyover verschijnt de host in de arena van deze game, de camera gaat naar hem, hij zegt de tekst uit `host.yml` (beschrijving, doel, regels, besturing, waarschuwingen) en verdwijnt met een wolkje; nooit langer dan `host.arena-scene.max-seconds`; `/kmchost skip` slaat over.
-- [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
-
-**Scoreboard, tablist en balken**
-- [ ] **Sidebar (lobbystijl):** Game-regels bovenaan; daaronder altijd het blok uit de lobby: "Jouw Team:" met de teamnaam in kleur en de teampunten, en "Jouw Punten:" met je totaal; geen flikkering of dubbele regels, alle regels passen in de breedte (het blok blijft staan, de game-regels geven plaats); na de game weer de gewone sidebar.
-- [ ] **Tablist:** Teams gesorteerd en in kleur (MCC-stijl, ➤ voor je eigen team), punten live en gelijk aan de sidebar; geesten en uitgeschakelden netjes weergegeven; na de game weer normaal.
-- [ ] **Bossbar, actiebalk en titels:** Timer, ronde of status kloppen en lopen gelijk met de echte klok; titels/subtitels leesbaar en niet over elkaar; alles verdwijnt aan het eind of bij `stop`.
-
-**Spel**
-- [ ] **Teams en vijanden:** Teamgenoten en tegenstanders worden goed behandeld (friendly fire alleen waar bedoeld, teamarmor/kleuren, geen schade aan de host of NPC's); iemand zonder team kan niets verpesten.
-- [ ] **Uitschakeling en geest:** Wie afvalt of finisht krijgt JE BENT DOOD of een duidelijke melding, wordt een geest (creative, vliegend, onzichtbaar, raakt niets), `/kmcspec` en kill-cam werken, plek `(n)` staat in de chat en klopt met de uitslag; echt doodgaan respawnt meteen.
-- [ ] **Geest duwt niet en blijft onzichtbaar:** een geest van deze game (uitgeschakeld of gefinisht) duwt niemand weg, blijft onzichtbaar en vliegend tijdens lore-momenten, cutscenes en camera's, na een effect-clear en na een teleport; spelers duwen elkaar niet (`scoreboard.player-collision: false`, de knockback van de game blijft werken).
-- [ ] **Punten:** Elke puntenbron uit de game geeft punten aan de speler én het team; sidebar = tablist = uitsplitsing (inclusief multiplier van de ronde); met `dry` geen punten; opnieuw spelen telt niets dubbel.
-- [ ] **Einde en uitslag:** Winnaar en eindstand in titel en chat, uitsplitsing → GG-knop → leaderboard-animatie; de plekken kloppen met de tablist; de eindstand is eerlijk bij gelijkspel.
-- [ ] **Opruimen:** Na het einde, na `/mm stop` en na `/kmcgame forceskip`: geen entities, blokken, displays, bossbars, effecten, border, tijd/weer, geesten, tijdelijke werelden of vreemde inventaris over; iedereen staat terug in de lobby, zichtbaar en in de juiste gamemode.
-
-**Randgevallen**
-- [ ] **Pauze:** `/pause` midden in de game zet iedereen stil en onkwetsbaar (ook geen kills of punten meer), mobs en spawners staan stil en de klok, timers en rondes wachten; `/resume` zet alles weer in gang zonder sprong in de tijd; `/pause after` pauzeert pas als de game voorbij is. (Games met eigen kloktjes op tijdstempels, zoals Formula MC, tellen de pauze nog mee in hun rondetijd.)
-- [ ] **Wegvallen en terugkomen:** Disconnect midden in de game: geen crash of vastloper, de speler is uitgeschakeld of weggehaald en de game gaat door; komt hij terug, dan is hij een geest (onzichtbaar, vliegend) en kan hij niets mijnen, pakken of slaan tot de game voorbij is.
-- [ ] **Weinig en veel spelers:** Met 1–2 spelers en met 32 spelers + bots (`/kmcbot add 8`): geen lag, genoeg spawns/slots/borden, geen fouten bij meer teams dan plekken.
-- [ ] **Twee keer achter elkaar:** Dezelfde game direct opnieuw (rerun): alles weer vers, geen restanten van de vorige ronde, geen dubbele punten.
-- [ ] **Console:** Geen stacktraces of WARN-regels tijdens setup, start, spelen, stop en opnieuw laden (`/kmcvalidate config`).
-- [ ] **Verrassing, stemmen en automatisch:** Komt voor in het `/kmcvote`-menu, als verrassingsgame (`???`) en in de lineup; wordt in een `/kmcauto`-sessie vanzelf gekozen, gestart en afgerond zonder handmatig ingrijpen.
-- [ ] **Statistieken en achievements:** Statistieken en eventuele achievements van de game worden bijgewerkt (`/kmcstats`, `/kmcachievements`); waar de game er nog geen heeft staat hij onder "Nog niet gebouwd".
-
-**Wereldregels**
-- [ ] **Blokken slopen:** Alleen wat de game wil kan gebroken worden; al het andere niet (arena, kisten, deuren, itemframes, schilderijen, gewassen, bladeren, vuur); ook niet met explosies, pistons of water/lava; na afloop staat alles weer zoals het was. Probeer het echt: sloop, plaats, sla en kijk wat er gebeurt.
-- [ ] **Blokken plaatsen en emmers:** Alleen toegestane blokken te plaatsen; emmers, vlam, TNT, ender-kristallen en spawn-eieren kunnen de arena niet verpesten; geen blokken buiten de arena of op andermans plek. Probeer het echt met emmers en TNT.
-- [ ] **PvP en schade:** PvP is precies zoals bedoeld (aan, uit of alleen na de grace); teamgenoten, friendly fire, spawnbescherming, valschade, brand, verdrinken, honger, explosies en projectielen kloppen; geen schade voor de start, tijdens ceremonies of na het einde. Laat jezelf vallen, verbranden en raken en kijk wat er gebeurt.
-- [ ] **Mobs:** Alleen de bedoelde mobs verschijnen (natuurlijke spawns uit in de arenawereld en lobby, `arena-worlds.mob-spawning`); mobs vallen geesten of teamgenoten niet aan; geen mobs, items of XP-orbs over na de game.
-- [ ] **Border en grenzen:** Wie buiten de arena komt (void, border, `void-y`, plafond, muren) wordt teruggezet, krijgt schade of is eruit zoals bedoeld; geen manier om eruit te klimmen of te glitchen; de border krimpt en doet schade zoals de config zegt en is zichtbaar. Probeer er echt uit te lopen, te springen en te klimmen.
-- [ ] **Items, inventaris en honger:** Kit en items kloppen bij de start en zijn aan het eind weer weg; droppen, wisselen en verplaatsen alleen waar bedoeld; items oppakken van de grond kan alleen wat mag; honger en natuurlijke regeneratie zoals de game wil; kisten, ovens, trechters en ender-kisten alleen waar bedoeld.
-- [ ] **Recepten en craften:** Craften is geblokkeerd of bedoeld; waar craften erbij hoort (Bingo, Crafting Countdown) werken de vanilla recepten, is het receptenboek bruikbaar en is bij een bestelling of kaartvakje duidelijk wat je nodig hebt; onbedoelde recepten en brouwen, smeden of enchanten leveren geen voordeel op.
-- [ ] **Wereld, tijd, weer en gamerules:** Tijd, weer, moeilijkheid, gamerules en spawn kloppen in de arenawereld en worden na de game hersteld; geen `NoSuchFieldError` of gamerule-fout in de console op Paper 26.3; slapen, portals en de nether doen niets onbedoelds.
-- [ ] **Teleporteren en commando's:** Spelers kunnen tijdens de game niet uit de arena komen met ender pearls, chorus fruit, vuurwerk, elytra of commando's (`/spawn`, `/kill`, `/tp`); alleen admins kunnen dat; de game reageert niet verkeerd op spelerscommando's.
-- [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
-
-**Game-specifiek**
-- [ ] Setup: `/mm status` → template-wereld ✔, spawn ✔, ≥4 mob-spawns; `/mm pos1/pos2` slaat hele blokken op en weigert buiten de template-wereld.
-- [ ] Je staat in een **gekloonde** wereld `mm_game_<team>_<random>`; `/mm stop` ruimt hem op, geen `mm_game_*` map over.
-- [ ] Eerste 3 waves zijn voor elk team gelijk (geen modifiers, geen baby-zombies); er lopen geen oude mobs rond bij de start.
-- [ ] Meerdere waves achter elkaar; dood → spectator: je vliegt, raakt niets en kunt niet meer slaan. ↻ vorige keer werkte dit niet.
-- [ ] Powerups (`/mm addpowerupspawn`), achievements (wave 10, untouchable, boss_slayer), boss-wave.
-- [ ] Spelregels: elk team heeft zijn eigen gekloonde arena-pocket (10.000 blokken uit elkaar) in de void-wereld `mm_void`, teams zien elkaar niet; `difficulty: NORMAL` wordt geforceerd.
-- [ ] Einde van de game: alle teams uitgeschakeld of klaar, 1800 s max, of 120 s nadat het eerste team alle waves haalde (`finish-grace-seconds`), of `/mm stop`.
-- [ ] Waves: `max-waves` 10, 5 s pauze, `force-end-wave-on-timeout` ruimt mobs op als de timer afloopt; mobs die weglopen of klimmen (`mob-max-height-above-spawn` 14, `mob-max-distance-from-spawn` 70) worden teruggezet.
-- [ ] Upgrades na elke wave: elke levende speler kiest 1 van 3 (`upgrades.choose-seconds` 15 s, daarna automatisch willekeurig); ze blijven de rest van de game (sterker wapen/harnas, harten, snelheid, boog, genezing, een teamgenoot terughalen).
-- [ ] Powerups elke 30 s, verdwijnen na 45 s (`powerups.*`); 100 punten per wave voor alle levende spelers van een team dat hem haalt.
-
-**Wereldregels van deze game**
-- [ ] **Blokken:** breken en plaatsen in de arena-pocket: controleer wat mag en wat niet (de pocket moet na de game weer leeg zijn, `/mm stop` ruimt alles op).
-- [ ] **PvP:** uit (`game.pvp-enabled: false`) tussen spelers; teamgenoten raken elkaar niet. **Mobs:** alleen de wave-mobs; natuurlijke spawns staan uit (`DO_MOB_SPAWNING` in de void-wereld); mobs targeten geen geesten; mobs buiten de arena worden teruggezet; creepers/explosies slopen de arena niet (`EntityExplodeEvent`).
-- [ ] **Wereld:** difficulty NORMAL (niet peaceful), tijd en weer staan vast; keep-inventory volgens `game.keep-inventory`; **Border:** de pocket ligt 10.000 blokken van de volgende, teams zien elkaar niet en kunnen elkaar niet bereiken. **Items:** upgrades en powerups werken en blijven alleen binnen de game.
-
-- [ ] **Mob Mayhem elementen:** twee extra pickups (Vuur-element, IJs-element; `powerups.weights.fire_element`/`ice_element` en `elements.*`): met vuur zet je mobs in brand met +2 schade, met ijs vertraag je ze 3 s (Slowness II) met +1 schade; werkt ook met pijlen; duurt `elements.duration-seconds` (25) en een nieuwe pickup vervangt de oude; nieuwe weights moeten in een bestaande config handmatig worden toegevoegd.
-
 ### Formula MC
 `/fmc` · id `formula_mc` · testen met `/kmctest formula_mc`, daarna `/fmc start dry`
 
@@ -1050,67 +893,6 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 **Wereldregels van deze game**
 - [ ] **Blokken:** niets te breken of te plaatsen; boten rijden op ijs en land (`work-on-land`). **PvP/schade:** geen schade; boten botsen tijdens de race wel maar niet in de kwalificatie; stun/blind/schild alleen via item boxes.
 - [ ] **Grens:** vastzitten 8 s of buiten de baan = terug op de baan (`/fmc reset`); teleport-misbruik krijgt geen checkpoint; weer en nacht zijn alleen visueel plus remming. **Mobs:** geen.
-
-### Rising Inferno
-`/inferno` · id `rising_inferno` · testen met `/kmctest rising_inferno`, daarna `/inferno start dry`
-
-**Voorbereiding**
-- [ ] **Setup en validatie:** `/kmcvalidate` en `/inferno validate` (of `status`) zeggen "klaar" als alles is ingesteld en noemen per punt wat ontbreekt; zonder setup een duidelijke melding, nooit een crash of een halve start.
-- [ ] **Testarena en dry-run:** `/kmctest rising_inferno` maakt of valideert de arena in de eigen void-wereld, `/inferno start dry` speelt de game zonder punten te boeken en zonder fouten.
-- [ ] **Te weinig spelers of teams:** Start met maar één speler in een team (zonder `/kmcbot`) weigert met "Te weinig spelers: 1/2" in de console en in de chat van de ops; met `/kmcbot add 2` start hij wel; zonder arena of zonder setup een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen); `games.allow-solo-start: true` staat een start met één speler toe.
-
-**Start en presentatie**
-- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
-- [ ] **Host in de arena:** na de flyover verschijnt de host in de arena van deze game, de camera gaat naar hem, hij zegt de tekst uit `host.yml` (beschrijving, doel, regels, besturing, waarschuwingen) en verdwijnt met een wolkje; nooit langer dan `host.arena-scene.max-seconds`; `/kmchost skip` slaat over.
-- [ ] **3 rondes:** de game wordt 3 keer achter elkaar gespeeld (`series.rounds: 3`, pauze `series.break-seconds` 12 s); na ronde 1 en 2 verschijnt "RONDE x/3 VOORBIJ" met de winnaar, daarna start de volgende ronde met alleen de countdown (geen intro, flyover, tutorial of host); de punten van elke ronde tellen voor een derde (`PointScale`), zodat de hele serie evenveel waard is als één game (controleer in de tablist en de uitsplitsing); pas na ronde 3 komen de eindstand, GG en het leaderboard; `/<game> stop` of `/kmcgame forceskip` midden in de serie stopt hem helemaal (geen volgende ronde).
-- [ ] **3 kaarten:** `/kmctest rising_inferno` bouwt drie verschillende torens naast elkaar (1 Spiraal, 2 Zigzag, 3 Pilaren) en zet ze als kaart 1-3; ronde 1/2/3 speelt kaart 1/2/3 (`/inferno map <1-3>` kiest welke kaart je instelt of bekijkt; een kaart die niet is ingesteld valt terug op kaart 1); lava, orbs en finish horen bij de gekozen kaart en de lava van de vorige kaart is weg.
-- [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
-
-**Scoreboard, tablist en balken**
-- [ ] **Sidebar (lobbystijl):** Game-regels bovenaan; daaronder altijd het blok uit de lobby: "Jouw Team:" met de teamnaam in kleur en de teampunten, en "Jouw Punten:" met je totaal; geen flikkering of dubbele regels, alle regels passen in de breedte (het blok blijft staan, de game-regels geven plaats); na de game weer de gewone sidebar.
-- [ ] **Tablist:** Teams gesorteerd en in kleur (MCC-stijl, ➤ voor je eigen team), punten live en gelijk aan de sidebar; geesten en uitgeschakelden netjes weergegeven; na de game weer normaal.
-- [ ] **Bossbar, actiebalk en titels:** Timer, ronde of status kloppen en lopen gelijk met de echte klok; titels/subtitels leesbaar en niet over elkaar; alles verdwijnt aan het eind of bij `stop`.
-
-**Spel**
-- [ ] **Teams en vijanden:** Teamgenoten en tegenstanders worden goed behandeld (friendly fire alleen waar bedoeld, teamarmor/kleuren, geen schade aan de host of NPC's); iemand zonder team kan niets verpesten.
-- [ ] **Uitschakeling en geest:** Wie afvalt of finisht krijgt JE BENT DOOD of een duidelijke melding, wordt een geest (creative, vliegend, onzichtbaar, raakt niets), `/kmcspec` en kill-cam werken, plek `(n)` staat in de chat en klopt met de uitslag; echt doodgaan respawnt meteen.
-- [ ] **Geest duwt niet en blijft onzichtbaar:** een geest van deze game (uitgeschakeld of gefinisht) duwt niemand weg, blijft onzichtbaar en vliegend tijdens lore-momenten, cutscenes en camera's, na een effect-clear en na een teleport; spelers duwen elkaar niet (`scoreboard.player-collision: false`, de knockback van de game blijft werken).
-- [ ] **Punten:** Elke puntenbron uit de game geeft punten aan de speler én het team; sidebar = tablist = uitsplitsing (inclusief multiplier van de ronde); met `dry` geen punten; opnieuw spelen telt niets dubbel.
-- [ ] **Einde en uitslag:** Winnaar en eindstand in titel en chat, uitsplitsing → GG-knop → leaderboard-animatie; de plekken kloppen met de tablist; de eindstand is eerlijk bij gelijkspel.
-- [ ] **Opruimen:** Na het einde, na `/inferno stop` en na `/kmcgame forceskip`: geen entities, blokken, displays, bossbars, effecten, border, tijd/weer, geesten, tijdelijke werelden of vreemde inventaris over; iedereen staat terug in de lobby, zichtbaar en in de juiste gamemode.
-
-**Randgevallen**
-- [ ] **Pauze:** `/pause` midden in de game zet iedereen stil en onkwetsbaar (ook geen kills of punten meer), mobs en spawners staan stil en de klok, timers en rondes wachten; `/resume` zet alles weer in gang zonder sprong in de tijd; `/pause after` pauzeert pas als de game voorbij is. (Games met eigen kloktjes op tijdstempels, zoals Formula MC, tellen de pauze nog mee in hun rondetijd.)
-- [ ] **Wegvallen en terugkomen:** Disconnect midden in de game: geen crash of vastloper, de speler is uitgeschakeld of weggehaald en de game gaat door; komt hij terug, dan is hij een geest (onzichtbaar, vliegend) en kan hij niets mijnen, pakken of slaan tot de game voorbij is.
-- [ ] **Weinig en veel spelers:** Met 1–2 spelers en met 32 spelers + bots (`/kmcbot add 8`): geen lag, genoeg spawns/slots/borden, geen fouten bij meer teams dan plekken.
-- [ ] **Twee keer achter elkaar:** Dezelfde game direct opnieuw (rerun): alles weer vers, geen restanten van de vorige ronde, geen dubbele punten.
-- [ ] **Console:** Geen stacktraces of WARN-regels tijdens setup, start, spelen, stop en opnieuw laden (`/kmcvalidate config`).
-- [ ] **Verrassing, stemmen en automatisch:** Komt voor in het `/kmcvote`-menu, als verrassingsgame (`???`) en in de lineup; wordt in een `/kmcauto`-sessie vanzelf gekozen, gestart en afgerond zonder handmatig ingrijpen.
-- [ ] **Statistieken en achievements:** Statistieken en eventuele achievements van de game worden bijgewerkt (`/kmcstats`, `/kmcachievements`); waar de game er nog geen heeft staat hij onder "Nog niet gebouwd".
-
-**Wereldregels**
-- [ ] **Blokken slopen:** Alleen wat de game wil kan gebroken worden; al het andere niet (arena, kisten, deuren, itemframes, schilderijen, gewassen, bladeren, vuur); ook niet met explosies, pistons of water/lava; na afloop staat alles weer zoals het was. Probeer het echt: sloop, plaats, sla en kijk wat er gebeurt.
-- [ ] **Blokken plaatsen en emmers:** Alleen toegestane blokken te plaatsen; emmers, vlam, TNT, ender-kristallen en spawn-eieren kunnen de arena niet verpesten; geen blokken buiten de arena of op andermans plek. Probeer het echt met emmers en TNT.
-- [ ] **PvP en schade:** PvP is precies zoals bedoeld (aan, uit of alleen na de grace); teamgenoten, friendly fire, spawnbescherming, valschade, brand, verdrinken, honger, explosies en projectielen kloppen; geen schade voor de start, tijdens ceremonies of na het einde. Laat jezelf vallen, verbranden en raken en kijk wat er gebeurt.
-- [ ] **Mobs:** Alleen de bedoelde mobs verschijnen (natuurlijke spawns uit in de arenawereld en lobby, `arena-worlds.mob-spawning`); mobs vallen geesten of teamgenoten niet aan; geen mobs, items of XP-orbs over na de game.
-- [ ] **Border en grenzen:** Wie buiten de arena komt (void, border, `void-y`, plafond, muren) wordt teruggezet, krijgt schade of is eruit zoals bedoeld; geen manier om eruit te klimmen of te glitchen; de border krimpt en doet schade zoals de config zegt en is zichtbaar. Probeer er echt uit te lopen, te springen en te klimmen.
-- [ ] **Items, inventaris en honger:** Kit en items kloppen bij de start en zijn aan het eind weer weg; droppen, wisselen en verplaatsen alleen waar bedoeld; items oppakken van de grond kan alleen wat mag; honger en natuurlijke regeneratie zoals de game wil; kisten, ovens, trechters en ender-kisten alleen waar bedoeld.
-- [ ] **Recepten en craften:** Craften is geblokkeerd of bedoeld; waar craften erbij hoort (Bingo, Crafting Countdown) werken de vanilla recepten, is het receptenboek bruikbaar en is bij een bestelling of kaartvakje duidelijk wat je nodig hebt; onbedoelde recepten en brouwen, smeden of enchanten leveren geen voordeel op.
-- [ ] **Wereld, tijd, weer en gamerules:** Tijd, weer, moeilijkheid, gamerules en spawn kloppen in de arenawereld en worden na de game hersteld; geen `NoSuchFieldError` of gamerule-fout in de console op Paper 26.3; slapen, portals en de nether doen niets onbedoelds.
-- [ ] **Teleporteren en commando's:** Spelers kunnen tijdens de game niet uit de arena komen met ender pearls, chorus fruit, vuurwerk, elytra of commando's (`/spawn`, `/kill`, `/tp`); alleen admins kunnen dat; de game reageert niet verkeerd op spelerscommando's.
-- [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
-
-**Game-specifiek**
-- [ ] `/kmctest rising_inferno`: de lava is nu een magma-oppervlak (naast de deeltjes), stijgt mee en doet schade op het juiste niveau; ↻ vorige keer alleen deeltjes zichtbaar.
-- [ ] Bonus-orbs, finish, achievements `inferno.yml`, "alle bonussen"-event.
-- [ ] Setup `/inferno`: `lava pos1/pos2` + `lava base`, `finish pos1/pos2`, `spawn add`, `orb add`, `spectator`, `rise <seconden>`; `/inferno` zonder argument toont de uitleg.
-- [ ] Verloop: lava wacht 12 s (`lava-delay-seconds`), stijgt dan in ~150 s naar de top (`rise-seconds`, per arena met `/inferno rise`), curve `rise-exponent` 1,4, eindigt 3 blokken boven de finish (`overshoot`); 420 s max.
-- [ ] Onder het lava-oppervlak (`burn-margin`) of ver onder de start (`void-depth`) = eruit met plek.
-- [ ] Punten: 30 voor iedereen die de finish haalt, 10 per bonusorb (eenmalig per speler); orbs geven 6 s speed/jump/slow falling.
-
-**Wereldregels van deze game**
-- [ ] **Blokken:** niets te breken of te plaatsen; de lava is alleen van de game. **PvP:** geen; **schade:** lava doodt of elimineert direct (geen echte schade of respawn); honger blijft 20.
-- [ ] **Grens:** onder het lava-oppervlak (`burn-margin`) of ver onder de start (`void-depth`) = eruit; niemand kan op de torentop blijven zitten (`overshoot`). **Mobs:** geen.
 
 ### Knockout Kings (`/knockout`)
 `/knockout` · id `knockout_kings` · testen met `/kmctest knockout_kings`, daarna `/knockout start dry`
@@ -1280,66 +1062,6 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Grens:** eruit vallen = respawn; **Mobs:** geen; zonegrenzen (deeltjes) komen overeen met de echte regio.
 
 - [ ] **Bewegende zones (`game.rotation.enabled: true`):** met 3 van de ingestelde zones open; elke 45 s sluit er één (rode knipperende rand + chatbericht 6 s van tevoren) en gaat een gesloten zone open (groene rand); een gesloten zone verliest eigenaar en voortgang; de sidebar/bossbar telt alleen open zones; de alle-zones-bonus telt alleen de open zones; minimaal 2 zones nodig en meer zones dan `active-zones`.
-
-### Crown Control (`/crown`)
-`/crown` · id `crown_control` · testen met `/kmctest crown_control`, daarna `/crown start dry`
-
-**Voorbereiding**
-- [ ] **Setup en validatie:** `/kmcvalidate` en `/crown validate` (of `status`) zeggen "klaar" als alles is ingesteld en noemen per punt wat ontbreekt; zonder setup een duidelijke melding, nooit een crash of een halve start.
-- [ ] **Testarena en dry-run:** `/kmctest crown_control` maakt of valideert de arena in de eigen void-wereld, `/crown start dry` speelt de game zonder punten te boeken en zonder fouten.
-- [ ] **Te weinig spelers of teams:** Start met maar één speler in een team (zonder `/kmcbot`) weigert met "Te weinig spelers: 1/2" in de console en in de chat van de ops; met `/kmcbot add 2` start hij wel; zonder arena of zonder setup een duidelijke melding (en in een `/kmcauto`-sessie wordt de game netjes overgeslagen); `games.allow-solo-start: true` staat een start met één speler toe.
-
-**Start en presentatie**
-- [ ] **Voorstelling en countdown:** In de lobby noemt de host de game en het doel en staat de uitlegkaart in de chat (doel, zo werkt het, punten). In de arena volgen de intro-titel en de flyover, dan de **host-scène** (de host verschijnt in de arena, de camera gaat naar hem, hij legt de game uit met beschrijving, regels, besturing en waarschuwingen en verdwijnt weer; dit vervangt de tutorial-tips) en dan een 3-2-1 met geluid; spelers staan vast tot GO en zien de scène zonder te kunnen lopen; spelers zonder team doen niet mee en worden niet door de camera meegenomen.
-- [ ] **Host in de arena:** na de flyover verschijnt de host in de arena van deze game, de camera gaat naar hem, hij zegt de tekst uit `host.yml` (beschrijving, doel, regels, besturing, waarschuwingen) en verdwijnt met een wolkje; nooit langer dan `host.arena-scene.max-seconds`; `/kmchost skip` slaat over.
-- [ ] **Taal en teksten:** Alles in NL én EN (`/kmclanguage`): titels, chat, actiebalk, sidebar, menu's, uitlegkaart en de beschrijving in `host.yml`; nergens een ruwe sleutel (zoals `qc.hit`), kleurcode of `null`.
-
-**Scoreboard, tablist en balken**
-- [ ] **Sidebar (lobbystijl):** Game-regels bovenaan; daaronder altijd het blok uit de lobby: "Jouw Team:" met de teamnaam in kleur en de teampunten, en "Jouw Punten:" met je totaal; geen flikkering of dubbele regels, alle regels passen in de breedte (het blok blijft staan, de game-regels geven plaats); na de game weer de gewone sidebar.
-- [ ] **Tablist:** Teams gesorteerd en in kleur (MCC-stijl, ➤ voor je eigen team), punten live en gelijk aan de sidebar; geesten en uitgeschakelden netjes weergegeven; na de game weer normaal.
-- [ ] **Bossbar, actiebalk en titels:** Timer, ronde of status kloppen en lopen gelijk met de echte klok; titels/subtitels leesbaar en niet over elkaar; alles verdwijnt aan het eind of bij `stop`.
-
-**Spel**
-- [ ] **Teams en vijanden:** Teamgenoten en tegenstanders worden goed behandeld (friendly fire alleen waar bedoeld, teamarmor/kleuren, geen schade aan de host of NPC's); iemand zonder team kan niets verpesten.
-- [ ] **Uitschakeling en geest:** Wie afvalt of finisht krijgt JE BENT DOOD of een duidelijke melding, wordt een geest (creative, vliegend, onzichtbaar, raakt niets), `/kmcspec` en kill-cam werken, plek `(n)` staat in de chat en klopt met de uitslag; echt doodgaan respawnt meteen.
-- [ ] **Geest duwt niet en blijft onzichtbaar:** een geest van deze game (uitgeschakeld of gefinisht) duwt niemand weg, blijft onzichtbaar en vliegend tijdens lore-momenten, cutscenes en camera's, na een effect-clear en na een teleport; spelers duwen elkaar niet (`scoreboard.player-collision: false`, de knockback van de game blijft werken).
-- [ ] **Punten:** Elke puntenbron uit de game geeft punten aan de speler én het team; sidebar = tablist = uitsplitsing (inclusief multiplier van de ronde); met `dry` geen punten; opnieuw spelen telt niets dubbel.
-- [ ] **Einde en uitslag:** Winnaar en eindstand in titel en chat, uitsplitsing → GG-knop → leaderboard-animatie; de plekken kloppen met de tablist; de eindstand is eerlijk bij gelijkspel.
-- [ ] **Opruimen:** Na het einde, na `/crown stop` en na `/kmcgame forceskip`: geen entities, blokken, displays, bossbars, effecten, border, tijd/weer, geesten, tijdelijke werelden of vreemde inventaris over; iedereen staat terug in de lobby, zichtbaar en in de juiste gamemode.
-
-**Randgevallen**
-- [ ] **Pauze:** `/pause` midden in de game zet iedereen stil en onkwetsbaar (ook geen kills of punten meer), mobs en spawners staan stil en de klok, timers en rondes wachten; `/resume` zet alles weer in gang zonder sprong in de tijd; `/pause after` pauzeert pas als de game voorbij is. (Games met eigen kloktjes op tijdstempels, zoals Formula MC, tellen de pauze nog mee in hun rondetijd.)
-- [ ] **Wegvallen en terugkomen:** Disconnect midden in de game: geen crash of vastloper, de speler is uitgeschakeld of weggehaald en de game gaat door; komt hij terug, dan is hij een geest (onzichtbaar, vliegend) en kan hij niets mijnen, pakken of slaan tot de game voorbij is.
-- [ ] **Weinig en veel spelers:** Met 1–2 spelers en met 32 spelers + bots (`/kmcbot add 8`): geen lag, genoeg spawns/slots/borden, geen fouten bij meer teams dan plekken.
-- [ ] **Twee keer achter elkaar:** Dezelfde game direct opnieuw (rerun): alles weer vers, geen restanten van de vorige ronde, geen dubbele punten.
-- [ ] **Console:** Geen stacktraces of WARN-regels tijdens setup, start, spelen, stop en opnieuw laden (`/kmcvalidate config`).
-- [ ] **Verrassing, stemmen en automatisch:** Komt voor in het `/kmcvote`-menu, als verrassingsgame (`???`) en in de lineup; wordt in een `/kmcauto`-sessie vanzelf gekozen, gestart en afgerond zonder handmatig ingrijpen.
-- [ ] **Statistieken en achievements:** Statistieken en eventuele achievements van de game worden bijgewerkt (`/kmcstats`, `/kmcachievements`); waar de game er nog geen heeft staat hij onder "Nog niet gebouwd".
-
-**Wereldregels**
-- [ ] **Blokken slopen:** Alleen wat de game wil kan gebroken worden; al het andere niet (arena, kisten, deuren, itemframes, schilderijen, gewassen, bladeren, vuur); ook niet met explosies, pistons of water/lava; na afloop staat alles weer zoals het was. Probeer het echt: sloop, plaats, sla en kijk wat er gebeurt.
-- [ ] **Blokken plaatsen en emmers:** Alleen toegestane blokken te plaatsen; emmers, vlam, TNT, ender-kristallen en spawn-eieren kunnen de arena niet verpesten; geen blokken buiten de arena of op andermans plek. Probeer het echt met emmers en TNT.
-- [ ] **PvP en schade:** PvP is precies zoals bedoeld (aan, uit of alleen na de grace); teamgenoten, friendly fire, spawnbescherming, valschade, brand, verdrinken, honger, explosies en projectielen kloppen; geen schade voor de start, tijdens ceremonies of na het einde. Laat jezelf vallen, verbranden en raken en kijk wat er gebeurt.
-- [ ] **Mobs:** Alleen de bedoelde mobs verschijnen (natuurlijke spawns uit in de arenawereld en lobby, `arena-worlds.mob-spawning`); mobs vallen geesten of teamgenoten niet aan; geen mobs, items of XP-orbs over na de game.
-- [ ] **Border en grenzen:** Wie buiten de arena komt (void, border, `void-y`, plafond, muren) wordt teruggezet, krijgt schade of is eruit zoals bedoeld; geen manier om eruit te klimmen of te glitchen; de border krimpt en doet schade zoals de config zegt en is zichtbaar. Probeer er echt uit te lopen, te springen en te klimmen.
-- [ ] **Items, inventaris en honger:** Kit en items kloppen bij de start en zijn aan het eind weer weg; droppen, wisselen en verplaatsen alleen waar bedoeld; items oppakken van de grond kan alleen wat mag; honger en natuurlijke regeneratie zoals de game wil; kisten, ovens, trechters en ender-kisten alleen waar bedoeld.
-- [ ] **Recepten en craften:** Craften is geblokkeerd of bedoeld; waar craften erbij hoort (Bingo, Crafting Countdown) werken de vanilla recepten, is het receptenboek bruikbaar en is bij een bestelling of kaartvakje duidelijk wat je nodig hebt; onbedoelde recepten en brouwen, smeden of enchanten leveren geen voordeel op.
-- [ ] **Wereld, tijd, weer en gamerules:** Tijd, weer, moeilijkheid, gamerules en spawn kloppen in de arenawereld en worden na de game hersteld; geen `NoSuchFieldError` of gamerule-fout in de console op Paper 26.3; slapen, portals en de nether doen niets onbedoelds.
-- [ ] **Teleporteren en commando's:** Spelers kunnen tijdens de game niet uit de arena komen met ender pearls, chorus fruit, vuurwerk, elytra of commando's (`/spawn`, `/kill`, `/tp`); alleen admins kunnen dat; de game reageert niet verkeerd op spelerscommando's.
-- [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
-
-**Game-specifiek**
-- [ ] 3 kronen: opzetten (gouden helm, gloeit), kroondrager scoort elke 10 s, team verdient energie.
-- [ ] Vijand pakt de kroon door 3× te slaan of uit te schakelen (kill → direct naar de killer); teamgenoten kunnen niet; helm uitdoen kan niet; vaardigheden (nether star) alleen met een kroon.
-- [ ] Setup `/crown`: `world`, `pos1/pos2` + `zone`, `spawn add`, optioneel `lockdown add <id>`; duur 180 s, 3 kronen (`crowns.count`).
-- [ ] Oppakken binnen 1,8 blok (`pickup-radius`); stelen door 3× te slaan (`hits-to-steal`) of uit te schakelen; na een drop 30 ticks vertraging (`drop-delay-ticks`) voor het weer opgepakt kan worden.
-- [ ] Punten: elke 10 s krijgt elke drager 10; een steal 15; eindbonus 50 verdeeld over de dragers van het team met de meeste kronen.
-- [ ] Team-energie: capaciteit 100, +10 per hold-tik en per steal; vijf vaardigheden via het nether-star-menu (slot 9) of `/crown use`: double-down (kost 20), lockdown (30), overdrive (25), bounty (30), fortify (25), elk met eigen cooldown; te weinig energie = melding.
-- [ ] Respawn 5 s, spawnbescherming 3 s, geen friendly fire; kit: zwaard, boog, pijlen, eten, gouden appel.
-
-**Wereldregels van deze game**
-- [ ] **Blokken:** niets te breken of te plaatsen; Lockdown sluit de ingestelde gebieden alleen tijdelijk (en geeft ze terug). **PvP:** wel tegen andere teams, niet tegen teamgenoten; kroon is niet af te doen of te droppen.
-- [ ] **Grens:** respawn 5 s met 3 s bescherming; **Mobs:** geen; fortify/overdrive/bounty-effecten verdwijnen op tijd.
 
 ### Laser Logic (`/laser`)
 `/laser` · id `laser_logic` · testen met `/kmctest laser_logic`, daarna `/laser start dry`
@@ -1518,7 +1240,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 
 ## 4B. Alle powerups, items, events en modifiers — elk apart
 
-**Events forceren (admin, om niet te hoeven wachten):** `/blockparty chaos <event|random>`, `/tnttag chaos <event>`, `/tgttos chaos fog`, `/hitw chaos <id>` (ook `/hitw event <id>`), `/knockout chaos <modifier>`, `/mm chaos <modifier|clear>`. Zonder naam toont elk commando de lijst; een onbekende naam geeft een melding, geen crash. (SkyWars, Floor Is Falling en Formula MC hebben geen chaos-events om te forceren; Formula heeft `/fmc weather`.)
+**Events forceren (admin, om niet te hoeven wachten):** `/blockparty chaos <event|random>`, `/tnttag chaos <event>`, `/tgttos chaos fog`, `/hitw chaos <id>` (ook `/hitw event <id>`), `/knockout chaos <modifier>`. Zonder naam toont elk commando de lijst; een onbekende naam geeft een melding, geen crash. (SkyWars en Formula MC hebben geen chaos-events om te forceren; Formula heeft `/fmc weather`.)
 
 Hier staat **elke powerup, elk item, elk event en elke modifier van elke game als eigen regel**, zodat je ze één voor één kunt afvinken. Per game staan eerst de gemeenschappelijke punten (hoe ze verschijnen, oppakken, opruimen), daarna elk onderdeel. Test elk onderdeel tegen een echte of bot-speler (`/kmcbot`), ook bij de dood, `/pause` en `stop`.
 
@@ -1626,45 +1348,6 @@ Testen met: `/skywars`
 - [ ] **Gear met zeldzaamheid:** Common / Rare / Epic / Legendary in de lore (SkyWars, `loot.rarity-lore`).
 - [ ] **Feast-kist en supply drops:** de Feast (één keer bij het deathmatch) en de drops (150 s, daarna elke 120 s, max 3) bevatten de beste items en verdwijnen netjes.
 
-### Mob Mayhem
-Testen met: `/mm`
-
-**Gemeenschappelijk**
-- [ ] Powerups verschijnen elke 30 s rond de arena van elk team (`/mm addpowerupspawn`), verdwijnen na 45 s en gelden alleen voor dat team; zonder spawnpunten geen powerups.
-- [ ] Na elke gehaalde wave kiest elke levende speler 1 van 3 willekeurige upgrades (15 s, daarna automatisch); upgrades blijven de rest van de game; elk team heeft zijn eigen aanbod.
-
-**Powerups**
-- [ ] **Snelheid:** Speed II 30 s.
-- [ ] **Kracht:** Strength 30 s.
-- [ ] **Regeneratie:** Regeneration II 15 s.
-- [ ] **Weerstand:** Resistance 30 s.
-- [ ] **Absorptie:** Absorption II 45 s.
-- [ ] **Genezing:** directe genezing (instant health).
-
-**Upgrades (alle 9 apart)**
-- [ ] **Sterker wapen:** tot 3×: hout → steen → ijzer → diamant voor zwaard en bijl.
-- [ ] **Sterker harnas:** tot 3×: leer → maliën → ijzer → diamant.
-- [ ] **Scherpte:** tot 3×: +1 Sharpness per keer.
-- [ ] **Extra harten:** tot 3×: +2 harten maximaal en direct genezen.
-- [ ] **Snelle voeten:** tot 2×: blijvende snelheid.
-- [ ] **Boogschutter:** tot 3×: betere boog (Power) + 32 pijlen.
-- [ ] **Festijn:** 6 gouden appels en 16 gekookte biefstuk.
-- [ ] **Medic:** volledig genezen + 4 extra absorptie-harten voor de volgende wave.
-- [ ] **Wederopstanding:** een gevallen teamgenoot komt terug in het gevecht (controleer wat er gebeurt zonder gevallen teamgenoot).
-
-**Wave-modifiers**
-- [ ] **Dubbel Mobs:** ×2 mobs.
-- [ ] **Snelle Mobs:** Speed II op de mobs.
-- [ ] **Lage Zicht:** mist/zichtbeperking.
-- [ ] **Explosieve Mobs:** mobs ontploffen; de arena blijft heel (`EntityExplodeEvent`).
-- [ ] **Sterke Mobs:** ×2 HP.
-- [ ] **Gif Mobs:** mobs vergiftigen bij een treffer.
-- [ ] **Bloedmaan:** kans 8% (`blood-moon-chance`), zeldzaam en dramatisch, naast de gewone pool.
-
-**Bosses**
-- [ ] **Mini-boss wave 7:** ijzeren golem (vijandig); boss-bar en geluid.
-- [ ] **Eindbaas wave 10:** wither skeleton of ravager; achievement `boss_slayer`.
-
 ### Formula MC
 Testen met: `/fmc`
 
@@ -1681,19 +1364,6 @@ Testen met: `/fmc`
 - [ ] **Boost pad:** `/fmc pad add` of `boost.pad-material`: 1,5 s boost, geen dubbele trigger in een tik.
 - [ ] **Weer: Clear / Rain / Storm / Night:** regen en storm remmen extra (`drag` 0,006 / 0,012), nacht is visueel; `/fmc weather auto|clear|rain|storm|night` wisselt.
 
-### Crown Control (vaardigheden)
-Testen met: `/crown use`
-
-**Gemeenschappelijk**
-- [ ] Vaardigheden zitten in het nether-star-menu (slot 9) of `/crown use`; ze kosten teamenergie (max 100, +10 per hold-tik en per steal) en kunnen alleen door een team met een kroon; te weinig energie of cooldown geeft een melding.
-
-**Vaardigheden**
-- [ ] **Double Down:** kost 20, 15 s lang dubbele punten voor de dragers (×2), cooldown 20 s.
-- [ ] **Lockdown:** kost 30, 10 s lang zijn de lockdown-gebieden (`/crown lockdown add <id>`) dicht voor de anderen en gaan daarna weer open, cooldown 25 s.
-- [ ] **Overdrive:** kost 25, 10 s Speed II voor het team, cooldown 20 s.
-- [ ] **Bounty:** kost 30, 30 s, bonus 15, cooldown 30 s: controleer voor wie de bonus is en wanneer hij wordt uitgekeerd.
-- [ ] **Fortify:** kost 25, 10 s, cooldown 20 s: controleer wat hij precies beschermt (kroon, drager of team) en noteer het.
-
 ### Adventure Escape (effectblokken)
 Testen met: `/adventure`
 
@@ -1709,18 +1379,6 @@ Testen met: `/adventure`
 - [ ] **Paars (levitatie):** Levitation (omhoog zweven), daarna val je niet dood.
 - [ ] **Oranje (slow fall):** Slow Falling.
 - [ ] **Night vision standaard:** alle racers hebben tijdens de hele race Night Vision (`game.night-vision: true`) en raken het na de race weer kwijt; de blokken geel (haste), roze (regen) en zwart (night vision) bestaan niet meer en doen niets.
-
-### Rising Inferno (bonusorbs)
-Testen met: `/inferno orb add`
-
-**Gemeenschappelijk**
-- [ ] Orbs liggen op de risicovolle route; elke orb geeft 10 punten en telt één keer per speler; het effect duurt 6 s (`orbs.effect-seconds`); een opgepakte orb is voor die speler weg of onzichtbaar.
-
-**Orb-effecten**
-- [ ] **Speed:** 6 s snelheid naast de punten.
-- [ ] **Jump boost:** 6 s hoger springen.
-- [ ] **Slow falling:** 6 s langzaam vallen.
-- [ ] **"Alle bonussen"-event:** iedereen heeft alle orbs gehad: de melding en de bijbehorende achievement (`inferno.yml`).
 
 ### Hole in the Wall (muren en events)
 Testen met: `/hitw testwall <type> [graden]`
@@ -1815,21 +1473,6 @@ Testen met: `/dungeon`
 - [ ] **Extra leven:** kost 60, +1 leven voor het team.
 - [ ] **Gedeelde gezondheid:** 100 punten teampool, mobschade ×2,5, 15 bij time-out, 5 bij een val; 1 revive daarna faalt de run.
 
-### Maze Protocol (poorten en items)
-Testen met: `/maze`
-
-**Gemeenschappelijk**
-- [ ] Elke poort en elk item is alleen voor de juiste rol zichtbaar of bruikbaar; test met 4 spelers, en met 1–3 (gecombineerde rollen).
-
-**Poorten**
-- (De schakelaarpoort is uit het spel gehaald: `maze.gates` negeert SWITCHES en een team van één krijgt een sleutelpoort in plaats van de platenpoort.)
-- [ ] **Energiepoort:** Runner levert energiecellen.
-- [ ] **Drukplaatpoort:** twee spelers tegelijk, 2 s vasthouden.
-- [ ] **Tijdpoort:** hendel opent 15 s, telt pas als je erdoor bent.
-- [ ] **Brug:** hendel laat hem verschijnen.
-
-**Items en extra's**
-
 ### Overige games (kleine items, events en hulpmiddelen)
 
 **TGTTOS**
@@ -1842,7 +1485,6 @@ Testen met: `/maze`
 - [ ] **Veer (hotbar 9):** terug naar je checkpoint met 3 s straf en een wachttijd.
 - [ ] **Shortcut en bonuszone:** elk eenmalig 10 punten.
 
-**Floor Is Falling**
 
 **Zone Zero**
 - [ ] **Zone-snelheid:** `zone-props.<id>.speed` geeft de potion-level in die zone; `score-multiplier` 2 geeft dubbele punten.
@@ -1878,7 +1520,8 @@ Testen met: `/maze`
 
 ## 5. Lobby, data, platform, stream
 
-- [ ] **Verwijderd:** `/kmcpowerrank` (power rankings), `/clip` (clip-markers) en `/kmcapi` bestaan niet meer (onbekend commando, geen vermelding in `/help` of `/tutorial`); de finale-game Dodgebolt is weg: `automation.finale.enabled` staat standaard uit, het toernooi eindigt op punten, `/kmcvalidate` zeurt er niet over en de tijdschatting telt geen finale mee; `/kmctest dodgebolt` en `/dodgebolt` bestaan niet meer.
+- [ ] **Verwijderd:** `/kmcpowerrank` (power rankings), `/clip` (clip-markers) en `/kmcapi` bestaan niet meer (onbekend commando, geen vermelding in `/help` of `/tutorial`); acht games bestaan niet meer (Survival Games, Mob Mayhem, Elytra Endrium, Floor Is Falling, Maze Protocol, Dodgebolt, Rising Inferno, Crown Control): hun commando's zijn onbekend, `/kmctest <id>` herkent ze niet, ze staan niet in de stemming, `/kmcstats` of de tutorial.
+- [ ] **Geen aparte finale meer:** na de laatste game volgt direct de slotceremonie en wint het team met de meeste punten; `/kmcauto finale` is onbekend, het start-menu en `/kmcdirector` hebben geen finale-knop, `/kmcauto time` telt geen finale mee en `/kmcvalidate` noemt haar niet.
 
 - [ ] **Rank-NPC's voor teams:** `/kmcnpc rank team set 1…8` zet een mannequin in teamkleur (leren pak) met de skin van de beste speler van het team op plek 1…8, met naam, punten en aantal spelers; live bijgewerkt; `team remove <n>`; `rank remove here/all` ruimt ze ook op. Geen enkele rank-NPC of de host is te beschadigen, ook niet in creative.
 - [ ] **Cutscene vanuit een andere wereld:** laat een speler vanuit een andere wereld (of zonder chunks) de `/kmcauto start`-cutscene krijgen: hij blijft aan de camera vast en kan niet rondvliegen.

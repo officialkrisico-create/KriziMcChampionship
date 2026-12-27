@@ -84,9 +84,6 @@ public final class BlockPartyPlugin extends AbstractGamePlugin {
         if (gameManager != null && gameManager.isRunning()) gameManager.end();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) { /* no V1 path */ }
-
     // ── /kmctest ──────────────────────────────────────────────────────────────
 
     @Override protected boolean supportsTestArena() { return true; }

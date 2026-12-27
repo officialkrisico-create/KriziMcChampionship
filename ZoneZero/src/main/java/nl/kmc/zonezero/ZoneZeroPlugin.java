@@ -52,7 +52,6 @@ public final class ZoneZeroPlugin extends AbstractGamePlugin {
     }
 
     @Override protected void onGameDisable() { if (manager != null && manager.isRunning()) manager.end(); }
-    @Override protected void onV1GameStart(String gameId) { }
 
     List<String> problems() {
         List<String> p = new ArrayList<>();

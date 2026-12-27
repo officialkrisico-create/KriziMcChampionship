@@ -72,9 +72,6 @@ public final class HelpGui extends Gui {
     private static String safe(String s) { return (s == null || s.isBlank()) ? "—" : s; }
 
     private GameRegistryService registry() {
-        if (Bukkit.getPluginManager().getPlugin("KMCCoreV2") instanceof nl.kmc.core.KMCCorePlugin v2) {
-            return v2.getContainer().get(GameRegistryService.class);
-        }
-        return null;
+        return nl.kmc.kmccore.KMCCore.getInstance().getServices().get(GameRegistryService.class);
     }
 }

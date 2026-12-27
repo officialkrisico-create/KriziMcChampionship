@@ -19,26 +19,21 @@
     <!-- ================================================== -->
     <!--
          Modules are listed in BUILD ORDER.
-         KMCCore MUST come first because AdventureEscape and the
-         other V1 game modules depend on it.
+         kmc-core and kmc-stats are libraries: they are packed into the
+         KMCCore jar and are not plugins of their own.
     -->
     <modules>
-        <!-- ── V2 foundation (build first) ── -->
-        <module>kmc-storage</module>
+        <!-- ── Core ── -->
         <module>kmc-core</module>
         <module>kmc-stats</module>
-        <module>kmc-game-api</module>
-        <module>kmc-tournament-engine</module>
-
-        <!-- ── Legacy V1 modules (unchanged until Phase 10 migration) ── -->
         <module>KMCCore</module>
+        <module>kmc-game-api</module>
+
+        <!-- ── Games ── -->
         <module>AdventureEscape</module>
         <module>QuakeCraft</module>
         <module>Bingo</module>
         <module>SkyboundSprint</module>
-        <module>FloorIsFalling</module>
-        <module>MazeProtocol</module>
-        <module>MobMayhem</module>
         <module>Spleef</module>
         <module>TGTTOS</module>
         <module>BlockParty</module>
@@ -47,14 +42,12 @@
         <module>SkyWars</module>
         <module>HoleInTheWall</module>
         <module>FormulaMC</module>
-        <module>RisingInferno</module>
         <module>KnockoutKings</module>
         <module>CraftingCountdown</module>
         <module>LaserLogic</module>
         <module>Blockball</module>
         <module>DungeonDraft</module>
         <module>ZoneZero</module>
-        <module>CrownControl</module>
         <module>Bomberman</module>
     </modules>
 
@@ -153,12 +146,7 @@
                 <scope>provided</scope>
             </dependency>
 
-            <!-- V2 modules -->
-            <dependency>
-                <groupId>nl.kmc</groupId>
-                <artifactId>kmc-storage</artifactId>
-                <version>${project.version}</version>
-            </dependency>
+            <!-- Shared modules -->
             <dependency>
                 <groupId>nl.kmc</groupId>
                 <artifactId>kmc-core</artifactId>
@@ -174,12 +162,6 @@
             <dependency>
                 <groupId>nl.kmc</groupId>
                 <artifactId>kmc-game-api</artifactId>
-                <version>${project.version}</version>
-                <scope>provided</scope>
-            </dependency>
-            <dependency>
-                <groupId>nl.kmc</groupId>
-                <artifactId>kmc-tournament-engine</artifactId>
                 <version>${project.version}</version>
                 <scope>provided</scope>
             </dependency>

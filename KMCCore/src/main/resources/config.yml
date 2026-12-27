@@ -10,10 +10,9 @@ settings:
   prefix: "&6[&eKMC&6] &r"
 
   # Achievement system selector.
-  # v1 = legacy AchievementManager (KMCCore SQLite, synchronous)
-  # v2 = AchievementService (kmc-stats, async, YAML-driven — requires KMCCoreV2)
-  # When set to v2, the V1 AchievementManager is not initialised and
-  # no V1 achievement data is written. Run a DB migration before switching.
+  # v1 = the built-in list of achievements
+  # v2 = achievements from plugins/KMCCore/achievements/*.yml
+  # Each system keeps its own progress in the database, so switching loses nothing.
   achievement-system: v1
 
 # -----------------------------------------------------------------------
@@ -57,18 +56,9 @@ automation:
   #   off          never
   #   mid-break    after the long mid-tournament break (default)
   #   every-break  after every intermission
-  # The finale always asks both finalists when this is not "off".
   ready-check:
     mode: mid-break
     timeout-seconds: 90
-
-  # Finale: after the last regular game the top 2 teams play one decisive game.
-  finale:
-    enabled: false            # the finale game (Dodgebolt) is gone: set a game id here and enabled: true for a new finale
-    game: ""
-    intro-seconds: 30
-    # Extra points for the champion team (0 = none; the finale winner is champion regardless).
-    winner-bonus: 0
 
   # Time Budget System (/kmcauto time, setup menu, director panel) - only used for the estimate.
   # Per game: games.list.<id>.estimated-minutes
@@ -84,9 +74,8 @@ automation:
 # Database
 # -----------------------------------------------------------------------
 database:
-  # Options: yaml, sqlite
+  # One file for everything; a copy goes to backups/ before a new version changes it.
   type: sqlite
-  # Only used if type is sqlite
   file: kmccore.db
 
 # -----------------------------------------------------------------------
@@ -237,28 +226,10 @@ games:
       min-players: 2
       repetitions: 1
 
-    mob_mayhem:
-      display-name: "Mob Mayhem"
-      icon: ZOMBIE_HEAD
-      min-players: 2
-      repetitions: 1
-
     adventure_escape:
       display-name: "Adventure Escape"
       icon: LEATHER_BOOTS
       min-players: 1
-      repetitions: 1
-
-    floor_is_falling:
-      display-name: "Floor Is Falling"
-      icon: RED_CONCRETE_POWDER
-      min-players: 1
-      repetitions: 1
-
-    maze_protocol:
-      display-name: "Maze Protocol"
-      icon: TRIPWIRE_HOOK
-      min-players: 2
       repetitions: 1
 
     skybound_sprint:
@@ -311,12 +282,6 @@ games:
       min-players: 1
       repetitions: 1
 
-    rising_inferno:
-      display-name: "Rising Inferno"
-      icon: LAVA_BUCKET
-      min-players: 2
-      repetitions: 1
-
     knockout_kings:
       display-name: "Knockout Kings"
       icon: STICK
@@ -332,12 +297,6 @@ games:
     zone_zero:
       display-name: "Zone Zero"
       icon: BEACON
-      min-players: 2
-      repetitions: 1
-
-    crown_control:
-      display-name: "Crown Control"
-      icon: GOLDEN_HELMET
       min-players: 2
       repetitions: 1
 
@@ -730,7 +689,7 @@ live-api:
 # and a bar message at a streak milestone. Games with their own feed are skipped.
 killfeed:
   enabled: true
-  skip-games: [quake_craft, tnt_tag, mob_mayhem]
+  skip-games: [quake_craft, tnt_tag]
   streak-milestones: [3, 5, 7, 10]
 
 # Practice parkour in the lobby for the wait between games (no points; /kmcparkour setstart, addcheckpoint, setfinish; /kmcparkour top).

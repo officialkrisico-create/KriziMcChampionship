@@ -59,7 +59,6 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
     }
 
     @Override protected void onGameDisable() { if (manager != null && manager.isRunning()) manager.end(); }
-    @Override protected void onV1GameStart(String gameId) { }
 
     List<String> problems() { return SprintCourse.load(arena, getConfig()).problems; }
 

@@ -188,7 +188,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     }
 
     // ── Rounds ────────────────────────────────────────────────────────────────
-    // ── Custom border ring (same particle ring as Survival Games / SkyWars) ──
+    // ── Custom border ring (same particle ring as SkyWars) ──
 
     private nl.kmc.game.api.ShrinkingBorderRing ring;
     private BukkitTask ringTask;

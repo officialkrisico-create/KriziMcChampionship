@@ -46,7 +46,7 @@ game:
   # Set higher than max-duration-seconds to disable deathmatch.
   deathmatch-trigger-seconds: 360  # 6 minutes
   
-  # Closing border (same system as Survival Games): a particle ring that shrinks toward the middle island and
+  # Closing border (same system as TNT Tag): a particle ring that shrinks toward the middle island and
   # damages everyone outside it. Starts when PvP goes live.
   border-start-radius: 0        # 0 = automatic (outer islands + 14)
   border-min-radius: 8

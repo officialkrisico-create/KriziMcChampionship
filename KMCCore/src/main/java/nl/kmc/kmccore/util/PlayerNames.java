@@ -23,8 +23,7 @@ public final class PlayerNames {
         try {
             KMCCore core = KMCCore.getInstance();
             if (core != null && core.getPlayerDataManager() != null) {
-                var pd = core.getPlayerDataManager().get(id);
-                if (pd == null && core.getDatabaseManager() != null) pd = core.getDatabaseManager().loadPlayer(id);
+                var pd = core.getPlayerDataManager().peek(id);
                 if (pd != null && pd.getName() != null && !pd.getName().isBlank() && !pd.getName().equals(id.toString())) return pd.getName();
             }
         } catch (Throwable ignored) { }

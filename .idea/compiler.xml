@@ -7,46 +7,43 @@
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
         <module name="KnockoutKings" />
+        <module name="HoleInTheWall" />
+        <module name="SkyWars" />
         <module name="kmc-game-api" />
-        <module name="kmc-tournament-engine" />
-        <module name="MobMayhem" />
         <module name="Bomberman" />
+        <module name="QuakeCraft" />
         <module name="KMCCore" />
+        <module name="Spleef" />
+        <module name="TNTTag" />
         <module name="kmc-stats" />
+        <module name="CraftingCountdown" />
+        <module name="SpeedBuild" />
         <module name="LaserLogic" />
+        <module name="TGTTOS" />
         <module name="AdventureEscape" />
-        <module name="RisingInferno" />
         <module name="Blockball" />
         <module name="kmc-core" />
         <module name="SkyboundSprint" />
+        <module name="ZoneZero" />
+        <module name="DungeonDraft" />
         <module name="Bingo" />
         <module name="BlockParty" />
         <module name="FormulaMC" />
-        <module name="HoleInTheWall" />
-        <module name="SkyWars" />
-        <module name="QuakeCraft" />
-        <module name="Spleef" />
-        <module name="CrownControl" />
-        <module name="TNTTag" />
-        <module name="CraftingCountdown" />
-        <module name="FloorIsFalling" />
-        <module name="MazeProtocol" />
-        <module name="SpeedBuild" />
-        <module name="TGTTOS" />
-        <module name="kmc-storage" />
-        <module name="ZoneZero" />
-        <module name="DungeonDraft" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
       <module name="CoreCharge" target="21" />
-      <module name="Dodgebolt" target="21" />
-      <module name="ElytraEndrium" target="21" />
+      <module name="CrownControl" target="21" />
       <module name="FactoryFrenzy" target="21" />
+      <module name="FloorIsFalling" target="21" />
+      <module name="kmc-storage" target="25" />
+      <module name="kmc-tournament-engine" target="25" />
       <module name="LuckyBlock" target="25" />
+      <module name="MazeProtocol" target="21" />
+      <module name="MobMayhem" target="21" />
       <module name="ParkourWarrior" target="21" />
+      <module name="RisingInferno" target="21" />
       <module name="RocketRush" target="21" />
-      <module name="SurvivalGames" target="21" />
       <module name="TheBridge" target="21" />
     </bytecodeTargetLevel>
   </component>

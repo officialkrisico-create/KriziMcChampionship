@@ -90,9 +90,6 @@ public final class SpeedBuildPlugin extends AbstractGamePlugin {
         if (gameManager != null && gameManager.isRunning()) gameManager.end();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) { /* no V1 path */ }
-
     // ── Getters ───────────────────────────────────────────────────────────────
 
     public SchematicLoader   getLoader()      { return loader; }

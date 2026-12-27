@@ -25,7 +25,7 @@
 #   {team_score} {player_score} {leaderboard_position} {leaderboard_leader} {leader_points} {second} {gap}
 #   {winner} {top_team_1} {top_team_2} {top_team_3} {team_count} {round} {rounds} {tournament_name}
 #   {team_slogan} {team_members} {game_winner} {top_player} {top_player_points} {games_played} {games_total}
-#   {finalist_a} {finalist_b} {place} {place_team} {place_points}
+#   {place} {place_team} {place_points}
 #   {seats} {seats_word} {seats_cap}   (de stoelen in het reddingsvliegtuig = spelers per team: 4 / vier / Vier)
 #   {editions} {last_champion} {last_edition} {titles_leader} {titles_count}   (uit het archief van echte edities)
 #   {award_mvp} {award_killer} {award_winner} {award_teammate} {award_comeback} {award_team_wins}
@@ -606,7 +606,7 @@ dialogues:
       - "{player} met een clutch-moment! Wat een reactie!"
       - "Ongelofelijk, {player}! Dat noemen we koelbloedig."
 
-  # ── Finale en prijsuitreiking ───────────────────────────────────────────────
+  # ── Prijsuitreiking ───────────────────────────────────────────────
   # De ceremonies (podium en awards) spelen als één script: elk stuk hieronder is een onderdeel, en de ceremonie
   # onthult precies op de eerste regel van een onderdeel (plek op het podium, titel, vuurwerk). Een regel kan
   # shot / act / fx / walk / tension hebben; shot "none" = de camera blijft uit.
@@ -623,29 +623,6 @@ dialogues:
         requires: [recap_team]
       - text: "En de grootste klim: {recap_climber}§f ging {recap_places} plekken omhoog in {recap_climb_game}."
         requires: [recap_climber]
-
-  finale-announce:
-    staged: true
-    priority: CRITICAL
-    max-wait-seconds: 60
-    once: true
-    lines:
-      - text: "Het is zover!"
-        sound: cue:roar
-        shot: low
-        act: crouch
-        fx: thunder
-        tension: 6
-      - text: "De finale: {finalist_a} tegen {finalist_b}!"
-        requires: [finalist_a, finalist_b]
-        shot: orbit
-        act: jump
-        fx: burst
-        tension: 8
-      - text: "Slechts één team kan kampioen worden."
-        shot: crane
-        act: stand
-        tension: 9
 
   # ── Podium: derde en tweede plaats (opbouw + onthulling) ──
   win-intro:
@@ -1130,7 +1107,7 @@ dialogues:
     priority: LOW
     max-wait-seconds: 30
     lines:
-      - "&7&oDe finale is waar legendes ontstaan: twee teams, één spel, één winnaar."
+      - "&7&oDe laatste game is waar legendes ontstaan: elk punt telt, en er is maar één winnaar."
 
 lore-order: [origin, championship, trophy, teams, rivalries, seasons, finals]
 
@@ -1204,35 +1181,6 @@ games:
       - "Vallen en terugkeren kosten seconden."
     duration: "ongeveer 5 minuten"
     closing: "Wie vindt de snelste route?"
-  floor_is_falling:
-    description: "De vloer onder je stort stuk voor stuk in terwijl je naar beneden moet."
-    objective: "Blijf zo lang mogelijk overeind: hoe langer je het volhoudt, hoe meer punten, en wie als laatste overblijft wint."
-    lore: "De toren brokkelt af, en wie blijft staan verliest zijn vloer."
-    rules:
-      - "Platforms worden eerst oranje, dan rood en storten daarna in."
-      - "Een blok waar je op staat valt kort daarna weg, net als bij TNT Run: blijf in beweging."
-      - "Spring van niveau naar niveau en kies tussen veilig en snel."
-      - "Val je in de leegte, dan ga je terug naar je checkpoint, of ben je uit bij Last Survivors."
-    controls:
-      - "Loop en spring tussen de platforms."
-    warnings:
-      - "Blijf niet staan: de vloer onder je gaat."
-    duration: "ongeveer 5 minuten"
-    closing: "Blijf in beweging, dan blijf je erbij!"
-  maze_protocol:
-    description: "Een doolhof vol sloten, codes en schakelaars, met vier rollen die elk iets anders zien."
-    objective: "Open als team alle poorten en bereik als eerste de uitgang."
-    lore: "Het protocol is vergrendeld en alleen samen krijgen jullie het open."
-    rules:
-      - "Navigator, Scout, Engineer en Runner zien elk andere dingen: praat met elkaar."
-      - "De Scout vindt de aanwijzingen, de Engineer bedient schakelaars en toetsenbord, de Runner brengt sleutels en energiecellen."
-      - "Een foute code of schakelvolgorde kost tijd."
-    controls:
-      - "Navigator: rechtsklik het kaart-item. Rechtsklik sloten, schakelaars en gekraste muren."
-    warnings:
-      - "Zonder overleg kom je niet verder."
-    duration: "ongeveer 5 minuten"
-    closing: "Samen door het doolhof!"
 
   block_party:
     description: "Een kleurenvloer waarvan alles verdwijnt behalve één kleur: sta op het goede blok."
@@ -1390,21 +1338,6 @@ games:
       - "Val je buiten het parcours, dan begin je weer bij je laatste checkpoint."
     duration: "ongeveer 10 minuten"
     closing: "Kies de juiste blokken en hou de snelste lijn!"
-  mob_mayhem:
-    description: "Overleef golven mobs met je team, en word sterker na elke golf."
-    objective: "Versla zo veel mogelijk golven, en versla de eindbaas."
-    lore: "Elk team heeft zijn eigen arena en een stroom monsters die niet stopt."
-    rules:
-      - "Elk team vecht in een eigen arena tegen golven mobs."
-      - "Na elke golf kies je een upgrade."
-      - "Er zijn bazen in golf 7 en golf 10."
-      - "Powerups geven tijdelijke voordelen."
-    controls:
-      - "Gebruik je zwaard of boog en kies een upgrade in het menu."
-    warnings:
-      - "Soms is het een bloedmaan: dan wordt het zwaarder."
-    duration: "ongeveer 15 minuten"
-    closing: "Samen sterker, samen verder!"
   formula_mc:
     description: "Een boot-race op ijs, met kwalificatie, item boxes en wisselend weer."
     objective: "Rijd de snelste rondes en finish als eerste."
@@ -1420,21 +1353,6 @@ games:
       - "Zit je vast, dan zet het spel je terug op de baan."
     duration: "ongeveer 12 minuten"
     closing: "Start je motoren!"
-  rising_inferno:
-    description: "Klim naar boven voordat de stijgende lava je te pakken krijgt."
-    objective: "Bereik de finish bovenaan."
-    lore: "De toren staat in brand en de lava stijgt onverbiddelijk."
-    rules:
-      - "De lava begint na een korte tijd te stijgen."
-      - "Wie in de lava komt, is eruit."
-      - "Bonusorbs liggen op de gevaarlijke route en geven extra punten."
-      - "Iedereen die de finish haalt, krijgt punten."
-    controls:
-      - "Klimmen, springen en de snelste route kiezen."
-    warnings:
-      - "De risicovolle route levert meer op, maar is gevaarlijker."
-    duration: "ongeveer 7 minuten"
-    closing: "Niet omkijken!"
   knockout_kings:
     description: "Sla iedereen van het platform met je knockback-stok."
     objective: "Eindig met de meeste eliminaties en win de meeste rondes."
@@ -1482,21 +1400,6 @@ games:
       - "Staan twee teams in dezelfde zone, dan gebeurt er niets."
     duration: "ongeveer 5 minuten"
     closing: "Verover, verdedig en verover opnieuw!"
-  crown_control:
-    description: "Meerdere kronen liggen klaar: pak ze, houd ze vast en steel ze van anderen."
-    objective: "Draag de meeste kronen aan het eind."
-    lore: "Een kroon maakt je machtig, maar ook de jager."
-    rules:
-      - "Loop over een kroon om hem op te pakken."
-      - "Een drager scoort om de paar seconden punten."
-      - "Je steelt een kroon door de drager meerdere keren te slaan."
-      - "Je team verdient energie voor speciale vaardigheden."
-    controls:
-      - "Open het vaardigheden-menu met de nether star."
-    warnings:
-      - "Een kroon kun je niet afdoen of weggooien."
-    duration: "ongeveer 3 minuten"
-    closing: "Lang leve de koning!"
   bomberman:
     description: "Zet bommen neer, blaas kratten op en blijf als laatste staan."
     objective: "Blijf als laatste speler of team over."

@@ -22,10 +22,6 @@
         </dependency>
         <dependency>
             <groupId>nl.kmc</groupId>
-            <artifactId>kmc-storage</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>nl.kmc</groupId>
             <artifactId>kmc-core</artifactId>
         </dependency>
         <dependency>

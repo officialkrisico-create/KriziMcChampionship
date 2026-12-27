@@ -8,7 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The rules of a time-trial race without any Bukkit (Skybound Sprint, Floor Is Falling): how a runner progresses through the mandatory checkpoints,
+ * The rules of a time-trial race without any Bukkit (Skybound Sprint): how a runner progresses through the mandatory checkpoints,
  * when he may finish, how runners are ranked and what a placement is worth. Everything the world does (regions,
  * launch pads, respawns) sits in the game managers; this class decides what counts.
  */

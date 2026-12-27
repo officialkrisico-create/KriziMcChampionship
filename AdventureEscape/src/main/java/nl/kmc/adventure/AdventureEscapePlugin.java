@@ -1,10 +1,8 @@
 package nl.kmc.adventure;
 
-import nl.kmc.core.KMCConstants;
-import nl.kmc.core.KMCCorePlugin;
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.core.service.GameRegistryService;
-import nl.kmc.core.service.PlayerService;
+import nl.kmc.core.service.PlayerDirectory;
 import nl.kmc.core.event.GameStartEvent;
 import nl.kmc.game.api.GameIntroCard;
 import nl.kmc.game.api.GameIntroCardRegistry;
@@ -69,8 +67,8 @@ public final class AdventureEscapePlugin extends JavaPlugin {
         instance = this;
         saveDefaultConfig();
 
-        if (!(getServer().getPluginManager().getPlugin("KMCCore") instanceof KMCCore core)) {
-            getLogger().severe("KMCCore not found! Disabling Adventure Escape.");
+        if (!(getServer().getPluginManager().getPlugin("KMCCore") instanceof KMCCore core) || !core.isEnabled()) {
+            getLogger().severe("KMCCore not found or not enabled! Disabling Adventure Escape.");
             setEnabled(false);
             return;
         }
@@ -85,61 +83,43 @@ public final class AdventureEscapePlugin extends JavaPlugin {
         trialKeyManager    = new TrialKeyManager(this);
         oobListener        = new OutOfBoundsListener(this);
 
-        // ── V2 tournament integration ────────────────────────────────────────
-        KMCCorePlugin coreV2 = (KMCCorePlugin) getServer().getPluginManager().getPlugin(KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (coreV2 != null) {
-            PlayerService       playerService = coreV2.getContainer().get(PlayerService.class);
-            GameRegistryService gameRegistry  = coreV2.getContainer().get(GameRegistryService.class);
-            StatisticsService   statsService  = new StatisticsService(this, playerService);
+        // ── Tournament bootstrap ─────────────────────────────────────────────
+        PlayerDirectory     players       = core.getServices().get(PlayerDirectory.class);
+        GameRegistryService gameRegistry  = core.getServices().get(GameRegistryService.class);
+        StatisticsService   statsService  = new StatisticsService(this, players);
 
-            GameRegistration reg = GameRegistration.builder(GAME_ID, "Adventure Escape")
-                    .icon(Material.MAP)
-                    .minPlayers(2)
-                    .description("Race zo snel mogelijk door een avonturenparcours met meerdere ronden.")
-                    .objective("Voltooi als eerste alle ronden — of kom het verst als de tijd om is.")
-                    .build();
+        GameRegistration reg = GameRegistration.builder(GAME_ID, "Adventure Escape")
+                .icon(Material.MAP)
+                .minPlayers(2)
+                .description("Race zo snel mogelijk door een avonturenparcours met meerdere ronden.")
+                .objective("Voltooi als eerste alle ronden — of kom het verst als de tijd om is.")
+                .build();
 
-            gameRegistry.register(reg);
-            gameManagerV2 = new AdventureEscapeGameManagerV2(this, reg, statsService);
+        gameRegistry.register(reg);
+        gameManagerV2 = new AdventureEscapeGameManagerV2(this, reg, statsService);
 
-            // Register in the unified Setup Dashboard / Event Validation System.
-            var setupService = coreV2.getContainer().get(nl.kmc.core.setup.SetupService.class);
-            if (setupService != null) setupService.register(buildSetup());
+        // Register in the unified Setup Dashboard / Event Validation System.
+        core.getServices().get(nl.kmc.core.setup.SetupService.class).register(buildSetup());
 
-            GameIntroCardRegistry.register(GameIntroCard.builder(GAME_ID, "Adventure Escape")
-                    .objective("Voltooi als eerste alle ronden om te winnen")
-                    .addScoringLine("+50 ptn — Ronde voltooid")
-                    .addScoringLine("+150 ptn — Race voltooid")
-                    .addScoringLine("+500 ptn — 1e plaats")
-                    .build());
+        GameIntroCardRegistry.register(GameIntroCard.builder(GAME_ID, "Adventure Escape")
+                .objective("Voltooi als eerste alle ronden om te winnen")
+                .addScoringLine("+50 ptn — Ronde voltooid")
+                .addScoringLine("+150 ptn — Race voltooid")
+                .addScoringLine("+500 ptn — 1e plaats")
+                .build());
 
-            nl.kmc.game.api.TestArenaRegistry.register(GAME_ID, "Adventure Escape", this::buildTestArena);
+        nl.kmc.game.api.TestArenaRegistry.register(GAME_ID, "Adventure Escape", this::buildTestArena);
 
-            getServer().getPluginManager().registerEvents(new Listener() {
-                @EventHandler
-                public void onGameStart(GameStartEvent event) {
-                    if (!GAME_ID.equals(event.getGame().getId())) return;
-                    Bukkit.getScheduler().runTaskLater(AdventureEscapePlugin.this, () -> {
-                        if (!gameManagerV2.start())
-                            getLogger().warning("[Adventure] V2 start() failed — arena not ready.");
-                    }, 40L);
-                }
-            }, this);
-
-            getLogger().info("[Adventure] V2 tournament integration enabled.");
-        } else {
-            kmcCore.getApi().onGameStart(gameId -> {
-                if (!GAME_ID.equals(gameId)) return;
-                Bukkit.getScheduler().runTaskLater(this, () -> {
-                    String error = raceManager.startCountdown();
-                    if (error != null) {
-                        getLogger().warning("Auto-start failed: " + error);
-                        if (kmcCore.getAutomationManager().isRunning())
-                            kmcCore.getAutomationManager().onGameEnd(null);
-                    }
+        getServer().getPluginManager().registerEvents(new Listener() {
+            @EventHandler
+            public void onGameStart(GameStartEvent event) {
+                if (!GAME_ID.equals(event.getGame().getId())) return;
+                Bukkit.getScheduler().runTaskLater(AdventureEscapePlugin.this, () -> {
+                    if (!gameManagerV2.start())
+                        getLogger().warning("[Adventure] V2 start() failed — arena not ready.");
                 }, 40L);
-            });
-        }
+            }
+        }, this);
 
         var cmd = new AdventureCommand(this);
         getCommand("adventure").setExecutor(cmd); getCommand("adventure").setTabCompleter(cmd);

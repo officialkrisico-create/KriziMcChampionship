@@ -115,13 +115,9 @@ public class VoteGuiListener implements Listener {
         return item;
     }
 
-    /** Looks up the V2 GameRegistration for richer vote-item info, or null. */
+    /** Looks up the GameRegistration for richer vote-item info, or null. */
     private nl.kmc.core.domain.GameRegistration registrationFor(String gameId) {
-        if (Bukkit.getPluginManager().getPlugin("KMCCoreV2") instanceof nl.kmc.core.KMCCorePlugin v2) {
-            var reg = v2.getContainer().get(nl.kmc.core.service.GameRegistryService.class);
-            if (reg != null) return reg.get(gameId).orElse(null);
-        }
-        return null;
+        return plugin.getServices().get(nl.kmc.core.service.GameRegistryService.class).get(gameId).orElse(null);
     }
 
     // ----------------------------------------------------------------

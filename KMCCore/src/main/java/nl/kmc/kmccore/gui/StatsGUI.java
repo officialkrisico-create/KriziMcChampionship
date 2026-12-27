@@ -158,10 +158,7 @@ public class StatsGUI implements Listener {
                 Map.entry("skybound_sprint",  Material.LIME_WOOL),
                 Map.entry("tgttos",           Material.RABBIT_FOOT),
                 Map.entry("spleef",           Material.IRON_SHOVEL),
-                Map.entry("meltdown_mayhem",  Material.LAVA_BUCKET),
-                Map.entry("mob_mayhem",       Material.ZOMBIE_HEAD),
                 Map.entry("hole_in_the_wall", Material.BRICK_WALL),
-                Map.entry("rising_inferno",   Material.LAVA_BUCKET),
                 Map.entry("bingo",            Material.PAPER)
         );
 

@@ -42,10 +42,6 @@ public class TournamentManager {
     /** When the running tournament started (epoch ms), for the history record. */
     private long startedAtMs = System.currentTimeMillis();
 
-    /** Set by the finale: this team is the champion regardless of the points table. */
-    private String championTeamId;
-    /** Set by the finale: the beaten finalist (shown as runner-up). */
-    private String runnerUpTeamId;
     private final java.util.Random random = new java.util.Random();
 
     public TournamentManager(KMCCore plugin) {
@@ -95,8 +91,6 @@ public class TournamentManager {
         if (active) return false;
         active       = true;
         currentRound = 1;
-        championTeamId = null;
-        runnerUpTeamId = null;
         if (plugin.getPointsLedger() != null) plugin.getPointsLedger().clear();   // a fresh book for a new event
         if (plugin.getStatsHub() != null) plugin.getStatsHub().onTournamentStart();   // personal goals start over
         startedAtMs = System.currentTimeMillis();
@@ -222,30 +216,11 @@ public class TournamentManager {
         if (currentRound > this.totalRounds) currentRound = this.totalRounds;
     }
 
-    /** Finale result: this team wins the tournament regardless of the points table. */
-    public void setChampion(String teamId, String runnerUpId) {
-        this.championTeamId = teamId;
-        this.runnerUpTeamId = runnerUpId;
-    }
-
     public long   getStartedAtMs()    { return startedAtMs; }
-    public String getChampionTeamId() { return championTeamId; }
-    public String getRunnerUpTeamId() { return runnerUpTeamId; }
 
-    /**
-     * The final standings: champion first, then the beaten finalist, then everybody else by points.
-     * Without a finale this is simply the points table.
-     */
+    /** The final standings: the points table decides who wins the tournament. */
     public java.util.List<KMCTeam> getFinalStandings() {
-        java.util.List<KMCTeam> table = new java.util.ArrayList<>(plugin.getTeamManager().getTeamsSortedByPoints());
-        if (championTeamId == null) return table;
-        java.util.List<KMCTeam> out = new java.util.ArrayList<>();
-        KMCTeam champ = plugin.getTeamManager().getTeam(championTeamId);
-        KMCTeam runner = runnerUpTeamId != null ? plugin.getTeamManager().getTeam(runnerUpTeamId) : null;
-        if (champ != null) out.add(champ);
-        if (runner != null && runner != champ) out.add(runner);
-        for (KMCTeam t : table) if (!out.contains(t)) out.add(t);
-        return out;
+        return new java.util.ArrayList<>(plugin.getTeamManager().getTeamsSortedByPoints());
     }
 
     public boolean setRound(int round) {
@@ -264,8 +239,6 @@ public class TournamentManager {
         active       = false;
         currentRound = 1;
         goldenRound  = null;
-        championTeamId = null;
-        runnerUpTeamId = null;
         plugin.getPointsManager().deactivateGoldenHour();
         save();
         plugin.getDatabaseManager().resetAll(false);
@@ -279,8 +252,6 @@ public class TournamentManager {
         active       = false;
         currentRound = 1;
         goldenRound  = null;
-        championTeamId = null;
-        runnerUpTeamId = null;
         plugin.getPointsManager().deactivateGoldenHour();
         save();
         for (KMCTeam t : plugin.getTeamManager().getAllTeams()) {

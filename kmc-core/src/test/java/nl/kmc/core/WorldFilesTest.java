@@ -26,7 +26,7 @@ class WorldFilesTest {
 
     @Test
     void keysAreLowerCaseWithUnderscores() {
-        assertEquals("kmc_survival_games_tweede", WorldFiles.keyOf("KMC Survival_Games Tweede".replace("KMC ", "kmc_").replace(' ', '_')));
+        assertEquals("kmc_knockout_kings_tweede", WorldFiles.keyOf("KMC Knockout_Kings Tweede".replace("KMC ", "kmc_").replace(' ', '_')));
         assertEquals("my_world", WorldFiles.keyOf("My World"));
     }
 

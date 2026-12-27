@@ -29,7 +29,7 @@ public final class PresetPickerGui extends Gui {
         }
         button(Math.min(17, 9 + Math.min(9, names.size())), item(Material.NETHER_STAR, "&a&lMaak een preset",
                         "&7Slaat je huidige instellingen op",
-                        "&7(games, pauzes, finale, multipliers)",
+                        "&7(games, pauzes, multipliers)",
                         "&7onder een naam die je in de chat typt.",
                         "",
                         "&eKlik om te maken"),

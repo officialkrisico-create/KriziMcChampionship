@@ -6,7 +6,7 @@ import org.bukkit.Material;
  * Immutable, data-driven description of a single achievement.
  *
  * <p>Definitions are loaded from YAML files under
- * {@code plugins/KMCCoreV2/achievements/} and registered in
+ * {@code plugins/KMCCore/achievements/} and registered in
  * {@code AchievementCatalog} at startup.
  *
  * <p>The evaluation logic for each {@link AchievementTrigger} lives entirely

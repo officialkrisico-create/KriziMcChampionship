@@ -137,12 +137,6 @@ public final class BingoPlugin extends AbstractGamePlugin {
         if (bingoManagerV2 != null && bingoManagerV2.isRunning()) bingoManagerV2.end();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) {
-        // V1 path: no dedicated V1 GameManager anymore — log a warning
-        getLogger().warning("[Bingo] V1 game-start signal received but V1 GameManager has been removed. Use V2.");
-    }
-
     // ── Accessors ─────────────────────────────────────────────────────────────
 
     public CardGenerator      getCardGenerator()  { return cardGenerator; }

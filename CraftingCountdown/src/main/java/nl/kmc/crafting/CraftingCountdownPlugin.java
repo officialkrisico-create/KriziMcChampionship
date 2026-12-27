@@ -78,7 +78,6 @@ public final class CraftingCountdownPlugin extends AbstractGamePlugin {
     }
 
     @Override protected void onGameDisable() { if (manager != null && manager.isRunning()) manager.end(); }
-    @Override protected void onV1GameStart(String gameId) { }
 
     private List<String> pileTypeIds() {
         ConfigurationSection s = getConfig().getConfigurationSection("pile-types");

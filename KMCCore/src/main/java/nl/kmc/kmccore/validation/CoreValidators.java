@@ -33,28 +33,18 @@ public final class CoreValidators {
         all.add(new ConfigDoctorValidator(plugin));
 
         // Per-game validators derived from the SetupService registrations.
-        SetupService setup = service(plugin, SetupService.class);
-        if (setup != null) {
-            for (GameSetup gs : setup.getAll()) {
-                // A game switched off in /kmcauto's setup menu is not part of this tournament, so its missing
-                // arena must not block the start (it is still listed — as "disabled", not as an error).
-                boolean enabled = plugin.getConfig().getBoolean("games.list." + gs.gameId() + ".enabled", true);
-                all.add(new GameSetupValidator(gs, enabled));
-            }
+        SetupService setup = plugin.getServices().get(SetupService.class);
+        for (GameSetup gs : setup.getAll()) {
+            // A game switched off in /kmcauto's setup menu is not part of this tournament, so its missing
+            // arena must not block the start (it is still listed — as "disabled", not as an error).
+            boolean enabled = plugin.getConfig().getBoolean("games.list." + gs.gameId() + ".enabled", true);
+            all.add(new GameSetupValidator(gs, enabled));
         }
 
         // Any externally / future registered validators.
-        ValidationManager vm = service(plugin, ValidationManager.class);
-        if (vm != null) all.addAll(vm.getValidators());
+        all.addAll(plugin.getServices().get(ValidationManager.class).getValidators());
 
         return all;
-    }
-
-    private static <T> T service(KMCCore plugin, Class<T> type) {
-        if (Bukkit.getPluginManager().getPlugin("KMCCoreV2") instanceof nl.kmc.core.KMCCorePlugin v2) {
-            return v2.getContainer().get(type);
-        }
-        return null;
     }
 
     /** Wraps each game's registered setup into a validator (reuses real arena validation). */
@@ -106,8 +96,7 @@ public final class CoreValidators {
                         break;
                     }
                     String text = (f.path().isEmpty() ? "" : f.path() + ": ") + f.message();
-                    boolean blocks = f.severity() == ConfigDoctor.Severity.ERROR
-                            && (f.path().isEmpty() || f.path().equals("automation.finale.game"));
+                    boolean blocks = f.severity() == ConfigDoctor.Severity.ERROR && f.path().isEmpty();
                     if (blocks) r.error(en.getKey(), text, f.hint());
                     else r.warn(en.getKey(), text, f.hint());
                 }
@@ -158,16 +147,6 @@ public final class CoreValidators {
                 else if (size > 4) r.warn("Team " + team.getDisplayName(), size + " spelers (max. 4 aanbevolen)", "/kmcteam remove");
             }
 
-            if (cfg.getBoolean("automation.finale.enabled", false) && !cfg.getString("automation.finale.game", "").isBlank()) {
-                String fg = cfg.getString("automation.finale.game", "");
-                var fgame = plugin.getGameManager().getGame(fg);
-                // Not an error: without a ready finale game the tournament simply ends on points.
-                if (fgame == null) r.warn("Finale", "Finale-game '" + fg + "' bestaat niet — toernooi eindigt op punten", "automation.finale.game");
-                else if (plugin.getAutomationManager().isGameReady(fg)) r.ok("Finale", fgame.getDisplayName() + " klaar");
-                else r.warn("Finale", fgame.getDisplayName() + " is niet geconfigureerd — toernooi eindigt op punten",
-                        "/kmcsetup → " + fgame.getDisplayName() + " of /kmcauto finale off");
-            } else r.ok("Finale", "Uitgeschakeld");
-
             int untested = 0;
             for (var g : enabled) {
                 if (!plugin.getDirector().isTested(g.getId())) untested++;
@@ -215,8 +194,8 @@ public final class CoreValidators {
             ValidationReport r = new ValidationReport();
             var cm = plugin.getCinematicManager();
             int min = plugin.getConfig().getInt("flyover.min-points", 2);
-            SetupService setup = service(plugin, SetupService.class);
-            if (setup == null || setup.getAll().isEmpty()) {
+            SetupService setup = plugin.getServices().get(SetupService.class);
+            if (setup.getAll().isEmpty()) {
                 r.warn("Games", "Geen games geregistreerd", null);
                 return r;
             }
@@ -260,7 +239,7 @@ public final class CoreValidators {
             String sys = plugin.getConfig().getString("settings.achievement-system", "v1");
             if (sys.equalsIgnoreCase("v2")) {
                 var svc = plugin.getAchievementServiceV2();
-                if (svc == null) r.error("V2 service", "achievement-system=v2 maar service ontbreekt", "Installeer KMCCoreV2");
+                if (svc == null) r.error("V2 service", "achievement-system=v2 maar de service is niet gestart", "Zie de console bij het opstarten");
                 else if (svc.getAll().isEmpty()) r.warn("Definities", "Geen achievements geladen", "achievements.yml");
                 else r.ok("V2 systeem", svc.getAll().size() + " achievements");
             } else {
@@ -278,12 +257,14 @@ public final class CoreValidators {
         @Override public Material icon()        { return Material.CHEST; }
         @Override public ValidationReport validate() {
             ValidationReport r = new ValidationReport();
-            try {
-                plugin.getDatabaseManager().getTournamentValue("active", "false");
-                r.ok("Verbinding", "Database bereikbaar");
-            } catch (Throwable t) {
-                r.error("Verbinding", "Database-fout: " + t.getMessage(), "Controleer de database");
-            }
+            var db = plugin.getDatabaseManager();
+            if (db.ping()) r.ok("Verbinding", "Database bereikbaar");
+            else r.error("Verbinding", "De database antwoordt niet", "Zie de console");
+            if (db.failedWrites() > 0)
+                r.error("Opslaan", db.failedWrites() + " keer is opslaan mislukt sinds de start", "Zie de console; controleer de schijfruimte");
+            List<String> old = plugin.outdatedPlugins();
+            if (!old.isEmpty())
+                r.error("Oude plugins", String.join(", ", old) + " zit nu in KMCCore en mag niet meer los geladen worden", "Verwijder die jars uit plugins/ en herstart");
             return r;
         }
     }

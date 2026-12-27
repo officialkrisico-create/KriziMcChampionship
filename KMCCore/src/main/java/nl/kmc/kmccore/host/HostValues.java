@@ -35,13 +35,8 @@ public final class HostValues {
 
     public static Optional<GameRegistration> registration(String gameId) {
         if (gameId == null) return Optional.empty();
-        try {
-            var coreV2 = Bukkit.getPluginManager().getPlugin(nl.kmc.core.KMCConstants.CORE_V2_PLUGIN_NAME);
-            if (coreV2 instanceof nl.kmc.core.KMCCorePlugin v2) {
-                return v2.getContainer().get(nl.kmc.core.service.GameRegistryService.class).get(gameId);
-            }
-        } catch (Throwable ignored) { }
-        return Optional.empty();
+        KMCCore core = KMCCore.getInstance();   // null in unit tests
+        return core == null ? Optional.empty() : core.getServices().get(nl.kmc.core.service.GameRegistryService.class).get(gameId);
     }
 
     private static final String[] NUMBER_WORDS = {"nul", "één", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht",
@@ -92,11 +87,6 @@ public final class HostValues {
                 m.put("second", colored(teams.get(1)));
                 m.put("gap", String.valueOf(teams.get(0).getPoints() - teams.get(1).getPoints()));
             }
-        }
-        String champ = tm.getChampionTeamId();
-        if (champ != null) {
-            KMCTeam t = plugin.getTeamManager().getTeam(champ);
-            if (t != null) m.put("winner", colored(t));
         }
         m.putAll(content.editionValues());
         awardValues(m);

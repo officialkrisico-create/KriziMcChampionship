@@ -26,7 +26,7 @@ public class PlayerKillListener implements Listener {
         if (killer == null) return;
         if (killer.equals(event.getEntity())) return; // self-kill
 
-        // Per-game handlers (e.g. SkyWars, SurvivalGames) credit
+        // Per-game handlers (e.g. SkyWars, Spleef) credit
         // kills with their own per-game point values via givePoints().
         // The set below lists games that take responsibility — the global
         // award is suppressed for those so points don't double-count.
@@ -40,8 +40,6 @@ public class PlayerKillListener implements Listener {
                 case "quakecraft":
                 case "tnt_tag":
                 case "tnttag":
-                case "mob_mayhem":
-                case "mobmayhem":
                     return;  // per-game listener handles this
                 default:
                     // Fall through to global award

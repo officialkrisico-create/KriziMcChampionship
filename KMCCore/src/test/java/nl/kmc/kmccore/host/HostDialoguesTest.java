@@ -32,7 +32,7 @@ class HostDialoguesTest {
         var parsed = parseShipped();
         assertTrue(parsed.warnings().isEmpty(), parsed.warnings().toString());
         for (String id : new String[]{"opening", "how-it-works", "team-intro", "games-lineup", "results-game",
-                "standings-normal", "standings-close", "standings-new-leader", "finale-announce", "finale-third",
+                "standings-normal", "standings-close", "standings-new-leader", "finale-third",
                 "finale-second", "finale-champion", "finale-awards", "win-intro", "win-third-build", "win-second-build",
                 "champion-build", "champion-reveal", "mvp-build", "mvp-reveal", "records-script", "win-outro",
                 "awards-intro", "awards-build-1", "awards-build-2", "awards-build-3", "awards-reveal-1",

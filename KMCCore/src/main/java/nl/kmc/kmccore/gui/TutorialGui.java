@@ -44,7 +44,7 @@ public final class TutorialGui extends Gui {
                 new String[]{"&7Hoe je punten scoort", "&7voor jezelf én je team."},
                 this::openPoints));
         topics.add(new Topic(Material.NETHER_STAR, "&d&lSpeciale momenten",
-                new String[]{"&7Golden Hour, comeback-bonus", "&7en Blood Moon uitgelegd."},
+                new String[]{"&7Golden Hour en de", "&7comeback-bonus uitgelegd."},
                 this::openSpecials));
         topics.add(new Topic(Material.PAPER, "&b&lSpellen",
                 new String[]{"&7Elke mini-game los uitgelegd:", "&7doel, spelregels en tips."},
@@ -128,9 +128,6 @@ public final class TutorialGui extends Gui {
         cards.add(cardOf(Material.TOTEM_OF_UNDYING, "&d&lComeback-bonus",
                 "Staat jouw team flink achter in de stand? Dan krijg je een kleine "
                         + "extra puntenboost om het spannend te houden."));
-        cards.add(cardOf(Material.REDSTONE, "&d&lBlood Moon",
-                "Een speciale chaos-modifier in Mob Mayhem: extra en sterkere mobs "
-                        + "voor een korte, heftige piek in het gevecht."));
 
         new TutorialTopicGui(plugin, "&1&lSpeciale momenten", cards, List.of()).open(viewer);
     }

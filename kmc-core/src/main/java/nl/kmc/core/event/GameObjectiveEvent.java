@@ -37,18 +37,10 @@ public final class GameObjectiveEvent extends Event {
         PARKOUR_PERFECT_RUN,
         /** Bingo: player completed a line on the card. */
         BINGO_LINE,
-        /** Mob Mayhem: player survived a full wave. */
-        WAVE_SURVIVED,
         /** Generic checkpoint hit (Skybound Sprint, AE). */
         CHECKPOINT_HIT,
         /** TGTTOS: player reached finish in 1st place. */
         TGTTOS_FIRST_FINISH,
-        /** Player reached a milestone wave/stage without dying yet. */
-        NO_DEATH_MILESTONE,
-        /** Player crossed a kill-count milestone within a single game. */
-        KILL_MILESTONE,
-        /** Player crossed a higher-tier kill-count milestone within a single game. */
-        KILL_MILESTONE_LEGENDARY,
         /** Player landed the killing blow on a boss-tier mob/entity. */
         BOSS_KILLED,
         /** Player was the last one standing among all participants in a co-op game. */
@@ -56,9 +48,7 @@ public final class GameObjectiveEvent extends Event {
         /** Hole in the Wall: player survived a milestone number of walls in a single round. */
         WALLS_SURVIVED_MILESTONE,
         /** Player won every round of a multi-round game. */
-        CLEAN_SWEEP,
-        /** Rising Inferno: player collected every bonus orb of the arena in one game. */
-        ALL_BONUSES_COLLECTED
+        CLEAN_SWEEP
     }
 
     private final Player player;

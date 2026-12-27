@@ -517,7 +517,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     }
 
     /**
-     * The same closing particle ring Survival Games uses (nl.kmc.game.api.ShrinkingBorderRing): it starts at the
+     * The shared closing particle ring (nl.kmc.game.api.ShrinkingBorderRing): it starts at the
      * outer islands and shrinks toward the middle island, damaging anyone outside it.
      */
     private void startBorderRing() {

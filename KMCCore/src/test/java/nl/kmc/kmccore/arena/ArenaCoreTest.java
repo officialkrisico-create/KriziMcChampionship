@@ -18,12 +18,12 @@ class ArenaCoreTest {
 
     @Test
     void namesAreSafeAndDeterministic() {
-        assertEquals("survival_games", ArenaNames.clean("Survival Games"));
+        assertEquals("knockout_kings", ArenaNames.clean("Knockout Kings"));
         assertEquals("a_b", ArenaNames.clean("  a/../b  "));
         assertNull(ArenaNames.clean("///"));
-        assertEquals("kmc_survival_games", ArenaNames.worldName("survival_games", "main"));
-        assertEquals("kmc_survival_games_big_map", ArenaNames.worldName("survival_games", "Big Map"));
-        assertEquals(ArenaNames.worldName("sg", "x"), ArenaNames.worldName("sg", "x"));
+        assertEquals("kmc_knockout_kings", ArenaNames.worldName("knockout_kings", "main"));
+        assertEquals("kmc_knockout_kings_big_map", ArenaNames.worldName("knockout_kings", "Big Map"));
+        assertEquals(ArenaNames.worldName("kk", "x"), ArenaNames.worldName("kk", "x"));
         assertEquals("etc", ArenaNames.arenaId("../etc"), "a path trick is cleaned to a plain name");
     }
 
@@ -34,13 +34,13 @@ class ArenaCoreTest {
     }
 
     private static final Map<String, String> GAMES = new LinkedHashMap<>(Map.of(
-            "survival_games", "Survival Games", "team_skywars", "Team SkyWars", "spleef_teams", "Spleef Teams",
+            "knockout_kings", "Knockout Kings", "team_skywars", "Team SkyWars", "spleef_teams", "Spleef Teams",
             "skybound_sprint", "Skybound Sprint", "speed_build", "Speed Build", "tgttos", "TGTTOS"));
 
     @Test
     void gamesAreFoundByIdInitialsAndPrefix() {
-        assertEquals("survival_games", ArenaNames.resolveGame("survival_games", GAMES).id());
-        assertEquals("survival_games", ArenaNames.resolveGame("sg", GAMES).id());
+        assertEquals("knockout_kings", ArenaNames.resolveGame("knockout_kings", GAMES).id());
+        assertEquals("knockout_kings", ArenaNames.resolveGame("kk", GAMES).id());
         assertEquals("tgttos", ArenaNames.resolveGame("TGTTOS", GAMES).id());
         assertEquals("team_skywars", ArenaNames.resolveGame("skywars", GAMES).id());
         assertEquals("spleef_teams", ArenaNames.resolveGame("spl", GAMES).id());
@@ -59,7 +59,7 @@ class ArenaCoreTest {
 
     private static YamlConfiguration cfg() {
         YamlConfiguration y = new YamlConfiguration();
-        y.set("arena.world", "kmc_survival_games");
+        y.set("arena.world", "kmc_knockout_kings");
         y.set("arena.spawns", List.of(
                 Map.of("x", 10.5, "y", 65.0, "z", -3.5, "yaw", 90.0, "pitch", 0.0),
                 Map.of("x", 20.5, "y", 65.0, "z", 4.5)));
@@ -73,7 +73,7 @@ class ArenaCoreTest {
     void theArenaIsFoundWithoutKnowingTheGame() {
         var tree = ArenaSpec.extract(cfg(), ArenaSpec.DEFAULT_SECTIONS);
         assertEquals(1, tree.size(), "only the arena section, not the points");
-        assertEquals("kmc_survival_games", ArenaSpec.findWorld(tree));
+        assertEquals("kmc_knockout_kings", ArenaSpec.findWorld(tree));
         assertEquals(2, ArenaSpec.points(tree).size());
         assertEquals(1, ArenaSpec.regions(tree).size());
         assertEquals(Map.of("points", 2, "regions", 1, "spawns", 2), ArenaSpec.summary(tree));
@@ -116,7 +116,7 @@ class ArenaCoreTest {
         target.set("arena.extra", 5);
         target.set("points.kill", 99);
         ArenaSpec.apply(raw, target);
-        assertEquals("kmc_survival_games", target.getString("arena.world"));
+        assertEquals("kmc_knockout_kings", target.getString("arena.world"));
         assertNull(target.get("arena.extra"), "the arena section is replaced as a whole");
         assertEquals(99, target.getInt("points.kill"), "other settings are untouched");
         assertEquals(ArenaSpec.hash(ArenaSpec.extract(source, ArenaSpec.DEFAULT_SECTIONS)),
@@ -128,28 +128,28 @@ class ArenaCoreTest {
     @Test
     void theRegistryIsKeptAcrossARestart(@TempDir File dir) throws Exception {
         ArenaRegistry r = new ArenaRegistry(dir, Logger.getLogger("test"));
-        var e = r.ensure("survival_games", "main", "game");
-        e.world = "kmc_survival_games";
+        var e = r.ensure("knockout_kings", "main", "game");
+        e.world = "kmc_knockout_kings";
         e.hash = "abc";
         e.summary.put("spawns", 8);
         e.bounds = new int[]{0, 1, 2, 3, 4, 5};
         e.adminSpawn = new double[]{1, 2, 3, 4, 5};
         r.ensure("tgttos", "big", "created");
         r.setActive("tgttos", "big");
-        r.registerWorld("kmc_survival_games", "survival_games", "main");
+        r.registerWorld("kmc_knockout_kings", "knockout_kings", "main");
         r.markDirty();
         assertTrue(r.flush());
 
         ArenaRegistry again = new ArenaRegistry(dir, Logger.getLogger("test"));
         again.load();
-        var back = again.get("survival_games", "main");
+        var back = again.get("knockout_kings", "main");
         assertNotNull(back);
-        assertEquals("kmc_survival_games", back.world);
+        assertEquals("kmc_knockout_kings", back.world);
         assertEquals(8, back.summary.get("spawns"));
         assertArrayEquals(new int[]{0, 1, 2, 3, 4, 5}, back.bounds);
         assertArrayEquals(new double[]{1, 2, 3, 4, 5}, back.adminSpawn);
         assertEquals("big", again.active("tgttos"));
-        assertTrue(again.isManagedWorld("kmc_survival_games"));
+        assertTrue(again.isManagedWorld("kmc_knockout_kings"));
     }
 
     @Test

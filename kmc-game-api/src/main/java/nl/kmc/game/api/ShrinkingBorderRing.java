@@ -10,7 +10,7 @@ import java.util.Collection;
 /**
  * A shrinking "border ring": a vertical wall of particles in a circle that
  * slowly closes toward a centre and <b>damages</b> any player who steps
- * outside it. Shared by Survival Games and SkyWars so both have the same
+ * outside it. Shared by SkyWars and TNT Tag so both have the same
  * closing-ring feel without a vanilla world border.
  *
  * <p>{@link #tick(Collection)} is meant to be called once per second.

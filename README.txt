@@ -20,7 +20,6 @@ it as the rotation.
   - [QuakeCraft](#quakecraft)
   - [Spleef](#spleef)
   - [TGTTOS](#tgttos)
-  - [Mob Mayhem](#mob-mayhem)
   - [TNT Tag](#tnt-tag)
   - [Parkour Warrior](#parkour-warrior)
   - [Adventure Escape](#adventure-escape)
@@ -61,7 +60,6 @@ it as the rotation.
 | **QuakeCraft** | PvP, railguns, first to 25 kills | Teams |
 | **Spleef** | Floor-breaking, last-alive | Solo |
 | **TGTTOS** | "Get to the other side" mini-courses | Teams (per-round placement) |
-| **Mob Mayhem** | Co-op wave defense, multi-team | Teams |
 | **TNT Tag** | Hot-potato-style with TNT | Solo |
 | **Parkour Warrior** | Solo parkour with stages and CPs | Solo |
 | **Adventure Escape** | Multi-lap race with checkpoints | Solo with team avg bonus |
@@ -97,17 +95,19 @@ everything else works.
 mvn clean package
 ```
 
-This builds all 14 modules. If it fails, build KMCCore first:
+This builds all modules. If it fails, build KMCCore first:
 
 ```bash
 mvn clean package -pl KMCCore -am
 mvn clean package
 ```
 
-You'll get JARs in each module's `target/` folder. Copy all 14 to your
-server's `plugins/` directory:
+You'll get JARs in each module's `target/` folder. Copy these to your
+server's `plugins/` directory (not `kmc-core` and `kmc-stats`: they are
+inside the KMCCore jar):
 
 - `KMCCore/target/KMCCore-x.x.x.jar`
+- `kmc-game-api/target/kmc-game-api-x.x.x.jar`
 - `SkyWars/target/SkyWars-x.x.x.jar`
 - ... etc
 
@@ -235,7 +235,7 @@ If you want to manually pick games instead of voting:
 ```
 
 Available `<game_id>` values: `skywars`, `quake_craft`,
-`spleef`, `tgttos`, `mob_mayhem`, `tnt_tag`, 
+`spleef`, `tgttos`, `tnt_tag`, 
 `parkour_warrior`, `adventure_escape`, `bingo`.
 
 ### Skipping a stuck game
@@ -335,22 +335,6 @@ should have a clear way to "finish" (e.g. step on a goal block — wired
 through `BlockTracker`).
 
 **Run:** `/tgttos start`
-
-### Mob Mayhem
-
-Wave-based co-op survival. Each team gets its own arena.
-
-**Setup steps:**
-
-```
-/mobmayhem settemplate <template-world>  # Each team gets a clone of this world
-/mobmayhem setspawn                      # Stand at the spawn point in template
-/mobmayhem addmobspawn                   # Add mob spawn points (repeat)
-```
-
-The plugin clones the template world per team at game start.
-
-**Run:** `/mobmayhem start`
 
 ### TNT Tag
 
@@ -481,12 +465,6 @@ by round multiplier automatically.
 - Round 1st/2nd/3rd/4th/5th: **+80/+70/+65/+60/+55**
 - Team finish bonus 1st/2nd/3rd/4th/5th: **+25/+20/+15/+10/+5** each member
 
-### Mob Mayhem
-- Per mob: **+2**
-- Per boss mob: **+50**
-- Wave survived: **+20**
-- Living while someone dies: **+5**
-
 ### TNT Tag
 - Per tag: **+10**
 - Round survive: **+60**
@@ -599,7 +577,6 @@ Every minigame has a `start`, `stop`, `status`, and `reload` command:
 /quakecraft start      /quakecraft stop      /quakecraft status      /quakecraft reload
 /spleef start          /spleef stop          /spleef status          /spleef reload
 /tgttos start          /tgttos stop          /tgttos status          /tgttos reload
-/mobmayhem start       /mobmayhem stop       /mobmayhem status       /mobmayhem reload
 /tnttag start          /tnttag stop          /tnttag status          /tnttag reload
 /parkourwarrior start  /parkourwarrior stop  /parkourwarrior status  /parkourwarrior reload
 /adventure start       /adventure stop       /adventure status       /adventure reload

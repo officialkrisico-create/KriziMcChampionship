@@ -8,18 +8,13 @@
       <module fileurl="file://$PROJECT_DIR$/Blockball/Blockball.iml" filepath="$PROJECT_DIR$/Blockball/Blockball.iml" />
       <module fileurl="file://$PROJECT_DIR$/Bomberman/Bomberman.iml" filepath="$PROJECT_DIR$/Bomberman/Bomberman.iml" />
       <module fileurl="file://$PROJECT_DIR$/CraftingCountdown/CraftingCountdown.iml" filepath="$PROJECT_DIR$/CraftingCountdown/CraftingCountdown.iml" />
-      <module fileurl="file://$PROJECT_DIR$/CrownControl/CrownControl.iml" filepath="$PROJECT_DIR$/CrownControl/CrownControl.iml" />
       <module fileurl="file://$PROJECT_DIR$/DungeonDraft/DungeonDraft.iml" filepath="$PROJECT_DIR$/DungeonDraft/DungeonDraft.iml" />
-      <module fileurl="file://$PROJECT_DIR$/FloorIsFalling/FloorIsFalling.iml" filepath="$PROJECT_DIR$/FloorIsFalling/FloorIsFalling.iml" />
       <module fileurl="file://$PROJECT_DIR$/FormulaMC/FormulaMC.iml" filepath="$PROJECT_DIR$/FormulaMC/FormulaMC.iml" />
       <module fileurl="file://$PROJECT_DIR$/HoleInTheWall/HoleInTheWall.iml" filepath="$PROJECT_DIR$/HoleInTheWall/HoleInTheWall.iml" />
       <module fileurl="file://$PROJECT_DIR$/KMCCore/KMCCore.iml" filepath="$PROJECT_DIR$/KMCCore/KMCCore.iml" />
       <module fileurl="file://$PROJECT_DIR$/KnockoutKings/KnockoutKings.iml" filepath="$PROJECT_DIR$/KnockoutKings/KnockoutKings.iml" />
       <module fileurl="file://$PROJECT_DIR$/LaserLogic/LaserLogic.iml" filepath="$PROJECT_DIR$/LaserLogic/LaserLogic.iml" />
-      <module fileurl="file://$PROJECT_DIR$/MazeProtocol/MazeProtocol.iml" filepath="$PROJECT_DIR$/MazeProtocol/MazeProtocol.iml" />
-      <module fileurl="file://$PROJECT_DIR$/MobMayhem/MobMayhem.iml" filepath="$PROJECT_DIR$/MobMayhem/MobMayhem.iml" />
       <module fileurl="file://$PROJECT_DIR$/QuakeCraft/QuakeCraft.iml" filepath="$PROJECT_DIR$/QuakeCraft/QuakeCraft.iml" />
-      <module fileurl="file://$PROJECT_DIR$/RisingInferno/RisingInferno.iml" filepath="$PROJECT_DIR$/RisingInferno/RisingInferno.iml" />
       <module fileurl="file://$PROJECT_DIR$/SkyWars/SkyWars.iml" filepath="$PROJECT_DIR$/SkyWars/SkyWars.iml" />
       <module fileurl="file://$PROJECT_DIR$/SkyboundSprint/SkyboundSprint.iml" filepath="$PROJECT_DIR$/SkyboundSprint/SkyboundSprint.iml" />
       <module fileurl="file://$PROJECT_DIR$/SpeedBuild/SpeedBuild.iml" filepath="$PROJECT_DIR$/SpeedBuild/SpeedBuild.iml" />
@@ -30,7 +25,6 @@
       <module fileurl="file://$PROJECT_DIR$/kmc-core/kmc-core.iml" filepath="$PROJECT_DIR$/kmc-core/kmc-core.iml" />
       <module fileurl="file://$PROJECT_DIR$/kmc-game-api/kmc-game-api.iml" filepath="$PROJECT_DIR$/kmc-game-api/kmc-game-api.iml" />
       <module fileurl="file://$PROJECT_DIR$/kmc-stats/kmc-stats.iml" filepath="$PROJECT_DIR$/kmc-stats/kmc-stats.iml" />
-      <module fileurl="file://$PROJECT_DIR$/kmc-tournament-engine/kmc-tournament-engine.iml" filepath="$PROJECT_DIR$/kmc-tournament-engine/kmc-tournament-engine.iml" />
     </modules>
   </component>
 </project>

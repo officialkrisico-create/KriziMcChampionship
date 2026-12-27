@@ -2,7 +2,7 @@ package nl.kmc.core.api;
 
 /**
  * Static accessor so game plugins can retrieve the API without referencing
- * the plugin instance directly. Set by KMCCorePlugin on startup.
+ * the plugin instance directly. Set by KMCCore on startup.
  */
 public final class KMCApiProvider {
 

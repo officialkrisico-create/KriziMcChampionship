@@ -42,13 +42,8 @@ public class AutomationManager {
     private int        gamesThisRound   = 0;
     private int        countdownSeconds = 0;
 
-    /** Regular games finished this tournament (the finale does not count). */
+    /** Games finished this tournament. */
     private int        gamesPlayedTotal = 0;
-
-    // Finale: after the last regular game the top teams play one decisive game.
-    private boolean      finalePhase;
-    private List<String> finaleTeamIds = List.of();
-    private String       finaleWinnerTeamId;
 
     /** /pause during a game: the automation holds still as soon as that game is over. */
     private boolean    pauseAfterGame;
@@ -60,7 +55,6 @@ public class AutomationManager {
                                 int gamesThisRound, int gamesPlayedTotal, int round,
                                 String repGameId, int repetition, int maxRepetitions,
                                 boolean goldenActive, double goldenMultiplier,
-                                boolean finale, List<String> finaleTeams,
                                 int ledgerEntries, int ledgerHighlights, int ledgerGameSeq) {}
     private PreGameState preGame;
 
@@ -178,12 +172,8 @@ public class AutomationManager {
         enableImmediateRespawn();
         gamesThisRound = 0;
         gamesPlayedTotal = 0;
-        finalePhase = false;
-        finaleTeamIds = List.of();
-        finaleWinnerTeamId = null;
         pauseAfterGame = false;
         preGame = null;
-        plugin.getTournamentManager().setChampion(null, null);
         attemptedThisCycle.clear();
         nl.kmc.kmccore.scoring.StatsBook.removeFromAll();   // the book of the previous tournament
         createBossBar();
@@ -566,14 +556,13 @@ public class AutomationManager {
         return java.util.Optional.of(out);
     }
 
+    private java.util.Optional<nl.kmc.core.domain.GameRegistration> registration(String gameId) {
+        return plugin.getServices().get(nl.kmc.core.service.GameRegistryService.class).get(gameId);
+    }
+
     /** "How you score" lines of a game (from its registration), or an empty list. */
     private List<String> lookupScoring(String gameId) {
-        var coreV2 = Bukkit.getPluginManager().getPlugin(nl.kmc.core.KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (coreV2 instanceof nl.kmc.core.KMCCorePlugin v2) {
-            var reg = v2.getContainer().get(nl.kmc.core.service.GameRegistryService.class).get(gameId);
-            if (reg.isPresent()) return reg.get().getScoringLines();
-        }
-        return List.of();
+        return registration(gameId).map(nl.kmc.core.domain.GameRegistration::getScoringLines).orElse(List.of());
     }
 
     /** Particle burst around every player — opening gets the big totem-style one. */
@@ -668,7 +657,6 @@ public class AutomationManager {
         hideBossBar();
         try { plugin.getReadyUpManager().shutdown(); } catch (Throwable ignored) { }
         state = State.IDLE;
-        finalePhase = false;
         pauseAfterGame = false;
         // A game that is still running must not be left behind as a ghost (it would keep its scoreboard,
         // timers and listeners and could kick players out of the next game later).
@@ -790,14 +778,8 @@ public class AutomationManager {
         proceedAfterGame(winnerName);
     }
 
-    /** Advances the round counter and moves to the next game / round / finale. */
+    /** Advances the round counter and moves to the next game or round; after the last game the tournament ends. */
     private void proceedAfterGame(String winnerName) {
-        // The finale was the last game: whoever won it is the champion.
-        if (finalePhase) {
-            finishFinale(winnerName);
-            return;
-        }
-
         gamesThisRound++;
         gamesPlayedTotal++;
         attemptedThisCycle.clear();
@@ -811,14 +793,13 @@ public class AutomationManager {
             gamesThisRound = 0;
             roundComplete  = true;
             int completedRound = plugin.getTournamentManager().getCurrentRound();
-            // The number of games decides when the regular part is over. A schedule with more games than
+            // The number of games decides when the tournament is over. A schedule with more games than
             // rounds simply stays on the last round (and its multiplier) — nextRound() just refuses.
-            boolean regularDone = lastGame;
-            if (!regularDone) plugin.getTournamentManager().nextRound();
-            if (regularDone) {
+            boolean allDone = lastGame;
+            if (!allDone) plugin.getTournamentManager().nextRound();
+            if (allDone) {
                 ceremony("round-end");
-                if (shouldPlayFinale()) startFinale();
-                else endTournament(winnerName);
+                endTournament(winnerName);
                 return;
             }
             // Mid-tournament break (default: after half of the rounds, 5 minutes, skippable).
@@ -856,11 +837,11 @@ public class AutomationManager {
     }
 
     // ----------------------------------------------------------------
-    // Total games / finale
+    // Total games
     // ----------------------------------------------------------------
 
     /**
-     * Regular games in this tournament: {@code automation.total-games} when set, otherwise
+     * Games in this tournament: {@code automation.total-games} when set, otherwise
      * rounds × games-per-round (the classic behaviour).
      */
     public int getTotalGames() {
@@ -870,102 +851,6 @@ public class AutomationManager {
     }
 
     public int getGamesPlayedTotal() { return gamesPlayedTotal; }
-    public boolean isFinalePhase()   { return finalePhase; }
-    public List<String> getFinaleTeamIds() { return List.copyOf(finaleTeamIds); }
-
-    /** The finale game calls this with the winning team just before it reports its result. */
-    public void reportFinaleWinner(String teamId) { this.finaleWinnerTeamId = teamId; }
-
-    private boolean shouldPlayFinale() {
-        var cfg = plugin.getConfig();
-        if (!cfg.getBoolean("automation.finale.enabled", false)) return false;
-        if (cfg.getString("automation.finale.game", "").isBlank()) return false;                // no finale game: the tournament ends on points
-        String gameId = cfg.getString("automation.finale.game", "");
-        KMCGame game = plugin.getGameManager().getGame(gameId);
-        if (game == null) {
-            plugin.getLogger().warning("[KMC] Finale staat aan maar game '" + gameId + "' bestaat niet — geen finale.");
-            return false;
-        }
-        if (plugin.getTeamManager().getTeamsSortedByPoints().size() < 2) return false;
-        if (!isGameReadyUnified(gameId)) {
-            tell("auto.finale-unconfigured", game.getDisplayName(), readinessReasonUnified(gameId));
-            return false;
-        }
-        return true;
-    }
-
-    /** The top two teams meet in the finale game; everybody else watches. */
-    private void startFinale() {
-        var standings = plugin.getTeamManager().getTeamsSortedByPoints();
-        List<KMCTeam> finalists = new ArrayList<>(standings.subList(0, Math.min(2, standings.size())));
-        finaleTeamIds = finalists.stream().map(KMCTeam::getId).toList();
-        finaleWinnerTeamId = null;
-        finalePhase = true;
-
-        plugin.getArenaManager().teleportAllToLobby();
-        createBossBar();
-
-        int intro = Math.max(10, plugin.getConfig().getInt("automation.finale.intro-seconds", 30));
-        // The finale is announced when the leaderboard animation is over — never in the middle of it.
-        postGameLeaderboardChain(() -> {
-            if (!finalePhase || state == State.IDLE) return;        // stopped or skipped in the meantime
-            announceFinale();
-            if (state == State.PAUSED) { stateBeforePause = State.INTERMISSION; return; }
-            enterIntermission(intro, true);
-        });
-    }
-
-    private void announceFinale() {
-        if (!finalePhase || state == State.IDLE) return;
-        List<KMCTeam> teams = new ArrayList<>();
-        for (String id : finaleTeamIds) {
-            KMCTeam t = plugin.getTeamManager().getTeam(id);
-            if (t != null) teams.add(t);
-        }
-        if (teams.size() < 2) return;
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            var lm = plugin.getLanguageManager();
-            String a = teams.get(0).getColor() + teams.get(0).getDisplayName();
-            String b = teams.get(1).getColor() + teams.get(1).getDisplayName();
-            p.sendMessage("");
-            p.sendMessage(ChatLayout.rule('6'));
-            p.sendMessage(ChatLayout.center(lm.tr(p, "director.finale.header")));
-            p.sendMessage(ChatLayout.center(lm.tr(p, "director.finale.versus", a, b)));
-            p.sendMessage(ChatLayout.center(lm.tr(p, "director.finale.points", teams.get(0).getPoints(), teams.get(1).getPoints())));
-            p.sendMessage(ChatLayout.rule('6'));
-            p.sendMessage("");
-            p.sendTitle(lm.tr(p, "director.finale.title"), a + " §7vs " + b, 10, 80, 20);
-            p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.6f, 1.2f);
-            p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 0.9f);
-        }
-        try { plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.FINALE); }
-        catch (Throwable ignored) { }
-        final KMCTeam fa = teams.get(0), fb = teams.get(1);
-        host().ifPresent(h -> h.onFinaleAnnounce(fa, fb));
-    }
-
-    /** The finale is over: set the champion, then run the closing ceremony. */
-    private void finishFinale(String winnerName) {
-        var tm = plugin.getTournamentManager();
-        String champId = finaleWinnerTeamId;
-        if (champId == null || !finaleTeamIds.contains(champId)) {
-            // The game did not report a winner: the finalist with the most points takes it.
-            champId = finaleTeamIds.stream()
-                    .map(id -> plugin.getTeamManager().getTeam(id)).filter(java.util.Objects::nonNull)
-                    .max(java.util.Comparator.comparingInt(KMCTeam::getPoints))
-                    .map(KMCTeam::getId).orElse(null);
-        }
-        String runnerUp = null;
-        for (String id : finaleTeamIds) if (!id.equals(champId)) runnerUp = id;
-        if (champId != null) {
-            tm.setChampion(champId, runnerUp);
-            int bonus = plugin.getConfig().getInt("automation.finale.winner-bonus", 0);
-            if (bonus > 0) plugin.getPointsManager().addTeamPoints(champId, bonus);
-        }
-        finalePhase = false;
-        finaleTeamIds = List.of();
-        endTournament(winnerName);
-    }
 
     /** Games per round: the configured value, or enabled games / total rounds when it is 0. */
     private int gamesPerRound() {
@@ -990,15 +875,13 @@ public class AutomationManager {
         } catch (Throwable ignored) { }
         try {
             var pm = plugin.getPointsManager();
-            String label = "auto-pre-" + game.getId() + "-" + (gamesPlayedTotal + 1)
-                    + (finalePhase ? "-finale" : "");
+            String label = "auto-pre-" + game.getId() + "-" + (gamesPlayedTotal + 1);
             plugin.getSnapshotManager().snapshot(label);
             preGame = new PreGameState(game.getId(), label,
                     plugin.getTournamentDataStore().exportState(),
                     gamesThisRound, gamesPlayedTotal, plugin.getTournamentManager().getCurrentRound(),
                     currentRepGameId, currentRepetition, maxRepetitions,
                     pm.isGoldenHourActive(), pm.getCurrentMultiplier(),
-                    finalePhase, List.copyOf(finaleTeamIds),
                     plugin.getPointsLedger().size(), plugin.getPointsLedger().highlightCount(),
                     plugin.getPointsLedger().lastGameSeq());
             if (!nl.kmc.core.DryRun.active()) AutomationRecovery.save(recoveryFile, preGame);   // a dry-run has no points to roll back
@@ -1087,10 +970,6 @@ public class AutomationManager {
             currentRepGameId  = pg.repGameId();
             currentRepetition = pg.repetition();
             maxRepetitions    = pg.maxRepetitions();
-            finalePhase       = pg.finale();
-            finaleTeamIds     = pg.finaleTeams();
-            finaleWinnerTeamId = null;
-            plugin.getTournamentManager().setChampion(null, null);
             attemptedThisCycle.clear();
         } finally {
             rerunInProgress = false;
@@ -1150,9 +1029,7 @@ public class AutomationManager {
             case INTERMISSION -> enterIntermission();
             case READY_CHECK  -> beginReadyStep();
             case VOTING       -> enterVoting();
-            case PRE_START    -> enterPreStart(finalePhase
-                    ? plugin.getGameManager().getGame(plugin.getConfig().getString("automation.finale.game", ""))
-                    : plugin.getGameManager().getNextGame());
+            case PRE_START    -> enterPreStart(plugin.getGameManager().getNextGame());
             default           -> {}
         }
         tell("auto.resumed");
@@ -1173,12 +1050,11 @@ public class AutomationManager {
         final int intermissionTotal = Math.max(1, totalSeconds);
 
         boolean votingEnabled = plugin.getConfig().getBoolean("games.voting-enabled", true);
-        String label = finalePhase ? "De FINALE begint over"
-                : votingEnabled
+        String label = votingEnabled
                 ? "Volgende game wordt gekozen over"
                 : "Volgende game start over";
 
-        if (longBreak && !finalePhase) host().ifPresent(h -> h.onBreakStory());     // the break film: a chapter of the island story
+        if (longBreak) host().ifPresent(h -> h.onBreakStory());     // the break film: a chapter of the island story
         setBossBar(label + " " + countdownSeconds + "s", BarColor.YELLOW, 1.0);
         tell("auto.intermission", countdownSeconds);
 
@@ -1188,8 +1064,7 @@ public class AutomationManager {
             setBossBarProgress(progress);
             if (!longBreak || countdownSeconds <= 10) playTickSound(countdownSeconds);
             bossBar.setTitle(MessageUtil.color(longBreak
-                    ? (finalePhase ? "&6&l🏆 FINALE begint over: &e" : "&6&lHalverwege-pauze: &e")
-                            + formatDuration(countdownSeconds) + " &8(/kmcauto skip)"
+                    ? "&6&lHalverwege-pauze: &e" + formatDuration(countdownSeconds) + " &8(/kmcauto skip)"
                     : "&eTussenpauze: &6" + countdownSeconds + "s"));
 
             if (countdownSeconds <= 0) {
@@ -1201,11 +1076,11 @@ public class AutomationManager {
         });
     }
 
-    /** What follows an intermission: an optional team ready-check, then the finale / voting / next game. */
+    /** What follows an intermission: an optional team ready-check, then voting or the next game. */
     private void afterIntermission(boolean wasLongBreak) {
         String mode = plugin.getConfig().getString("automation.ready-check.mode", "mid-break").toLowerCase();
         boolean ready = !mode.equals("off")
-                && (finalePhase || mode.equals("every-break") || (mode.equals("mid-break") && wasLongBreak));
+                && (mode.equals("every-break") || (mode.equals("mid-break") && wasLongBreak));
         if (ready) beginReadyStep();
         else continueAfterReady();
     }
@@ -1214,19 +1089,14 @@ public class AutomationManager {
         state = State.READY_CHECK;
         setBossBar("&a&lTeams: is jullie team ready?", BarColor.GREEN, 1.0);
         int timeout = plugin.getConfig().getInt("automation.ready-check.timeout-seconds", 90);
-        var only = finalePhase ? finaleTeamIds : null;
-        String purpose = finalePhase ? "director.ready.purpose.finale" : "director.ready.purpose.next";
-        plugin.getReadyUpManager().beginReadyCheck(timeout, only, purpose, () -> {
+        plugin.getReadyUpManager().beginReadyCheck(timeout, () -> {
             if (state != State.READY_CHECK) return;      // stopped / paused meanwhile
             continueAfterReady();
         });
     }
 
     private void continueAfterReady() {
-        if (finalePhase) {
-            enterPreStart(plugin.getGameManager().getGame(
-                    plugin.getConfig().getString("automation.finale.game", "")));
-        } else if (plugin.getConfig().getBoolean("games.voting-enabled", true)) {
+        if (plugin.getConfig().getBoolean("games.voting-enabled", true)) {
             enterVoting();
         } else {
             enterPreStart(plugin.getGameManager().randomNextGame());
@@ -1406,14 +1276,7 @@ public class AutomationManager {
     }
 
     private nl.kmc.core.setup.GameSetup lookupSetup(String gameId) {
-        var coreV2 = Bukkit.getPluginManager().getPlugin(nl.kmc.core.KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (coreV2 instanceof nl.kmc.core.KMCCorePlugin v2) {
-            try {
-                var svc = v2.getContainer().get(nl.kmc.core.setup.SetupService.class);
-                if (svc != null) return svc.get(gameId).orElse(null);
-            } catch (Throwable ignored) {}
-        }
-        return null;
+        return plugin.getServices().get(nl.kmc.core.setup.SetupService.class).get(gameId).orElse(null);
     }
 
     private void launchGame(KMCGame game) {
@@ -1752,25 +1615,17 @@ public class AutomationManager {
         for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(t, st, 10, 70, 15);
     }
 
-    /** Looks up a game's short description from the V2 registry, or "" if unavailable. */
+    /** Looks up a game's short description from its registration, or "" if unavailable. */
     private String lookupDescription(String gameId) {
-        var coreV2 = Bukkit.getPluginManager().getPlugin(nl.kmc.core.KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (coreV2 instanceof nl.kmc.core.KMCCorePlugin v2) {
-            var reg = v2.getContainer().get(nl.kmc.core.service.GameRegistryService.class).get(gameId);
-            if (reg.isPresent() && reg.get().getDescription() != null && !reg.get().getDescription().isBlank())
-                return reg.get().getDescription();
-        }
+        var reg = registration(gameId);
+        if (reg.isPresent() && reg.get().getDescription() != null && !reg.get().getDescription().isBlank()) return reg.get().getDescription();
         return plugin.getHost() != null ? plugin.getHost().gameText(gameId, "description") : "";
     }
 
-    /** Looks up a game's objective text from the V2 registry, or "" if unavailable. */
+    /** Looks up a game's objective text from its registration, or "" if unavailable. */
     private String lookupObjective(String gameId) {
-        var coreV2 = Bukkit.getPluginManager().getPlugin(nl.kmc.core.KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (coreV2 instanceof nl.kmc.core.KMCCorePlugin v2) {
-            var reg = v2.getContainer().get(nl.kmc.core.service.GameRegistryService.class).get(gameId);
-            if (reg.isPresent() && reg.get().getObjective() != null && !reg.get().getObjective().isBlank())
-                return reg.get().getObjective();
-        }
+        var reg = registration(gameId);
+        if (reg.isPresent() && reg.get().getObjective() != null && !reg.get().getObjective().isBlank()) return reg.get().getObjective();
         return plugin.getHost() != null ? plugin.getHost().gameText(gameId, "objective") : "";
     }
 

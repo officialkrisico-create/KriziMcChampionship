@@ -29,8 +29,6 @@ public final class AutomationRecovery {
         y.set("max-repetitions", s.maxRepetitions());
         y.set("golden-active", s.goldenActive());
         y.set("golden-multiplier", s.goldenMultiplier());
-        y.set("finale", s.finale());
-        y.set("finale-teams", s.finaleTeams());
         y.set("ledger-entries", s.ledgerEntries());
         y.set("ledger-highlights", s.ledgerHighlights());
         y.set("ledger-game-seq", s.ledgerGameSeq());
@@ -52,12 +50,10 @@ public final class AutomationRecovery {
         String game = y.getString("game");
         String snapshot = y.getString("snapshot");
         if (game == null || snapshot == null) return null;
-        List<String> teams = y.getStringList("finale-teams");
         return new AutomationManager.PreGameState(game, snapshot, y.getString("tournament-data"),
                 y.getInt("games-this-round"), y.getInt("games-played-total"), y.getInt("round"),
                 y.getString("rep-game"), y.getInt("repetition"), y.getInt("max-repetitions", 1),
                 y.getBoolean("golden-active"), y.getDouble("golden-multiplier"),
-                y.getBoolean("finale"), teams == null ? List.of() : List.copyOf(teams),
                 y.getInt("ledger-entries"), y.getInt("ledger-highlights"), y.getInt("ledger-game-seq"));
     }
 

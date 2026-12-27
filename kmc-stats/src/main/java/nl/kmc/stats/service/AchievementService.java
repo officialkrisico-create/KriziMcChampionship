@@ -7,9 +7,7 @@ import nl.kmc.core.event.*;
 import nl.kmc.stats.achievement.AchievementCatalog;
 import nl.kmc.stats.achievement.AchievementLoader;
 import nl.kmc.stats.achievement.AchievementNotifier;
-import nl.kmc.storage.StorageModule;
-import nl.kmc.storage.model.StoredAchievement;
-import nl.kmc.storage.model.StoredAchievementProgress;
+import nl.kmc.stats.store.AchievementStore;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -37,14 +35,15 @@ import java.util.logging.Logger;
  * </ol>
  *
  * <p>Thread safety: unlock state and progress counters use ConcurrentHashMap.
- * Persistence is always async via the StorageModule executor.
+ * Persistence is always async on the database thread.
  */
 public final class AchievementService implements AchievementApi, Listener {
 
     private static final Logger LOG = Logger.getLogger(AchievementService.class.getName());
 
     private final JavaPlugin         plugin;
-    private final StorageModule      storage;
+    private final AchievementStore   store;
+    private final java.util.function.IntSupplier eventNumber;
     private final AchievementCatalog catalog;
     private final AchievementLoader  loader;
     private final AchievementNotifier notifier;
@@ -79,11 +78,10 @@ public final class AchievementService implements AchievementApi, Listener {
     /** Tournament-scoped eliminations: uuid → count */
     private final Map<UUID, Integer> tournamentElims   = new ConcurrentHashMap<>();
 
-    private int currentEventNumber = 1;
-
-    public AchievementService(JavaPlugin plugin, StorageModule storage) {
+    public AchievementService(JavaPlugin plugin, AchievementStore store, java.util.function.IntSupplier eventNumber) {
         this.plugin   = plugin;
-        this.storage  = storage;
+        this.store    = store;
+        this.eventNumber = eventNumber;
         this.catalog  = new AchievementCatalog();
         this.loader   = new AchievementLoader(plugin);
         this.toasts   = new nl.kmc.stats.achievement.AdvancementToasts();
@@ -147,9 +145,9 @@ public final class AchievementService implements AchievementApi, Listener {
     // ── Async player load ─────────────────────────────────────────────────────
 
     public void loadPlayer(UUID uuid) {
-        storage.achievements().findUnlockedByPlayer(uuid).thenAccept(list -> {
+        store.unlockedBy(uuid).thenAccept(stored -> {
             Set<String> ids = ConcurrentHashMap.newKeySet();
-            list.forEach(a -> ids.add(a.achievementId));
+            ids.addAll(stored);
             unlocked.put(uuid, ids);
             // make the advancement tab visible and mark what this player already earned
             Bukkit.getScheduler().runTask(plugin, () -> {
@@ -157,11 +155,7 @@ public final class AchievementService implements AchievementApi, Listener {
                 if (online != null) toasts.syncPlayer(online, ids);
             });
         });
-        storage.achievements().findAllProgress(uuid).thenAccept(list -> {
-            Map<String, Integer> map = new ConcurrentHashMap<>();
-            list.forEach(p -> map.put(p.achievementId, p.progress));
-            progress.put(uuid, map);
-        });
+        store.countersOf(uuid).thenAccept(stored -> progress.put(uuid, new ConcurrentHashMap<>(stored)));
     }
 
     public void unloadPlayer(UUID uuid) {
@@ -175,8 +169,6 @@ public final class AchievementService implements AchievementApi, Listener {
         // winStreak / tournamentPoints / tournamentElims are tournament-scoped;
         // they are cleared at TournamentEndEvent, not per-session disconnect.
     }
-
-    public void setEventNumber(int n) { this.currentEventNumber = n; }
 
     // ── Event handlers ────────────────────────────────────────────────────────
 
@@ -396,11 +388,7 @@ public final class AchievementService implements AchievementApi, Listener {
         if (!set.add(def.getId())) return; // already unlocked — CAS on add
 
         // Persist async
-        StoredAchievement record = new StoredAchievement();
-        record.playerUuid    = uuid;
-        record.achievementId = def.getId();
-        record.eventNumber   = currentEventNumber;
-        storage.achievements().recordUnlock(record).exceptionally(ex -> {
+        store.saveUnlock(uuid, def.getId(), eventNumber.getAsInt(), java.time.Instant.now()).exceptionally(ex -> {
             LOG.warning("[KMC/Achievements] Persist failed for " + def.getId() + ": " + ex.getMessage());
             // Roll back in-memory state so it can retry
             set.remove(def.getId());
@@ -423,12 +411,7 @@ public final class AchievementService implements AchievementApi, Listener {
         Map<String, Integer> map = progress.computeIfAbsent(uuid, k -> new ConcurrentHashMap<>());
         int newVal = map.merge(key, delta, Integer::sum);
 
-        StoredAchievementProgress p = new StoredAchievementProgress();
-        p.playerUuid    = uuid;
-        p.achievementId = key;
-        p.progress      = newVal;
-        p.target        = 0;
-        storage.achievements().saveProgress(p).exceptionally(ex -> {
+        store.saveCounter(uuid, key, newVal).exceptionally(ex -> {
             LOG.warning("[KMC/Achievements] Progress save failed for " + key + "/" + uuid + ": " + ex.getMessage());
             return null;
         });

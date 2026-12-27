@@ -90,9 +90,6 @@ public final class HoleInTheWallPlugin extends AbstractGamePlugin {
         }
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) { /* V1 path removed — V2 only */ }
-
     // ── /kmctest ──────────────────────────────────────────────────────────────
 
     @Override protected boolean supportsTestArena() { return true; }

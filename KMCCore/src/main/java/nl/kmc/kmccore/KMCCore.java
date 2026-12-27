@@ -86,7 +86,7 @@ public final class KMCCore extends JavaPlugin {
     public nl.kmc.kmccore.platform.TeamEmblems getTeamEmblems() { return teamEmblems; }
     public nl.kmc.kmccore.presentation.camera.SplineRecorder getSplineRecorder() { return splineRecorder; }
 
-    /** Lobby presenter that announces games, results and the finale. */
+    /** Lobby presenter that announces games, results and the champions. */
     private nl.kmc.kmccore.npc.PresenterManager presenter;
     public nl.kmc.kmccore.npc.PresenterManager getPresenter() { return presenter; }
     private nl.kmc.kmccore.presentation.PodiumManager podium;
@@ -116,10 +116,36 @@ public final class KMCCore extends JavaPlugin {
     private nl.kmc.kmccore.tournament.FanFavoriteManager fanFavoriteManager;
     public nl.kmc.kmccore.tournament.FanFavoriteManager getFanFavoriteManager() { return fanFavoriteManager; }
 
-    @Override public void onLoad() { instance = this; }
+    /** Services that game plugins register themselves with (games, setup steps, validators). */
+    private final nl.kmc.core.service.ServiceContainer services = new nl.kmc.core.service.ServiceContainer();
+    public nl.kmc.core.service.ServiceContainer getServices() { return services; }
+
+    /** Saves small data files in the background. */
+    private nl.kmc.kmccore.util.AsyncFiles files;
+    public nl.kmc.kmccore.util.AsyncFiles getFiles() { return files; }
+
+    /** Plugins of earlier builds that are part of KMCCore now; loading them as well gives every class twice. */
+    public java.util.List<String> outdatedPlugins() {
+        return java.util.stream.Stream.of("KMCCoreV2", "kmc-stats", "KMCTournamentEngine")
+                .filter(n -> getServer().getPluginManager().getPlugin(n) != null).toList();
+    }
+
+    @Override
+    public void onLoad() {
+        instance = this;
+        files = new nl.kmc.kmccore.util.AsyncFiles(getLogger());
+        services.register(nl.kmc.core.service.GameRegistryService.class, new nl.kmc.core.service.GameRegistryService());
+        services.register(nl.kmc.core.setup.SetupService.class, new nl.kmc.core.setup.SetupService());
+        services.register(nl.kmc.core.validation.ValidationManager.class, new nl.kmc.core.validation.ValidationManager());
+        services.register(nl.kmc.core.service.PlayerDirectory.class, id -> java.util.Optional.ofNullable(
+                nl.kmc.kmccore.api.V1KMCApi.toKMCPlayer(getPlayerDataManager().peek(id))));
+    }
 
     @Override
     public void onEnable() {
+        if (!outdatedPlugins().isEmpty())
+            getLogger().severe("Remove the old jar(s) of " + String.join(", ", outdatedPlugins()) + " from the plugins folder and restart: "
+                    + "they are part of KMCCore now, and games will not start properly while both are loaded.");
         saveDefaultConfig();
         pointsLedger = new nl.kmc.kmccore.scoring.PointsLedger(this);
         trackRecords = new nl.kmc.kmccore.scoring.TrackRecords(this);
@@ -141,7 +167,6 @@ public final class KMCCore extends JavaPlugin {
 
         // Register the single, V1-backed game API. All game plugins write through
         // this (api.points()/games()...), so games and the lobby share ONE store.
-        // KMCCoreV2 no longer registers a provider — this is the only one.
         try {
             nl.kmc.core.api.KMCApiProvider.set(new nl.kmc.kmccore.api.V1KMCApi(this));
             getLogger().info("[KMCCore] Registered V1-backed KMCApi (single source of truth).");
@@ -264,6 +289,7 @@ public final class KMCCore extends JavaPlugin {
         if (megapatchModule   != null) megapatchModule.disable();
         if (infraModule       != null) infraModule.disable();
         if (coreModule        != null) coreModule.disable();
+        files.close();
         getLogger().info("KMCCore disabled.");
     }
 
@@ -274,7 +300,9 @@ public final class KMCCore extends JavaPlugin {
     private void registerCommands() {
         setCmd("kmcteam",        new TeamCommand(this));
         setCmd("kmcstats",       new StatsCommand(this));
-        setCmd("kmctournament",  new TournamentCommand(this));
+        var tournamentCommand = new TournamentCommand(this);
+        var automationCommand = new AutomationCommand(this);
+        setCmd("kmctournament",  tournamentCommand);
         setCmd("kmcgame",        new GameCommand(this));
         setCmd("kmclb",          new LeaderboardCommand(this));
         setCmd("kmcnpc",         new NPCCommand(this));
@@ -286,12 +314,12 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmcbalance",     new nl.kmc.kmccore.commands.BalanceCommand(this));
         setCmd("kmcmusic",       new nl.kmc.kmccore.commands.MusicCommand(this));
         setCmd("kmcparkour",     new nl.kmc.kmccore.commands.LobbyParkourCommand(this));
-        setCmd("kmc",            hostCommand);
+        setCmd("kmc",            new nl.kmc.kmccore.commands.KmcCommand(hostCommand, automationCommand, tournamentCommand));
         setCmd("kmcround",       new RoundCommand(this));
         setCmd("kmcpoints",      new PointsCommand(this));
         setCmd("tc",             new TeamChatCommand(this));
         setCmd("kmcvote",        new VoteCommand(this));
-        setCmd("kmcauto",        new AutomationCommand(this));
+        setCmd("kmcauto",        automationCommand);
         setCmd("pause",          new nl.kmc.kmccore.commands.DirectorCommands.PauseCommand(this));
         setCmd("resume",         new nl.kmc.kmccore.commands.DirectorCommands.ResumeCommand(this));
         setCmd("kmcdirector",    new nl.kmc.kmccore.commands.DirectorCommands.DirectorCommand(this));

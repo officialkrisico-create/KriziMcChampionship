@@ -161,11 +161,6 @@ public final class TGTTOSPlugin extends AbstractGamePlugin {
         if (tgttosGameManagerV2 != null && tgttosGameManagerV2.isRunning()) tgttosGameManagerV2.end();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) {
-        // No V1 game manager — V1 path is a no-op after migration.
-    }
-
     // ── Getters ───────────────────────────────────────────────────────────────
 
     public MapManager          getMapManager()         { return mapManager; }

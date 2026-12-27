@@ -12,7 +12,7 @@ import java.util.function.Supplier;
  *
  * <ul>
  *   <li>{@code GlobalPvPListener} cancels all player-vs-player damage — but a game that handles PvP itself
- *       (SurvivalGames, SkyWars, TNT Tag, ...) registers here and its players are exempt.</li>
+ *       (SkyWars, TNT Tag, ...) registers here and its players are exempt.</li>
  *   <li>{@code LobbyProtectionListener} blocks damage/building near the lobby — it must not apply while a
  *       game runs (a test arena or small server easily lies within the lobby radius).</li>
  * </ul>

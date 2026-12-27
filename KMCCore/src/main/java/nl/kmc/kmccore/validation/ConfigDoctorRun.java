@@ -122,12 +122,6 @@ public final class ConfigDoctorRun {
                             "jar ontbreekt in plugins/ of het id is verkeerd gespeld"));
             }
         }
-        String finale = cfg.getString("automation.finale.game", "");
-        if (cfg.getBoolean("automation.finale.enabled", true) && !finale.isBlank() && HostValues.registration(finale).isEmpty())
-            out.add(new Finding(file, "automation.finale.game", Severity.ERROR,
-                    "de finale-game '" + finale + "' is niet geladen",
-                    "zet het juiste game-id of kopieer de jar"));
-
         double golden = cfg.getDouble("golden-hour.multiplier", 2.0);
         if (cfg.getBoolean("golden-hour.enabled", true) && golden < 1.0)
             out.add(new Finding(file, "golden-hour.multiplier", Severity.WARN,

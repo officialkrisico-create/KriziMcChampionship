@@ -4,23 +4,28 @@ import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
  * In-memory cache and persistence layer for {@link PlayerData}.
  *
- * <p>Player data is loaded from the database on first access (usually
- * on player join) and saved back on logout and plugin shutdown.
+ * <p>Everyone KMC has ever stored is read once, at startup, and stays in memory: rankings and names never have to wait for the
+ * database. "Loaded" players ({@link #get}) are the ones who joined (or were added to a team) since the start and did not leave.
  */
 public class PlayerDataManager {
 
     private final KMCCore plugin;
 
-    /** Runtime cache: UUID → PlayerData. */
-    private final Map<UUID, PlayerData> cache = new HashMap<>();
+    /** Loaded players: UUID → PlayerData. */
+    private final Map<UUID, PlayerData> cache = new ConcurrentHashMap<>();
+
+    /** Everyone KMC knows, loaded or not. A loaded player is the same object in both maps. */
+    private final Map<UUID, PlayerData> known = new ConcurrentHashMap<>();
 
     public PlayerDataManager(KMCCore plugin) {
         this.plugin = plugin;
+        for (PlayerData pd : plugin.getDatabaseManager().loadAllPlayers()) known.put(pd.getUuid(), pd);
     }
 
     // ----------------------------------------------------------------
@@ -28,7 +33,7 @@ public class PlayerDataManager {
     // ----------------------------------------------------------------
 
     /**
-     * Returns cached data, or loads from DB if not cached.
+     * Returns the data of a player and marks them as loaded.
      *
      * @return never {@code null} – creates a new record if necessary
      */
@@ -39,16 +44,20 @@ public class PlayerDataManager {
             return pd;
         }
 
-        PlayerData pd = plugin.getDatabaseManager().loadPlayer(uuid);
+        PlayerData pd = known.get(uuid);
         if (pd == null) {
             pd = new PlayerData(uuid, name != null ? name : uuid.toString());
         } else if (name != null) {
             pd.setName(name);
         }
 
+        known.put(uuid, pd);
         cache.put(uuid, pd);
         return pd;
     }
+
+    /** What is known about a player, also when they are not loaded; {@code null} for a stranger. */
+    public PlayerData peek(UUID uuid) { return uuid == null ? null : known.get(uuid); }
 
     /**
      * Returns cached data, or {@code null} if not loaded.
@@ -68,21 +77,11 @@ public class PlayerDataManager {
     // Leaderboard
     // ----------------------------------------------------------------
 
-    /**
-     * Returns all player data sorted by points descending.
-     * Merges cached data with DB data to ensure completeness.
-     */
+    /** Everyone KMC knows, sorted by points descending. */
     public List<PlayerData> getLeaderboard() {
-        // Load everything from DB, then overlay cache
-        List<PlayerData> all = plugin.getDatabaseManager().loadAllPlayers();
-        Map<UUID, PlayerData> merged = new LinkedHashMap<>();
-        for (PlayerData pd : all) merged.put(pd.getUuid(), pd);
-
-        // Cached data (most recent) wins
-        for (PlayerData pd : cache.values()) merged.put(pd.getUuid(), pd);
-
-        return merged.values().stream()
-                .sorted(Comparator.comparingInt(PlayerData::getPoints).reversed())
+        return known.values().stream()
+                .sorted(Comparator.comparingInt(PlayerData::getPoints).reversed()
+                        .thenComparing(PlayerData::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))   // a tie keeps a fixed order
                 .collect(Collectors.toList());
     }
 
@@ -103,9 +102,10 @@ public class PlayerDataManager {
      * Used at natural tournament end so a new event starts fresh.
      */
     public void resetSeasonStats() {
-        for (PlayerData pd : cache.values()) {
+        for (PlayerData pd : known.values()) {   // the database resets everyone, so memory has to as well
             pd.setPoints(0);
             pd.setKills(0);
+            pd.setDeaths(0);
             pd.setWins(0);
             pd.setWinStreak(0);
             pd.setGamesPlayed(0);
@@ -115,9 +115,11 @@ public class PlayerDataManager {
 
     /** Hard reset — wipes everything including lifetime stats. */
     public void resetAll() {
+        known.keySet().retainAll(cache.keySet());   // the rest no longer exists
         for (PlayerData pd : cache.values()) {
             pd.setPoints(0);
             pd.setKills(0);
+            pd.setDeaths(0);
             pd.setWins(0);
             pd.setWinStreak(0);
             pd.setBestWinStreak(0);
@@ -125,7 +127,7 @@ public class PlayerDataManager {
             pd.setTotalPlayTimeMinutes(0);
             pd.setWinsPerGame(new java.util.HashMap<>());
         }
-        saveAll();
         plugin.getDatabaseManager().resetAll(true);
+        saveAll();   // whoever is loaded stays known
     }
 }

@@ -4,7 +4,7 @@ import org.bukkit.ChatColor;
 
 import java.util.*;
 
-/** Live mutable state for a KMC team. Backed by {@link nl.kmc.storage.model.StoredTeam} for persistence. */
+/** Live mutable state for a KMC team. */
 public final class KMCTeam {
 
     private final String id;

@@ -15,22 +15,22 @@ import static org.junit.jupiter.api.Assertions.*;
 class ArenaPackageTest {
 
     private static ArenaPackage.Manifest manifest() {
-        return new ArenaPackage.Manifest(1, "survival_games", "main", 123L, "kmc_survival_games", new int[]{1, 2, 3, 4, 5, 6}, true, List.of());
+        return new ArenaPackage.Manifest(1, "knockout_kings", "main", 123L, "kmc_knockout_kings", new int[]{1, 2, 3, 4, 5, 6}, true, List.of());
     }
 
     @Test
     void aPackageRoundTripsWithSettingsBlocksAndExtraFiles(@TempDir File dir) throws Exception {
         File cfg = new File(dir, "c.yml"), blocks = new File(dir, "b.bin"), podium = new File(dir, "podium.yml");
-        Files.writeString(cfg.toPath(), "game: survival_games\n");
+        Files.writeString(cfg.toPath(), "game: knockout_kings\n");
         Files.write(blocks.toPath(), new byte[]{1, 2, 3, 4});
         Files.writeString(podium.toPath(), "center: x\n");
         File zip = new File(dir, "out/sg.zip");
         ArenaPackage.write(zip, manifest(), cfg, blocks, Map.of("podium.yml", podium));
 
         var m = ArenaPackage.readManifest(zip);
-        assertEquals("survival_games", m.game());
+        assertEquals("knockout_kings", m.game());
         assertEquals("main", m.arena());
-        assertEquals("kmc_survival_games", m.world());
+        assertEquals("kmc_knockout_kings", m.world());
         assertArrayEquals(new int[]{1, 2, 3, 4, 5, 6}, m.bounds());
         assertTrue(m.blocks());
         assertEquals(List.of("podium.yml"), m.files());
@@ -38,7 +38,7 @@ class ArenaPackageTest {
         File target = new File(dir, "extracted");
         var names = ArenaPackage.extract(zip, target, 1_000_000);
         assertTrue(names.containsAll(List.of("config.yml", "blocks.kmcarena", "files/podium.yml")));
-        assertEquals("game: survival_games\n", Files.readString(new File(target, "config.yml").toPath()));
+        assertEquals("game: knockout_kings\n", Files.readString(new File(target, "config.yml").toPath()));
         assertArrayEquals(new byte[]{1, 2, 3, 4}, Files.readAllBytes(new File(target, "blocks.kmcarena").toPath()));
         assertTrue(new File(target, "files/podium.yml").isFile());
     }

@@ -89,13 +89,6 @@ sb:
     out: "&7You are &cEliminated"
     it: "&c&l⚠ YOU HAVE THE BOMB!"
     safe: "&a&lSafe — run away!"
-  mob:
-    your-team: "&e&lYOUR TEAM"
-    wave: "&7Wave &e{0}"
-    mobs-left: "&7Mobs left &c{0}"
-    mob-kills: "&7Mob kills &a{0}"
-    teams: "&6&lTEAMS — waves"
-    team-entry: " &7{0} &8- &ewave {1}"
   tgttos:
     round: "&7Round &e{0}&7/&e{1}"
     time: "&7Time &f{0}s"
@@ -125,11 +118,6 @@ sb:
     stage: "&7Stage &e{0}"
     finished: "&7Status &aFinished"
     busy: "&7Status &eRunning"
-  elytra:
-    checkpoints: "&7Checkpoints &e{0}"
-    checkpoints-of: "&7Checkpoints &e{0}&7/&e{1}"
-    finished: "&7Status &aFinished"
-    flying: "&7Status &eFlying"
   bingo:
     your-team: "&e&lYOUR TEAM"
     squares: "&7Squares &a{0}"
@@ -319,7 +307,6 @@ auto:
   start-in: "&6[KMC] &eThe tournament starts in &6{0}&e!"
   repeat-done: "&6[KMC] &e{0} &7— round &e{1}&7/&e{2} &7done. The next one starts soon..."
   midbreak: "&6&l[KMC] &eHalfway through the tournament! &7Break of &f{0}&7 — an admin can skip it with &e/kmcauto skip&7."
-  finale-unconfigured: "&e[KMC] &7The final game &e{0} &7is not configured ({1}) — the tournament ends on points."
   rerun: "&6&l[KMC] &e{0} &7is played again — the points of this game have been rolled back."
   break-skipped: "&6[KMC] &7Break skipped by an admin."
   pause-queued: "&6[KMC] &ePause requested — the tournament pauses after this game."
@@ -573,111 +560,6 @@ hitw:
 
 
 
-# ── Mob Mayhem ────────────────────────────────────────────────────────────────
-mm:
-  class:
-    title: "Pick your class"
-    picked: "&aYou picked &f{0}"
-    you-are: "&7Your class: {0}"
-    tank:
-      name: "&6&lTANK"
-      desc1: "&7Lots of hearts, a shield and heavy armour."
-      desc2: "&7Keeps the mobs busy for the others."
-    healer:
-      name: "&a&lHEALER"
-      desc1: "&7Heals the team around them."
-      desc2: "&7Healing staff: a big heal every 25 seconds."
-    gunner:
-      name: "&b&lGUNNER"
-      desc1: "&7Strong bow, arrows that come back."
-      desc2: "&7Fewer hearts, so stay behind the tank."
-    staff: "&a&lHealing staff &7(right-click)"
-    staff-used: "&aYou healed {0} players"
-    staff-cooldown: "&cHealing staff {0}s"
-  intro: "&4&l[Mob Mayhem] &eSurvive the waves! The team that lasts longest wins!"
-  intro-sub: "&cSurvive the waves"
-  tut:
-    "1": "&4&l» &fSurvive as many waves of mobs as you can with your team."
-    "2": "&4&l» &fEvery wave gets harder — watch out for special modifiers!"
-    "3": "&4&l» &fPick up powerups for temporary boosts."
-    "4": "&4&l» &fDie? Then you spectate the rest of the match."
-  revived:
-    title: "&a&lBACK!"
-    sub: "&7Your team brought you back"
-  revived-chat: "&4[Mob Mayhem] &a{0} &7was brought back by a teammate!"
-  no-arena: "&4[Mob Mayhem] &cTeam {0} &ccould not start (arena missing)."
-  time-limit: "&4[Mob Mayhem] &eTime limit reached — the game ends."
-  grace-over: "&4[Mob Mayhem] &eA team cleared all waves and the grace time is over — game over!"
-  wave-cleared: "&4[Mob Mayhem] &eTeam {0} &acleared wave {1}! &8(+{2} pts each)"
-  all-cleared: "&4&l[Mob Mayhem] &eTeam {0} &6cleared ALL waves! Incredible!"
-  others-grace: "&4[Mob Mayhem] &7The other teams have &f{0}s&7 to catch up."
-  team-out: "&4☠ &7Team {0} &7has been eliminated!"
-  player-out: "&c☠ &7{0} was eliminated on wave {1}"
-  glow: "&4[Mob Mayhem] &eThe last mobs are glowing — finish them off!"
-  wave:
-    title: "&6&lWave {0}"
-    line: "&6Wave {0}: &e{1}"
-  bloodmoon:
-    title: "&4&l🌕 BLOOD MOON"
-    sub: "&cThe mobs are now far more dangerous..."
-  compass:
-    name: "&6&lSpectator compass"
-    lore1: "&7Right-click: pick a player to teleport to"
-    lore2: "&8Works for all teams and arenas"
-    gone: "&c[Mob Mayhem] That player is no longer available."
-    watching: "&4[Mob Mayhem] &7You are now watching &f{0}&7."
-    menu: "&6&lPick a player"
-    team: "&7Team: &f{0}"
-    wave: "&7Wave: &f{0}"
-    click: "&aClick to teleport"
-    nobody: "&7[Mob Mayhem] There is nobody left to watch."
-  upgrade:
-    title: "&4&lChoose your upgrade"
-    offer: "&4[Mob Mayhem] &eWave {0} cleared! &7Choose an upgrade ({1}s) — it stays for the rest of the game."
-    timeout: "&7Time's up — random upgrade chosen."
-    level: "&7(level {0})"
-    click: "&aClick to choose"
-    picked: "&4[Mob Mayhem] &aUpgrade: &e{0}"
-    mate-picked: "&4[Mob Mayhem] &7{0} chose &e{1}&7."
-  perk:
-    weapon:
-      name: "Stronger weapon"
-      desc: "Your sword and axe go up a tier (wood → stone → iron → diamond)."
-    armor:
-      name: "Stronger armour"
-      desc: "Your whole armour goes up a tier (leather → chainmail → iron → diamond)."
-    sharp:
-      name: "Sharpness"
-      desc: "Your sword gains Sharpness (+1 each time)."
-    hearts:
-      name: "Extra hearts"
-      desc: "+2 hearts max health and you are healed instantly."
-    speed:
-      name: "Swift feet"
-      desc: "Permanent speed for the rest of the game."
-    bow:
-      name: "Archer"
-      desc: "Better bow (Power) and 32 extra arrows."
-    feast:
-      name: "Feast"
-      desc: "6 golden apples and 16 cooked steak."
-    medic:
-      name: "Medic"
-      desc: "Fully healed + 4 extra absorption hearts for the next wave."
-    revive:
-      name: "Resurrection"
-      desc: "A fallen teammate returns to the fight."
-  powerup:
-    picked: "&b✦ &7You picked up &b{0}&7!"
-    speed: "Speed"
-    strength: "Strength"
-    regeneration: "Regeneration"
-    resistance: "Resistance"
-    absorption: "Absorption"
-    instant_health: "Healing"
-    fire_element: "Fire element"
-    ice_element: "Ice element"
-
 # ── Skybound Sprint (the former Parkour Warrior) ──────────────────────────────
 sprint:
   intro-sub: "&bRace through the clouds, pick your route"
@@ -721,121 +603,6 @@ sprint:
   result:
     done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} fall(s)&8)"
     dnf: "  &7#{0} &f{1} &8— &cdid not finish &8(&7checkpoint {2}/{3}&8)"
-
-# ── Floor Is Falling ──────────────────────────────────────────────────────────
-floor:
-  intro-sub: "&cThe floor collapses, descend"
-  tut:
-    "1": "&c&l» &fThe floor collapses piece by piece, from the top down."
-    "2": "&c&l» &fDescend through the levels: jump between platforms and pick your route."
-    "3": "&c&l» &fAn orange and then red platform is about to collapse: get off!"
-    "4": "&c&l» &fThe safe route is slower, a shortcut is faster but riskier."
-    "5": "&c&l» &fFall into the void? In Descent you go back to your checkpoint with a time penalty, in Last Survivors you are out."
-    "6": "&c&l» &fDescent: first to the finish at the bottom wins. Survivors: the last one left wins."
-    "7": "&c&l» &fBlocks you stand on vanish a moment later, like TNT Run: keep moving!"
-  go:
-    title: "&c&lDESCEND!"
-    descent: "&7First to the finish at the bottom"
-    survivors: "&7Be the last one left"
-  warn: "&c⚠ The floor of level {0} is about to collapse!"
-  level: "&eLevel {0}/{1}"
-  cp: "&c✔ Checkpoint {0}/{1}"
-  finish-missing: "&c✘ You still miss {0} checkpoint(s) before you may finish!"
-  finished: "&c&l[Floor] &e{0} &cfinished #{1} &7({2})"
-  finish:
-    title: "&c&lFINISHED! &6#{0}"
-    sub: "&7{0}"
-  void-msg: "&c✘ You fell into the void! &7Back to your checkpoint (+{0} s penalty)."
-  void-sub: "&c+{0} s penalty"
-  out: "&c[Floor] &e{0} &7is out!"
-  token: "&e✦ Token! &7+{0} pts"
-  sb:
-    time: "&7Time &f{0}"
-    level: "&7Level &c{0}&7/&f{1}"
-    cp: "&7Checkpoint &c{0}&7/&f{1}"
-    penalty: "&7Penalty &c+{0}s"
-    alive: "&7Left &a{0}&7/&f{1}"
-    next: "&7Collapse in &c{0}s"
-    none: "&7Everything collapsed"
-    top: "&7{0}. &f{1} &8— &clevel {2}"
-    top-done: "&7{0}. &f{1} &8— &a{2}"
-  results: "&c&l═══ Floor Is Falling — results ═══"
-  result:
-    done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} fall(s)&8)"
-    dnf: "  &7#{0} &f{1} &8— &cdid not finish &8(&7level {2}&8)"
-    alive: "  &7#{0} &f{1} &8— &alasted to the end &8(&7level {2}&8)"
-    out: "  &7#{0} &f{1} &8— &cout &8(&7level {2}&8)"
-
-# ── Maze Protocol ─────────────────────────────────────────────────────────────
-maze:
-  intro-sub: "&3Four roles, one maze, talk to each other"
-  tut:
-    "1": "&3&l» &fYour team walks through a maze of its own with several floors. The first team at the exit wins."
-    "2": "&3&l» &fOn the way to the exit there are gates: key locks, code locks, switches, pressure plates and power locks."
-    "3": "&3&l» &fYou each have a different role and see different things. Talk to each other, nobody can do it alone!"
-    "4": "&3&l» &fNavigator: the map (item). Scout: the clues and secret walls. Engineer: switches, levers and the keypad. Runner: keys and energy cells."
-    "5": "&3&l» &fThe code and the switch order are on boards only the Scout sees. The Engineer enters them."
-    "6": "&3&l» &fLifts (blue pads) take you to another floor. A cracked wall hides a bonus room."
-    "7": "&3&l» &fA wrong code or order costs time. First place gets the most points, then 10 less. /mazerole shows your role."
-  map:
-    item: "&3&lMaze map"
-    lore: "&7Right-click to open the map"
-    title: "&3Map — floor {0}/{1}"
-    floor: "&fFloor {0}"
-  role:
-    header: "&3&l[Maze] &fYour role: {0}"
-    sub: "&7Talk to your team, you do not see the same things"
-    navigator:
-      name: "&b&lNavigator"
-      desc: "&7You have the &bmap&7 (right-click the item): routes, lifts, gates and kinds of rooms. You do not know the codes. Guide your team."
-    scout:
-      name: "&a&lScout"
-      desc: "&7You explore. Only you see the &aclues&7 (code digits, switch order, plates) and can open &acracked walls&7 for bonus rooms. Say what you see!"
-    engineer:
-      name: "&e&lEngineer"
-      desc: "&7You operate the &eswitches, levers and the keypad&7. The Scout tells you what to do."
-    runner:
-      name: "&d&lRunner"
-      desc: "&7You see and take the &dkeys and energy cells&7 and bring them to the right lock (right-click the lock)."
-  no-game: "&cNo Maze Protocol is running."
-  lift: "&b↕ Floor {0}"
-  item-taken: "&7You picked up a {0}&7. Bring it to the lock."
-  item:
-    lore: "&7Right-click the matching lock"
-  need-role: "&c✘ Only the {0}&c can do this!"
-  gate:
-    need-key: "&c✘ This lock needs a {0} &ckey (Runner)."
-    need-power: "&c✘ This lock needs an energy cell (Runner)."
-    info-switches: "&7This gate opens with the switches (Engineer), in the right order."
-    info-plates: "&7Two players must stand on the two pressure plates at the same time."
-    info-lever: "&7This gate opens with a lever in another room (Engineer)."
-  wrong-order: "&c✘ Wrong switch order! &7+{0} s penalty. Start again."
-  wrong-code: "&c✘ Wrong code! &7+{0} s penalty."
-  timed-open: "&6⏱ The gate is open for {0} seconds. Hurry through!"
-  timed-closed: "&6The gate is closed again."
-  secret-open: "&7The cracked wall crumbles."
-  gate-open: "&3[Maze] &aGate {0} is open! &7({1}/{2})"
-  exit-locked: "&cThe exit is still locked: solve gate {0} first."
-  gate-open-title: "&aGate {0} open"
-  plates-hold: "&aHold on... {0}%"
-  bonus-found: "&e★ Secret room found!"
-  finished: "&3&l[Maze] {0} &breaches the exit as &6#{1} &7({2})"
-  finish:
-    title: "&3&lEXIT REACHED! &6#{0}"
-    sub: "&7{0}"
-  roles-changed: "&e⚠ A teammate left: the roles were handed out again."
-  sb:
-    time: "&7Time &f{0}"
-    gates: "&7Gates &3{0}&7/&f{1}"
-    bonus: "&7Bonus &e{0}&7/&f{1}"
-    penalty: "&7Penalty &c+{0}s"
-    role: "&7Role {0}"
-    top: "&7{0}. {1} &8— &3{2}&7/{3}"
-    top-done: "&7{0}. {1} &8— &a{2}"
-  results: "&3&l═══ Maze Protocol — results ═══"
-  result:
-    done: "  &7#{0} {1} &8— &a{2} &8(&7{3} mistake(s)&8)"
-    dnf: "  &7#{0} {1} &8— &cdid not reach the exit &8(&7gates {2}/{3}&8)"
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
@@ -1024,7 +791,7 @@ tgttos:
   hud-race: " &8| &7race to the finish!"
   leader: "&6👑 LEADER"
 
-# ── Director: ready check and finale ──────────────────────────────────────────
+# ── Director: ready check ────────────────────────────────────────────────────
 director:
   ready:
     header: "&6&l═══════ ⚡ READY CHECK ⚡ ═══════"
@@ -1045,12 +812,6 @@ director:
     no-team: "&cYou are not in a team that has to report ready."
     purpose:
       next: "the next game"
-      finale: "the FINALE"
-  finale:
-    header: "&6&l🏆 THE FINAL 🏆"
-    versus: "{0} &7vs {1}"
-    points: "&7Standings: &e{0} &7- &e{1} &7points"
-    title: "&6&l🏆 FINAL"
 
 # ── Score report, awards, credits, feedback, statsbook, records ───────────────
 score:
@@ -1194,7 +955,6 @@ presenter:
   prefix: "&6&l🎙 &e"
   next-game: "Next game: &f{0}&e! {1}"
   game-result: "Game over — &f{0}&e won by {1}&e!"
-  finale: "This is it! The finale between {0}&e and {1}&e!"
   champions: "And the champion is... {0}&e!"
   custom: "{0}"
 
@@ -1232,35 +992,6 @@ consolation:
   item-lore: "&7For the team that always shows up."
 
 # ── Lobby games ───────────────────────────────────────────────────────────────
-# ── Rising Inferno ────────────────────────────────────────────────────────────
-inferno:
-  intro-sub: "&cClimb faster than the lava rises"
-  tut:
-    "1": "&c&l» &fClimb to the top of the tower — the lava is rising."
-    "2": "&c&l» &fChoose: the &blong, safe route &for the &cshort, risky route&f."
-    "3": "&c&l» &fThe risky route has &dbonus orbs &fwith extra points and effects."
-    "4": "&c&l» &fAnyone below the lava surface is out. First to the top wins!"
-  go-sub: "&7The lava is rising — don't look back!"
-  warn: "&c🔥 Lava {0} blocks below you!"
-  finished: "&c[Rising Inferno] &e{0} &7reaches the top as &6#{1} &8({2})"
-  burned: "&c🔥 &7{0} &7was burned!"
-  fell: "&c☠ &7{0} &7fell into the depths."
-  quit: "&c☠ &7{0} &7left the game."
-  out:
-    title: "&c&l🔥 BURNED"
-    sub: "&7You made it {0}% up the tower"
-  orb: "&d✦ Bonus orb! &a+{0} points &8({1}/{2})"
-  final: "&c&lRising Inferno — results"
-  reached: "{0}% up"
-  sb:
-    alive: "&7Alive: &e{0}&7/&e{1}"
-    lava: "&7Lava: &c{0} &7blocks"
-    rises: "&7Rise speed: &f{0}/s"
-    finished: "&aFinished as #{0}"
-    out: "&cEliminated"
-    height: "&7Height: &e{0}%"
-    orbs: "&7Orbs: &d{0}&7/&d{1}"
-
 # ── Wave 5: platform ──────────────────────────────────────────────────────────
 platform:
   first-join: "&6&lWelcome! &7Choose your language in the menu — Kies je taal in het menu."
@@ -1731,70 +1462,6 @@ bomberman:
     kills: "&7Blown up &c{0} &7· crates &f{1}"
     top-alive: "&a{0} &c{1}"
     top-out: "&8{0} &c{1}"
-
-crown:
-  moved: "&6♛ A crown has moved!"
-  intro-sub: "&6Grab the crown and hold it"
-  tut:
-    "1": "&6&l» &fSeveral crowns lie in the arena: walk to one to put it on."
-    "2": "&6&l» &fWhile you wear a crown you score points and your team earns energy."
-    "3": "&6&l» &fHit a crown carrier a few times or knock him out: then the crown is yours."
-    "4": "&6&l» &fUse the nether star for abilities — only while your team wears a crown."
-  menu-item: "&6&lCrown abilities"
-  menu:
-    cost: "Cost: {0} energy"
-    ready: "Available"
-  ability:
-    double-down:
-      name: "Double Down"
-      desc: "Your objective points count double"
-    lockdown:
-      name: "Lockdown"
-      desc: "Closes areas for the other teams"
-    overdrive:
-      name: "Overdrive"
-      desc: "Your team runs faster for a while"
-    bounty:
-      name: "Bounty"
-      desc: "A price on the strongest enemy team"
-    fortify:
-      name: "Fortify"
-      desc: "Your team gets temporary defence"
-  err:
-    not-running: "&cThe game is not running."
-    not-active: "&cYou are not playing right now."
-    no-crown: "&cOnly while your team wears a crown."
-    cooldown: "&cStill on cooldown."
-    energy: "&cNot enough energy."
-    already-active: "&cThis effect is already active."
-    no-lockdown-zone: "&cNo lockdown zone has been set up."
-    no-target: "&cThere is no valid target."
-  activated: "&6[Crown] &e{0} &7activates &f{1} {2}"
-  bounty-paid: "&6+{0} bounty points!"
-  captured: "&6[Crown] &e{0} &7grabs the crown!"
-  takeover: "&6[Crown] &e{0} &7takes the crown from {1}&7!"
-  neutral: "&6[Crown] &7The crown is neutral again."
-  item: "&6&l♛ CROWN"
-  picked: "&6[Crown] &e{0} &7puts on a crown!"
-  stolen: "&6[Crown] &e{0} &7takes the crown from &e{1}&7!"
-  dropped: "&6[Crown] &e{0} &7loses the crown — it lies on the floor!"
-  hit: "&6Crown hit &e{0}&7/&e{1}"
-  hit-victim: "&cYour crown is under attack &e{0}&7/&e{1}"
-  lockdown-over: "&6[Crown] &7Lockdown is over."
-  locked-out: "&cThis area is closed (Lockdown)."
-  results: "&6&l═══ Crown Control — results ═══"
-  sb:
-    time: "&7Time &f{0}"
-    holder: "&7Crown: {0}"
-    crowns: "&7Crowns &6{0} &8(of {2}, {1} worn)"
-    wearing: "&6♛ You wear a crown &8(hits {0}/{1})"
-    locked: "&7Protected &e{0}s"
-    capturing: "&7Capture &e{0}%"
-    team: "&7Team &a{0}"
-    energy: "&7Energy &b{0}&7/&b{1}"
-    double: "&6Double Down &e{0}s"
-    bounty: "&cBounty on {0}"
-    you: "&7Your contribution &f{0}"
 
 # ── Statistics across tournaments: rankings and records per game, friends, goals, compare, heatmap, export ──
 sx:

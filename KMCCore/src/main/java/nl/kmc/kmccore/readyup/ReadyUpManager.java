@@ -38,8 +38,6 @@ public class ReadyUpManager implements Listener {
     private Runnable onComplete;
     private long startMs;
     private int timeoutSeconds;
-    /** Short label shown in the message ("de volgende game", "de finale"). */
-    private String purposeKey = "director.ready.purpose.next";
 
     public ReadyUpManager(KMCCore plugin) {
         this.plugin = plugin;
@@ -50,24 +48,14 @@ public class ReadyUpManager implements Listener {
 
     /** Ready check for every team that has an online member. */
     public void beginReadyCheck(int timeoutSeconds, Runnable onComplete) {
-        beginReadyCheck(timeoutSeconds, null, "director.ready.purpose.next", onComplete);
-    }
-
-    /**
-     * @param only       the teams that must answer, or {@code null} for every team with an online member
-     * @param purposeKey language key describing what the teams are getting ready for
-     */
-    public void beginReadyCheck(int timeoutSeconds, Collection<String> only, String purposeKey, Runnable onComplete) {
         if (this.onComplete != null) finish(false, true);          // never two checks at once
         this.ready.clear();
         this.required.clear();
         this.startMs = System.currentTimeMillis();
         this.timeoutSeconds = Math.max(5, timeoutSeconds);
         this.onComplete = onComplete;
-        this.purposeKey = purposeKey != null ? purposeKey : "director.ready.purpose.next";
 
         for (KMCTeam team : plugin.getTeamManager().getAllTeams()) {
-            if (only != null && !only.contains(team.getId())) continue;
             if (onlineMembers(team).isEmpty()) continue;
             required.add(team.getId());
         }
@@ -140,7 +128,7 @@ public class ReadyUpManager implements Listener {
         p.sendMessage("");
         p.sendMessage(tr(p, "director.ready.header"));
         p.sendMessage(tr(p, "director.ready.question", team.getColor() + team.getDisplayName(),
-                tr(p, purposeKey), timeoutSeconds));
+                tr(p, "director.ready.purpose.next"), timeoutSeconds));
         Component button = LegacyComponentSerializer.legacySection()
                 .deserialize(MessageUtil.color(tr(p, "director.ready.button")))
                 .clickEvent(ClickEvent.runCommand("/kmcready"))

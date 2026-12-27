@@ -20,7 +20,7 @@ public final class TimeBudget {
 
     /** All the inputs of the estimate, in seconds unless noted. */
     public record Params(
-            int games,               // regular games (without the finale)
+            int games,
             int gamesPerRound,
             int openingSeconds,      // opening presentation (all stages + the game line-up)
             int intermissionSeconds, // lobby time between games
@@ -33,8 +33,6 @@ public final class TimeBudget {
             int midBreakSeconds,     // 0 = no mid-tournament break
             int readyChecks,         // how many team ready-checks are expected
             int readySeconds,        // average length of one ready check
-            boolean finale,
-            int finaleSeconds,       // finale intro + game
             int closingSeconds) {    // closing ceremony + winner ceremony + book hand-out
     }
 
@@ -64,7 +62,6 @@ public final class TimeBudget {
         if (p.midBreakSeconds() > 0 && rounds > 1) lines.add(new Line("Halverwege-pauze", p.midBreakSeconds()));
         if (p.readyChecks() > 0) lines.add(new Line("Ready-checks (" + p.readyChecks() + ")",
                 p.readyChecks() * p.readySeconds()));
-        if (p.finale()) lines.add(new Line("Finale", p.finaleSeconds()));
         lines.add(new Line("Afsluiting (ceremonie, boek)", p.closingSeconds()));
 
         int total = 0;
@@ -83,7 +80,7 @@ public final class TimeBudget {
 
     // ── From the live configuration ───────────────────────────────────────────
 
-    /** Builds the parameters for a tournament of {@code games} regular games from the live configuration. */
+    /** Builds the parameters for a tournament of {@code games} games from the live configuration. */
     public static Params fromPlugin(KMCCore plugin, int games, int gamesPerRound) {
         var cfg = plugin.getConfig();
         String tb = "automation.time-budget.";
@@ -117,11 +114,6 @@ public final class TimeBudget {
             case "off" -> 0;
             default -> midBreak > 0 && rounds > 1 ? 1 : 0;
         };
-        boolean finale = cfg.getBoolean("automation.finale.enabled", false) && !cfg.getString("automation.finale.game", "").isBlank();
-        if (finale && !readyMode.equalsIgnoreCase("off")) readyChecks++;
-
-        int finaleSeconds = !finale ? 0 : cfg.getInt("automation.finale.intro-seconds", 30)
-                + (int) Math.round(cfg.getDouble("games.list." + cfg.getString("automation.finale.game", "") + ".estimated-minutes", 8.0) * 60);
 
         return new Params(
                 Math.max(0, games), Math.max(1, gamesPerRound), opening,
@@ -133,7 +125,6 @@ public final class TimeBudget {
                 cfg.getInt(tb + "post-game-seconds", 40),
                 cfg.getInt(tb + "round-end-seconds", 15),
                 midBreak, readyChecks, cfg.getInt(tb + "ready-seconds", 25),
-                finale, finaleSeconds,
                 cfg.getInt(tb + "closing-seconds", 75));
     }
 

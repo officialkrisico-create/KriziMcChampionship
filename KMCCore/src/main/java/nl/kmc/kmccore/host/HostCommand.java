@@ -3,9 +3,8 @@ package nl.kmc.kmccore.host;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.util.MessageUtil;
 import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
+import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -19,7 +18,7 @@ import java.util.Map;
  * also reachable as {@code /kmc host ...}. Only for {@code kmc.host.admin}. Nothing here touches scores,
  * games or the automation: the host can only speak and be placed.
  */
-public final class HostCommand implements CommandExecutor, TabCompleter {
+public final class HostCommand implements TabExecutor {
 
     private static final List<String> SUBS = new ArrayList<>(List.of("info", "spawn", "setspawn", "remove", "skin", "intro",
             "announce", "dialogue", "test", "stage", "arena", "trailer", "reveal", "personality", "cohost", "voice", "skip", "enable", "disable", "reload"));
@@ -157,7 +156,7 @@ public final class HostCommand implements CommandExecutor, TabCompleter {
                         + host.contentWarnings().size() + " waarschuwingen.");
                 host.contentWarnings().stream().limit(5).forEach(w -> msg(sender, "&e  ! &7" + w));
             }
-            case "lore", "opening", "rules", "overview", "teams", "lineup", "results", "standings", "finale", "third",
+            case "lore", "opening", "rules", "overview", "teams", "lineup", "results", "standings", "third",
                  "second", "champion", "awards", "podium" -> {
                 boolean ok = host.demo(sub, sender instanceof Player p ? p : null);
                 msg(sender, ok ? "&a[KMC] De host speelt &e" + sub + "&a (testdata waar echte data ontbreekt, camera en podium alleen als die er zijn). &7/kmchost skip stopt hem."

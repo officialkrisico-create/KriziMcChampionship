@@ -134,15 +134,6 @@ public final class QuakeCraftPlugin extends AbstractGamePlugin {
         return steps;
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) {
-        Bukkit.getScheduler().runTaskLater(this, () -> {
-            getLogger().warning("[QuakeCraft] V1 auto-start fired but V1 GameManager has been removed.");
-            if (kmcCore.getAutomationManager().isRunning())
-                kmcCore.getAutomationManager().onGameEnd(null);
-        }, 40L);
-    }
-
     // ── Getters used by commands / listeners ──────────────────────────────────
 
     public KMCCore                 getKmcCore()        { return kmcCore; }

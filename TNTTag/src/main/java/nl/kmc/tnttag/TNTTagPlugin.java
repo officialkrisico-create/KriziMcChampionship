@@ -147,11 +147,6 @@ public final class TNTTagPlugin extends AbstractGamePlugin {
         if (tntManagerV2 != null && tntManagerV2.isRunning()) tntManagerV2.end();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) {
-        getLogger().warning("[TNTTag] V1 game-start signal received but V1 GameManager has been removed. Use V2.");
-    }
-
     // ── Accessors ─────────────────────────────────────────────────────────────
 
     public ArenaManager        getArenaManager()   { return arenaManager; }

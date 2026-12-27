@@ -160,7 +160,7 @@ public class HallOfFameManager {
             HoFRecord cur = records.get("most_wins");
             // Increment that player's "wins" counter — read from PlayerData
             // (PlayerData.wins is per-event so we need to track championships separately)
-            String winsKey = "championship_wins:" + best.getUuid();
+            String winsKey = nl.kmc.kmccore.database.DatabaseManager.CHAMPIONSHIP_WINS + best.getUuid();
             int currentWins = parseIntOr(plugin.getDatabaseManager().getTournamentValue(winsKey, "0"));
             currentWins++;
             plugin.getDatabaseManager().setTournamentValue(winsKey, String.valueOf(currentWins));
@@ -252,8 +252,6 @@ public class HallOfFameManager {
     public void clearAll() {
         plugin.getDatabaseManager().clearAllHoFRecords();
         records.clear();
-        // Also clear the championship_wins:* keys
-        // (we don't have a wildcard delete API; we just leave them — they're harmless)
     }
 
     public void reload() {

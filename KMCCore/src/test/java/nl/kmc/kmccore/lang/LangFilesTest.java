@@ -42,7 +42,7 @@ class LangFilesTest {
         // by name so they can be filled in, but only the keys of the sections below make the test fail
         for (String prefix : new String[]{"auto.", "parkour.", "winner.", "killfeed.", "bomberman.", "hitw.orb.", "hitw.charged", "game.rejoin-ghost",
                 "game.mvp-", "tnt.use-powerup-first", "tnt.shield-", "qc.shield-", "qc.killcam", "ae.race-", "ae.result-", "ae.fastest-lap", "ae.team-avg",
-                "mm.class.", "crown.moved", "sprint.split"}) {
+                "sprint.split"}) {
             for (String k : onlyNl) assertFalse(k.startsWith(prefix), "missing in en.yml: " + k);
             for (String k : onlyEn) assertFalse(k.startsWith(prefix), "missing in nl.yml: " + k);
         }

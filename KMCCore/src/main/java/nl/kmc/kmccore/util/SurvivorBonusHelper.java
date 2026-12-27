@@ -7,7 +7,7 @@ import java.util.UUID;
 
 /**
  * Helper for the "living while someone dies" bonus pattern shared by
- * SurvivalGames, SkyWars, Spleef, MobMayhem, and TNTTag.
+ * SkyWars, Spleef and TNT Tag.
  *
  * <p>Pattern: every time a player dies, ALL still-alive participants
  * each receive a flat bonus (default 5 points). The dying player gets

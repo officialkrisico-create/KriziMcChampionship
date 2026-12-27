@@ -28,36 +28,6 @@ public class TournamentHistoryManager {
 
     public TournamentHistoryManager(KMCCore plugin) {
         this.plugin = plugin;
-        ensureTables();
-    }
-
-    private void ensureTables() {
-        plugin.getDatabaseManager().runWithConnection(c -> {
-            try (Statement st = c.createStatement()) {
-                st.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS tournament_history (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        started_at BIGINT NOT NULL,
-                        ended_at BIGINT NOT NULL,
-                        team_winner_id VARCHAR(64),
-                        team_winner_name VARCHAR(128),
-                        team_winner_points INT,
-                        total_rounds INT,
-                        total_players INT
-                    )""");
-                st.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS tournament_player_results (
-                        tournament_id INTEGER NOT NULL,
-                        uuid VARCHAR(36) NOT NULL,
-                        name VARCHAR(64) NOT NULL,
-                        rank INT NOT NULL,
-                        points INT NOT NULL,
-                        kills INT NOT NULL,
-                        wins INT NOT NULL,
-                        PRIMARY KEY (tournament_id, uuid)
-                    )""");
-            }
-        });
     }
 
     /**
@@ -66,10 +36,9 @@ public class TournamentHistoryManager {
      *
      * @param startedAtMs   epoch ms when the tournament started
      * @param totalRounds   how many rounds were configured
-     * @return the new tournament_history.id, or -1 on failure
      */
-    public long recordTournamentEnd(long startedAtMs, int totalRounds) {
-        // Determine winning team (the finale's champion comes first)
+    public void recordTournamentEnd(long startedAtMs, int totalRounds) {
+        // Determine winning team (the top of the points table)
         List<KMCTeam> teamsByPoints = new ArrayList<>(plugin.getTournamentManager().getFinalStandings());
         KMCTeam winner = teamsByPoints.isEmpty() ? null : teamsByPoints.get(0);
 
@@ -77,9 +46,15 @@ public class TournamentHistoryManager {
         List<PlayerData> playersByPoints = plugin.getPlayerDataManager().getLeaderboard();
 
         long endedAt = System.currentTimeMillis();
-        long[] historyId = {-1L};
+        String winnerId = winner != null ? winner.getId() : null, winnerName = winner != null ? winner.getDisplayName() : null;
+        int winnerPoints = winner != null ? winner.getPoints() : 0;
+        // The scores are reset right after this, while the rows are written in the background: copy them now.
+        record Row(String uuid, String name, int points, int kills, int wins) { }
+        List<Row> rows = playersByPoints.stream()
+                .map(pd -> new Row(pd.getUuid().toString(), pd.getName(), pd.getPoints(), pd.getKills(), pd.getWins())).toList();
 
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().write("the tournament result", c -> {
+            long historyId;
             try (PreparedStatement ps = c.prepareStatement("""
                     INSERT INTO tournament_history
                     (started_at, ended_at, team_winner_id, team_winner_name,
@@ -88,41 +63,36 @@ public class TournamentHistoryManager {
                     """, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setLong(1, startedAtMs);
                 ps.setLong(2, endedAt);
-                ps.setString(3, winner != null ? winner.getId() : null);
-                ps.setString(4, winner != null ? winner.getDisplayName() : null);
-                ps.setInt(5, winner != null ? winner.getPoints() : 0);
+                ps.setString(3, winnerId);
+                ps.setString(4, winnerName);
+                ps.setInt(5, winnerPoints);
                 ps.setInt(6, totalRounds);
-                ps.setInt(7, playersByPoints.size());
+                ps.setInt(7, rows.size());
                 ps.executeUpdate();
                 try (ResultSet keys = ps.getGeneratedKeys()) {
-                    if (keys.next()) historyId[0] = keys.getLong(1);
+                    if (!keys.next()) throw new SQLException("no id for the tournament");
+                    historyId = keys.getLong(1);
                 }
             }
-
-            // Insert per-player results
-            if (historyId[0] > 0) {
-                try (PreparedStatement ps = c.prepareStatement("""
-                        INSERT INTO tournament_player_results
-                        (tournament_id, uuid, name, rank, points, kills, wins)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """)) {
-                    for (int i = 0; i < playersByPoints.size(); i++) {
-                        PlayerData pd = playersByPoints.get(i);
-                        ps.setLong(1, historyId[0]);
-                        ps.setString(2, pd.getUuid().toString());
-                        ps.setString(3, pd.getName());
-                        ps.setInt(4, i + 1);
-                        ps.setInt(5, pd.getPoints());
-                        ps.setInt(6, pd.getKills());
-                        ps.setInt(7, pd.getWins());
-                        ps.addBatch();
-                    }
-                    ps.executeBatch();
+            try (PreparedStatement ps = c.prepareStatement("""
+                    INSERT INTO tournament_player_results
+                    (tournament_id, uuid, name, rank, points, kills, wins)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    """)) {
+                for (int i = 0; i < rows.size(); i++) {
+                    Row r = rows.get(i);
+                    ps.setLong(1, historyId);
+                    ps.setString(2, r.uuid());
+                    ps.setString(3, r.name());
+                    ps.setInt(4, i + 1);
+                    ps.setInt(5, r.points());
+                    ps.setInt(6, r.kills());
+                    ps.setInt(7, r.wins());
+                    ps.addBatch();
                 }
+                ps.executeBatch();
             }
         });
-
-        if (historyId[0] < 0) return -1;
 
         // Fire achievement hooks for everyone
         for (int i = 0; i < playersByPoints.size(); i++) {
@@ -134,9 +104,7 @@ public class TournamentHistoryManager {
             catch (Throwable ignored) {}
         }
 
-        plugin.getLogger().info("Tournament recorded — id " + historyId[0]
-                + ", winner: " + (winner != null ? winner.getDisplayName() : "none"));
-        return historyId[0];
+        plugin.getLogger().info("Tournament recorded, winner: " + (winnerName != null ? winnerName : "none"));
     }
 
     // ----------------------------------------------------------------
@@ -146,7 +114,7 @@ public class TournamentHistoryManager {
     /** Get all past tournaments, most-recent first. */
     public List<TournamentRecord> getRecentTournaments(int limit) {
         List<TournamentRecord> out = new ArrayList<>();
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().read("the tournament history", c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT id, started_at, ended_at, team_winner_id, team_winner_name, "
                     + "team_winner_points, total_rounds, total_players "
@@ -167,14 +135,15 @@ public class TournamentHistoryManager {
                     }
                 }
             }
-        });
+            return null;
+        }, null);
         return out;
     }
 
     /** Get a specific player's tournament history. */
     public List<PlayerResult> getPlayerHistory(UUID uuid, int limit) {
         List<PlayerResult> out = new ArrayList<>();
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().read("a player history", c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT r.tournament_id, r.rank, r.points, r.kills, r.wins, "
                     + "h.ended_at, h.team_winner_name "
@@ -197,7 +166,8 @@ public class TournamentHistoryManager {
                     }
                 }
             }
-        });
+            return null;
+        }, null);
         return out;
     }
 

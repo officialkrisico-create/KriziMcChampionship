@@ -10,7 +10,7 @@ import java.util.Set;
 /**
  * Names of arenas and worlds: safe to use as folder and world names whatever an admin types, deterministic (the same
  * game and arena always give the same world), and a forgiving way to find a game from what somebody types
- * ({@code sg} for {@code survival_games}). No Bukkit.
+ * ({@code kk} for {@code knockout_kings}). No Bukkit.
  */
 public final class ArenaNames {
 
@@ -43,7 +43,7 @@ public final class ArenaNames {
         return c;
     }
 
-    /** {@code kmc_survival_games} for the main arena, {@code kmc_survival_games_big} for another one. */
+    /** {@code kmc_knockout_kings} for the main arena, {@code kmc_knockout_kings_big} for another one. */
     public static String worldName(String gameId, String arenaId) {
         String g = clean(gameId), a = clean(arenaId);
         if (g == null) throw new IllegalArgumentException("geen geldig game-id: " + gameId);

@@ -46,7 +46,7 @@ public class PlayerPreferencesManager {
         this.file = new File(plugin.getDataFolder(), "preferences.yml");
         load();
         // Auto-save every 60 seconds
-        plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin,
+        plugin.getServer().getScheduler().runTaskTimer(plugin,
                 this::flushIfDirty, 1200L, 1200L);
     }
 
@@ -64,12 +64,8 @@ public class PlayerPreferencesManager {
     }
 
     public void save() {
-        try {
-            data.save(file);
-            dirty = false;
-        } catch (IOException e) {
-            plugin.getLogger().warning("Failed to save preferences.yml: " + e.getMessage());
-        }
+        plugin.getFiles().save(file, data.saveToString());   // written in the background
+        dirty = false;
     }
 
     private void flushIfDirty() {

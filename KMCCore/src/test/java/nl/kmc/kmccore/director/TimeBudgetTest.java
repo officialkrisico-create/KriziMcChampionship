@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TimeBudgetTest {
 
-    private static TimeBudget.Params params(int games, int gpr, boolean finale, int midBreak, int readyChecks) {
+    private static TimeBudget.Params params(int games, int gpr, int midBreak, int readyChecks) {
         return new TimeBudget.Params(games, gpr,
                 300,        // opening
                 30,         // intermission
@@ -17,37 +17,36 @@ class TimeBudgetTest {
                 40,         // post game
                 15,         // round end
                 midBreak, readyChecks, 25,
-                finale, 600,
                 75);
     }
 
     @Test
     void totalIsTheSumOfAllParts() {
-        var est = TimeBudget.compute(params(12, 2, true, 300, 2));
+        var est = TimeBudget.compute(params(12, 2, 300, 2));
         int perGame = 420 + (30 + 30 + 10 + 45 + 40);
-        int expected = 300 + 12 * perGame + 6 * 15 + 300 + 2 * 25 + 600 + 75;
+        int expected = 300 + 12 * perGame + 6 * 15 + 300 + 2 * 25 + 75;
         assertEquals(expected, est.totalSeconds());
         assertEquals(6, est.rounds());
     }
 
     @Test
-    void finaleAndMidBreakAreOptional() {
-        var with = TimeBudget.compute(params(8, 2, true, 300, 1));
-        var without = TimeBudget.compute(params(8, 2, false, 0, 0));
-        assertEquals(600 + 300 + 25, with.totalSeconds() - without.totalSeconds());
+    void midBreakAndReadyCheckAreOptional() {
+        var with = TimeBudget.compute(params(8, 2, 300, 1));
+        var without = TimeBudget.compute(params(8, 2, 0, 0));
+        assertEquals(300 + 25, with.totalSeconds() - without.totalSeconds());
     }
 
     @Test
     void midBreakIsIgnoredForASingleRound() {
-        var one = TimeBudget.compute(params(2, 2, false, 300, 0));
-        var none = TimeBudget.compute(params(2, 2, false, 0, 0));
+        var one = TimeBudget.compute(params(2, 2, 300, 0));
+        var none = TimeBudget.compute(params(2, 2, 0, 0));
         assertEquals(none.totalSeconds(), one.totalSeconds());
     }
 
     @Test
     void moreGamesTakeLonger() {
-        assertTrue(TimeBudget.compute(params(10, 2, true, 300, 1)).totalSeconds()
-                > TimeBudget.compute(params(6, 2, true, 300, 1)).totalSeconds());
+        assertTrue(TimeBudget.compute(params(10, 2, 300, 1)).totalSeconds()
+                > TimeBudget.compute(params(6, 2, 300, 1)).totalSeconds());
     }
 
     @Test

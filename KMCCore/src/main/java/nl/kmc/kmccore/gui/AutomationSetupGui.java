@@ -20,7 +20,6 @@ public final class AutomationSetupGui extends Gui {
     private static final int SLOT_INTERMISSION  = 38;
     private static final int SLOT_VOTE_DURATION = 40;
     private static final int SLOT_GAMES         = 36;
-    private static final int SLOT_FINALE        = 37;
     private static final int SLOT_MIDBREAK      = 42;
     private static final int SLOT_READY         = 43;
     private static final int SLOT_PRESETS       = 44;
@@ -68,7 +67,7 @@ public final class AutomationSetupGui extends Gui {
         fillEmpty();
     }
 
-    // ── Games count, finale, breaks, presets ───────────────────────────────────
+    // ── Games count, breaks, presets ───────────────────────────────────
 
     private void renderEventOptions() {
         var am = plugin.getAutomationManager();
@@ -96,19 +95,6 @@ public final class AutomationSetupGui extends Gui {
                         "&eKlik om te wisselen (0 - 3)"),
                 p -> {
                     cfg.set("games.surprise-count", (surprises + 1) % 4);
-                    plugin.saveConfig();
-                    render();
-                    p.updateInventory();
-                });
-
-        boolean finale = cfg.getBoolean("automation.finale.enabled", true);
-        button(SLOT_FINALE, item(finale ? Material.LIME_DYE : Material.GRAY_DYE,
-                        "&6&lFinale: " + (finale ? "&aaan" : "&7uit"),
-                        "&7De top 2 teams spelen na de laatste ronde",
-                        "&7een beslissende game.",
-                        "&eKlik om te wisselen"),
-                p -> {
-                    cfg.set("automation.finale.enabled", !finale);
                     plugin.saveConfig();
                     render();
                     p.updateInventory();

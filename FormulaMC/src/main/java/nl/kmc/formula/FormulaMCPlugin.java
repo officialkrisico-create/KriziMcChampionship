@@ -65,8 +65,6 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
         if (gameManager != null && gameManager.isRunning()) gameManager.end();
     }
 
-    @Override protected void onV1GameStart(String gameId) { /* V2 only */ }
-
     // ── /kmctest ──────────────────────────────────────────────────────────────
 
     @Override protected boolean supportsTestArena() { return true; }

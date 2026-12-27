@@ -34,7 +34,7 @@ class GameRegistrationTest {
 
     @Test
     void builder_respects_custom_min_max_players() {
-        GameRegistration reg = GameRegistration.builder("sg", "Survival Games")
+        GameRegistration reg = GameRegistration.builder("kk", "Knockout Kings")
                 .minPlayers(4).maxPlayers(16).build();
         assertEquals(4, reg.getMinPlayers());
         assertEquals(16, reg.getMaxPlayers());

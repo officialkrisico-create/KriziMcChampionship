@@ -79,9 +79,8 @@ commands:
     permission: kmc.admin
 
   kmc:
-    description: "KMC main command: /kmc host ..."
-    usage: /kmc host <info|spawn|setspawn|intro|announce|test|skip|reload>
-    permission: kmc.host.admin
+    description: "Short for /kmcauto, /kmctournament end and /kmchost"
+    usage: /kmc <start|stop|pause|resume|skip|status|end|host>
 
   kmcround:
     description: Manage tournament rounds
@@ -105,7 +104,7 @@ commands:
 
   kmcauto:
     description: Control the automation engine
-    usage: /kmcauto <start|stop|skip|pause|resume|status|endgame|schedule|preset|games|time|rerun|recover|discard|discord|dryrun|finale|director>
+    usage: /kmcauto <start|stop|skip|pause|resume|status|endgame|schedule|preset|games|time|rerun|recover|discard|discord|dryrun|director>
     permission: kmc.automation.admin
 
   pause:
@@ -121,7 +120,7 @@ commands:
     aliases: [kmcresume]
 
   kmcdirector:
-    description: Open the event director panel (skip, pause, rerun, finale, presets)
+    description: Open the event director panel (skip, pause, rerun, presets)
     usage: /kmcdirector
     permission: kmc.automation.admin
     aliases: [kmcdir, kmcregie]

@@ -176,18 +176,6 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
                 }
             }
 
-            case "finale" -> {
-                var cfg = plugin.getConfig();
-                if (args.length >= 2 && (args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off"))) {
-                    cfg.set("automation.finale.enabled", args[1].equalsIgnoreCase("on"));
-                    plugin.saveConfig();
-                }
-                sender.sendMessage(MessageUtil.color("&6[KMC] Finale: "
-                        + (cfg.getBoolean("automation.finale.enabled", true) ? "&aaan" : "&7uit")
-                        + " &7(game: &e" + cfg.getString("automation.finale.game", "-")
-                        + "&7) — &e/kmcauto finale on|off"));
-            }
-
             case "director", "gui" -> {
                 if (sender instanceof org.bukkit.entity.Player p) new nl.kmc.kmccore.gui.DirectorGui(plugin).open(p);
                 else sender.sendMessage(MessageUtil.color("&cAlleen voor spelers."));
@@ -210,7 +198,6 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
                             + (game != null ? game.getDisplayName() : "Geen")));
                     sender.sendMessage(MessageUtil.color("&7Games: &e" + am.getGamesPlayedTotal()
                             + "&7/&e" + am.getTotalGames()
-                            + (am.isFinalePhase() ? " &6(FINALE)" : "")
                             + (am.isPauseQueued() ? " &e(pauze na deze game)" : "")));
                 }
             }
@@ -414,7 +401,7 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
         if (args.length == 1)
             return List.of("start","stop","skip","pause","resume","status","endgame","schedule",
-                            "preset","games","time","rerun","recover","discard","discord","dryrun","finale","director")
+                            "preset","games","time","rerun","recover","discard","discord","dryrun","director")
                     .stream().filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("schedule"))
@@ -432,13 +419,11 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
             ids.add("stop");
             return ids.stream().filter(o -> o.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         }
-        if (args.length == 2 && args[0].equalsIgnoreCase("finale"))
-            return List.of("on","off").stream().filter(o -> o.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         return List.of();
     }
 
     private void usage(CommandSender s) {
         s.sendMessage(MessageUtil.color("&cGebruik: /kmcauto <start|stop|skip|pause|resume|status|endgame|schedule"
-                + "|preset|games|time|rerun|dryrun|finale|director>"));
+                + "|preset|games|time|rerun|dryrun|director>"));
     }
 }

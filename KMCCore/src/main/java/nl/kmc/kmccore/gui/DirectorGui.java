@@ -12,7 +12,7 @@ import java.util.List;
 
 /**
  * The event director's panel ({@code /kmcdirector}): see where the tournament is and steer it live —
- * skip, pause, rerun, round, finale, emergency stop — without typing commands.
+ * skip, pause, rerun, round, emergency stop — without typing commands.
  */
 public final class DirectorGui extends Gui {
 
@@ -40,8 +40,7 @@ public final class DirectorGui extends Gui {
         // ── Status ──────────────────────────────────────────────────────────
         var game = plugin.getGameManager().getActiveGame();
         var est = TimeBudget.forCurrent(plugin, am.getTotalGames());
-        set(4, item(Material.NETHER_STAR, "&6&lStatus: &e" + am.getState().name()
-                        + (am.isFinalePhase() ? " &6(FINALE)" : ""),
+        set(4, item(Material.NETHER_STAR, "&6&lStatus: &e" + am.getState().name(),
                 "&7Ronde: &e" + tm.getCurrentRound() + "&7/&e" + tm.getTotalRounds()
                         + " &7| Multiplier: &e×" + tm.getMultiplier(),
                 "&7Games: &e" + am.getGamesPlayedTotal() + "&7/&e" + am.getTotalGames(),
@@ -101,19 +100,6 @@ public final class DirectorGui extends Gui {
                         "&aLinks&7: ronde +1   &cRechts&7: ronde -1"),
                 null);
 
-        boolean finale = plugin.getConfig().getBoolean("automation.finale.enabled", true);
-        button(24, item(finale ? Material.LIME_DYE : Material.GRAY_DYE,
-                        "&6&lFinale: " + (finale ? "&aaan" : "&7uit"),
-                        "&7De top 2 teams spelen na de laatste ronde",
-                        "&7een beslissende game (&e"
-                                + plugin.getConfig().getString("automation.finale.game", "-") + "&7).",
-                        "&eKlik om te wisselen"),
-                p -> {
-                    plugin.getConfig().set("automation.finale.enabled", !finale);
-                    plugin.saveConfig();
-                    refresh(p);
-                });
-
         // ── Setup (only before the start) ────────────────────────────────────
         if (idle) {
             set(SLOT_GAMES, item(Material.PAPER, "&f&lAantal games: &e" + am.getTotalGames(),
@@ -157,8 +143,8 @@ public final class DirectorGui extends Gui {
 
         // ── Checklist / stop ────────────────────────────────────────────────
         button(45, item(Material.WRITABLE_BOOK, "&a&lEvent-checklist",
-                        "&7Is alles klaar? Arena's, teams,",
-                        "&7finale en dry-runs."),
+                        "&7Is alles klaar? Arena's, teams",
+                        "&7en dry-runs."),
                 p -> new ValidationCenterGui(plugin).open(p));
 
         button(49, item(Material.TNT, "&4&lNOODSTOP automatisering",

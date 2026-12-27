@@ -4,7 +4,7 @@
 #   .\deploy.ps1 -Plugins "C:\server\plugins" -NoBuild   # only copy the jars that are already built
 #   .\deploy.ps1 -Plugins "C:\server\plugins" -WhatIf    # show what would be copied
 #
-# Only modules that have a plugin.yml are copied: libraries such as kmc-storage stay out of plugins/.
+# Only modules that have a plugin.yml are copied: the libraries kmc-core and kmc-stats (packed into KMCCore) stay out of plugins/.
 param(
     [Parameter(Mandatory = $true)][string]$Plugins,
     [switch]$NoBuild,

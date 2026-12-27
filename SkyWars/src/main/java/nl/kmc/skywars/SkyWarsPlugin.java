@@ -153,11 +153,6 @@ public final class SkyWarsPlugin extends AbstractGamePlugin {
         if (skyWarsGameManagerV2 != null && skyWarsGameManagerV2.isRunning()) skyWarsGameManagerV2.end();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) {
-        // No V1 game manager — V1 path is a no-op after migration.
-    }
-
     // ── Getters ───────────────────────────────────────────────────────────────
 
     public ArenaManager          getArenaManager()    { return arenaManager; }

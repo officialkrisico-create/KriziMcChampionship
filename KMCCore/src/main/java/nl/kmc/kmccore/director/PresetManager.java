@@ -6,7 +6,7 @@ import org.bukkit.configuration.ConfigurationSection;
 import java.util.*;
 
 /**
- * Event presets: a named bundle of tournament settings (length, pauses, finale, ready-check, multiplier
+ * Event presets: a named bundle of tournament settings (length, pauses, ready-check, multiplier
  * ladder) that {@code /kmcauto preset apply <name>} writes into config.yml in one go.
  *
  * <p>Presets live under {@code automation.presets.<name>}; the four built-in ones (standard, short,
@@ -47,8 +47,7 @@ public final class PresetManager {
         out.add("&7Pauze: &e" + s.getInt("intermission-seconds", 30) + "s &7| Stemmen: &e"
                 + s.getInt("voting-duration", 30) + "s &7| Halverwege-pauze: "
                 + (s.getBoolean("mid-break.enabled", true) ? "&e" + s.getInt("mid-break.seconds", 300) + "s" : "&7uit"));
-        out.add("&7Finale: " + (s.getBoolean("finale", true) ? "&aaan" : "&7uit")
-                + " &7| Ready-check: &e" + s.getString("ready-check", "mid-break"));
+        out.add("&7Ready-check: &e" + s.getString("ready-check", "mid-break"));
         List<Double> mult = s.getDoubleList("multipliers");
         if (!mult.isEmpty()) out.add("&7Multipliers: &e" + mult);
         var est = TimeBudget.compute(TimeBudget.fromPlugin(plugin, games, gpr));
@@ -85,7 +84,6 @@ public final class PresetManager {
         cfg.set("games.voting-duration", s.getInt("voting-duration", 30));
         cfg.set("automation.mid-break.enabled", s.getBoolean("mid-break.enabled", true));
         cfg.set("automation.mid-break.seconds", s.getInt("mid-break.seconds", 300));
-        cfg.set("automation.finale.enabled", s.getBoolean("finale", true));
         cfg.set("automation.ready-check.mode", s.getString("ready-check", "mid-break"));
 
         int rounds = roundsFor(games, gpr);
@@ -134,7 +132,6 @@ public final class PresetManager {
         cfg.set(base + ".voting-duration", cfg.getInt("games.voting-duration", 30));
         cfg.set(base + ".mid-break.enabled", cfg.getBoolean("automation.mid-break.enabled", true));
         cfg.set(base + ".mid-break.seconds", cfg.getInt("automation.mid-break.seconds", 300));
-        cfg.set(base + ".finale", cfg.getBoolean("automation.finale.enabled", true));
         cfg.set(base + ".ready-check", cfg.getString("automation.ready-check.mode", "mid-break"));
         List<Double> ladder = new ArrayList<>();
         for (int r = 1; r <= rounds; r++) ladder.add(cfg.getDouble("tournament.multipliers." + r, 1.0));

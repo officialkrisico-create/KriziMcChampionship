@@ -6,7 +6,7 @@ description: KMC Game API — shared base classes for all KMC mini-game plugins
 authors: [ KMC ]
 
 depend:
-  - KMCCoreV2
+  - KMCCore
 
 commands:
   kmctest:

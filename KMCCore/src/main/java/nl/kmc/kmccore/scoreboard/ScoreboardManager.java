@@ -405,8 +405,7 @@ public class ScoreboardManager {
                 ? plugin.getGameManager().getActiveGame().getDisplayName() : null;
 
         KMCTeam myTeam = plugin.getTeamManager().getTeamByPlayer(player.getUniqueId());
-        PlayerData pd  = plugin.getPlayerDataManager().get(player.getUniqueId());
-        if (pd == null) pd = plugin.getDatabaseManager().loadPlayer(player.getUniqueId());
+        PlayerData pd  = plugin.getPlayerDataManager().peek(player.getUniqueId());
 
         List<KMCTeam> allTeams = plugin.getTeamManager().getTeamsSortedByPoints();
 

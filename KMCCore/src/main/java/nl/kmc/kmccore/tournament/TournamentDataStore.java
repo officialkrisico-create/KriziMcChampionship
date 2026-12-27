@@ -34,12 +34,8 @@ public final class TournamentDataStore {
         cfg = YamlConfiguration.loadConfiguration(file);
     }
 
-    public void save() {
-        try { cfg.save(file); }
-        catch (Exception e) { plugin.getLogger().warning("Failed to save tournament-data.yml: " + e.getMessage()); }
-    }
-
-    private void saveAsync() { Bukkit.getScheduler().runTaskAsynchronously(plugin, this::save); }
+    /** Saves in the background; the text is made here, so the store can be changed again right away. */
+    public void save() { plugin.getFiles().save(file, cfg.saveToString()); }
 
     // ── Snapshots (used by the director to make a game rerun-safe) ────────────
 
@@ -68,7 +64,7 @@ public final class TournamentDataStore {
         String key  = placement == 1 ? "gold" : placement == 2 ? "silver" : "bronze";
         cfg.set(base + "." + key, cfg.getInt(base + "." + key, 0) + 1);
         if (name != null) cfg.set(base + ".name", name);
-        saveAsync();
+        save();
     }
 
     /** @return {gold, silver, bronze} lifetime medal counts. */
@@ -113,13 +109,13 @@ public final class TournamentDataStore {
         cfg.set("mvp.tournament." + uuid, cfg.getInt("mvp.tournament." + uuid, 0) + 1);
         cfg.set("mvp.lifetime." + uuid,   cfg.getInt("mvp.lifetime." + uuid, 0) + 1);
         if (name != null) cfg.set("mvp.name." + uuid, name);
-        saveAsync();
+        save();
     }
 
     /** Sportsmanship: how often a player pressed the GG button (all time). */
     public void addGg(UUID uuid) {
         cfg.set("gg." + uuid, cfg.getInt("gg." + uuid, 0) + 1);
-        saveAsync();
+        save();
     }
 
     public int getGg(UUID uuid) { return cfg.getInt("gg." + uuid, 0); }
@@ -180,7 +176,7 @@ public final class TournamentDataStore {
         cfg.set("momentum.biggest-rise.value", biggestRise);
         cfg.set("momentum.biggest-fall.team",  biggestFallTeam);
         cfg.set("momentum.biggest-fall.value", biggestFall);
-        saveAsync();
+        save();
     }
 
     public String getBiggestRiseTeam() { return cfg.getString("momentum.biggest-rise.team"); }
@@ -219,7 +215,7 @@ public final class TournamentDataStore {
             double expected = 1.0 / (1.0 + Math.pow(10, (mean - cur[i]) / 400.0));
             cfg.set("elo." + rankedTeamIds.get(i), (int) Math.round(cur[i] + k * (actual - expected)));
         }
-        saveAsync();
+        save();
     }
 
     /** A friendly 1–99 power rating derived from ELO (1000 → 50). */

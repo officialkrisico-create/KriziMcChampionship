@@ -68,7 +68,6 @@ public class AchievementManager {
 
     public AchievementManager(KMCCore plugin) {
         this.plugin = plugin;
-        ensureTables();
         loadAll();
     }
 
@@ -76,29 +75,8 @@ public class AchievementManager {
     // Persistence
     // ----------------------------------------------------------------
 
-    private void ensureTables() {
-        plugin.getDatabaseManager().runWithConnection(c -> {
-            try (Statement st = c.createStatement()) {
-                st.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS player_achievements (
-                        uuid VARCHAR(36) NOT NULL,
-                        achievement_id VARCHAR(64) NOT NULL,
-                        unlocked_at BIGINT NOT NULL,
-                        PRIMARY KEY (uuid, achievement_id)
-                    )""");
-                st.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS achievement_progress (
-                        uuid VARCHAR(36) NOT NULL,
-                        achievement_id VARCHAR(64) NOT NULL,
-                        progress INT NOT NULL DEFAULT 0,
-                        PRIMARY KEY (uuid, achievement_id)
-                    )""");
-            }
-        });
-    }
-
     private void loadAll() {
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().read("the achievements", c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "SELECT uuid, achievement_id FROM player_achievements")) {
                 try (ResultSet rs = ps.executeQuery()) {
@@ -121,12 +99,13 @@ public class AchievementManager {
                     }
                 }
             }
-        });
+            return null;
+        }, null);
         plugin.getLogger().info("Loaded achievements for " + unlocked.size() + " player(s).");
     }
 
     private void persistUnlock(UUID uuid, String aid, long ts) {
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().write("achievement " + aid, c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT OR IGNORE INTO player_achievements (uuid, achievement_id, unlocked_at) VALUES (?, ?, ?)")) {
                 ps.setString(1, uuid.toString());
@@ -138,7 +117,7 @@ public class AchievementManager {
     }
 
     private void persistProgress(UUID uuid, String aid, int newValue) {
-        plugin.getDatabaseManager().runWithConnection(c -> {
+        plugin.getDatabaseManager().write("achievement progress " + aid, c -> {
             try (PreparedStatement ps = c.prepareStatement(
                     "INSERT OR REPLACE INTO achievement_progress (uuid, achievement_id, progress) VALUES (?, ?, ?)")) {
                 ps.setString(1, uuid.toString());

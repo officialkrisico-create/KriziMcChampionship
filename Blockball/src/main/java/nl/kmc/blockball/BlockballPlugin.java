@@ -62,7 +62,6 @@ public final class BlockballPlugin extends AbstractGamePlugin {
     }
 
     @Override protected void onGameDisable() { if (manager != null && manager.isRunning()) manager.end(); }
-    @Override protected void onV1GameStart(String gameId) { }
 
     private final class BallCommand extends ArcadeCommand {
         BallCommand() {

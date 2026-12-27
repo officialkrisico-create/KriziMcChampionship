@@ -49,8 +49,7 @@ public final class Checklist {
         DEFAULTS.put("npcs", "Rank-NPC's en Hall of Fame geplaatst (/kmclobbynpc)");
         DEFAULTS.put("validate", "Alle games geconfigureerd (/kmcvalidate)");
         DEFAULTS.put("dryrun", "Dry-run van de rotatie gedaan (/kmcauto dryrun)");
-        DEFAULTS.put("setup", "Aantal games, rondes, pauzes en finale ingesteld (/kmcauto start-menu)");
-        DEFAULTS.put("finale", "Finale-arena (alleen met een finale-game ingesteld) klaar en getest");
+        DEFAULTS.put("setup", "Aantal games, rondes en pauzes ingesteld (/kmcauto start-menu)");
         DEFAULTS.put("hud", "Tablist en HUD gecontroleerd (/kmchud test)");
         DEFAULTS.put("ceremony", "Opening en ceremonie bekeken (/kmcauto start, /kmcauto skip)");
         DEFAULTS.put("stream", "Stream: OBS-overlay getest");

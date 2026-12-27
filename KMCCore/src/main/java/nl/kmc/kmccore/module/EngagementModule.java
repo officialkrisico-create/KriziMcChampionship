@@ -1,9 +1,5 @@
 package nl.kmc.kmccore.module;
 
-import nl.kmc.core.KMCConstants;
-import nl.kmc.core.KMCCorePlugin;
-import nl.kmc.core.api.KMCApiImpl;
-import nl.kmc.core.api.KMCApiProvider;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.achievements.AchievementManager;
 import nl.kmc.kmccore.gui.StatsGUI;
@@ -15,8 +11,7 @@ import nl.kmc.stats.service.AchievementService;
  * Phase 2 engagement layer: achievements, history, Hall of Fame NPC, and
  * the per-player stats GUI.
  *
- * <p>Handles the V1/V2 achievement system selector and the optional V2
- * wiring through {@code KMCCoreV2}. Depends on {@link CoreModule} and
+ * <p>Handles the V1/V2 achievement system selector. Depends on {@link CoreModule} and
  * {@link InfraModule} being enabled first.
  */
 public class EngagementModule implements PluginModule {
@@ -28,7 +23,7 @@ public class EngagementModule implements PluginModule {
     private TournamentHistoryManager tournamentHistoryManager;
     private HoFNpcManager            hoFNpcManager;
     private StatsGUI                 statsGUI;
-    /** V2 achievement service — only wired when {@code achievement-system=v2} and KMCCoreV2 present. */
+    /** V2 achievement service — only wired when {@code achievement-system=v2}. */
     private AchievementService       achievementServiceV2;
 
     public EngagementModule(KMCCore plugin) { this.plugin = plugin; }
@@ -54,20 +49,12 @@ public class EngagementModule implements PluginModule {
         statsGUI                 = new StatsGUI(plugin);
         hoFNpcManager            = new HoFNpcManager(plugin);
 
-        // Wire V2 achievement service if KMCCoreV2 is present
-        KMCCorePlugin coreV2 = (KMCCorePlugin) plugin.getServer().getPluginManager()
-                .getPlugin(KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (coreV2 != null && useV2) {
-            achievementServiceV2 = new AchievementService(plugin, coreV2.getStorage());
-            achievementServiceV2.setEventNumber(coreV2.getTournamentService().getEventNumber());
+        if (useV2) {
+            achievementServiceV2 = new AchievementService(plugin, plugin.getDatabaseManager().achievementStore(),
+                    () -> plugin.getTournamentManager().getEventNumber());
             plugin.getServer().getPluginManager().registerEvents(achievementServiceV2, plugin);
-            if (KMCApiProvider.get() instanceof KMCApiImpl impl)
-                impl.setAchievementApi(achievementServiceV2);
             plugin.getLogger().info("[KMCCore] Achievement V2 service enabled — "
                     + achievementServiceV2.getAll().size() + " definition(s) loaded.");
-        } else if (useV2) {
-            plugin.getLogger().warning(
-                    "[KMCCore] achievement-system=v2 but KMCCoreV2 not found — achievements disabled!");
         }
     }
 

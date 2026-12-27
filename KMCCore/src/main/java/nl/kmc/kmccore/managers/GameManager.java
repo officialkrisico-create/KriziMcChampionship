@@ -137,11 +137,8 @@ public class GameManager {
 
         plugin.getScoreboardManager().refreshAll();
 
-        // Start the game. Migrated (V2) games listen for the V2 GameStartEvent;
-        // any legacy game uses the V1 KMCApi hook path. fireV2GameStart returns
-        // true when it found a V2 registration and dispatched the event.
-        if (!fireV2GameStart(gameId)) {
-            // Legacy V1 path — PreGameAnnouncer countdown + V1 onGameStart hooks.
+        // Every KMC game listens for GameStartEvent. A game that never registered itself still gets the plain KMCApi hook.
+        if (!fireGameStart(gameId)) {
             plugin.getApi().fireGameStart(gameId);
         }
 
@@ -149,20 +146,13 @@ public class GameManager {
     }
 
     /**
-     * Bridges {@code /kmcauto} to the V2 game framework.
+     * Tells the plugin of this game to start: every game extends {@code AbstractGamePlugin} (or follows its example) and listens for
+     * {@link nl.kmc.core.event.GameStartEvent}.
      *
-     * <p>All current minigames extend {@code AbstractGamePlugin} and listen for
-     * {@code nl.kmc.core.event.GameStartEvent} (fired with a {@code GameRegistration}).
-     * This dispatches that event so the V2 game manager resets its arena and
-     * starts — exactly as if the V2 tournament engine had launched it.
-     *
-     * @return true if a V2 registration was found and the event was fired.
+     * @return false when no plugin registered this game
      */
-    private boolean fireV2GameStart(String gameId) {
-        var coreV2 = Bukkit.getPluginManager().getPlugin(nl.kmc.core.KMCConstants.CORE_V2_PLUGIN_NAME);
-        if (!(coreV2 instanceof nl.kmc.core.KMCCorePlugin v2)) return false;
-
-        var registry = v2.getContainer().get(nl.kmc.core.service.GameRegistryService.class);
+    private boolean fireGameStart(String gameId) {
+        var registry = plugin.getServices().get(nl.kmc.core.service.GameRegistryService.class);
         var regOpt   = registry.get(gameId);
         if (regOpt.isEmpty()) return false;
 
@@ -171,7 +161,7 @@ public class GameManager {
         int round = plugin.getTournamentManager().getCurrentRound();
         Bukkit.getPluginManager().callEvent(
                 new nl.kmc.core.event.GameStartEvent(regOpt.get(), round));
-        plugin.getLogger().info("[KMC] Dispatched V2 GameStartEvent for '" + gameId + "'.");
+        plugin.getLogger().info("[KMC] Dispatched GameStartEvent for '" + gameId + "'.");
         return true;
     }
 
@@ -248,11 +238,18 @@ public class GameManager {
 
     /** Games toggled on for this tournament's rotation (see /kmcauto's setup menu). */
     public List<KMCGame> getEnabledGames() {
-        return games.values().stream()
+        return getAllGames().stream()
                 .filter(g -> plugin.getConfig().getBoolean("games.list." + g.getId() + ".enabled", true))
-                // finale-only games (Dodgebolt) are never part of the voting rotation
-                .filter(g -> !plugin.getConfig().getBoolean("games.list." + g.getId() + ".finale-only", false))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * Leaves out games whose plugin is not loaded: a server config.yml is never overwritten, so it can still list a game whose
+     * jar was removed. When no game at all is known as loaded (the registry is unavailable) the list is returned unchanged.
+     */
+    static List<KMCGame> installedOnly(Collection<KMCGame> all, java.util.function.Predicate<String> loaded) {
+        List<KMCGame> installed = all.stream().filter(g -> loaded.test(g.getId())).collect(Collectors.toList());
+        return installed.isEmpty() ? new ArrayList<>(all) : installed;
     }
 
     // ----------------------------------------------------------------
@@ -476,7 +473,10 @@ public class GameManager {
     public KMCGame getNextGame()                        { return nextGame; }
     public boolean isVotingActive()                     { return votingActive; }
     public List<KMCGame> getVoteOptions()               { return voteOptions != null ? voteOptions : new ArrayList<>(); }
-    public Collection<KMCGame> getAllGames()            { return Collections.unmodifiableCollection(games.values()); }
+    /** Every game the server can play (listed in config.yml and with its plugin loaded). */
+    public List<KMCGame> getAllGames() {
+        return installedOnly(games.values(), id -> nl.kmc.kmccore.host.HostValues.registration(id).isPresent());
+    }
     public KMCGame getGame(String id)                   { return games.get(id); }
     public boolean isGameActive()                       { return activeGame != null; }
     public Set<String> getPlayedGamesThisTournament()   { return Collections.unmodifiableSet(playedGamesThisTournament); }

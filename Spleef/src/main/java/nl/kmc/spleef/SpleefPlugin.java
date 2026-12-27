@@ -106,11 +106,6 @@ public final class SpleefPlugin extends AbstractGamePlugin {
         if (powerupSpawner      != null) powerupSpawner.stop();
     }
 
-    @Override
-    protected void onV1GameStart(String gameId) {
-        // No V1 game manager — V1 path is a no-op after migration.
-    }
-
     // ── Getters ───────────────────────────────────────────────────────────────
 
     public ArenaManager       getArenaManager()    { return arenaManager; }

@@ -89,13 +89,6 @@ sb:
     out: "&7Jij bent &cUitgeschakeld"
     it: "&c&l⚠ JIJ HEBT DE BOM!"
     safe: "&a&lVeilig — ren weg!"
-  mob:
-    your-team: "&e&lJOUW TEAM"
-    wave: "&7Golf &e{0}"
-    mobs-left: "&7Mobs over &c{0}"
-    mob-kills: "&7Mob-kills &a{0}"
-    teams: "&6&lTEAMS — golven"
-    team-entry: " &7{0} &8- &egolf {1}"
   tgttos:
     round: "&7Ronde &e{0}&7/&e{1}"
     time: "&7Tijd &f{0}s"
@@ -125,11 +118,6 @@ sb:
     stage: "&7Stage &e{0}"
     finished: "&7Status &aGefinisht"
     busy: "&7Status &eBezig"
-  elytra:
-    checkpoints: "&7Checkpoints &e{0}"
-    checkpoints-of: "&7Checkpoints &e{0}&7/&e{1}"
-    finished: "&7Status &aGefinisht"
-    flying: "&7Status &eVliegend"
   bingo:
     your-team: "&e&lJOUW TEAM"
     squares: "&7Vakjes &a{0}"
@@ -319,7 +307,6 @@ auto:
   start-in: "&6[KMC] &eToernooi start over &6{0}&e!"
   repeat-done: "&6[KMC] &e{0} &7— spel &e{1}&7/&e{2} &7klaar. Volgende start zo..."
   midbreak: "&6&l[KMC] &eHalverwege het toernooi! &7Pauze van &f{0}&7 — een admin kan hem overslaan met &e/kmcauto skip&7."
-  finale-unconfigured: "&e[KMC] &7De finale-game &e{0} &7is niet geconfigureerd ({1}) — het toernooi eindigt op punten."
   rerun: "&6&l[KMC] &e{0} &7wordt opnieuw gespeeld — punten van deze game zijn teruggedraaid."
   break-skipped: "&6[KMC] &7Pauze overgeslagen door een admin."
   pause-queued: "&6[KMC] &ePauze aangevraagd — het toernooi pauzeert na deze game."
@@ -573,111 +560,6 @@ hitw:
 
 
 
-# ── Mob Mayhem ────────────────────────────────────────────────────────────────
-mm:
-  class:
-    title: "Kies je klasse"
-    picked: "&aJe koos &f{0}"
-    you-are: "&7Jouw klasse: {0}"
-    tank:
-      name: "&6&lTANK"
-      desc1: "&7Veel harten, een schild en zware kleding."
-      desc2: "&7Houdt de mobs bezig voor de rest."
-    healer:
-      name: "&a&lHEALER"
-      desc1: "&7Heelt je team om zich heen."
-      desc2: "&7Heilstaf: een grote heal om de 25 seconden."
-    gunner:
-      name: "&b&lSCHUTTER"
-      desc1: "&7Sterke boog, pijlen die terugkomen."
-      desc2: "&7Minder harten, dus blijf achter de tank."
-    staff: "&a&lHeilstaf &7(rechtsklik)"
-    staff-used: "&aJe heelde {0} spelers"
-    staff-cooldown: "&cHeilstaf nog {0}s"
-  intro: "&4&l[Mob Mayhem] &eOverleef de golven! Het team dat het langst standhoudt wint!"
-  intro-sub: "&cOverleef de golven"
-  tut:
-    "1": "&4&l» &fOverleef zoveel mogelijk golven mobs samen met je team."
-    "2": "&4&l» &fElke golf wordt moeilijker — let op speciale modifiers!"
-    "3": "&4&l» &fPak powerups op voor tijdelijke boosts."
-    "4": "&4&l» &fGa je dood? Dan kijk je de rest van de wedstrijd toe."
-  revived:
-    title: "&a&lTERUG!"
-    sub: "&7Je team heeft je teruggehaald"
-  revived-chat: "&4[Mob Mayhem] &a{0} &7is teruggehaald door een teamgenoot!"
-  no-arena: "&4[Mob Mayhem] &cTeam {0} &ckon niet starten (arena ontbreekt)."
-  time-limit: "&4[Mob Mayhem] &eTijdslimiet bereikt — de game eindigt."
-  grace-over: "&4[Mob Mayhem] &eEen team heeft alle golven gehaald en de wachttijd is voorbij — einde!"
-  wave-cleared: "&4[Mob Mayhem] &eTeam {0} &ahaalde golf {1}! &8(+{2} ptn elk)"
-  all-cleared: "&4&l[Mob Mayhem] &eTeam {0} &6haalde ALLE golven! Ongelofelijk!"
-  others-grace: "&4[Mob Mayhem] &7De andere teams hebben nog &f{0}s&7 om verder te komen."
-  team-out: "&4☠ &7Team {0} &7is uitgeschakeld!"
-  player-out: "&c☠ &7{0} is uitgeschakeld op golf {1}"
-  glow: "&4[Mob Mayhem] &eDe laatste mobs gloeien — maak ze af!"
-  wave:
-    title: "&6&lGolf {0}"
-    line: "&6Golf {0}: &e{1}"
-  bloodmoon:
-    title: "&4&l🌕 BLOEDMAAN"
-    sub: "&cDe mobs zijn nu véél gevaarlijker..."
-  compass:
-    name: "&6&lSpectator-kompas"
-    lore1: "&7Rechtsklik: kies een speler om naar toe te gaan"
-    lore2: "&8Werkt voor alle teams en arena's"
-    gone: "&c[Mob Mayhem] Die speler is niet meer beschikbaar."
-    watching: "&4[Mob Mayhem] &7Je kijkt nu mee met &f{0}&7."
-    menu: "&6&lKies een speler"
-    team: "&7Team: &f{0}"
-    wave: "&7Golf: &f{0}"
-    click: "&aKlik om naar toe te gaan"
-    nobody: "&7[Mob Mayhem] Er is niemand meer om naar te kijken."
-  upgrade:
-    title: "&4&lKies je upgrade"
-    offer: "&4[Mob Mayhem] &eGolf {0} gehaald! &7Kies een upgrade ({1}s) — hij blijft de rest van de game."
-    timeout: "&7Tijd om — willekeurige upgrade gekozen."
-    level: "&7(niveau {0})"
-    click: "&aKlik om te kiezen"
-    picked: "&4[Mob Mayhem] &aUpgrade: &e{0}"
-    mate-picked: "&4[Mob Mayhem] &7{0} koos &e{1}&7."
-  perk:
-    weapon:
-      name: "Sterker wapen"
-      desc: "Je zwaard en bijl worden een tier beter (hout → steen → ijzer → diamant)."
-    armor:
-      name: "Sterker harnas"
-      desc: "Je hele harnas wordt een tier beter (leer → maliën → ijzer → diamant)."
-    sharp:
-      name: "Scherpte"
-      desc: "Je zwaard krijgt Sharpness (+1 per keer)."
-    hearts:
-      name: "Extra harten"
-      desc: "+2 harten maximale gezondheid en je wordt direct genezen."
-    speed:
-      name: "Snelle voeten"
-      desc: "Permanente snelheid voor de rest van de game."
-    bow:
-      name: "Boogschutter"
-      desc: "Betere boog (Power) en 32 extra pijlen."
-    feast:
-      name: "Festijn"
-      desc: "6 gouden appels en 16 gekookte biefstuk."
-    medic:
-      name: "Medic"
-      desc: "Volledig genezen + 4 extra absorptie-harten voor de volgende golf."
-    revive:
-      name: "Wederopstanding"
-      desc: "Een gevallen teamgenoot komt terug in het gevecht."
-  powerup:
-    picked: "&b✦ &7Je hebt &b{0} &7opgepakt!"
-    speed: "Snelheid"
-    strength: "Kracht"
-    regeneration: "Regeneratie"
-    resistance: "Weerstand"
-    absorption: "Absorptie"
-    instant_health: "Genezing"
-    fire_element: "Vuur-element"
-    ice_element: "IJs-element"
-
 # ── Skybound Sprint (de voormalige Parkour Warrior) ───────────────────────────
 sprint:
   intro-sub: "&bRace door de wolken, kies je route"
@@ -721,121 +603,6 @@ sprint:
   result:
     done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} val(len)&8)"
     dnf: "  &7#{0} &f{1} &8— &cniet gefinisht &8(&7checkpoint {2}/{3}&8)"
-
-# ── Floor Is Falling ──────────────────────────────────────────────────────────
-floor:
-  intro-sub: "&cDe vloer stort in, daal af"
-  tut:
-    "1": "&c&l» &fDe vloer onder je stort stuk voor stuk in, van boven naar beneden."
-    "2": "&c&l» &fDaal af door de niveaus: spring tussen de platforms en kies je route."
-    "3": "&c&l» &fEen oranje en daarna rood platform stort bijna in: weg daar!"
-    "4": "&c&l» &fDe veilige route is langzamer, een shortcut is sneller maar riskanter."
-    "5": "&c&l» &fValt je in de leegte? Bij Descent ga je terug naar je checkpoint met een tijdstraf, bij Last Survivors ben je uit."
-    "6": "&c&l» &fDescent: eerst bij de finish onderaan wint. Survivors: de laatste die overblijft wint."
-    "7": "&c&l» &fBlokken waar je op staat vallen kort daarna weg, net als bij TNT Run: blijf in beweging!"
-  go:
-    title: "&c&lDAAL AF!"
-    descent: "&7Eerst bij de finish onderaan"
-    survivors: "&7Blijf in beweging: wie het langst blijft staan wint"
-  warn: "&c⚠ De vloer van niveau {0} stort zo in!"
-  level: "&eNiveau {0}/{1}"
-  cp: "&c✔ Checkpoint {0}/{1}"
-  finish-missing: "&c✘ Je mist nog {0} checkpoint(s) voordat je mag finishen!"
-  finished: "&c&l[Floor] &e{0} &cfinisht als &6#{1} &7({2})"
-  finish:
-    title: "&c&lGEFINISHT! &6#{0}"
-    sub: "&7{0}"
-  void-msg: "&c✘ Je viel de leegte in! &7Terug naar je checkpoint (+{0} s straf)."
-  void-sub: "&c+{0} s straf"
-  out: "&c[Floor] &e{0} &7is uit!"
-  token: "&e✦ Token! &7+{0} ptn"
-  sb:
-    time: "&7Tijd &f{0}"
-    level: "&7Niveau &c{0}&7/&f{1}"
-    cp: "&7Checkpoint &c{0}&7/&f{1}"
-    penalty: "&7Straf &c+{0}s"
-    alive: "&7Over &a{0}&7/&f{1}"
-    next: "&7Instorting over &c{0}s"
-    none: "&7Alles is ingestort"
-    top: "&7{0}. &f{1} &8— &cniveau {2}"
-    top-done: "&7{0}. &f{1} &8— &a{2}"
-  results: "&c&l═══ Floor Is Falling — uitslag ═══"
-  result:
-    done: "  &7#{0} &f{1} &8— &a{2} &8(&7{3} val(len)&8)"
-    dnf: "  &7#{0} &f{1} &8— &cniet gefinisht &8(&7niveau {2}&8)"
-    alive: "  &7#{0} &f{1} &8— &aover tot het eind &8(&7niveau {2}&8)"
-    out: "  &7#{0} &f{1} &8— &cuit &8(&7niveau {2}&8)"
-
-# ── Maze Protocol ─────────────────────────────────────────────────────────────
-maze:
-  intro-sub: "&3Vier rollen, één doolhof, praat met elkaar"
-  tut:
-    "1": "&3&l» &fJe team loopt door een eigen doolhof met meerdere verdiepingen. Het eerste team bij de uitgang wint."
-    "2": "&3&l» &fOp de weg naar de uitgang zitten poorten: sleutelsloten, codeslotten, schakelaars, drukplaten en stroomsloten."
-    "3": "&3&l» &fJullie hebben elk een andere rol en zien andere dingen. Praat met elkaar, want niemand kan het alleen!"
-    "4": "&3&l» &fNavigator: de kaart (item). Scout: de aanwijzingen en geheime muren. Engineer: schakelaars, hendels en toetsenbord. Runner: sleutels en energiecellen."
-    "5": "&3&l» &fDe code en de schakelvolgorde staan op borden die alleen de Scout ziet. De Engineer voert ze in."
-    "6": "&3&l» &fLiften (blauwe platen) brengen je naar een andere verdieping. Een gekraste muur verbergt een bonuskamer."
-    "7": "&3&l» &fEen foute code of volgorde kost tijd. Plaats 1 krijgt de meeste punten, daarna 10 minder. /mazerole toont je rol."
-  map:
-    item: "&3&lKaart van het doolhof"
-    lore: "&7Rechtsklik om de kaart te openen"
-    title: "&3Kaart — verdieping {0}/{1}"
-    floor: "&fVerdieping {0}"
-  role:
-    header: "&3&l[Maze] &fJouw rol: {0}"
-    sub: "&7Praat met je team, jullie zien niet hetzelfde"
-    navigator:
-      name: "&b&lNavigator"
-      desc: "&7Jij hebt de &bkaart&7 (rechtsklik het item): routes, liften, poorten en soorten kamers. De codes ken je niet. Wijs je team de weg."
-    scout:
-      name: "&a&lScout"
-      desc: "&7Jij verkent. Alleen jij ziet de &aaanwijzingen&7 (codecijfers, schakelvolgorde, drukplaten) en kunt &agekraste muren&7 openen voor bonuskamers. Vertel wat je ziet!"
-    engineer:
-      name: "&e&lEngineer"
-      desc: "&7Jij bedient de &eschakelaars, hendels en het toetsenbord&7. Je krijgt van de Scout te horen wat je moet doen."
-    runner:
-      name: "&d&lRunner"
-      desc: "&7Jij ziet en pakt de &dsleutels en energiecellen&7 en brengt ze naar het juiste slot (rechtsklik het slot)."
-  no-game: "&cEr loopt geen Maze Protocol."
-  lift: "&b↕ Verdieping {0}"
-  item-taken: "&7Je hebt een {0} &7opgepakt. Breng hem naar het slot."
-  item:
-    lore: "&7Rechtsklik het bijbehorende slot"
-  need-role: "&c✘ Dit kan alleen de {0}&c!"
-  gate:
-    need-key: "&c✘ Dit slot heeft een {0} &csleutel nodig (Runner)."
-    need-power: "&c✘ Dit slot heeft een energiecel nodig (Runner)."
-    info-switches: "&7Deze poort gaat open met de schakelaars (Engineer), in de goede volgorde."
-    info-plates: "&7Twee spelers moeten tegelijk op de twee drukplaten staan."
-    info-lever: "&7Deze poort gaat open met een hendel in een andere kamer (Engineer)."
-  wrong-order: "&c✘ Verkeerde schakelvolgorde! &7+{0} s straf. Begin opnieuw."
-  wrong-code: "&c✘ Verkeerde code! &7+{0} s straf."
-  timed-open: "&6⏱ De poort is {0} seconden open. Snel erdoor!"
-  timed-closed: "&6De poort is weer dicht."
-  secret-open: "&7De gekraste muur brokkelt af."
-  gate-open: "&3[Maze] &aPoort {0} is open! &7({1}/{2})"
-  exit-locked: "&cDe uitgang is nog dicht: los eerst poort {0} op."
-  gate-open-title: "&aPoort {0} open"
-  plates-hold: "&aHoud vast... {0}%"
-  bonus-found: "&e★ Geheime kamer gevonden!"
-  finished: "&3&l[Maze] {0} &bbereikt de uitgang als &6#{1} &7({2})"
-  finish:
-    title: "&3&lUITGANG BEREIKT! &6#{0}"
-    sub: "&7{0}"
-  roles-changed: "&e⚠ Een teamgenoot is weg: de rollen zijn opnieuw verdeeld."
-  sb:
-    time: "&7Tijd &f{0}"
-    gates: "&7Poorten &3{0}&7/&f{1}"
-    bonus: "&7Bonus &e{0}&7/&f{1}"
-    penalty: "&7Straf &c+{0}s"
-    role: "&7Rol {0}"
-    top: "&7{0}. {1} &8— &3{2}&7/{3}"
-    top-done: "&7{0}. {1} &8— &a{2}"
-  results: "&3&l═══ Maze Protocol — uitslag ═══"
-  result:
-    done: "  &7#{0} {1} &8— &a{2} &8(&7{3} foutje(s)&8)"
-    dnf: "  &7#{0} {1} &8— &cuitgang niet bereikt &8(&7poorten {2}/{3}&8)"
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
@@ -1024,7 +791,7 @@ tgttos:
   hud-race: " &8| &7race naar de finish!"
   leader: "&6👑 KOPLOPER"
 
-# ── Regie: ready-check en finale ──────────────────────────────────────────────
+# ── Regie: ready-check ────────────────────────────────────────────────────────
 director:
   ready:
     header: "&6&l═══════ ⚡ READY CHECK ⚡ ═══════"
@@ -1045,12 +812,6 @@ director:
     no-team: "&cJe zit niet in een team dat nu ready moet melden."
     purpose:
       next: "de volgende game"
-      finale: "de FINALE"
-  finale:
-    header: "&6&l🏆 DE FINALE 🏆"
-    versus: "{0} &7tegen {1}"
-    points: "&7Stand: &e{0} &7- &e{1} &7punten"
-    title: "&6&l🏆 FINALE"
 
 # ── Score-rapport, awards, credits, feedback, statsbook, records ──────────────
 score:
@@ -1194,7 +955,6 @@ presenter:
   prefix: "&6&l🎙 &e"
   next-game: "Volgende game: &f{0}&e! {1}"
   game-result: "Game afgelopen — &f{0}&e gewonnen door {1}&e!"
-  finale: "Het is zover! De finale tussen {0}&e en {1}&e!"
   champions: "En de kampioen is... {0}&e!"
   custom: "{0}"
 
@@ -1232,35 +992,6 @@ consolation:
   item-lore: "&7Voor het team dat altijd meedoet."
 
 # ── Lobbygames ────────────────────────────────────────────────────────────────
-# ── Rising Inferno ────────────────────────────────────────────────────────────
-inferno:
-  intro-sub: "&cKlim sneller dan de lava stijgt"
-  tut:
-    "1": "&c&l» &fKlim naar de top van de toren — de lava komt omhoog."
-    "2": "&c&l» &fKies: de &blange, veilige route &fof de &ckorte, riskante route&f."
-    "3": "&c&l» &fDe riskante route heeft &dbonus-orbs &fmet extra punten en effecten."
-    "4": "&c&l» &fWie onder het lava-oppervlak komt, is eruit. Eerste op de top wint!"
-  go-sub: "&7De lava stijgt — niet omkijken!"
-  warn: "&c🔥 Lava {0} blokken onder je!"
-  finished: "&c[Rising Inferno] &e{0} &7bereikt de top als &6#{1} &8({2})"
-  burned: "&c🔥 &7{0} &7is verbrand!"
-  fell: "&c☠ &7{0} &7is in de diepte gevallen."
-  quit: "&c☠ &7{0} &7heeft het spel verlaten."
-  out:
-    title: "&c&l🔥 VERBRAND"
-    sub: "&7Je kwam {0}% van de toren omhoog"
-  orb: "&d✦ Bonus-orb! &a+{0} punten &8({1}/{2})"
-  final: "&c&lRising Inferno — uitslag"
-  reached: "{0}% omhoog"
-  sb:
-    alive: "&7Over: &e{0}&7/&e{1}"
-    lava: "&7Lava: &c{0} &7blokken"
-    rises: "&7Stijgsnelheid: &f{0}/s"
-    finished: "&aGefinisht als #{0}"
-    out: "&cUitgeschakeld"
-    height: "&7Hoogte: &e{0}%"
-    orbs: "&7Orbs: &d{0}&7/&d{1}"
-
 # ── Golf 5: platform ──────────────────────────────────────────────────────────
 platform:
   first-join: "&6&lWelkom! &7Kies je taal in het menu — Choose your language in the menu."
@@ -1731,70 +1462,6 @@ bomberman:
     kills: "&7Opgeblazen &c{0} &7· kratten &f{1}"
     top-alive: "&a{0} &c{1}"
     top-out: "&8{0} &c{1}"
-
-crown:
-  moved: "&6♛ Een kroon is verplaatst!"
-  intro-sub: "&6Pak de kroon en houd hem vast"
-  tut:
-    "1": "&6&l» &fEr liggen meerdere kronen in de arena: loop erheen om er een op te zetten."
-    "2": "&6&l» &fZolang je een kroon draagt scoor je punten en verdient je team energie."
-    "3": "&6&l» &fSla een kroondrager een paar keer of schakel hem uit: dan pak jij de kroon."
-    "4": "&6&l» &fGebruik de nether star voor vaardigheden — alleen als jouw team een kroon draagt."
-  menu-item: "&6&lKroon-vaardigheden"
-  menu:
-    cost: "Kosten: {0} energie"
-    ready: "Beschikbaar"
-  ability:
-    double-down:
-      name: "Double Down"
-      desc: "Je objective-punten tellen dubbel"
-    lockdown:
-      name: "Lockdown"
-      desc: "Sluit gebieden voor de andere teams"
-    overdrive:
-      name: "Overdrive"
-      desc: "Je team loopt tijdelijk sneller"
-    bounty:
-      name: "Bounty"
-      desc: "Prijs op het sterkste vijandelijke team"
-    fortify:
-      name: "Fortify"
-      desc: "Je team krijgt tijdelijk verdediging"
-  err:
-    not-running: "&cDe game loopt niet."
-    not-active: "&cJe doet nu niet mee."
-    no-crown: "&cAlleen als jouw team een kroon draagt."
-    cooldown: "&cNog op cooldown."
-    energy: "&cNiet genoeg energie."
-    already-active: "&cDit effect is al actief."
-    no-lockdown-zone: "&cEr is geen lockdown-zone ingesteld."
-    no-target: "&cEr is geen geldig doelwit."
-  activated: "&6[Crown] &e{0} &7activeert &f{1} {2}"
-  bounty-paid: "&6+{0} punten bounty!"
-  captured: "&6[Crown] &e{0} &7pakt de kroon!"
-  takeover: "&6[Crown] &e{0} &7neemt de kroon over van {1}&7!"
-  neutral: "&6[Crown] &7De kroon is weer neutraal."
-  item: "&6&l♛ KROON"
-  picked: "&6[Crown] &e{0} &7zet een kroon op!"
-  stolen: "&6[Crown] &e{0} &7pakt de kroon van &e{1}&7!"
-  dropped: "&6[Crown] &e{0} &7verliest de kroon — hij ligt op de grond!"
-  hit: "&6Kroon-hit &e{0}&7/&e{1}"
-  hit-victim: "&cJe kroon wordt aangevallen &e{0}&7/&e{1}"
-  lockdown-over: "&6[Crown] &7Lockdown voorbij."
-  locked-out: "&cDit gebied is gesloten (Lockdown)."
-  results: "&6&l═══ Crown Control — uitslag ═══"
-  sb:
-    time: "&7Tijd &f{0}"
-    holder: "&7Kroon: {0}"
-    crowns: "&7Kronen &6{0} &8(van {2}, {1} gedragen)"
-    wearing: "&6♛ Jij draagt een kroon &8(hits {0}/{1})"
-    locked: "&7Beschermd &e{0}s"
-    capturing: "&7Capture &e{0}%"
-    team: "&7Team &a{0}"
-    energy: "&7Energie &b{0}&7/&b{1}"
-    double: "&6Double Down &e{0}s"
-    bounty: "&cBounty op {0}"
-    you: "&7Jouw bijdrage &f{0}"
 
 # ── Statistieken over toernooien heen: ranglijst en records per game, vrienden, doelen, vergelijken, heatmap, export ──
 sx:

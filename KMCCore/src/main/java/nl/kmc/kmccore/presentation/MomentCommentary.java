@@ -42,7 +42,7 @@ public final class MomentCommentary implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onObjective(GameObjectiveEvent event) {
         switch (event.getType()) {
-            case BOSS_KILLED, KILL_MILESTONE_LEGENDARY, LAST_STANDING ->
+            case BOSS_KILLED, LAST_STANDING ->
                     announce(event.getPlayer(), event.getType().name().toLowerCase(), event.getGameId());
             default -> { }
         }

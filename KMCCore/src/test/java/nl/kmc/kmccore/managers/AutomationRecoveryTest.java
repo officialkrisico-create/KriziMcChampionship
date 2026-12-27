@@ -12,7 +12,7 @@ class AutomationRecoveryTest {
 
     private static AutomationManager.PreGameState sample() {
         return new AutomationManager.PreGameState("quake_craft", "auto-pre-quake_craft-3", "medals:\n  a: 1\n",
-                1, 2, 2, "quake_craft", 1, 1, true, 1.5, false, List.of("red", "blue"), 120, 4, 9);
+                1, 2, 2, "quake_craft", 1, 1, true, 1.5, 120, 4, 9);
     }
 
     @Test

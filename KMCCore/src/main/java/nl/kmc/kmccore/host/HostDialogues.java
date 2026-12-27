@@ -23,7 +23,7 @@ public final class HostDialogues {
             "team_score", "player_score", "leaderboard_position", "leaderboard_leader", "leader_points",
             "winner", "top_team_1", "top_team_2", "top_team_3", "team_count", "round", "rounds", "gap",
             "second", "tournament_name", "games_played", "games_total", "top_player", "top_player_points", "climber", "climber_places",
-            "game_winner", "finalist_a", "finalist_b", "place", "place_team", "place_points", "host",
+            "game_winner", "place", "place_team", "place_points", "host",
             "team_slogan", "team_members", "editions", "last_champion", "last_edition", "titles_leader", "titles_count",
             "award_mvp", "award_killer", "award_winner", "award_teammate", "award_comeback", "award_team_wins",
             "seats", "seats_word", "seats_cap",
