@@ -176,7 +176,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
             org.bukkit.Bukkit.broadcastMessage(nl.kmc.kmccore.util.MessageUtil.color("  &6&l★ GAME MVP ★  &e" + mvpName + teamPart));
             org.bukkit.Bukkit.broadcastMessage(nl.kmc.kmccore.util.MessageUtil.color("&8&m                              "));
             org.bukkit.entity.Player mp = org.bukkit.Bukkit.getPlayer(mvp);
-            if (mp != null) mp.sendTitle("§6§l★ MVP ★", "§eJij was de MVP van deze game!", 8, 50, 12);
+            if (mp != null) mp.sendTitle(plugin.getLanguageManager().tr(mp, "game.mvp-title"), plugin.getLanguageManager().tr(mp, "game.mvp-sub"), 8, 50, 12);
             for (org.bukkit.entity.Player pl : org.bukkit.Bukkit.getOnlinePlayers())
                 pl.playSound(pl.getLocation(), org.bukkit.Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
@@ -203,6 +203,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         @Override
         public void announceElimination(UUID victim, UUID killer, String gameId) {
             try { plugin.getCamService().killCam(victim, killer, gameId); } catch (Throwable ignored) { }
+            try { plugin.getKillFeed().onElimination(victim, killer, gameId); } catch (Throwable ignored) { }
         }
 
         @Override
@@ -214,6 +215,17 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
                     plugin.getClipMarkers().add("finish", (fp != null ? fp.getName() : "?") + " wins the race ("
                             + gameId + ")", fp != null ? fp.getName() : null);
             } catch (Throwable ignored) { }
+        }
+
+        @Override
+        public long bestSector(String gameId, String trackId, int sector, UUID player) {
+            return plugin.getTrackRecords().best(gameId, trackId, sector, player);
+        }
+
+        @Override
+        public long recordSectorMs(String gameId, String trackId, int sector) {
+            var t = plugin.getTrackRecords().record(gameId, trackId, sector);
+            return t == null ? -1 : t.millis();
         }
 
         @Override

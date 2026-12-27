@@ -85,6 +85,14 @@ keeper:
   save-window-seconds: 3     # an opponent played the ball at most this long ago
   save-min-speed: 7          # slower balls are no shot
 
+# After a goal the last seconds of the ball are shown again (slowly) by a glowing copy of the ball with a trail, while the goal is celebrated.
+replay:
+  enabled: true
+  speed: 0.5                  # 1 = real time, 0.5 = half speed
+
+# Curl: flick the camera while you kick (turn right = the ball curls right, turn left = left). Off with curl-enabled: false.
+# controls.curl-per-degree: how much curl a degree of turning gives (radians per second); the dead zone ignores small turns.
+
 # The ball: big, lively, rolls on and bounces off the floor and the walls (like Rocket League).
 physics:
   radius: 0.6

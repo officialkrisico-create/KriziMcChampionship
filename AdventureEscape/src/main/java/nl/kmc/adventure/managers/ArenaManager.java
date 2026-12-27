@@ -29,6 +29,9 @@ public class ArenaManager {
     private Location finishPos1, finishPos2;
     private int laps;
 
+    /** Shortcut gates (see {@link nl.kmc.adventure.models.Shortcut}). */
+    private final List<nl.kmc.adventure.models.Shortcut> shortcuts = new ArrayList<>();
+
     /** Ordered list of checkpoints. Index in list = (checkpoint number - 1). */
     private final List<Checkpoint> checkpoints = new ArrayList<>();
 
@@ -79,6 +82,17 @@ public class ArenaManager {
             }
         }
 
+        shortcuts.clear();
+        ConfigurationSection scSection = cfg.getConfigurationSection("arena.shortcuts");
+        if (scSection != null) {
+            for (String id : scSection.getKeys(false)) {
+                ConfigurationSection sc = scSection.getConfigurationSection(id);
+                if (sc == null) continue;
+                shortcuts.add(new nl.kmc.adventure.models.Shortcut(id, sc.getInt("from", 0), sc.getInt("to", 0),
+                        sc.getLocation("pos1"), sc.getLocation("pos2")));
+            }
+        }
+
         plugin.getLogger().info("Loaded " + checkpoints.size() + " checkpoints, "
                 + spawns.size() + " spawns, " + laps + " laps.");
     }
@@ -101,7 +115,46 @@ public class ArenaManager {
             cfg.set(path + ".pos2", cp.getPos2());
         }
 
+        cfg.set("arena.shortcuts", null);
+        for (var sc : shortcuts) {
+            String path = "arena.shortcuts." + sc.getId();
+            cfg.set(path + ".from", sc.getFrom());
+            cfg.set(path + ".to", sc.getTo());
+            cfg.set(path + ".pos1", sc.getPos1());
+            cfg.set(path + ".pos2", sc.getPos2());
+        }
+
         plugin.saveConfig();
+    }
+
+    // ----------------------------------------------------------------
+    // Shortcuts
+    // ----------------------------------------------------------------
+
+    public List<nl.kmc.adventure.models.Shortcut> getShortcuts() { return Collections.unmodifiableList(shortcuts); }
+
+    public nl.kmc.adventure.models.Shortcut getShortcut(String id) {
+        for (var sc : shortcuts) if (sc.getId().equalsIgnoreCase(id)) return sc;
+        return null;
+    }
+
+    /** Adds or replaces a shortcut (its gate corners are set afterwards with pos1 / pos2). */
+    public void putShortcut(nl.kmc.adventure.models.Shortcut sc) {
+        shortcuts.removeIf(o -> o.getId().equalsIgnoreCase(sc.getId()));
+        shortcuts.add(sc);
+        save();
+    }
+
+    public boolean removeShortcut(String id) {
+        boolean had = shortcuts.removeIf(o -> o.getId().equalsIgnoreCase(id));
+        if (had) save();
+        return had;
+    }
+
+    /** The shortcut gate at a position, or null. */
+    public nl.kmc.adventure.models.Shortcut getShortcutAt(Location loc) {
+        for (var sc : shortcuts) if (sc.contains(loc)) return sc;
+        return null;
     }
 
     // ----------------------------------------------------------------

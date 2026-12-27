@@ -34,7 +34,6 @@ public class PlayerKillListener implements Listener {
         if (active != null) {
             switch (active.getId()) {
                 case "skywars":
-                case "survival_games":
                 case "spleef_teams":
                 case "spleef":
                 case "quake_craft":

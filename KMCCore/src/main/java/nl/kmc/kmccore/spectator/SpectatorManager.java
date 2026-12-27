@@ -56,6 +56,28 @@ public class SpectatorManager implements Listener {
     private final Map<UUID, SpectatorContext> active = new HashMap<>();
     private final Map<UUID, UUID> followTarget = new HashMap<>();
     private BukkitTask followTask;
+    /** The third-person camera of a ghost that follows somebody: what it looks like, how far away, and where it is now. */
+    private static final class Cam {
+        ChaseCam.View view = ChaseCam.View.CHASE;
+        double distance = -1;                    // -1: spectator.follow.distance from the config
+        double orbit;
+        ChaseCam.Pose pose;
+    }
+    private final Map<UUID, Cam> cams = new HashMap<>();
+
+    private Cam camOf(Player p) { return cams.computeIfAbsent(p.getUniqueId(), k -> new Cam()); }
+
+    /** Chase (behind the player) or orbit (circling him): how a ghost sees the one it follows. */
+    public void setView(Player p, ChaseCam.View v) {
+        camOf(p).view = v;
+        p.sendMessage(tr(p, "spectator.view-set", v.name().toLowerCase(java.util.Locale.ROOT)));
+    }
+
+    /** How far behind the player the camera floats (2 to 14 blocks). */
+    public void setDistance(Player p, double d) {
+        camOf(p).distance = Math.max(2, Math.min(14, d));
+        p.sendMessage(tr(p, "spectator.distance-set", String.format("%.0f", camOf(p).distance)));
+    }
 
     public SpectatorManager(KMCCore plugin) {
         this.plugin = plugin;
@@ -97,13 +119,14 @@ public class SpectatorManager implements Listener {
 
     /** Leaves follow mode. */
     public void stopFollow(Player p) {
-        if (followTarget.remove(p.getUniqueId()) != null) p.sendMessage(tr(p, "spectator.follow-off"));
+        if (followTarget.remove(p.getUniqueId()) != null) { p.sendMessage(tr(p, "spectator.follow-off")); camOf(p).pose = null; }
     }
 
     /** Disables spectator mode — clears items, drops follow target. */
     public void disableSpectatorMode(Player p) {
         active.remove(p.getUniqueId());
         followTarget.remove(p.getUniqueId());
+        cams.remove(p.getUniqueId());
         p.getInventory().clear();
     }
 
@@ -317,18 +340,42 @@ public class SpectatorManager implements Listener {
                 if (viewer.getGameMode() == GameMode.SPECTATOR) {
                     if (followTick % 4 == 0) viewer.setSpectatorTarget(target);
                 } else if (nl.kmc.core.Ghosts.isGhost(viewer)) {
-                    // a ghost cannot ride along in spectator view: float a little above and behind the target
-                    var to = target.getLocation().clone().add(0, 3, 0);
-                    to.setDirection(target.getLocation().getDirection());
-                    viewer.teleport(to.subtract(target.getLocation().getDirection().setY(0).normalize().multiply(3)));
+                    chaseCamera(viewer, target);          // a ghost cannot ride along in spectator view: a third-person camera instead
                 }
             }
-        }, 5L, 5L);
+        }, 1L, 1L);
+    }
+
+    /** The third-person camera of a ghost: eases towards a spot behind (or around) the followed player and never sits inside a wall. */
+    private void chaseCamera(Player viewer, Player target) {
+        var cfg = plugin.getConfig();
+        Cam cam = camOf(viewer);
+        if (viewer.getWorld() != target.getWorld()) { viewer.teleport(target.getLocation()); cam.pose = null; return; }
+        double want = cam.distance > 0 ? cam.distance : cfg.getDouble("spectator.follow.distance", 5.0);
+        double height = cfg.getDouble("spectator.follow.height", 2.0) * Math.max(0.6, want / 5.0);
+        if (cam.view == ChaseCam.View.ORBIT) cam.orbit = (cam.orbit + cfg.getDouble("spectator.follow.orbit-degrees-per-tick", 1.5)) % 360;
+        var tl = target.getLocation();
+        var pose = ChaseCam.ideal(cam.view, tl.getX(), tl.getY(), tl.getZ(), tl.getYaw(), want, height, cam.orbit);
+        // a wall between the player and the camera pulls the camera in
+        var eye = target.getEyeLocation();
+        var toCam = new org.bukkit.util.Vector(pose.x() - eye.getX(), pose.y() - eye.getY(), pose.z() - eye.getZ());
+        double len = toCam.length();
+        if (len > 0.1) {
+            var hit = target.getWorld().rayTraceBlocks(eye, toCam.clone().normalize(), len, org.bukkit.FluidCollisionMode.NEVER, true);
+            if (hit != null && hit.getHitPosition() != null) {
+                double free = hit.getHitPosition().distance(eye.toVector());
+                double k = ChaseCam.clearDistance(len, free) / len;
+                pose = new ChaseCam.Pose(eye.getX() + toCam.getX() * k, eye.getY() + toCam.getY() * k, eye.getZ() + toCam.getZ() * k, pose.yaw(), pose.pitch());
+            }
+        }
+        cam.pose = cam.pose == null ? pose : ChaseCam.ease(cam.pose, pose, cfg.getDouble("spectator.follow.smoothing", 0.35));
+        viewer.teleport(new org.bukkit.Location(viewer.getWorld(), cam.pose.x(), cam.pose.y(), cam.pose.z(), cam.pose.yaw(), cam.pose.pitch()));
     }
 
     public void shutdown() {
         if (followTask != null) followTask.cancel();
         active.clear();
         followTarget.clear();
+        cams.clear();
     }
 }

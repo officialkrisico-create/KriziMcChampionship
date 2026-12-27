@@ -61,6 +61,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
     private final HitwConfig cfg;
     private final Arena arena;
     private final WallManager walls;
+    private final ChargedJump chargedJump;
 
     private final Map<UUID, PlayerState> players = new LinkedHashMap<>();
     private final List<BukkitTask> pending = new ArrayList<>();
@@ -69,14 +70,20 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
     private StandardStartFlow startFlow;
     private BossBar bossBar;
     private BukkitTask loop;
+    private PowerupOrbs orbs;
 
     private Random rnd = new Random();
+    /** Set with /hitw seed <n>: every round then builds the same walls in the same order (to reproduce a bug). */
+    private Long forcedSeed;
+    private long lastSeed;
     private PatternPlanner planner;
     private EventScheduler events;
 
     private int round, roundGen;
     private boolean roundActive;
     private long roundTicks, nextSpawnTick;
+    /** Players who are beside the platform (not over it) since this round tick: standing on a wall must not keep you alive. */
+    private final Map<UUID, Long> offSince = new LinkedHashMap<>();
     private int startedAlive;
     private double currentSpeed;
     private String nextWallLabel = "-";
@@ -88,6 +95,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         this.cfg = plugin.getHitwConfig();
         this.arena = plugin.getArenaManager().getArena();
         this.walls = new WallManager(plugin, cfg, arena);
+        this.chargedJump = new ChargedJump(plugin);
     }
 
     public WallManager getWallManager() { return walls; }
@@ -101,6 +109,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         round = 0; roundGen++; roundActive = false;
         walls.removeStrays();
         walls.clear();
+        if (orbs != null) orbs.clear();
         arena.buildPlatform();
 
         List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
@@ -123,7 +132,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
                     @Override public String introTitle() { return "§6§lHOLE IN THE WALL"; }
                     @Override public String introSubtitle() { return "@hitw.intro-sub"; }
                     @Override public List<String> defaultTutorialMessages() {
-                        return List.of("@hitw.tut.1", "@hitw.tut.2", "@hitw.tut.3", "@hitw.tut.4");
+                        return List.of("@hitw.tut.1", "@hitw.tut.2", "@hitw.tut.3", "@hitw.tut.4", "@hitw.tut.5", "@hitw.tut.6");
                     }
                     @Override public Location flyoverCenter() { return arena.centerLocation(); }
                     @Override public void onFinished() { beginRound(1); }
@@ -143,17 +152,22 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         final int gen = ++roundGen;
         roundActive = false;
         roundTicks = 0;
+        offSince.clear();
         creditedWalls.clear();
         cancelPending();
         stopLoop();
         walls.clear();
+        if (orbs != null) orbs.clear();
 
         cfg.load(plugin.getConfig());
-        rnd = new Random();
+        rnd = newRandom();
+        plugin.getLogger().info("[HITW] seed van deze ronde: " + lastSeed + (forcedSeed != null ? " (vast ingesteld)" : ""));
         planner = new PatternPlanner(cfg.patterns, cfg.directionsDeg, rnd);
         events  = new EventScheduler(cfg.events, cfg.eventsEnabled, cfg.eventsStartAfter,
                 cfg.eventsMinGap, cfg.eventsMaxGap, rnd);
         nextSpawnTick = Math.round(cfg.firstWallDelaySeconds * 20);
+        if (orbs == null) orbs = new PowerupOrbs(plugin, arena);
+        orbs.reset();
         currentSpeed = cfg.speedCurve.speedAt(0);
         eventLabel = "";
         refreshNextWallLabel(0, Modifiers.NONE);
@@ -237,14 +251,29 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         eventLabel = events.hasActive() ? events.activeEvents().get(0).title() : "";
 
         currentSpeed = (cfg.speedCurve.speedAt(t) + mods.speedBonus()) * mods.speedMult();
+        if (orbs != null) currentSpeed *= orbs.wallSpeedFactor(roundTicks);        // slow-motion orb
 
         trySpawnWall(t, mods);
         walls.advance(DT, currentSpeed);
+        tickPlatesAndOrbs();
         creditClearedWalls();
         resolvePlayers();
         refreshNextWallLabel(t, mods);
         if (roundTicks % 10 == 0) updateBossBar();
         checkRoundEnd();
+    }
+
+    /** Plates are opened and orbs picked up by the living players. */
+    private void tickPlatesAndOrbs() {
+        List<Player> alive = new ArrayList<>();
+        for (PlayerState ps : players.values()) {
+            if (!ps.isAlive()) continue;
+            Player p = Bukkit.getPlayer(ps.getUuid());
+            if (p != null && p.isOnline()) alive.add(p);
+        }
+        walls.tickPlates(alive.stream().map(Player::getLocation).toList());
+        if (orbs == null) orbs = new PowerupOrbs(plugin, arena);
+        orbs.tick(roundTicks, alive, rnd);
     }
 
     private void checkRoundEnd() {
@@ -275,6 +304,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         }
 
         walls.clear();
+        if (orbs != null) orbs.clear();
         showResults(survivors);
 
         final int gen = roundGen;
@@ -354,7 +384,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         double gapScale = Math.min(cfg.gapMaxScale,
                 1 + cfg.gapExtraPerPlayer * Math.max(0, alive - cfg.gapPlayersForBase)) * mods.gapScale();
 
-        Wall wall = walls.spawn(spec, walls.context(anchor, reach, gapScale, rnd));
+        Wall wall = walls.spawn(spec, walls.context(anchor, reach, gapScale, rnd, teamOrderFor(spec), teamMaterials()));
         double spacing = cfg.spacingBlocks * mods.spacingMult();
         nextSpawnTick = roundTicks + Math.max(10, Math.round(spacing / Math.max(1, currentSpeed * factor) * 20));
         announceWall(wall);
@@ -383,11 +413,69 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         return us.get(us.size() / 2);
     }
 
+    /** The ids of the teams that still have a living player, ordered from left to right (in the wall's frame) by where they stand: team gates. */
+    private List<String> teamOrderFor(WallSpec spec) {
+        double cos = Math.cos(spec.angleRad()), sin = Math.sin(spec.angleRad());
+        Map<String, double[]> sum = new LinkedHashMap<>();                 // team -> {sum of u, count}
+        for (PlayerState ps : players.values()) {
+            if (!ps.isAlive()) continue;
+            Player p = Bukkit.getPlayer(ps.getUuid());
+            String team = teamOf(ps.getUuid());
+            if (p == null || team == null) continue;
+            double dx = p.getLocation().getX() - arena.centerX(), dz = p.getLocation().getZ() - arena.centerZ();
+            double[] a = sum.computeIfAbsent(team, k -> new double[2]);
+            a[0] += -dx * sin + dz * cos;
+            a[1]++;
+        }
+        List<String> out = new ArrayList<>(sum.keySet());
+        out.sort(java.util.Comparator.comparingDouble(t -> sum.get(t)[0] / Math.max(1, sum.get(t)[1])));
+        return out;
+    }
+
+    private String teamOf(java.util.UUID id) {
+        try { return api.teams().getTeamByPlayer(id).map(t -> t.getId()).orElse(null); } catch (Throwable t) { return null; }
+    }
+
+    /** Team id -> the concrete block of the team's colour. */
+    private Map<String, String> teamMaterials() {
+        Map<String, String> m = new LinkedHashMap<>();
+        for (var t : api.teams().getStandings()) m.put(t.getId(), concreteOf(t.getColor()));
+        return m;
+    }
+
+    private static String concreteOf(org.bukkit.ChatColor c) {
+        if (c == null) return "WHITE_CONCRETE";
+        return switch (c) {
+            case RED -> "RED_CONCRETE";
+            case DARK_RED -> "BROWN_CONCRETE";
+            case GOLD -> "ORANGE_CONCRETE";
+            case YELLOW -> "YELLOW_CONCRETE";
+            case GREEN -> "LIME_CONCRETE";
+            case DARK_GREEN -> "GREEN_CONCRETE";
+            case AQUA -> "LIGHT_BLUE_CONCRETE";
+            case DARK_AQUA -> "CYAN_CONCRETE";
+            case BLUE -> "BLUE_CONCRETE";
+            case DARK_BLUE -> "BLUE_CONCRETE";
+            case LIGHT_PURPLE -> "PINK_CONCRETE";
+            case DARK_PURPLE -> "PURPLE_CONCRETE";
+            case GRAY -> "LIGHT_GRAY_CONCRETE";
+            case DARK_GRAY -> "GRAY_CONCRETE";
+            case BLACK -> "BLACK_CONCRETE";
+            default -> "WHITE_CONCRETE";
+        };
+    }
+
     private void announceWall(Wall w) {
+        WallTypeDef wd = cfg.wallTypes.get(w.spec.typeId());
+        boolean boss = wd != null && wd.flag("boss");
         for (PlayerState ps : players.values()) {
             if (!ps.isAlive()) continue;
             Player p = Bukkit.getPlayer(ps.getUuid());
             if (p == null) continue;
+            if (boss) {
+                p.sendTitle(api.tr(ps.getUuid(), "hitw.boss-title"), api.tr(ps.getUuid(), "hitw.boss-sub", w.shape.displayName()), 5, 40, 10);
+                p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.6f, 1.4f);
+            }
             String side = nl.kmc.hitw.wall.WallSideNames.colored(
                     nl.kmc.hitw.wall.WallSideNames.name(w.spec.angleRad(), cfg.sideNames));
             String text = api.tr(ps.getUuid(), "hitw.wall-warn", w.shape.displayName(), side);
@@ -436,13 +524,25 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
                 victims.add(ps); causes.put(ps.getUuid(), Cause.FELL); continue;
             }
 
+            // Beside the platform (e.g. glitched onto a wall) for too long: eliminated, same as falling off
+            if (cfg.offPlatformSeconds > 0 && Math.hypot(x - cx, z - cz) > arena.getRadius() + cfg.offPlatformMargin) {
+                long since = offSince.computeIfAbsent(ps.getUuid(), k -> roundTicks);
+                if ((roundTicks - since) * DT >= cfg.offPlatformSeconds) {
+                    victims.add(ps); causes.put(ps.getUuid(), Cause.FELL); continue;
+                }
+            } else {
+                offSince.remove(ps.getUuid());
+            }
+
+            chargedJump.tick(p);
+            String team = teamOf(ps.getUuid());
             double height = p.isSneaking() ? cfg.sneakHeight : cfg.standHeight;
             double px = ps.hasPrev() ? ps.getPrevX() : x, py = ps.hasPrev() ? ps.getPrevY() : y, pz = ps.hasPrev() ? ps.getPrevZ() : z;
             for (Wall w : walls.walls()) {
                 double minS = Math.min(w.prevS, w.s) - w.shape.thickness(), maxS = Math.max(w.prevS, w.s) + w.shape.thickness();
                 if (minS > arena.getRadius() + 2 || maxS < -arena.getRadius() - 2) continue;   // not over the platform
                 if (WallCollision.sweepHits(w.shape, cx, cz, floor, w.prevS, w.prevAlpha, w.s, w.alpha,
-                        px, py, pz, x, y, z, height, radius)) {
+                        px, py, pz, x, y, z, height, radius, team)) {
                     pushByWall(p, ps, w);       // a wall doesn't eliminate — it shoves you toward the edge
                     break;
                 }
@@ -531,11 +631,13 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
 
     @Override
     protected void onGameEnd() {
+        chargedJump.clearAll();
         roundActive = false;
         roundGen++;
         cancelPending();
         stopLoop();
         walls.clear();
+        if (orbs != null) orbs.clear();
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         if (startFlow != null) { startFlow.cancel(); startFlow = null; }
 
@@ -662,6 +764,15 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
+
+    public Random newRandom() {
+        lastSeed = forcedSeed != null ? forcedSeed : java.util.concurrent.ThreadLocalRandom.current().nextLong();
+        return new Random(lastSeed);
+    }
+
+    public Long getForcedSeed() { return forcedSeed; }
+    public void setForcedSeed(Long seed) { this.forcedSeed = seed; }
+    public long getLastSeed() { return lastSeed; }
 
     public Map<UUID, PlayerState> getPlayers() { return Collections.unmodifiableMap(players); }
     public boolean isParticipant(UUID id) { return players.containsKey(id); }

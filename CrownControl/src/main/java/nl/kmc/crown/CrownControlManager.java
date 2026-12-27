@@ -25,6 +25,7 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.*;
 
 /**
@@ -43,6 +44,7 @@ public final class CrownControlManager extends ArcadeGameManager {
         int hits;
         long freeFrom;
         long lastStealTick = -100000;
+        long lastMoved;                    // the tick it was put where it lies now (crowns.relocate-seconds)
     }
 
     private final CrownControlPlugin plugin;
@@ -150,6 +152,34 @@ public final class CrownControlManager extends ArcadeGameManager {
             c.at = new Location(w, crownZone.centerX() + Math.cos(a) * r, crownZone.minY(), crownZone.centerZ() + Math.sin(a) * r);
             crowns.add(c);
             spawnDisplay(c);
+        }
+    }
+
+    /**
+     * A crown that lies on the floor for {@code every} ticks without anybody carrying it moves to another spot in the zone (3 s warning
+     * with a ring of particles), so nobody can camp on one place. 0 = crowns stay where they are.
+     */
+    private void relocateCrowns(long every) {
+        if (every <= 0 || crownZone == null || arena.world() == null) return;
+        for (Crown c : crowns) {
+            if (c.carrier != null || ticks < c.freeFrom) { c.lastMoved = Math.max(c.lastMoved, ticks); continue; }   // the clock only runs while it lies
+            long age = ticks - c.lastMoved;
+            if (age >= every - 60 && age < every && ticks % 10 == 0) {
+                World w = c.at.getWorld();
+                if (w != null) w.spawnParticle(Particle.END_ROD, c.at.clone().add(0, 0.3, 0), 12, 0.6, 0.2, 0.6, 0.02);
+            }
+            if (age < every) continue;
+            double[] s = CrownSpots.random(crownZone.minX(), crownZone.maxX(), crownZone.minZ(), crownZone.maxZ(), 2.0,
+                    c.at.getX(), c.at.getZ(), Math.min(crownZone.sizeX(), crownZone.sizeZ()) / 3.0, ThreadLocalRandom.current());
+            c.at = new Location(arena.world(), s[0], crownZone.minY(), s[1]);
+            c.lastMoved = ticks;
+            spawnDisplay(c);
+            for (UUID id : players) {
+                Player p = Bukkit.getPlayer(id);
+                if (p == null) continue;
+                actionBar(p, api.tr(id, "crown.moved"));
+                p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.6f, 1.4f);
+            }
         }
     }
 
@@ -328,6 +358,8 @@ public final class CrownControlManager extends ArcadeGameManager {
     @Override
     protected void playTick() {
         var cfg = gamePlugin.getConfig();
+
+        relocateCrowns(cfg.getInt("crowns.relocate-seconds", 0) * 20L);
 
         // pick-up of crowns that lie on the floor
         double r = cfg.getDouble("crowns.pickup-radius", 1.8);

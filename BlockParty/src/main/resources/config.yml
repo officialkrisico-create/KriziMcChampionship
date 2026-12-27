@@ -56,6 +56,10 @@ block-party:
     preset-floor: []
 
   game:
+    # Music from the resource pack (music.enabled in the KMCCore config, tracks from /kmcmusic pack build): one track per round, round after
+    # round (the list repeats); the music stops when the floor vanishes. Empty list = no music.
+    music:
+      round-tracks: []
     # A clutch save = not on a surviving colour this many ticks before the floor goes, but on one when it does (10 = 0.5 s).
     clutch-window-ticks: 10
     # ── Round timers per phase (seconds) ──────────────────────────────
@@ -168,4 +172,4 @@ series:
 # ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
 boots-mode:
   enabled: true
-  radius: 12
+  radius: 5

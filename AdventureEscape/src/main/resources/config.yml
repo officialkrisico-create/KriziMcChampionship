@@ -144,6 +144,8 @@ points:
 #     equipment:     list of equipment keys
 #     message:       chat message shown to the player
 #     sound:         sound played on trigger (optional)
+#     launch:        {forward: .., up: ..} a launch pad: kicks you forward (the way you look) and up (speeds in blocks per tick, ~1.0 = a big jump)
+#   Besides the keys above, any vanilla effect name works as an effect type (slowness, darkness, blindness, resistance, glowing ...).
 # ============================================================
 
 effect-blocks:
@@ -204,8 +206,52 @@ effect-blocks:
     message: "&6🪂 &lSLOW FALL!"
     sound: ENTITY_PARROT_FLY
 
+  # ── More effect blocks (two boosts, one launch pad, two traps) ──
+  blue_launch:
+    material: BLUE_GLAZED_TERRACOTTA
+    duration: 3
+    launch: {forward: 1.4, up: 0.9}
+    effects:
+      - {type: slow_fall, amplifier: 0}
+    message: "&9🚀 &lLAUNCH PAD!"
+    sound: ENTITY_FIREWORK_ROCKET_LAUNCH
+
+  pink_bounce:
+    material: PINK_GLAZED_TERRACOTTA
+    duration: 3
+    launch: {forward: 0, up: 1.5}
+    effects:
+      - {type: slow_fall, amplifier: 0}
+    message: "&d⬆ &lBOUNCE!"
+    sound: ENTITY_SLIME_JUMP
+
+  yellow_haste:
+    material: YELLOW_GLAZED_TERRACOTTA
+    duration: 8
+    effects:
+      - {type: speed, amplifier: 1}
+      - {type: jump, amplifier: 1}
+    message: "&e⚡ &lSPRINT + SPRING!"
+    sound: ENTITY_EXPERIENCE_ORB_PICKUP
+
+  magenta_mud:
+    material: MAGENTA_GLAZED_TERRACOTTA
+    duration: 3
+    effects:
+      - {type: slowness, amplifier: 2}
+    message: "&5☠ &lMODDER! &7(je wordt vertraagd)"
+    sound: BLOCK_MUD_STEP
+
+  black_darkness:
+    material: BLACK_GLAZED_TERRACOTTA
+    duration: 4
+    effects:
+      - {type: darkness, amplifier: 0}
+    message: "&8☠ &lDUISTER! &7(je ziet even weinig)"
+    sound: ENTITY_WARDEN_HEARTBEAT
+
 
 # ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
 boots-mode:
   enabled: true
-  radius: 12
+  radius: 5

@@ -168,15 +168,30 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         int pts = gamePlugin.getConfig().getInt("points.checkpoint", 5);
         award("cp:" + id + ":" + index, id, pts, PointAward.Reason.OBJECTIVE, "checkpoint");
         long from = splitStart.getOrDefault(id, 0L);
+        long splitMs = (ticks - from) * 50L;
+        long bestMs = -1;
         try {
-            api.games().recordSector(registration.getId(), "Skybound Sprint", index, id, p.getName(), (ticks - from) * 50L);
+            bestMs = api.games().bestSector(registration.getId(), "Skybound Sprint", index, id);    // before the new time overwrites it
+            api.games().recordSector(registration.getId(), "Skybound Sprint", index, id, p.getName(), splitMs);
         } catch (Throwable ignored) { }
         splitStart.put(id, ticks);
         reportObjective(id, teamId(id), nl.kmc.core.event.GameObjectiveEvent.Type.CHECKPOINT_HIT);
         p.sendTitle("", tr(id, "sprint.cp-title", index, total), 0, 25, 8);
-        actionBar(p, tr(id, "sprint.cp", index, total, RaceLogic.clock(ticks + pr.penaltyTicks())));
+        actionBar(p, tr(id, "sprint.cp", index, total, RaceLogic.clock(ticks + pr.penaltyTicks())) + "  " + splitText(id, splitMs, bestMs));
         p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 0.8f + 0.9f * index / Math.max(1, total));
         p.getWorld().spawnParticle(Particle.FIREWORK, p.getLocation().add(0, 1, 0), 20, 0.4, 0.5, 0.4, 0.05);
+    }
+
+    /** The split of the stretch just run, against your own best on that stretch: green = faster, red = slower. */
+    static String splitDelta(long splitMs, long bestMs) {
+        double d = (splitMs - bestMs) / 1000.0;
+        return (d <= 0 ? "§a" : "§c") + String.format(java.util.Locale.ROOT, "%+.2fs", d);
+    }
+
+    private String splitText(UUID id, long splitMs, long bestMs) {
+        String time = RaceLogic.clock(Math.max(1, splitMs / 50));
+        if (bestMs <= 0) return tr(id, "sprint.split-first", time);
+        return tr(id, "sprint.split", time, splitDelta(splitMs, bestMs));
     }
 
     /** Standing in a later checkpoint without the earlier ones: tell the runner (at most every 3 s). */

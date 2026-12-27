@@ -71,6 +71,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
     @Override
     protected void onPrepare() {
+        if (plugin.getKits() != null) plugin.getKits().reset();
         stats.clear();
         teams.clear();
         eliminationCounter = 0;
@@ -130,10 +131,18 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     @Override
     protected void onGameStart() {
         startFlow.start();
+        var kits = plugin.getKits();
+        if (kits != null && kits.enabled()) {             // everybody picks a kit while the intro runs
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (!getState().isRunning() || combatLive) return;
+                for (UUID id : stats.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null) kits.openMenu(p); }
+            }, 60L);
+        }
     }
 
     private void beginCombat() {
         combatLive = true;
+        if (plugin.getKits() != null) for (UUID id : stats.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null) plugin.getKits().give(p); }
         gameStartMs    = System.currentTimeMillis();
         remainingSeconds = plugin.getConfig().getInt("game.max-duration-seconds", 600);
 
@@ -449,6 +458,13 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         return !stats.isEmpty();
     }
 
+    /** A stack of building blocks (game.start-blocks, default oak planks) so everybody can bridge from the start. */
+    private void giveStartBlocks(Player p) {
+        org.bukkit.Material m = org.bukkit.Material.matchMaterial(plugin.getConfig().getString("game.start-blocks", "OAK_PLANKS"));
+        int amount = plugin.getConfig().getInt("game.start-blocks-amount", 64);
+        if (m != null && m.isItem() && amount > 0) p.getInventory().addItem(new org.bukkit.inventory.ItemStack(m, Math.min(amount, m.getMaxStackSize())));
+    }
+
     private void teleportAndFreezePlayers() {
         int countdownTicks = plugin.getConfig().getInt("game.countdown-seconds", 15) * 20;
         for (Team t : teams.values()) {
@@ -459,6 +475,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
                 p.teleport((Location) t.getIsland().getSpawnForMember(memberIdx++));
                 GamePlayerUtil.resetPlayer(p);
                 p.setGameMode(GameMode.SURVIVAL);   // SkyWars is about building bridges and looting — not adventure mode
+                giveStartBlocks(p);
                 GamePlayerUtil.freezePlayer(p, countdownTicks);
             }
         }

@@ -169,6 +169,14 @@ public final class PresenterManager {
         for (Player p : Bukkit.getOnlinePlayers()) p.hideEntity(plugin, bubble);
     }
 
+    /** Puts an item in the host's hand (null = empty hand): what he holds while he presents a game. */
+    public void holdItem(org.bukkit.Material material) {
+        if (body == null || !body.isValid()) return;
+        try {
+            body.getEquipment().setItemInMainHand(material == null ? null : new org.bukkit.inventory.ItemStack(material));
+        } catch (Throwable ignored) { }
+    }
+
     /** Turns the host towards the nearest player within {@code range} blocks (a natural "look at"). */
     public void lookAtNearest(double range) {
         if (body == null || !body.isValid() || spot == null || spot.getWorld() == null) return;

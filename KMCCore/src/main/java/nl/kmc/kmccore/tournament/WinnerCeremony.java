@@ -237,7 +237,7 @@ public final class WinnerCeremony {
         if (!ids.isEmpty()) Bukkit.broadcastMessage(MessageUtil.color("  " + members));
 
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendTitle("§6§l🏆 KAMPIOENEN", champ.getColor() + "§l" + champ.getDisplayName(), 10, 80, 20);
+            p.sendTitle(plugin.getLanguageManager().tr(p, "winner.champions"), champ.getColor() + "§l" + champ.getDisplayName(), 10, 80, 20);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         }
@@ -253,7 +253,7 @@ public final class WinnerCeremony {
                 "§e" + mvp.name() + (mvp.teamLabel().isEmpty() ? "" : " §7(" + mvp.teamLabel() + "§7)")
                         + " §8— §e" + mvp.count() + " game-MVP's");
         Player mp = id == null ? null : Bukkit.getPlayer(id);
-        if (mp != null) mp.sendTitle("§b§l★ TOURNAMENT MVP ★", "§eJij was de beste van het toernooi!", 10, 70, 15);
+        if (mp != null) mp.sendTitle(plugin.getLanguageManager().tr(mp, "winner.mvp-title"), plugin.getLanguageManager().tr(mp, "winner.mvp-sub"), 10, 70, 15);
         for (Player p : Bukkit.getOnlinePlayers())
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.3f);
     }

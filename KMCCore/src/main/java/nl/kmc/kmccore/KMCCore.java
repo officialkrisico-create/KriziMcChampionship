@@ -57,6 +57,10 @@ public final class KMCCore extends JavaPlugin {
     private nl.kmc.kmccore.scoring.PointsLedger pointsLedger;
     public nl.kmc.kmccore.scoring.PointsLedger getPointsLedger() { return pointsLedger; }
 
+    /** Records and rankings per game over all tournaments, friend lists and personal goals. */
+    private nl.kmc.kmccore.scoring.StatsHub statsHub;
+    public nl.kmc.kmccore.scoring.StatsHub getStatsHub() { return statsHub; }
+
     /** Kill-cam / finish-cam. */
     private nl.kmc.kmccore.presentation.CamService camService;
     public nl.kmc.kmccore.presentation.CamService getCamService() { return camService; }
@@ -66,6 +70,12 @@ public final class KMCCore extends JavaPlugin {
     public nl.kmc.kmccore.presentation.GgManager getGgManager() { return ggManager; }
     private nl.kmc.kmccore.platform.ClipMarkers clipMarkers;
     private nl.kmc.kmccore.platform.LiveApiServer liveApi;
+    private nl.kmc.kmccore.music.MusicManager musicManager;
+    private nl.kmc.kmccore.lobby.LobbyParkour lobbyParkour;
+    public nl.kmc.kmccore.lobby.LobbyParkour getLobbyParkour() { return lobbyParkour; }
+    private nl.kmc.kmccore.presentation.KillFeed killFeed;
+    public nl.kmc.kmccore.presentation.KillFeed getKillFeed() { return killFeed; }
+    public nl.kmc.kmccore.music.MusicManager getMusicManager() { return musicManager; }
     private nl.kmc.kmccore.platform.SafeTeleportGuard safeTeleportGuard;
     private nl.kmc.kmccore.platform.TeamEmblems teamEmblems;
     private nl.kmc.kmccore.platform.StoryManager storyManager;
@@ -113,10 +123,12 @@ public final class KMCCore extends JavaPlugin {
         saveDefaultConfig();
         pointsLedger = new nl.kmc.kmccore.scoring.PointsLedger(this);
         trackRecords = new nl.kmc.kmccore.scoring.TrackRecords(this);
+        statsHub = new nl.kmc.kmccore.scoring.StatsHub(this);
         chatGate = new nl.kmc.kmccore.presentation.ChatGate(this);
         getServer().getScheduler().runTaskTimerAsynchronously(this, () -> {
             pointsLedger.flush();
             trackRecords.flush();
+            statsHub.flush();
         }, 600L, 600L);
         saveResource("messages.yml", false);
         saveResource("points.yml",   false);
@@ -169,6 +181,10 @@ public final class KMCCore extends JavaPlugin {
         storyManager = new nl.kmc.kmccore.platform.StoryManager(this);
         splineRecorder = new nl.kmc.kmccore.presentation.camera.SplineRecorder(this);
         liveApi = new nl.kmc.kmccore.platform.LiveApiServer(this);
+        musicManager = new nl.kmc.kmccore.music.MusicManager(this);
+        lobbyParkour = new nl.kmc.kmccore.lobby.LobbyParkour(this);
+        getServer().getPluginManager().registerEvents(lobbyParkour, this);
+        killFeed = new nl.kmc.kmccore.presentation.KillFeed(this);
         var platformPm = getServer().getPluginManager();
         platformPm.registerEvents(clipMarkers, this);
         platformPm.registerEvents(safeTeleportGuard, this);
@@ -239,6 +255,7 @@ public final class KMCCore extends JavaPlugin {
         if (presenter != null) presenter.shutdown();
         if (pointsLedger != null) pointsLedger.flush();
         if (trackRecords != null) trackRecords.flush();
+        if (statsHub != null) statsHub.flush();
         // Release the shared API slot we own.
         try { nl.kmc.core.api.KMCApiProvider.clear(); } catch (Exception ignored) {}
         // Disable in reverse dependency order
@@ -265,6 +282,10 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmchost",        hostCommand);
         setCmd("kmcpodium",      new nl.kmc.kmccore.commands.PodiumCommand(this));
         setCmd("kmcchecklist",   new nl.kmc.kmccore.commands.ChecklistCommand(this));
+        setCmd("kmctestlist",    new nl.kmc.kmccore.commands.TestListCommand(this));
+        setCmd("kmcbalance",     new nl.kmc.kmccore.commands.BalanceCommand(this));
+        setCmd("kmcmusic",       new nl.kmc.kmccore.commands.MusicCommand(this));
+        setCmd("kmcparkour",     new nl.kmc.kmccore.commands.LobbyParkourCommand(this));
         setCmd("kmc",            hostCommand);
         setCmd("kmcround",       new RoundCommand(this));
         setCmd("kmcpoints",      new PointsCommand(this));
@@ -306,6 +327,9 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmcsettings",        new GuiCommands.SettingsCommand(this));
         setCmd("kmclanguage",        new GuiCommands.LanguageCommand(this));
         setCmd("kmcmedals",          new GuiCommands.MedalsCommand(this));
+        var statsCommands = new nl.kmc.kmccore.commands.StatsCommands(this);
+        for (String c : new String[]{"kmcgamerank", "kmcmyrecords", "kmccompare", "kmcfriend", "kmcgoal", "kmcheatmap", "kmcexport"})
+            setCmd(c, statsCommands);
         setCmd("kmcmvp",             new GuiCommands.MvpCommand(this));
         setCmd("kmcmomentum",        new GuiCommands.MomentumCommand(this));
         setCmd("kmcwinner",          new GuiCommands.WinnerCeremonyCommand(this));

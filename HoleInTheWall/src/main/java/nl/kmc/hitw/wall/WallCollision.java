@@ -24,17 +24,30 @@ public final class WallCollision {
     public static boolean hits(WallShape shape, double cx, double cz, double floorY,
                                double s, double alpha,
                                double px, double py, double pz, double height, double radius) {
+        return hits(shape, cx, cz, floorY, s, alpha, px, py, pz, height, radius, null);
+    }
+
+    /** As above for a player of team {@code team} (a team gate does not block its own team). */
+    public static boolean hits(WallShape shape, double cx, double cz, double floorY,
+                               double s, double alpha,
+                               double px, double py, double pz, double height, double radius, String team) {
         double dx = px - cx, dz = pz - cz;
         double cos = Math.cos(alpha), sin = Math.sin(alpha);
         double sp = dx * cos + dz * sin;
         double up = -dx * sin + dz * cos;
         double rel = py - floorY;
 
-        double ds = Math.max(Math.abs(sp - s) - shape.thickness() / 2, 0);
-        if (ds >= radius) return false;
+        double half = shape.thickness() / 2;
+        if (Math.max(Math.abs(sp - s) - half, 0) >= radius) return false;
 
-        for (Rect r : shape.solids()) {
+        for (Rect r : shape.solidsAt(s)) {
+            if (r.width() <= 1e-6) continue;
+            if (r.gate() != null && r.gate().equals(team)) continue;          // a gate of your own team is open for you
             if (rel + height <= r.y0() + V_EPS || rel >= r.y1() - V_EPS) continue;
+            // depth of this rectangle: the whole wall, or its own slice (a tunnel is made of slices)
+            double lo = r.hasDepth() ? s + r.s0() : s - half, hi = r.hasDepth() ? s + r.s1() : s + half;
+            double ds = Math.max(Math.max(lo - sp, sp - hi), 0);
+            if (ds >= radius) continue;
             double du = up < r.u0() ? r.u0() - up : (up > r.u1() ? up - r.u1() : 0);
             if (ds * ds + du * du < radius * radius) return true;
         }
@@ -51,6 +64,14 @@ public final class WallCollision {
                                     double p0x, double p0y, double p0z,
                                     double p1x, double p1y, double p1z,
                                     double height, double radius) {
+        return sweepHits(shape, cx, cz, floorY, s0, a0, s1, a1, p0x, p0y, p0z, p1x, p1y, p1z, height, radius, null);
+    }
+
+    public static boolean sweepHits(WallShape shape, double cx, double cz, double floorY,
+                                    double s0, double a0, double s1, double a1,
+                                    double p0x, double p0y, double p0z,
+                                    double p1x, double p1y, double p1z,
+                                    double height, double radius, String team) {
         double playerMove = Math.sqrt(sq(p1x - p0x) + sq(p1y - p0y) + sq(p1z - p0z));
         // A rotating wall sweeps fastest at the platform edge; 40 blocks is a generous arm length.
         double wallMove = Math.abs(s1 - s0) + Math.abs(a1 - a0) * 40;
@@ -61,7 +82,7 @@ public final class WallCollision {
             if (hits(shape, cx, cz, floorY,
                     s0 + (s1 - s0) * f, a0 + (a1 - a0) * f,
                     p0x + (p1x - p0x) * f, p0y + (p1y - p0y) * f, p0z + (p1z - p0z) * f,
-                    height, radius)) return true;
+                    height, radius, team)) return true;
         }
         return false;
     }

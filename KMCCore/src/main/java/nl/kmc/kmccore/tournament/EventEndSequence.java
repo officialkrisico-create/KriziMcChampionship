@@ -97,6 +97,7 @@ public final class EventEndSequence {
         steps.add(done -> { skipCurrent = CreditsCeremony::skip; CreditsCeremony.run(plugin, edition, done); });
         steps.add(this::fanFavorite);
         steps.add(this::feedback);
+        steps.add(this::report);
         steps.add(this::books);
         steps.add(this::reset);
     }
@@ -172,6 +173,9 @@ public final class EventEndSequence {
             p.sendTitle(MessageUtil.color("&6&l🏆 KMC #" + edition), MessageUtil.color("Winnaar: " + winnerName), 10, 80, 20);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
+        // the host looks back on three highlights of the tournament before the podium is revealed
+        int recapSeconds = 0;
+        try { if (plugin.getHost() != null) recapSeconds = plugin.getHost().onRecap(); } catch (Throwable ignored) { }
         // the host reveals the podium itself, step by step, in WinnerCeremony (3rd, 2nd, champions)
         List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard();
         if (!top.isEmpty()) {
@@ -184,7 +188,7 @@ public final class EventEndSequence {
                 }
             }, 80L);
         }
-        wait(6, done);
+        wait(6 + recapSeconds, done);
     }
 
     // 6 ─ crowd vote
@@ -219,6 +223,22 @@ public final class EventEndSequence {
             p.sendMessage("");
         }
         wait(secs, done);
+    }
+
+    // 7b ─ the points heatmap of the whole tournament and everybody's own goals (the ledger is still full)
+
+    private void report(Runnable done) {
+        if (plugin.getStatsHub() == null || Bukkit.getOnlinePlayers().isEmpty()) { done.run(); return; }
+        try {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                p.sendMessage("");
+                plugin.getStatsHub().sendHeat(p);
+                plugin.getStatsHub().sendGoals(p);
+            }
+        } catch (Throwable t) {
+            plugin.getLogger().warning("[KMC] End-of-tournament report failed: " + t);
+        }
+        wait(Math.max(0, plugin.getConfig().getInt("end-sequence.report-seconds", 8)), done);
     }
 
     // 8 ─ the personal statsbooks

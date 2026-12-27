@@ -90,6 +90,7 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
                 plugin.getHitwConfig().wallTypes.all().forEach(t -> sender.sendMessage(ChatColor.YELLOW + t.id()
                         + ChatColor.GRAY + " — " + t.shape() + ", x" + t.speedMult()));
             }
+            case "seed" -> seed(sender, args);
             case "testwall" -> testWall(sender, args);
             case "clearwalls" -> { stopDemo(); gm.getWallManager().clear(); sender.sendMessage(ChatColor.GREEN + "Muren verwijderd."); }
             case "chaos", "event" -> sender.sendMessage(gm.forceEvent(args.length > 1 ? args[1] : ""));
@@ -114,7 +115,7 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
             try { deg = Double.parseDouble(args[2]); } catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Ongeldige hoek."); return; }
         }
         var walls = gm.getWallManager();
-        Random rnd = new Random();
+        Random rnd = gm.newRandom();
         walls.spawn(new WallSpec(args[1].toUpperCase(), Math.toRadians(deg), 0, 1.0), walls.context(0, 4, 1.0, rnd));
         sender.sendMessage(ChatColor.GREEN + "Testmuur " + args[1].toUpperCase() + " komt eraan (geen schade).");
 
@@ -126,6 +127,25 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
         }
     }
 
+    /** {@code /hitw seed [n|off]}: show the seed of the last round, or fix it so every round builds the same walls. */
+    private void seed(CommandSender sender, String[] args) {
+        var gm = plugin.getGameManagerV2();
+        if (args.length < 2) {
+            sender.sendMessage(ChatColor.YELLOW + "Seed van de laatste ronde: " + ChatColor.WHITE + gm.getLastSeed()
+                    + ChatColor.GRAY + (gm.getForcedSeed() != null ? " (vast ingesteld op " + gm.getForcedSeed() + ")" : " (willekeurig)"));
+            sender.sendMessage(ChatColor.GRAY + "/hitw seed <getal> zet hem vast, /hitw seed off maakt hem weer willekeurig; /hitw seed last neemt de laatste over.");
+            return;
+        }
+        if (args[1].equalsIgnoreCase("off")) { gm.setForcedSeed(null); sender.sendMessage(ChatColor.GREEN + "Seed weer willekeurig."); return; }
+        long seed;
+        if (args[1].equalsIgnoreCase("last")) seed = gm.getLastSeed();
+        else {
+            try { seed = Long.parseLong(args[1]); } catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Gebruik: /hitw seed [getal|last|off]"); return; }
+        }
+        gm.setForcedSeed(seed);
+        sender.sendMessage(ChatColor.GREEN + "Seed vast op " + seed + ": elke ronde bouwt dezelfde muren in dezelfde volgorde (muur-willekeur; spelers en tijden kunnen nog verschillen).");
+    }
+
     private void stopDemo() {
         if (demoTask != null) { demoTask.cancel(); demoTask = null; }
     }
@@ -134,7 +154,7 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
         s.sendMessage(ChatColor.GOLD + "=== Hole in the Wall ===");
         s.sendMessage(ChatColor.YELLOW + "/hitw setcenter | setradius <n> | setspectator | build");
         s.sendMessage(ChatColor.YELLOW + "/hitw start | stop | status | reload");
-        s.sendMessage(ChatColor.YELLOW + "/hitw types | testwall <type> [graden] | clearwalls");
+        s.sendMessage(ChatColor.YELLOW + "/hitw types | testwall <type> [graden] | clearwalls | seed [getal|last|off]");
     }
 
     @Override
@@ -143,7 +163,7 @@ public class HitwCommand implements CommandExecutor, TabCompleter {
             return plugin.getGameManagerV2().eventIds().stream().filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 1) {
             return List.of("start", "stop", "setcenter", "setradius", "setspectator", "build", "status",
-                    "reload", "types", "testwall", "clearwalls", "chaos").stream()
+                    "reload", "types", "testwall", "clearwalls", "chaos", "seed").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase())).collect(Collectors.toList());
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("testwall")) {

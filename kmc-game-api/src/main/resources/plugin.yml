@@ -15,5 +15,5 @@ commands:
     permission: kmc.admin
   kmcbot:
     description: Add/remove test players (bots) for testing alone
-    usage: /kmcbot <add|remove|list|here>
+    usage: /kmcbot <add|remove|list|here|info|act>
     permission: kmc.admin

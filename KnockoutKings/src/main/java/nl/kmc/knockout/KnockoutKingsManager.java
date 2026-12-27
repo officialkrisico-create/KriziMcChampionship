@@ -61,7 +61,16 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
     private UUID hillHolder;
     private boolean hillContested;
     private long nextHillTick;
+    private Region movedHill;                 // where the hill is now when it moves (hill.move-seconds), else null
+    private long nextHillMoveTick;
     private final Map<UUID, Integer> hillPaid = new HashMap<>();
+
+    // Power-ups lying on the platform (powerups.*): picked up by walking over them, active for a few seconds
+    private static final class Pickup { FieldPowerups.Kind kind; Location at; org.bukkit.entity.Item item; }
+    private final List<Pickup> pickups = new ArrayList<>();
+    private final Map<UUID, Long> punchUntil = new HashMap<>();
+    private final Map<UUID, Long> heavyUntil = new HashMap<>();
+    private long nextPickupTick;
 
     public KnockoutKingsManager(KnockoutKingsPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
         super(plugin, reg, stats, arena);
@@ -146,6 +155,10 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         hillHolder = null;
         hillContested = false;
         nextHillTick = ticks + 40;
+        movedHill = null;
+        nextHillMoveTick = ticks + moveEveryTicks();
+        clearPickups();
+        nextPickupTick = ticks + powerupSpawnTicks();
         currentPlatform = basePlatform;
         List<String> mods = cfg.getStringList("game.modifiers");
         modifier = mods.isEmpty() ? "NONE" : mods.get((n - 1) % mods.size()).toUpperCase(Locale.ROOT);
@@ -195,6 +208,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         phase = Phase.INTERMISSION;
         var cfg = gamePlugin.getConfig();
         clearModifier();
+        clearPickups();
 
         // round winner(s): most eliminations, then fewest deaths
         List<UUID> in = new ArrayList<>();
@@ -255,6 +269,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         if ("SHRINKING_ARENA".equals(modifier)) updateShrink();
         if ("VANISHING_PLATFORMS".equals(modifier)) vanishStep();
         hillStep();
+        powerupStep();
         if (!survive30Done && left <= 30 * 20L) {
             survive30Done = true;
             int pts = gamePlugin.getConfig().getInt("points.survive-until-last-30", 20);
@@ -331,6 +346,8 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         double kb = cfg.getDouble("game.knockback", 1.15);
         if ("POWER_KNOCKBACK".equals(modifier)) kb *= cfg.getDouble("game.power-knockback-multiplier", 1.6);
         if (attacker.isSprinting()) kb *= 1.2;
+        kb *= FieldPowerups.knockbackFactor(ticks < punchUntil.getOrDefault(a, 0L), ticks < heavyUntil.getOrDefault(v, 0L),
+                cfg.getDouble("powerups.punch-multiplier", 1.6), cfg.getDouble("powerups.heavy-multiplier", 0.5));
         Vector dir = victim.getLocation().toVector().subtract(attacker.getLocation().toVector()).setY(0);
         if (dir.lengthSquared() < 1e-4) dir = attacker.getLocation().getDirection().setY(0);
         if (dir.lengthSquared() < 1e-4) dir = new Vector(0, 0, 1);
@@ -429,12 +446,122 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         currentPlatform = basePlatform;
     }
 
+    // ── Power-ups on the platform ─────────────────────────────
+
+    private boolean powerupsOn() { return gamePlugin.getConfig().getBoolean("powerups.enabled", true); }
+
+    private long powerupSpawnTicks() { return Math.max(3, gamePlugin.getConfig().getInt("powerups.spawn-seconds", 12)) * 20L; }
+
+    /** Every powerups.spawn-seconds a new one lands on the platform (at most powerups.max-on-field at a time); walking over one picks it up. */
+    private void powerupStep() {
+        if (!powerupsOn() || arena.world() == null) return;
+        var cfg = gamePlugin.getConfig();
+        if (ticks >= nextPickupTick) {
+            nextPickupTick = ticks + powerupSpawnTicks();
+            if (pickups.size() < Math.max(1, cfg.getInt("powerups.max-on-field", 2))) spawnPickup();
+        }
+        for (Iterator<Pickup> it = pickups.iterator(); it.hasNext(); ) {
+            Pickup pk = it.next();
+            arena.world().spawnParticle(Particle.END_ROD, pk.at.clone().add(0, 0.6, 0), 2, 0.2, 0.3, 0.2, 0.01);
+            for (UUID id : players) {
+                if (!isActive(id)) continue;
+                Player p = Bukkit.getPlayer(id);
+                if (p == null) continue;
+                Location l = p.getLocation();
+                if (!FieldPowerups.inReach(l.getX(), l.getY(), l.getZ(), pk.at.getX(), pk.at.getY(), pk.at.getZ(), 1.3)) continue;
+                apply(p, pk.kind);
+                if (pk.item != null) pk.item.remove();
+                it.remove();
+                break;
+            }
+        }
+    }
+
+    private void spawnPickup() {
+        Region plat = currentPlatform != null ? currentPlatform : basePlatform;
+        var kind = FieldPowerups.pickKind(gamePlugin.getConfig().getStringList("powerups.kinds"), rnd);
+        if (plat == null || kind == null) return;
+        double[] s = FieldPowerups.spot(plat.minX(), plat.maxX(), plat.minZ(), plat.maxZ(), 2, rnd);
+        Pickup pk = new Pickup();
+        pk.kind = kind;
+        pk.at = new Location(arena.world(), s[0], plat.maxY() + 0.2, s[1]);
+        Material icon = switch (kind) {
+            case SPEED -> Material.SUGAR;
+            case JUMP -> Material.RABBIT_FOOT;
+            case HEAVY -> Material.IRON_BOOTS;
+            case PUNCH -> Material.BLAZE_POWDER;
+        };
+        pk.item = arena.world().dropItem(pk.at, new ItemStack(icon), i -> {
+            i.setGravity(false);
+            i.setVelocity(new Vector(0, 0, 0));
+            i.setPickupDelay(Integer.MAX_VALUE);
+            i.setUnlimitedLifetime(true);
+            i.setCustomNameVisible(true);
+            i.customName(net.kyori.adventure.text.Component.text(kind.id.toUpperCase(Locale.ROOT), net.kyori.adventure.text.format.NamedTextColor.AQUA));
+        });
+        pickups.add(pk);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(p.getUniqueId())) continue;
+            actionBar(p, api.tr(p.getUniqueId(), "knockout.power.spawned", api.tr(p.getUniqueId(), "knockout.power." + kind.id)));
+            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.5f);
+        }
+    }
+
+    private void apply(Player p, FieldPowerups.Kind kind) {
+        var cfg = gamePlugin.getConfig();
+        int secs = Math.max(2, cfg.getInt("powerups.duration-seconds", 8));
+        UUID id = p.getUniqueId();
+        switch (kind) {
+            case SPEED -> p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, secs * 20, 1, false, true, true));
+            case JUMP -> p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, secs * 20, 2, false, true, true));
+            case HEAVY -> heavyUntil.put(id, ticks + secs * 20L);
+            case PUNCH -> punchUntil.put(id, ticks + secs * 20L);
+        }
+        actionBar(p, api.tr(id, "knockout.power.got", api.tr(id, "knockout.power." + kind.id), secs));
+        p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.6f);
+        p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 12, 0.4, 0.5, 0.4, 0);
+    }
+
+    private void clearPickups() {
+        for (Pickup pk : pickups) if (pk.item != null) pk.item.remove();
+        pickups.clear();
+        punchUntil.clear();
+        heavyUntil.clear();
+    }
+
     // ── King of the hill ─────────────────────────────────────
 
     private boolean hillOn() { return gamePlugin.getConfig().getBoolean("hill.enabled", true); }
 
-    /** The hill: the region set with /knockout hill, else a square of hill.auto-radius around the middle of the platform. */
+    private long moveEveryTicks() { return Math.max(0, gamePlugin.getConfig().getInt("hill.move-seconds", 0)) * 20L; }
+
+    /** The hill where it is now: the start position, or where it has moved to (hill.move-seconds). */
     private Region hill() {
+        Region base = baseHill();
+        return base == null ? null : movedHill != null && moveEveryTicks() > 0 ? movedHill : base;
+    }
+
+    /** The hill moves to a random spot on the platform as it is now (the platform may be shrinking); everyone is told. */
+    private void moveHill() {
+        Region base = baseHill();
+        Region plat = currentPlatform != null ? currentPlatform : basePlatform;
+        if (base == null || plat == null || arena.world() == null) return;
+        double hx = (base.maxX() - base.minX()) / 2, hz = (base.maxZ() - base.minZ()) / 2;
+        double loX = plat.minX() + hx + 1, hiX = plat.maxX() - hx - 1, loZ = plat.minZ() + hz + 1, hiZ = plat.maxZ() - hz - 1;
+        double cx = hiX > loX ? loX + rnd.nextDouble() * (hiX - loX) : plat.centerX();
+        double cz = hiZ > loZ ? loZ + rnd.nextDouble() * (hiZ - loZ) : plat.centerZ();
+        movedHill = new Region(arena.world().getName(), cx - hx, base.minY(), cz - hz, cx + hx, base.maxY(), cz + hz);
+        hillPaid.replaceAll((k, v) -> v);
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            actionBar(p, api.tr(id, "knockout.hill.moved"));
+            p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.3f);
+        }
+    }
+
+    /** The hill: the region set with /knockout hill, else a square of hill.auto-radius around the middle of the platform. */
+    private Region baseHill() {
         Region set = arena.region("hill");
         if (set != null) return set;
         if (basePlatform == null || arena.world() == null || !gamePlugin.getConfig().getBoolean("hill.auto", true)) return null;
@@ -447,6 +574,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
     private void hillStep() {
         if (!hillOn() || ticks < nextHillTick) return;
         nextHillTick = ticks + 20;
+        if (moveEveryTicks() > 0 && ticks >= nextHillMoveTick) { moveHill(); nextHillMoveTick = ticks + moveEveryTicks(); }
         Region h = hill();
         if (h == null) return;
         List<Player> on = new ArrayList<>();
@@ -605,6 +733,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
     @Override
     protected void cleanupGame() {
         restoreBlocks();
+        clearPickups();
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) {
@@ -615,5 +744,6 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         stats.clear();
         hillPaid.clear();
         hillHolder = null;
+        movedHill = null;
     }
 }

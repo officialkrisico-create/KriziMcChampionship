@@ -365,17 +365,6 @@ Aantal: 256
 - [V] **Color Bomb:** gebruik tijdens de kleurkeuze: onder je (radius uit config) verschijnt de JUISTE kleur, ook als de vloer al leeg is gemaakt; item verdwijnt na gebruik.
 - [V] **Color TP:** teleporteert je naar het dichtstbijzijnde blok van de goede kleur (veilig, niet in een muur/gat).
 - [V] **Speed Boost:** korte snelheid; **Freeze:** de anderen in de radius staan even stil (jij niet); beide verlopen netjes.
-### Survival Games 
-
-**Gemeenschappelijk**
-- [V] Dit zijn geen powerups maar speciale items uit de loot-tabellen; test elk item één keer uit een kist (`loot.*`, `loot.feast`, `loot.drop`).
-
-**Speciale items**
-- [V] **Ender pearl:** werkt in de arena maar niet over de border of door de void-bodem heen; geen teleport uit de arena.
-- [V] **Splash potion:** effect op spelers in de buurt, teamgenoten ook (vriendelijk vuur van potions is een test: noteer wat je ziet).
-- [V] **Golden apple:** geeft absorptie/regen zoals vanilla; telt als eten.
-- [V] **Boog en pijlen (Power):** pijlen raken en tellen als kill/assist; verdwenen pijlen komen niet terug.
-- [V] **Gear met zeldzaamheid:** Common / Rare / Epic / Legendary in de lore (Survival Games, `loot.rarity-lore`).
 ### Hole in the Wall (muren en events)
 
 **Muurtypen (`wall-types`)**

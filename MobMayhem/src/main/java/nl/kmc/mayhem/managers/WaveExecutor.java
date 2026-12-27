@@ -49,6 +49,9 @@ public class WaveExecutor {
     private final Consumer<Boolean> onComplete; // true if team survived
 
     private BukkitTask  watchTask;
+    /** The health bar of the boss of a boss wave, shown to the living players of the team while it lives. */
+    private org.bukkit.boss.BossBar bossBar;
+    private BukkitTask bossBarTask;
     private boolean     completed;
     private boolean     bloodMoonActive;
     private World       bloodMoonWorld;
@@ -225,8 +228,34 @@ public class WaveExecutor {
         }
     }
 
+    /** A health bar for the boss at the top of the screen, for the living players of this team; it goes away when the boss dies. */
+    private void showBossBar(LivingEntity boss, EntityType type) {
+        if (!plugin.getConfig().getBoolean("game.boss-bar", true) || bossBar != null) return;
+        String name = type.name().toLowerCase().replace('_', ' ');
+        bossBar = Bukkit.createBossBar(ChatColor.RED + "" + ChatColor.BOLD + "★ BOSS ★ " + ChatColor.WHITE + name,
+                org.bukkit.boss.BarColor.RED, org.bukkit.boss.BarStyle.SEGMENTED_10);
+        final UUID bossUuid = boss.getUniqueId();
+        bossBarTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            Entity e = Bukkit.getEntity(bossUuid);
+            if (!(e instanceof LivingEntity b) || b.isDead() || completed) { removeBossBar(); return; }
+            var attr = b.getAttribute(Attribute.MAX_HEALTH);
+            double max = attr != null ? attr.getValue() : 20;
+            bossBar.setProgress(Math.max(0, Math.min(1, b.getHealth() / Math.max(1, max))));
+            for (UUID id : state.getAlivePlayers()) {
+                Player pl = Bukkit.getPlayer(id);
+                if (pl != null && pl.isOnline() && !bossBar.getPlayers().contains(pl)) bossBar.addPlayer(pl);
+            }
+        }, 1L, 5L);
+    }
+
+    private void removeBossBar() {
+        if (bossBarTask != null) { bossBarTask.cancel(); bossBarTask = null; }
+        if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
+    }
+
     /** Force-end the wave (called on game stop). */
     public void cancel() {
+        removeBossBar();
         if (watchTask != null) { watchTask.cancel(); watchTask = null; }
         // Kill all active mobs
         for (UUID mobUuid : state.getActiveMobs()) {
@@ -296,6 +325,7 @@ public class WaveExecutor {
         }
         if (wave.isBossWave() && isBossEntity(type)) {
             le.getPersistentDataContainer().set(new NamespacedKey(plugin, MOB_BOSS_KEY), PersistentDataType.INTEGER, 1);
+            showBossBar(le, type);
         }
 
         // Apply modifiers
@@ -455,6 +485,7 @@ public class WaveExecutor {
     private void finish(boolean survived) {
         if (completed) return;
         completed = true;
+        removeBossBar();
         if (watchTask != null) { watchTask.cancel(); watchTask = null; }
         clearPlayerModifiers();
         endBloodMoon();

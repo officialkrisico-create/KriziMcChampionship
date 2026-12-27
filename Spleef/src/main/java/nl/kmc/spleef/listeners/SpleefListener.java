@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.util.Vector;
 
@@ -81,6 +82,15 @@ public class SpleefListener implements Listener {
 
         // Digging costs hunger; too hungry = too tired to dig until it comes back
         if (!gm.trySpendStamina(p)) { event.setCancelled(true); return; }
+
+        // Stronger kinds of floor (ice) need more than one hit
+        if (!plugin.getFloorManager().hitBlock(event.getBlock())) {
+            event.setCancelled(true);
+            var at = event.getBlock().getLocation().add(0.5, 1.0, 0.5);
+            event.getBlock().getWorld().spawnParticle(Particle.BLOCK, at, 8, 0.3, 0.1, 0.3, 0, event.getBlock().getBlockData());
+            event.getBlock().getWorld().playSound(at, org.bukkit.Sound.BLOCK_GLASS_HIT, 0.7f, 1.4f);
+            return;
+        }
 
         // Allow the break — clear the block ourselves so we don't drop
         // a snow block item, then untrack it
@@ -180,6 +190,17 @@ public class SpleefListener implements Listener {
                 effect(p, "speed", s, 1);
                 p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.speed", s)));
             }
+            case "bomb" -> {
+                var it = new org.bukkit.inventory.ItemStack(Material.TNT);
+                var meta = it.getItemMeta();
+                meta.setDisplayName(lm.tr(p, "spleef.bomb-name"));
+                meta.setLore(java.util.List.of(lm.tr(p, "spleef.bomb-use")));
+                meta.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, BOMB_KEY),
+                        org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+                it.setItemMeta(meta);
+                p.getInventory().addItem(it);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.bomb")));
+            }
             case "jump" -> {
                 int s = cfg.getInt("powerups.jump-seconds", 8);
                 effect(p, "jump_boost", s, 2);
@@ -187,6 +208,48 @@ public class SpleefListener implements Listener {
             }
             default -> { }
         }
+    }
+
+    private static final String BOMB_KEY = "spleef_bomb";
+
+    /** Right-click with the floor bomb: the floor block you look at (and its neighbours, 3x3 by default) is gone, except right under you. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onBomb(PlayerInteractEvent event) {
+        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
+        var action = event.getAction();
+        if (action != org.bukkit.event.block.Action.RIGHT_CLICK_AIR && action != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
+        var item = event.getItem();
+        if (item == null || !item.hasItemMeta()) return;
+        if (!item.getItemMeta().getPersistentDataContainer().has(new org.bukkit.NamespacedKey(plugin, BOMB_KEY), org.bukkit.persistence.PersistentDataType.BYTE)) return;
+        event.setCancelled(true);
+        SpleefGameManagerV2 gm = gm(); if (gm == null || !gm.isRunningGame() || !gm.isActivePhase()) return;
+        Player p = event.getPlayer();
+        PlayerState ps = gm.getPlayersMap().get(p.getUniqueId());
+        if (ps == null || !ps.isAlive()) return;
+        var cfg = plugin.getConfig();
+        var lm = plugin.getKmcCore().getLanguageManager();
+        var target = p.getTargetBlockExact(cfg.getInt("powerups.bomb-range", 14));
+        if (target == null || !plugin.getFloorManager().isFloorBlock(target)) {
+            p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.bomb-no-target")));
+            return;
+        }
+        item.setAmount(item.getAmount() - 1);
+        double safe = cfg.getDouble("powerups.bomb-safe-distance", 1.3);
+        int removed = 0;
+        var world = target.getWorld();
+        for (int[] c : nl.kmc.spleef.managers.FloorBomb.cells(target.getX(), target.getZ(), cfg.getInt("powerups.bomb-radius", 1))) {
+            var b = world.getBlockAt(c[0], target.getY(), c[1]);
+            if (!plugin.getFloorManager().isFloorBlock(b)) continue;
+            if (nl.kmc.spleef.managers.FloorBomb.spares(c[0], c[1], p.getLocation().getX(), p.getLocation().getZ(), safe)
+                    && Math.abs(p.getLocation().getY() - (target.getY() + 1)) < 2.5) continue;
+            plugin.getFloorManager().unregisterBlock(b);
+            b.setType(Material.AIR, false);
+            removed++;
+        }
+        if (removed > 0) gm.recordBreak(p.getUniqueId(), p.getUniqueId());          // the same kill credit as digging
+        var at = target.getLocation().add(0.5, 1.0, 0.5);
+        world.spawnParticle(Particle.EXPLOSION, at, 2, 0.6, 0.1, 0.6, 0);
+        world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.3f);
     }
 
     private void effect(Player p, String key, int seconds, int amplifier) {

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMC Live Stand</title>
+<style>
+  :root { --bg:#f4f5f8; --card:#ffffff; --text:#14161c; --muted:#6b7280; --line:#e3e5eb; --accent:#e0a100; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1115; --card:#181b22; --text:#eceef3; --muted:#9aa1ae; --line:#2a2e38; --accent:#ffc61a; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  h1 { font-size:1.35rem; margin:8px 0 2px; }
+  .sub { color:var(--muted); font-size:.9rem; margin-bottom:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .card h2 { font-size:.8rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+  .now { display:flex; gap:16px; flex-wrap:wrap; }
+  .now div { flex:1 1 140px; }
+  .big { font-size:1.15rem; font-weight:650; }
+  .row { display:grid; grid-template-columns:2rem 1fr auto; gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .rank { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .name { font-weight:600; }
+  .members { color:var(--muted); font-size:.82rem; }
+  .pts { font-variant-numeric:tabular-nums; font-weight:650; }
+  .bar { height:5px; border-radius:3px; margin-top:5px; background:var(--line); overflow:hidden; }
+  .bar i { display:block; height:100%; border-radius:3px; }
+  .plus { color:var(--accent); font-size:.8rem; margin-left:6px; }
+  .err { color:#c0392b; font-size:.9rem; }
+  svg.chart { width:100%; height:auto; display:block; }
+  svg.chart text { fill:var(--muted); font-size:11px; }
+  svg.chart .grid { stroke:var(--line); stroke-width:1; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:8px; font-size:.82rem; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>KMC — live stand</h1>
+  <div class="sub" id="status">Laden…</div>
+
+  <div class="card"><h2>Nu</h2>
+    <div class="now">
+      <div><div class="sub">Ronde</div><div class="big" id="round">–</div></div>
+      <div><div class="sub">Game</div><div class="big" id="game">–</div></div>
+      <div><div class="sub">Straks</div><div class="big" id="next">–</div></div>
+    </div>
+  </div>
+
+  <div class="card"><h2>Teams</h2><div id="teams"></div></div>
+  <div class="card"><h2>Verloop na elke game</h2><div id="chart"></div></div>
+  <div class="card"><h2>Top spelers</h2><div id="players"></div></div>
+  <div class="sub err" id="err"></div>
+</main>
+<script>
+  const q = new URLSearchParams(location.search), token = q.get('token');
+  const url = '/api/state' + (token ? '?token=' + encodeURIComponent(token) : '');
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const STATE = { IDLE:'Wacht op de start', GAME_ACTIVE:'Game bezig', INTERMISSION:'Pauze', READY_CHECK:'Iedereen klaar?', VOTING:'Er wordt gestemd', PRE_START:'Bijna beginnen', PAUSED:'Gepauzeerd' };
+  // Line chart of the points of every team after each game (SVG, no library).
+  function drawChart(h) {
+    const el = $('chart');
+    if (!h || !h.games.length || !h.teams.length) { el.innerHTML = '<div class="sub">De eerste game is nog bezig.</div>'; return; }
+    const W = 640, H = 240, L = 36, R = 10, T = 10, B = 24, n = h.games.length;
+    const max = Math.max(1, ...h.teams.flatMap(t => t.points));
+    const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1));
+    const y = v => T + (H - T - B) * (1 - v / max);
+    let g = '';
+    for (let k = 0; k <= 4; k++) { const v = Math.round(max * k / 4), yy = y(v); g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy + '" y2="' + yy + '"/><text x="' + (L - 5) + '" y="' + (yy + 4) + '" text-anchor="end">' + v + '</text>'; }
+    for (let i = 0; i < n; i++) g += '<text x="' + x(i) + '" y="' + (H - 6) + '" text-anchor="middle">' + (i + 1) + '</text>';
+    for (const t of h.teams) {
+      const pts = t.points.map((v, i) => x(i) + ',' + y(v)).join(' ');
+      g += '<polyline fill="none" stroke="' + esc(t.color) + '" stroke-width="2.5" stroke-linejoin="round" points="' + pts + '"/>';
+      if (n === 1) g += '<circle cx="' + x(0) + '" cy="' + y(t.points[0]) + '" r="4" fill="' + esc(t.color) + '"/>';
+    }
+    el.innerHTML = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Punten per team na elke game">' + g + '</svg><div class="legend">'
+      + h.teams.map(t => '<span><i style="background:' + esc(t.color) + '"></i>' + esc(t.name) + '</span>').join('') + '</div>';
+  }
+
+  async function tick() {
+    try {
+      const r = await fetch(url, { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const s = await r.json();
+      $('err').textContent = '';
+      $('status').textContent = (STATE[s.state] || s.state) + ' · ' + s.online + ' online' + (s.multiplier && s.multiplier !== 1 ? ' · punten ×' + s.multiplier : '');
+      $('round').textContent = s.active ? s.round + ' / ' + s.totalRounds : '–';
+      $('game').textContent = s.game ? s.game.name : '–';
+      $('next').textContent = s.next ? s.next.name : '–';
+      const top = Math.max(1, ...s.teams.map(t => t.points));
+      $('teams').innerHTML = s.teams.map(t => `<div class="row"><span class="rank">${t.rank}</span>
+        <div><span class="name" style="color:${esc(t.color)}">${esc(t.name)}</span>${t.gamePoints > 0 ? `<span class="plus">+${t.gamePoints}</span>` : ''}
+        <div class="members">${t.members.map(esc).join(', ')}</div>
+        <div class="bar"><i style="width:${Math.round(100 * t.points / top)}%;background:${esc(t.color)}"></i></div></div>
+        <span class="pts">${t.points}</span></div>`).join('') || '<div class="sub">Nog geen teams</div>';
+      drawChart(s.history);
+      $('players').innerHTML = s.players.map(p => `<div class="row"><span class="rank">${p.rank}</span>
+        <div><span class="name">${esc(p.name)}</span> <span class="members">${esc(p.team)}</span></div><span class="pts">${p.points}</span></div>`).join('') || '<div class="sub">Nog geen punten</div>';
+    } catch (e) { $('err').textContent = 'Geen verbinding met de server (' + e.message + '). Opnieuw proberen…'; }
+  }
+  tick(); setInterval(tick, 3000);
+</script>
+</body>
+</html>

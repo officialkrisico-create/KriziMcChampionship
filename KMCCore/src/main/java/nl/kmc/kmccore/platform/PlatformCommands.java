@@ -51,6 +51,15 @@ public final class PlatformCommands implements CommandExecutor, TabCompleter {
                 switch (sub) {
                     case "follow" -> sm.cycleFollow(p);
                     case "stop" -> sm.stopFollow(p);
+                    case "view" -> {
+                        var v = a.length > 1 ? nl.kmc.kmccore.spectator.ChaseCam.View.parse(a[1]) : null;
+                        if (v == null) p.sendMessage(lm.tr(p, "spectator.view-usage"));
+                        else sm.setView(p, v);
+                    }
+                    case "distance" -> {
+                        try { sm.setDistance(p, Double.parseDouble(a[1])); }
+                        catch (RuntimeException e) { p.sendMessage(lm.tr(p, "spectator.distance-usage")); }
+                    }
                     default -> sm.openMenu(p);
                 }
             }

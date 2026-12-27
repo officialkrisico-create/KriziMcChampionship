@@ -99,6 +99,7 @@ public final class CameraController {
         for (Player p : players) {
             savedStates.put(p.getUniqueId(), CinematicState.capture(p));
             p.setGameMode(GameMode.SPECTATOR);
+            p.setFlySpeed(0f);            // a spectator who slips off the camera (a missed attach, a client hiccup) still cannot fly around
             p.sendTitle("", "", 0, 1, 0); // clear any existing title
             p.teleport(first);
         }

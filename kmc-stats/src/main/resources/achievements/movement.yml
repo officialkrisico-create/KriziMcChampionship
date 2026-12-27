@@ -1,7 +1,7 @@
 achievements:
   - id: first_finish
     name: "First Finish"
-    description: "Finish a race game for the first time (AE, Elytra, or Parkour)"
+    description: "Finish a race game for the first time (AE or Parkour)"
     category: MOVEMENT
     rarity: COMMON
     icon: GOLDEN_BOOTS
@@ -33,19 +33,6 @@ achievements:
     trigger: GAME_OBJECTIVE
     scope_game_id: skybound_sprint
     objective_type: PARKOUR_PERFECT_RUN
-
-  - id: elytra_no_crash
-    name: "Sky Ace"
-    description: "Complete an Elytra Endrium run without crashing"
-    category: MOVEMENT
-    rarity: RARE
-    icon: ELYTRA
-    hidden: false
-    trigger: GAME_OBJECTIVE
-    scope_game_id: elytra_endrium
-    objective_type: ELYTRA_NO_CRASH
-    reward_type: BADGE
-    reward_value: badge_sky_ace
 
   - id: photo_finish
     name: "Photo Finish"

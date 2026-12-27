@@ -11,6 +11,9 @@ common:
   no-permission: "&cYou don't have permission for this."
 
 vote:
+  team-picks: "&6[KMC] &eTeam {0} &eis at the bottom and picks the next game!"
+  team-picks-you: "&aYour team picks! Vote in the menu."
+  not-your-turn: "&cTeam {0} is picking now; you do not have to vote."
   confirm: "&a✔ You voted for &e{0}&a!"
 
 scoreboard:
@@ -22,6 +25,9 @@ scoreboard:
   your-points: "&b&lYour Points: &e{0}"
 
 game:
+  rejoin-ghost: "&7You were away during the game and are now watching until it is over."
+  mvp-title: "&6&l★ MVP ★"
+  mvp-sub: "&eYou were the MVP of this game!"
   overtime:
     title: "&c&lOVERTIME!"
     sub: "&7Level scores — it is decided now"
@@ -186,6 +192,9 @@ commentary:
 
 # ── TNT Tag ───────────────────────────────────────────────────────────────────
 tnt:
+  use-powerup-first: "&cUse your current powerup first (right-click)!"
+  shield-title: "&e&lSHIELD"
+  shield-sub: "&7Blocks the next TNT handover"
   intro:
     title: "&c&lTNT TAG"
     sub: "&eSurvive. Escape. Don't explode."
@@ -304,54 +313,75 @@ fmc:
     quali: "&eQualifying"
     item: "&7Item: &f{0}"
 
-# ── Survival Games ────────────────────────────────────────────────────────────
-sg:
-  grace:
-    start: "&a&l[SG] &eGrace period: &f{0}s &7— loot up, nobody can be hurt."
-    title: "&a&lGRACE PERIOD"
-    sub: "&7PvP starts in &f{0}s"
-    over: "&c&l[SG] &eThe grace period is over — PvP is on!"
-  pvp:
-    title: "&c&lPVP ACTIVE"
-    sub: "&7Good luck!"
-  bloodbath: "&c&l[SG] &eBloodbath started — PvP is on!"
-  stocked: "&6[SG] &e{0} chests stocked."
-  restock: "&6[SG] &eThe chests have been refilled! &7({0})"
-  feast:
-    chat: "&6&l🍗 THE FEAST &ehas appeared at the cornucopia — top gear, come and get it!"
-    title: "&6&l🍗 THE FEAST"
-    sub: "&eTop loot at the cornucopia!"
-  drop:
-    chat-incoming: "&5&l📦 SUPPLY DROP &7lands in &e{2}s &7at &fX {0}&7, &fZ {1}&7 — follow the light beam!"
-    chat-landed: "&5&l📦 The supply drop has landed at &fX {0}&7, &fZ {1}&7!"
-    chat-opened: "&5📦 &f{0} &7got there first and opened the supply drop."
-    incoming:
-      title: "&5&l📦 SUPPLY DROP"
-      sub: "&7Epic loot is falling from the sky!"
-  event:
-    refill-chat: "&9&l⚡ CORNUCOPIA REFILL &7— &f{0} &7chests have been restocked!"
-    refill:
-      title: "&9&l⚡ CORNUCOPIA REFILL"
-      sub: "&7The rare chests have been refilled"
-  intro-sub: "&eLast one standing wins"
-  tut:
-    "1": "&7Grab gear from the cornucopia and the chests around it."
-    "2": "&7The world border slowly closes in towards the middle."
-    "3": "&7Last player alive wins!"
-
 # ── Shared start flow ─────────────────────────────────────────────────────────
+auto:
+  skip-presentation: "&6[KMC] &7Presentation skipped by an admin."
+  start-in: "&6[KMC] &eThe tournament starts in &6{0}&e!"
+  repeat-done: "&6[KMC] &e{0} &7— round &e{1}&7/&e{2} &7done. The next one starts soon..."
+  midbreak: "&6&l[KMC] &eHalfway through the tournament! &7Break of &f{0}&7 — an admin can skip it with &e/kmcauto skip&7."
+  finale-unconfigured: "&e[KMC] &7The final game &e{0} &7is not configured ({1}) — the tournament ends on points."
+  rerun: "&6&l[KMC] &e{0} &7is played again — the points of this game have been rolled back."
+  break-skipped: "&6[KMC] &7Break skipped by an admin."
+  pause-queued: "&6[KMC] &ePause requested — the tournament pauses after this game."
+  paused: "&6[KMC] &eThe tournament has been paused by an admin. &7(resume: &e/resume&7)"
+  resumed: "&6[KMC] &aThe tournament continues."
+  intermission: "&6[KMC] &eIntermission! The next game starts in &6{0} &eseconds."
+  no-game: "&c[KMC] No game available! Automation and tournament stopped."
+  game-skipped: "&e[KMC] &7Game &e{0} &7is not configured{1}. Skipping..."
+  none-configured: "&c[KMC] No game is configured correctly! Automation and tournament stopped."
+  none-configured-hint: "&7Check the setup with &e/kmcsetup &7or &e/kmcvalidate &7and try again."
+  surprise: "&d&l✦ THE SURPRISE GAME IS: &f&l{0} &d&l✦"
+  game-starts: "&6[KMC] &a{0} &estarts in &6{1} &eseconds!"
+  repetition: "&6[KMC] &e{0} &7— round &e{1}&7/&e{2}"
+  top-players: "&e&lTop Players &7— {0}"
+  no-data: "&7No data available."
+  player-line: "  {0} &f{1} &8- &e{2} points"
+  top-teams: "&e&lTop Teams &7— {0}"
+  no-teams-active: "&7No teams active."
+  team-line: "  {0} {1} &8- &e{2} points"
+  overall-title: "&d&l🏆 OVERALL TOURNAMENT STANDINGS 🏆"
+  no-teams-registered: "&7No teams registered."
+  top-players-total: "&d&lTOP PLAYERS (total)"
+  player-total-line: "  &7#{0} &f{1}{2} &8- &e{3}"
+
+parkour:
+  started: "&a▶ Parkour started! &7({0} checkpoints)"
+  checkpoint: "&b✔ Checkpoint {0}/{1} &7— {2}"
+  fell: "&cYou fell — back to the last checkpoint"
+  time: "&7⏱ {0}"
+  finish: "&a&lFINISH!"
+  record: "&f{0} &6— new record!"
+  no-record: "&f{0} &7(best {1})"
+  broadcast: "&6[Parkour] &e{0} &7sets {1} on the lobby parkour!"
+  stopped: "&7Parkour stopped"
+
+winner:
+  champions: "&6&l🏆 CHAMPIONS"
+  mvp-title: "&b&l★ TOURNAMENT MVP ★"
+  mvp-sub: "&eYou were the best of the tournament!"
+
 flow:
   starting: "&7Game starting..."
   get-ready: "&7Get ready..."
 
 # ── Adventure Escape ──────────────────────────────────────────────────────────
 ae:
+  shortcut: "&d⚡ Shortcut! &7{0} checkpoint(s) skipped, next: &e{1}"
+  race-start: "&6[Adventure Escape] &eThe race starts in &6{0} &eseconds!"
+  race-go: "&a&l[Adventure Escape] &eGO! &7Be the first over the finish line!"
+  race-time-up: "&c[Adventure Escape] &eTime is up!"
+  race-finish: "&6[Adventure Escape] &e{0} &bfinishes as &6#{1} &7({2})"
+  result-title: "&6&lAdventure Escape — Results"
+  result-line: "  {0} &f{1} &8- &e{2} points &8({3})"
+  result-dnf: "  &7DNF &f{0} &8- &e{1} points"
+  fastest-lap: "&6&l⏱ Fastest lap: &e{0} &7({1}, +{2} bonus)"
+  team-avg: "&6&l✦ Team {0} &7team average #{1} &8({2} avg) &e+{3} for the team"
   intro-sub: "&aRace through the puzzle route"
   tut:
-    "1": "&a&l» &fRace through the puzzle escape route."
-    "2": "&a&l» &fHit checkpoints to save your progress."
-    "3": "&a&l» &fOff the route? You respawn at your last checkpoint."
-    "4": "&a&l» &fFirst to complete all laps wins!"
+    "1": "&a&l» &fRun several laps of the course: whoever finishes all laps first wins."
+    "2": "&a&l» &fHit the checkpoints in order; a lap only counts when you have them all."
+    "3": "&a&l» &fStep on coloured blocks for an effect: speed, jump, elytra, dolphin and more."
+    "4": "&a&l» &fFell off or lost? The key item takes you back to your last checkpoint."
   go-sub: "&eThe race is live!"
   time-up: "&c[Adventure Escape] &eTime's up!"
   finished: "&6[Adventure Escape] &e{0} &bfinished #{1} &7({2})"
@@ -493,40 +523,24 @@ bp:
 
 
 
-# ── Elytra Endrium ────────────────────────────────────────────────────────────
-ee:
-  intro-sub: "&6Fly through all checkpoints"
-  tut:
-    "1": "&6&l» &fFly through all checkpoints in order."
-    "2": "&6&l» &fUse boost hoops for extra speed."
-    "3": "&6&l» &fCrash? You respawn at your last checkpoint."
-    "4": "&6&l» &fFirst to reach every checkpoint wins!"
-  go:
-    title: "&a&lGO!"
-    sub: "&eFly through the hoops!"
-  cp-reached: "&b✔ {0} &7(+{1} pts)"
-  finished: "&6[Elytra] &e{0} &bfinished #{1} &7({2}, +{3} pts)"
-  time: "&7Time: {0}"
-  grace: "&6[Elytra] &7The others have &f{0}s &7left to finish!"
-  time-up: "&6[Elytra] &eTime's up — race over!"
-  crash:
-    title: "&c&lCrash!"
-    sub: "&7Respawning..."
-  return:
-    name: "&b&lBack to previous checkpoint"
-    lore1: "&7Right-click: fly again from your last checkpoint"
-    lore2: "&8No penalty, but a 3s cooldown"
-    done: "&b↩ Back at {0}"
-  start: "the start"
-
 # ── Hole in the Wall ──────────────────────────────────────────────────────────
 hitw:
+  boss-title: "&4&lBOSS WALL"
+  boss-sub: "&c{0} &7- two walls in a row!"
+  charged: "&b⬆ &lCharged jump! &7Jump now (one block higher)"
+  orb:
+    speed: "&b⚡ Speed!"
+    leap: "&a⬆ High jump!"
+    slowmo: "&d⏱ Slow motion: the walls are slower!"
+    slowmo-other: "&d⏱ {0} grabbed slow motion!"
   intro-sub: "&6Go through the hole in the wall"
   tut:
     "1": "&6&l» &fWalls come at you — go through the hole!"
     "2": "&6&l» &eLow wall: &fjump over it.  &bHigh wall: &fsneak under it."
     "3": "&6&l» &fA wall pushes you towards the edge — fall off the platform and you're out."
     "4": "&6&l» &fThe walls get faster and faster. Survive as long as you can!"
+    "5": "&6&l» &bStay crouched for a second: you get a &lcharged jump&b, one jump a block higher (for the tall bars)."
+    "6": "&6&l» &fAt the &lcolour gates&f only the gate in your team colour opens."
   round-sub: "&7Round &f{0}&7/&f{1}"
   go:
     title: "&a&lGO!"
@@ -561,6 +575,25 @@ hitw:
 
 # ── Mob Mayhem ────────────────────────────────────────────────────────────────
 mm:
+  class:
+    title: "Pick your class"
+    picked: "&aYou picked &f{0}"
+    you-are: "&7Your class: {0}"
+    tank:
+      name: "&6&lTANK"
+      desc1: "&7Lots of hearts, a shield and heavy armour."
+      desc2: "&7Keeps the mobs busy for the others."
+    healer:
+      name: "&a&lHEALER"
+      desc1: "&7Heals the team around them."
+      desc2: "&7Healing staff: a big heal every 25 seconds."
+    gunner:
+      name: "&b&lGUNNER"
+      desc1: "&7Strong bow, arrows that come back."
+      desc2: "&7Fewer hearts, so stay behind the tank."
+    staff: "&a&lHealing staff &7(right-click)"
+    staff-used: "&aYou healed {0} players"
+    staff-cooldown: "&cHealing staff {0}s"
   intro: "&4&l[Mob Mayhem] &eSurvive the waves! The team that lasts longest wins!"
   intro-sub: "&cSurvive the waves"
   tut:
@@ -642,6 +675,8 @@ mm:
     resistance: "Resistance"
     absorption: "Absorption"
     instant_health: "Healing"
+    fire_element: "Fire element"
+    ice_element: "Ice element"
 
 # ── Skybound Sprint (the former Parkour Warrior) ──────────────────────────────
 sprint:
@@ -658,6 +693,8 @@ sprint:
     sub: "&7{0} checkpoints, in order"
   cp-title: "&bCheckpoint {0}/{1}"
   cp: "&b✔ Checkpoint {0}/{1} &8| &f{2}"
+  split: "&7Split &f{0} &8({1}&8)"
+  split-first: "&7Split &f{0} &8(first time)"
   cp-order: "&c✘ Checkpoint {0} first!"
   finish-missing: "&c✘ You still miss {0} checkpoint(s) before you may finish!"
   finished: "&b&l[Sprint] &e{0} &bfinished #{1} &7({2})"
@@ -778,6 +815,7 @@ maze:
   timed-closed: "&6The gate is closed again."
   secret-open: "&7The cracked wall crumbles."
   gate-open: "&3[Maze] &aGate {0} is open! &7({1}/{2})"
+  exit-locked: "&cThe exit is still locked: solve gate {0} first."
   gate-open-title: "&aGate {0} open"
   plates-hold: "&aHold on... {0}%"
   bonus-found: "&e★ Secret room found!"
@@ -801,6 +839,12 @@ maze:
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
+  bounty:
+    set: "&6&l☠ BOUNTY &e{0} &7is on a streak of &e{1}&7: kill them to claim the bounty!"
+    claimed: "&6&l☠ &e{0} &7claimed the bounty of &e{1} &6(+{2})"
+  shield-saved: "&b🛡 Your shield absorbed the hit!"
+  shield-enemy: "&b🛡 {0} had a shield!"
+  killcam: "&c☠ &7You are being watched by... &e{0}"
   round:
     end:
       title: "&6&lROUND {0} OVER"
@@ -898,9 +942,37 @@ spleef:
     free_dig: "&6⛏ Free digging for {0} seconds!"
     speed: "&bSpeed for {0} seconds!"
     jump: "&dJump boost for {0} seconds!"
+    bomb: "&c💣 Floor bomb! Right-click the floor to blow a patch away."
+  bomb-name: "&c&lFloor bomb"
+  bomb-use: "&7Right-click the floor"
+  bomb-no-target: "&cAim at the floor (within range)!"
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
+  kit:
+    title: "Pick your kit"
+    picked: "&aYou picked &f{0}"
+    you-got: "&7Your kit: {0}"
+    knight:
+      name: "&6&lKNIGHT"
+      desc1: "&7Stone sword and chainmail."
+      desc2: "&7Ready for a close fight."
+    archer:
+      name: "&b&lARCHER"
+      desc1: "&7A bow with Power I and arrows."
+      desc2: "&7Hit your enemies from another island."
+    builder:
+      name: "&e&lBUILDER"
+      desc1: "&7Two extra stacks of blocks and a pickaxe."
+      desc2: "&7Bridge faster than the others."
+    scout:
+      name: "&a&lSCOUT"
+      desc1: "&7An ender pearl and boots with Feather Falling."
+      desc2: "&7Quick to the middle, no fall damage."
+    medic:
+      name: "&d&lMEDIC"
+      desc1: "&7Golden apples."
+      desc2: "&7Survive a fight for longer."
   intro-sub: "&eLast team standing wins"
   tut:
     "1": "&7Open chests on your own island — no PvP until the start."
@@ -926,6 +998,19 @@ tgttos:
   team-bonus: "&b&lTEAM BONUS &7— the whole team has finished! &8(&b+{0}&8 pts for the team)"
   map: "&e&l[TGTTOS] &eMap &6{0}&e/&6{1} &7— &b{2}"
   map-rule: "&7The map ends &e{0} &7after &e{1}% &7have finished."
+  twist:
+    speed: "&b⚡ Twist: FAST &7— everybody has Speed on this map!"
+    leap: "&a⬆ Twist: LEAP &7— you jump higher on this map!"
+    feather: "&f🪶 Twist: FEATHER &7— you fall gently on this map!"
+    dark: "&8🌑 Twist: DARK &7— it gets dark on this map!"
+    heavy: "&6⚓ Twist: HEAVY &7— everybody is slower on this map!"
+  twist-title:
+    speed: "&b&l⚡ FAST"
+    leap: "&a&l⬆ LEAP"
+    feather: "&f&l🪶 FEATHER"
+    dark: "&8&l🌑 DARK"
+    heavy: "&6&l⚓ HEAVY"
+  twist-sub: "&7A twist for this map"
   fog: "&8&l🌫 FOG OF WAR &7— you can only see a short distance ahead!"
   fog-sub: "&7Limited vision this map!"
   half: "&e&l⚡ HALF THE FIELD HAS FINISHED!"
@@ -1013,6 +1098,10 @@ awards:
     name: "&a&l🥇 MOST GAME WINS"
     desc: "&7Finished the most games as the top player."
     value: "&e{0} games"
+  improved:
+    name: "&a&l📈 MOST IMPROVED"
+    desc: "&7Rose the most from the first half of the tournament to the second."
+    value: "&e+{0} points per game"
   consistent:
     name: "&b&l≈ MOST CONSISTENT"
     desc: "&7The fewest ups and downs between games."
@@ -1231,6 +1320,10 @@ story:
   champion: "Event #{1} is over — {0} takes the trophy home!"
 
 spectator:
+  view-set: "&7Camera: &f{0}"
+  view-usage: "&7Use: &e/kmcspec view chase&7 (behind the player) or &e/kmcspec view orbit&7 (circling)"
+  distance-set: "&7Camera distance: &f{0} blocks"
+  distance-usage: "&7Use: &e/kmcspec distance <2-14>"
   hint: "&7Click here or type &e/kmcspec&7 for the teleport menu, &e/kmcspec follow&7 to follow someone."
   not-spectating: "&7You are not spectating right now."
   compass:
@@ -1265,6 +1358,13 @@ arcade:
     sub-out: "&7You are out until the end of the round"
 
 knockout:
+  power:
+    spawned: "&bA power-up lies on the platform: &f{0}"
+    got: "&aYou picked up &f{0} &7({1}s)"
+    speed: "SPEED"
+    jump: "JUMP"
+    heavy: "HEAVY"
+    punch: "POWER PUNCH"
   intro-sub: "&cKnock them off the platform"
   tut:
     "1": "&c&l» &fKnock your opponents off the platform with your stick."
@@ -1273,6 +1373,12 @@ knockout:
     "4": "&c&l» &fIn the last seconds you do not come back."
     "5": "&c&l» &fStand alone on the hill (the golden middle) for extra points: with more players it is contested."
   weapon: "&c&lKnockout stick"
+  hill:
+    holding: "&6♛ Hill: &e+{0} points"
+    contested: "&c⚔ The hill is contested!"
+    free: "&8free"
+    contested-short: "&ccontested"
+    moved: "&6♛ The hill has moved!"
   kill: "&c✔ You knocked {0} out"
   round:
     title: "&c&lROUND {0}/{1}"
@@ -1289,6 +1395,7 @@ knockout:
     time: "&7Time &f{0}"
     mod: "&7Modifier: {0}"
     kills: "&7Eliminations &a{0}"
+    hill: "&7Hill: {0}"
     deaths: "&7Knocked out &c{0}"
     points: "&7Points &a{0}"
 
@@ -1397,6 +1504,7 @@ laser:
   result-line: "  &7#{0} {1} &8— &e{2} pts &8| &7{3} puzzles (&a{4}&7/&e{5}&7/&c{6}&7), avg {7}s, {8} hints"
 
 blockball:
+  replay: "&e&l⏪ REPLAY"
   intro-sub: "&aKick the ball into the goal"
   tut:
     "1": "&a&l» &fYour team plays 4 against 4: kick the ball into the opponent's goal."
@@ -1448,6 +1556,32 @@ blockball:
   result-line: "  &7#{0} {1} &8— &e{2} pts &8| &7{3}/{4} won, goal difference {5}-{6}"
 
 dungeon:
+  relic:
+    owned: "Your relics ({0})"
+    click: "Click to choose (one per room)"
+    taken: "Already chosen"
+    picked: "&d✦ &f{0} &7chose the relic &d{1}&7!"
+    iron_heart:
+      name: "Iron Heart"
+      desc: "+25 team health"
+    thick_skin:
+      name: "Thick Skin"
+      desc: "15% less damage for the team"
+    second_wind:
+      name: "Second Wind"
+      desc: "One extra revive"
+    lucky_coin:
+      name: "Lucky Coin"
+      desc: "15% more points per room"
+    hourglass:
+      name: "Hourglass"
+      desc: "20% more time in every room"
+    feather:
+      name: "Feather"
+      desc: "Falls and the void cost half"
+    greedy_hands:
+      name: "Greedy Hands"
+      desc: "Twice the coins from rooms"
   intro-sub: "&5Draft your route through the dungeon"
   tut:
     "1": "&5&l» &fEvery team runs its own dungeon. After each room you pick the next one from a few options."
@@ -1540,6 +1674,9 @@ dungeon:
     boss: "&7Boss &c{0} HP"
 
 zonezero:
+  rot:
+    warn: "&d&l» &fZone &e{0}&f closes in &e{2}s&f, zone &a{1}&f is about to open!"
+    now: "&d&l» &fZone &c{0}&f is closed, zone &a{1}&f is open."
   intro-sub: "&5Capture zones, own as many as you can"
   tut:
     "1": "&5&l» &fZones are spread over the whole map. They are open all round."
@@ -1559,7 +1696,44 @@ zonezero:
     mine: "&7Your zones &a{0}&7/&f{1} &8(&e{2}&7/s&8)"
     team: "{0} &f{1} &8(&e{2}&7/s&8)"
 
+killfeed:
+  line: "&c☠ &7{0} &8← &e{1}"
+  env: "&c☠ &7{0} &8was eliminated"
+  streak-tag: " &6🔥 {0}"
+  streak: "&6🔥 &e{0} &6is on a &c{1}&6-kill streak!"
+
+bomberman:
+  intro-sub: "&cDrop bombs, be the last one standing"
+  tut:
+    "1": "&c&l» &fRight-click with the fire charge to drop a bomb; it goes off after about 3 seconds."
+    "2": "&c&l» &fThe flames form a cross: pillars stop them, crates break. Anyone in a flame is out."
+    "3": "&c&l» &fCrates drop powerups: extra bomb, bigger range, more speed."
+    "4": "&c&l» &fThe last team standing wins!"
+  item: "&c&lBOMB &7(right-click)"
+  no-bombs: "&cAll your bombs are already down ({0})"
+  pick:
+    bomb: "&e💣 Extra bomb! &7You can now drop {0} bombs"
+    fire: "&6🔥 Bigger range! &7Your bomb now reaches {1} cells"
+    speed: "&b⚡ Faster!"
+    shield: "&9🛡 Shield! &7You survive one flame"
+    pierce: "&d➶ Piercing bomb! &7Your next bomb burns through crates"
+  shield-broke: "&9🛡 Your shield took the flame!"
+  out: "&c☠ &e{0} &7was blown up"
+  out-by: "&c☠ &e{0} &7was blown up by &e{1}"
+  results: "&c&l═══ Bomberman — results ═══"
+  result:
+    alive: "&a{0}. &f{1} &7— still alive, {2} blown up, {3} crates"
+    out: "&7{0}. &f{1} &7— {2} blown up, {3} crates"
+  sb:
+    time: "&7Time &f{0}"
+    alive: "&7Left &a{0}&7/&f{1}"
+    stats: "&7Bombs &e{0} &7· range &6{1}"
+    kills: "&7Blown up &c{0} &7· crates &f{1}"
+    top-alive: "&a{0} &c{1}"
+    top-out: "&8{0} &c{1}"
+
 crown:
+  moved: "&6♛ A crown has moved!"
   intro-sub: "&6Grab the crown and hold it"
   tut:
     "1": "&6&l» &fSeveral crowns lie in the arena: walk to one to put it on."
@@ -1621,3 +1795,72 @@ crown:
     double: "&6Double Down &e{0}s"
     bounty: "&cBounty on {0}"
     you: "&7Your contribution &f{0}"
+
+# ── Statistics across tournaments: rankings and records per game, friends, goals, compare, heatmap, export ──
+sx:
+  by: "by {0}"
+  unknown-player: "&cPlayer &f{0}&c was not found."
+  players-only: "&cThis command is for players."
+  new-pb: "&a&l★ &fNew personal record in &e{0}&f: &a{1} pts &7(was {2})"
+  new-record: "&6&l★ &eNEW RECORD in {0}&f: &6{1} &fwith &e{2} pts &7(was {3}{4})"
+  rank-overview: "&6&l» &fRecords per game &7(all tournaments)"
+  rank-overview-line: "  &f{0} &8— &6{1} &8(&e{2} pts&8)"
+  rank-usage: "&7Use &e/kmcgamerank <game> &7for the ranking of one game."
+  rank-unknown: "&cUnknown game: &f{0}"
+  rank-empty: "&7Nobody has played {0} yet."
+  rank-header: "&6&l» &fRanking &e{0} &7(all tournaments, total points)"
+  rank-record: "  &6★ Record: &f{0} &8— &e{1} pts in one game"
+  rank-line: "  &7#{0} {1} &8— &e{2} pts &8(&7played {3}x, best {4}&8)"
+  my-header: "&6&l» &fPersonal records of &e{0}"
+  my-empty: "&7{0} has not played a game yet."
+  my-line: "  &f{0} &8— &ebest {1} pts &8(&7total {2} in {3}x&8){4}"
+  compare-usage: "&cUse: /kmccompare <player> [second player]"
+  compare-header: "&6&l» &e{0} &7vs &e{1}"
+  compare-row: "  &7{0}: &f{1} &8| &f{2}"
+  compare-games: "&7Games you both played (best result):"
+  compare-game-line: "  &f{0} &8— &e{1} &8vs &e{2}"
+  compare:
+    points: "Points"
+    wins: "Games won"
+    kills: "Kills"
+    games: "Games played"
+    gold: "Gold medals"
+    medals: "Medals in total"
+    titles: "Titles"
+  friend-usage: "&cUse: /kmcfriend <add|remove|list> [player]"
+  friend-added: "&a{0} is now on your friend list."
+  friend-removed: "&7{0} is no longer on your friend list."
+  friend-not: "&c{0} is not on your friend list."
+  friend-self: "&cYou cannot add yourself."
+  friend-already: "&c{0} is already on your list."
+  friend-full: "&cYour friend list is full."
+  friend-none: "&7You have no friends yet. Add one with &e/kmcfriend add <player>&7."
+  friend-header: "&6&l» &fYour friends &7({0})"
+  friend-line: "  {0} &8— {1} &8| &e{2} pts"
+  friend-online: "&a● &f{0} &7came online."
+  goal-usage: "&cUse: /kmcgoal <list|set <points|wins|podiums|best> <amount>|remove <kind>|clear>"
+  goal-unknown-kind: "&cUnknown kind. Choose from: points, wins, podiums, best."
+  goal-bad-target: "&cPick an amount between 1 and 100000."
+  goal-too-many: "&cYou can have at most 4 goals at a time."
+  goal-set: "&a✔ Goal set: &f{0} &7— &e{1}"
+  goal-removed: "&7Goal &f{0}&7 removed."
+  goal-cleared: "&7All your goals were cleared."
+  goal-none: "&7You have no goals for this tournament yet."
+  goal-header: "&6&l» &fYour goals for this tournament"
+  goal-line: "  {0} &f{1} &7{2}/{3} {4}"
+  goal-reached: "&a&l✔ GOAL REACHED! &f{0}: &e{1}"
+  goal:
+    kind:
+      points: "Points in this tournament"
+      wins: "Win games"
+      podiums: "Top-3 places in a game"
+      best: "Points in one game"
+  heat-header: "&6&l» &fPoints heatmap &7(row = team, column = game)"
+  heat-empty: "&7No game has been played in this tournament yet."
+  heat-legend: "&7The hotter the square, the more points that team earned in that game."
+  export-done: "&a✔ Your profile was saved as &f{0}&a."
+  export-link: "&7You can fetch it at &fhttp://<server>:{0}/export/{1}.pdf &7(a token is needed when one is set)."
+  export-failed: "&cExport failed: {0}"
+
+hostx:
+  reveal-title: "&8NEXT GAME"

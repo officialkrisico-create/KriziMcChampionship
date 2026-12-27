@@ -59,6 +59,7 @@ public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int 
                 c.rotatable = !(cm.get("rotatable") instanceof Boolean b) || b;
                 c.id = str(cm.get("id"));
                 c.unlockedBy = str(cm.get("unlocked-by"));
+                c.pair = str(cm.get("pair"));
                 if (cm.get("need-color") != null) c.needColor = str(cm.get("need-color")).toUpperCase(Locale.ROOT);
                 if (cm.get("need-dir") != null) c.needDir = Dir.parse(str(cm.get("need-dir")), null);
                 if ((c.type == Type.RECEIVER || c.type == Type.MIRROR) && c.id == null)
@@ -88,6 +89,13 @@ public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int 
             if (c.unlockedBy != null && !receiverIds.contains(c.unlockedBy))
                 p.add(id + ": spiegel " + c.id + " wacht op onbekende receiver '" + c.unlockedBy + "'");
         }
+        Map<String, Integer> pairs = new HashMap<>();
+        for (int[] tp : board.find(Type.TELEPORTER)) {
+            Comp c = board.get(tp[0], tp[1]);
+            if (c.pair == null) p.add(id + ": teleporter op " + tp[0] + "," + tp[1] + " heeft geen pair");
+            else pairs.merge(c.pair.toUpperCase(Locale.ROOT), 1, Integer::sum);
+        }
+        for (var en : pairs.entrySet()) if (en.getValue() != 2) p.add(id + ": teleporter-paar '" + en.getKey() + "' moet uit precies twee teleporters bestaan");
         if (!p.isEmpty()) return p;
         if (LaserSim.solved(board, MAX_STEPS)) p.add(id + ": is al opgelost in de beginstand");
         if (LaserSim.solve(board, MAX_STEPS) == null) p.add(id + ": heeft geen oplossing");

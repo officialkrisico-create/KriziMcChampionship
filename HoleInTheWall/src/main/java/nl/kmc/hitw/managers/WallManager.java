@@ -2,6 +2,7 @@ package nl.kmc.hitw.managers;
 
 import nl.kmc.hitw.config.HitwConfig;
 import nl.kmc.hitw.models.Arena;
+import nl.kmc.hitw.wall.PlateMotion;
 import nl.kmc.hitw.wall.Rect;
 import nl.kmc.hitw.wall.Wall;
 import nl.kmc.hitw.wall.WallBuildContext;
@@ -58,14 +59,22 @@ public final class WallManager {
 
     /** Build context for a wall created now. */
     public WallBuildContext context(double anchorU, double reach, double gapScale, Random rnd) {
+        return context(anchorU, reach, gapScale, rnd, java.util.List.of(), java.util.Map.of());
+    }
+
+    /** As above, with the teams that play (left to right as they stand) and the concrete block of each team's colour (team gates). */
+    public WallBuildContext context(double anchorU, double reach, double gapScale, Random rnd,
+                                    java.util.List<String> teams, java.util.Map<String, String> teamMaterials) {
         double half = arena.getRadius() + 4;
-        return new WallBuildContext(half, anchorU, reach, arena.getRadius() * 0.88, gapScale, rnd);
+        return new WallBuildContext(half, anchorU, reach, arena.getRadius() * 0.88, gapScale, rnd,
+                spawnDistance(), arena.getRadius(), teams, teamMaterials);
     }
 
     public Wall spawn(WallSpec spec, WallBuildContext ctx) {
         WallShape shape = cfg.wallTypes.build(spec.typeId(), ctx);
         Wall wall = new Wall(nextId++, shape, spec, spawnDistance());
         createDisplays(wall);
+        if (shape.motion() instanceof PlateMotion pm) createPlate(wall, pm);
         walls.add(wall);
         return wall;
     }
@@ -83,7 +92,7 @@ public final class WallManager {
         for (Wall w : walls) {
             w.prevS = w.s;
             w.prevAlpha = w.alpha;
-            double v = baseSpeed * w.speedFactor;
+            double v = baseSpeed * w.speedFactor * w.shape.speedAt(w.s);
             w.s -= v * dtSeconds;
             w.alpha += w.omega * dtSeconds;
 
@@ -116,14 +125,17 @@ public final class WallManager {
     private void createDisplays(Wall w) {
         World world = arena.getWorld();
         Material mat = Material.matchMaterial(w.shape.material());
-        if (mat == null || !mat.isBlock()) mat = Material.ORANGE_CONCRETE;
+        if (mat == null || !mat.isBlock() || !mat.name().endsWith("_CONCRETE")) mat = Material.ORANGE_CONCRETE;      // every wall is concrete
         var blockData = mat.createBlockData();
 
-        for (Rect r : w.shape.solids()) {
+        for (Rect r : w.shape.solidsAt(w.s)) {
             Location at = rectLocation(r, w.s, w.alpha);
-            float width = (float) r.width(), height = (float) r.height(), depth = (float) w.shape.thickness();
+            float width = (float) Math.max(0.001, r.width()), height = (float) r.height();
+            float depth = (float) (r.hasDepth() ? r.s1() - r.s0() : w.shape.thickness());
+            Material rm = r.material() == null ? null : Material.matchMaterial(r.material());
+            var rectData = rm != null && rm.isBlock() ? rm.createBlockData() : blockData;
             BlockDisplay d = world.spawn(at, BlockDisplay.class, e -> {
-                e.setBlock(blockData);
+                e.setBlock(rectData);
                 // Scale the unit block to the rectangle; the translation centres it on the entity so that
                 // turning the entity (yaw) turns the wall around its own middle.
                 e.setTransformation(new Transformation(
@@ -142,18 +154,73 @@ public final class WallManager {
     }
 
     private void updateDisplays(Wall w, double s, double alpha) {
-        List<Rect> solids = w.shape.solids();
+        List<Rect> solids = w.shape.solidsAt(s);
+        boolean moving = w.shape.motion() != null;
+        boolean visible = w.shape.visibleAt(s);                    // a mist wall is only drawn when it is close; it is solid all the time
         List<BlockDisplay> displays = w.displaysMutable();
         for (int i = 0; i < displays.size() && i < solids.size(); i++) {
             BlockDisplay d = displays.get(i);
             if (!d.isValid()) continue;
-            d.teleport(rectLocation(solids.get(i), s, alpha));
+            Rect r = solids.get(i);
+            d.setViewRange(visible ? 4f : 0f);
+            if (moving) {                                          // the rectangles change size while the wall travels
+                float width = (float) Math.max(0.001, r.width()), height = (float) r.height();
+                float depth = (float) (r.hasDepth() ? r.s1() - r.s0() : w.shape.thickness());
+                d.setTransformation(new Transformation(new Vector3f(-width / 2f, 0f, -depth / 2f), new AxisAngle4f(),
+                        new Vector3f(width, height, depth), new AxisAngle4f()));
+            }
+            d.teleport(rectLocation(r, s, alpha));
         }
     }
 
     private void removeDisplays(Wall w) {
         for (BlockDisplay d : w.displaysMutable()) if (d.isValid()) d.remove();
         w.displaysMutable().clear();
+        if (w.shape.motion() instanceof PlateMotion pm && pm.display() != null && pm.display().isValid()) pm.display().remove();
+    }
+
+    // ── Plates (the plate wall) ───────────────────────────────────────────────
+
+    /** Puts the glowing plate of a plate wall on the platform: red while the slit is shut, green once somebody opened it. */
+    private void createPlate(Wall w, PlateMotion pm) {
+        World world = arena.getWorld();
+        if (world == null) return;
+        double nx = Math.cos(w.alpha), nz = Math.sin(w.alpha), lx = -Math.sin(w.alpha), lz = Math.cos(w.alpha);
+        double x = arena.centerX() + pm.s * nx + pm.u * lx, z = arena.centerZ() + pm.s * nz + pm.u * lz;
+        float size = (float) (pm.radius * 2);
+        BlockDisplay d = world.spawn(new Location(world, x, arena.floorY() + 0.02, z), BlockDisplay.class, e -> {
+            e.setBlock(Material.RED_CONCRETE.createBlockData());
+            e.setTransformation(new Transformation(new Vector3f(-size / 2f, 0f, -size / 2f), new AxisAngle4f(),
+                    new Vector3f(size, 0.12f, size), new AxisAngle4f()));
+            e.setBrightness(new Display.Brightness(15, 15));
+            e.setViewRange(8f);
+            e.setShadowRadius(0f);
+            e.setPersistent(false);
+            e.addScoreboardTag(TAG);
+        });
+        pm.place(x, z, d);
+    }
+
+    /** Opens every plate wall that a player stands on (the player locations are those of the living players). Returns how many opened. */
+    public int tickPlates(java.util.Collection<Location> players) {
+        int opened = 0;
+        for (Wall w : walls) {
+            if (!(w.shape.motion() instanceof PlateMotion pm) || pm.pressed()) continue;
+            for (Location l : players) {
+                if (Math.abs(l.getY() - arena.floorY()) > 2.5 || !pm.covers(l.getX(), l.getZ())) continue;
+                pm.press();
+                opened++;
+                if (pm.display() != null && pm.display().isValid()) pm.display().setBlock(Material.LIME_CONCRETE.createBlockData());
+                World world = arena.getWorld();
+                if (world != null) {
+                    Location at = new Location(world, pm.worldX(), arena.floorY() + 0.5, pm.worldZ());
+                    world.playSound(at, org.bukkit.Sound.BLOCK_NOTE_BLOCK_CHIME, 1.2f, 1.5f);
+                    world.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, at, 20, 0.6, 0.3, 0.6, 0);
+                }
+                break;
+            }
+        }
+        return opened;
     }
 
     /**
@@ -164,8 +231,9 @@ public final class WallManager {
         double nx = Math.cos(alpha), nz = Math.sin(alpha);
         double lx = -Math.sin(alpha), lz = Math.cos(alpha);
         double um = (r.u0() + r.u1()) / 2;
-        double x = arena.centerX() + s * nx + um * lx;
-        double z = arena.centerZ() + s * nz + um * lz;
+        double sd = s + (r.hasDepth() ? (r.s0() + r.s1()) / 2 : 0);        // a slice of a tunnel sits at its own depth
+        double x = arena.centerX() + sd * nx + um * lx;
+        double z = arena.centerZ() + sd * nz + um * lz;
         return new Location(arena.getWorld(), x, arena.floorY() + r.y0(), z,
                 (float) Math.toDegrees(alpha) + 90f, 0f);
     }

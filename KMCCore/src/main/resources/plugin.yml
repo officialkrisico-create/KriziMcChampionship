@@ -53,6 +53,26 @@ commands:
     usage: /kmcpodium <set|remove|test|info>
     permission: kmc.admin
 
+  kmcparkour:
+    description: "The practice parkour in the lobby: fastest times, best time, setup"
+    usage: /kmcparkour <top|best|setstart|addcheckpoint|setfinish|clear|resettimes|info>
+    aliases: [parkour]
+
+  kmcmusic:
+    description: "Own music from the resource pack: play, stop, build the pack, send it"
+    usage: /kmcmusic <play <naam>|stop|list|pack build|pack send>
+    permission: kmc.admin
+
+  kmcbalance:
+    description: "Is every game worth about the same? Budget, what games really paid, and the standings per game"
+    usage: /kmcbalance <budget [spelers]|report [nr]|all|chart>
+    permission: kmc.admin
+
+  kmctestlist:
+    description: "What is still to test: open, failed and doubtful cases per game (from TESTEN.md)"
+    usage: /kmctestlist [game] [page]
+    permission: kmc.admin
+
   kmcchecklist:
     description: "The tournament checklist: everything still to do, to tick off"
     usage: /kmcchecklist [list|add <text>|remove <nr>|toggle <nr>|reset|defaults]
@@ -85,7 +105,7 @@ commands:
 
   kmcauto:
     description: Control the automation engine
-    usage: /kmcauto <start|stop|skip|pause|resume|status|endgame|schedule|preset|games|time|rerun|dryrun|finale|director>
+    usage: /kmcauto <start|stop|skip|pause|resume|status|endgame|schedule|preset|games|time|rerun|recover|discard|discord|dryrun|finale|director>
     permission: kmc.automation.admin
 
   pause:
@@ -127,7 +147,7 @@ commands:
 
   kmcspec:
     description: "Spectator: teleport menu, follow a player"
-    usage: /kmcspec [menu|follow|stop]
+    usage: /kmcspec [menu|follow|stop|view <chase|orbit>|distance <2-14>]
 
   kmchud:
     description: "Sidebar density: normal, compact or minimal"
@@ -241,6 +261,47 @@ commands:
     usage: /kmclanguage
     permission: kmc.language
     aliases: [kmclang, taal]
+
+  kmcgamerank:
+    description: Ranking and record per game over all tournaments
+    usage: /kmcgamerank [game]
+    permission: kmc.stats
+    aliases: [gamerank, gamerecords]
+
+  kmcmyrecords:
+    description: Your personal records per game
+    usage: /kmcmyrecords [player]
+    permission: kmc.stats
+    aliases: [myrecords]
+
+  kmccompare:
+    description: Compare your stats with another player
+    usage: /kmccompare <player> [second player]
+    permission: kmc.stats
+    aliases: [compare]
+
+  kmcfriend:
+    description: Your friend list
+    usage: /kmcfriend <add|remove|list> [player]
+    permission: kmc.stats
+    aliases: [friend, friends]
+
+  kmcgoal:
+    description: Personal goals for this tournament
+    usage: /kmcgoal <list|set|remove|clear>
+    permission: kmc.stats
+    aliases: [goal, goals]
+
+  kmcheatmap:
+    description: Points heatmap of the tournament (teams x games)
+    usage: /kmcheatmap
+    permission: kmc.stats
+    aliases: [heatmap]
+
+  kmcexport:
+    description: Export your profile as a pdf
+    usage: /kmcexport [player]
+    permission: kmc.stats
 
   kmcmedals:
     description: View your medals + the Most Decorated leaderboard

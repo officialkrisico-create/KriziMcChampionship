@@ -294,6 +294,11 @@ public class PointsManager {
      * The balance knob per game: `game-scale.<gameId>` in points.yml multiplies everything that game pays (kills, objectives,
      * placements, team bonuses), so a game that pays too much or too little can be tuned without touching its own config.
      */
+    /** The multiplier of a game from game-scale in points.yml (1.0 when it has none). */
+    public double getGameScale(String gameId) {
+        return gameId == null ? 1.0 : pointsCfg.getDouble("game-scale." + gameId, 1.0);
+    }
+
     private int gameScale(String gameId, int amount) {
         if (amount <= 0) return amount;
         if (gameId == null) {                                  // e.g. a kill: the game that is being played now

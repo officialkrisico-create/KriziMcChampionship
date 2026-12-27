@@ -26,6 +26,8 @@ public final class AwardsEngine {
 
     /** At least this many games with points before "consistent" can be awarded. */
     public static final int MIN_GAMES_CONSISTENT = 3;
+    /** At least this many games with points before "improved" can be awarded. */
+    public static final int MIN_GAMES_IMPROVED = 4;
 
     public static List<Award> compute(List<Entry> entries, List<Highlight> highlights, List<GameInfo> games) {
         List<Award> out = new ArrayList<>();
@@ -81,6 +83,9 @@ public final class AwardsEngine {
         }
         add(out, personalLowest("consistent", spread, names, teamOf));
 
+        // Most improved: the biggest rise of the average per game from the first half of the games to the second half.
+        add(out, personal("improved", improvement(perGame), names, teamOf));
+
         for (String cat : List.of("clutch", "racer", "parkour")) {
             Map<UUID, Double> m = new HashMap<>();
             for (Highlight h : highlights)
@@ -121,6 +126,19 @@ public final class AwardsEngine {
         add(out, team("team_consistent", teamSpread, true));
 
         add(out, team("team_comeback", comebackClimb(teamPerGame), false));
+        return out;
+    }
+
+    /** Per player: the average of the last half of the games minus that of the first half; only players with a real rise are included. */
+    static Map<UUID, Double> improvement(Map<UUID, List<Integer>> perGame) {
+        Map<UUID, Double> out = new HashMap<>();
+        for (var p : perGame.entrySet()) {
+            List<Integer> v = p.getValue();
+            if (v.size() < MIN_GAMES_IMPROVED) continue;
+            int half = v.size() / 2;
+            double rise = average(v.subList(v.size() - half, v.size())) - average(v.subList(0, half));
+            if (rise > 0) out.put(p.getKey(), Math.round(rise * 10) / 10.0);
+        }
         return out;
     }
 

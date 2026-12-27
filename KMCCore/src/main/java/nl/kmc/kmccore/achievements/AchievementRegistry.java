@@ -44,7 +44,7 @@ public final class AchievementRegistry {
                 Achievement.Rarity.COMMON, Material.IRON_SWORD, 0);
         add(m, "first_win",       "First Win",       "Win je eerste game",
                 Achievement.Rarity.COMMON, Material.GOLD_INGOT, 0);
-        add(m, "first_finish",    "First Finish",    "Finish een race-game (AE, PKW, of Elytra)",
+        add(m, "first_finish",    "First Finish",    "Finish een race-game (AE of PKW)",
                 Achievement.Rarity.COMMON, Material.GOLDEN_BOOTS, 0);
         add(m, "team_player",     "Team Player",     "Sluit je aan bij een team",
                 Achievement.Rarity.COMMON, Material.LEATHER_CHESTPLATE, 0);

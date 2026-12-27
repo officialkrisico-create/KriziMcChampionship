@@ -73,6 +73,22 @@ public class LineCrossListener implements Listener {
             return;
         }
 
+        // ---- Shortcut gates (credit the checkpoints the shortcut skips) ----
+        var shortcut = plugin.getArenaManager().getShortcutAt(to);
+        if (shortcut != null) {
+            Long sExpire = checkpointCooldown.get(uuid);
+            if (sExpire == null || now > sExpire) {
+                var res = racer.takeShortcut(shortcut.getFrom(), shortcut.getTo());
+                if (res == RacerData.ShortcutResult.TAKEN) {
+                    checkpointCooldown.put(uuid, now + 1500);
+                    player.sendActionBar(net.kyori.adventure.text.Component.text(
+                            lang(player, "ae.shortcut", shortcut.skipped(), shortcut.getTo())));
+                    player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.4f);
+                }
+            }
+            return;
+        }
+
         // ---- Finish line ----
         if (plugin.getArenaManager().isInFinishline(to)) {
             Long expire = finishCooldown.get(uuid);

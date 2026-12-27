@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 
 /**
  * "Boots mode" for the race-like games: everybody wears boots in the colour of their team, and as soon as another player is
- * close (default 12 blocks) his body is gone for you and you only see his boots. Far away he is a normal player again.
+ * close (default 5 blocks) his body is gone for you and you only see his boots. Far away he is a normal player again.
  *
  * <p>How: a nearby player is hidden from the viewer (per viewer, with {@code hideEntity}) and an invisible armor stand with
  * his boots on is shown to that viewer instead; the stand follows the player every tick. Ghosts are left to the ghost system.
@@ -34,6 +34,9 @@ public final class BootsMode {
     private final double radiusSq;
 
     private final Map<UUID, ArmorStand> stands = new HashMap<>();
+    /** Where each player stood the previous tick: the boots turn only when he moves. */
+    private final Map<UUID, Location> lastSpot = new HashMap<>();
+    private static final double MOVE_EPS = 0.03;
     /** viewer -> the players he does not see right now (their boots stand in for them). */
     private final Map<UUID, Set<UUID>> hiddenFrom = new HashMap<>();
     private BukkitTask followTask, checkTask;
@@ -48,7 +51,7 @@ public final class BootsMode {
     /** Starts the mode when the game's config switches it on, else returns null. */
     public static BootsMode startIfEnabled(JavaPlugin plugin, Supplier<Collection<Player>> players) {
         if (!plugin.getConfig().getBoolean("boots-mode.enabled", false)) return null;
-        BootsMode m = new BootsMode(plugin, players, Math.max(3, plugin.getConfig().getDouble("boots-mode.radius", 12)));
+        BootsMode m = new BootsMode(plugin, players, Math.max(3, plugin.getConfig().getDouble("boots-mode.radius", 5)));
         m.start();
         return m;
     }
@@ -74,6 +77,7 @@ public final class BootsMode {
         hiddenFrom.clear();
         for (ArmorStand s : stands.values()) if (s.isValid()) s.remove();
         stands.clear();
+        lastSpot.clear();
     }
 
     private void wearBoots(Player p) {
@@ -83,14 +87,24 @@ public final class BootsMode {
         } catch (Throwable ignored) { }
     }
 
-    /** The stands follow their player. */
+    /** The stands follow their player; the boots only turn while the player really walks, so a player who stands still (and looks around) does not turn his boots. */
     private void follow() {
         for (var it = stands.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
             Player p = Bukkit.getPlayer(en.getKey());
             ArmorStand s = en.getValue();
-            if (p == null || !p.isOnline() || !s.isValid()) { if (s.isValid()) s.remove(); it.remove(); continue; }
+            if (p == null || !p.isOnline() || !s.isValid()) { if (s.isValid()) s.remove(); it.remove(); lastSpot.remove(en.getKey()); continue; }
             Location l = p.getLocation();
+            Location prev = lastSpot.get(en.getKey());
+            float yaw = s.getLocation().getYaw();
+            if (prev != null && prev.getWorld() == l.getWorld()) {
+                double dx = l.getX() - prev.getX(), dz = l.getZ() - prev.getZ();
+                if (dx * dx + dz * dz > MOVE_EPS * MOVE_EPS) yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));   // walking: the boots point the way he goes
+            } else {
+                yaw = l.getYaw();
+            }
+            lastSpot.put(en.getKey(), l.clone());
+            l.setYaw(yaw);
             l.setPitch(0);
             s.teleport(l);
         }

@@ -7,6 +7,8 @@
     <file url="file://$PROJECT_DIR$/BlockParty/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/Blockball/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/Blockball/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Bomberman/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/Bomberman/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/CoreCharge/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/CoreCharge/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/CraftingCountdown/src/main/java" charset="UTF-8" />
@@ -65,6 +67,7 @@
     <file url="file://$PROJECT_DIR$/ZoneZero/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/bingo/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/bingo/src/main/resources" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/docs" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/kmc-core/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/kmc-core/src/main/resources" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/kmc-game-api/src/main/java" charset="UTF-8" />

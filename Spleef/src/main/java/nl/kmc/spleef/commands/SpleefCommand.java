@@ -83,6 +83,18 @@ public class SpleefCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(ChatColor.RED + "Gebruik: /spleef setlayer <pos1|pos2>");
                 }
             }
+            case "layers" -> {
+                if (args.length < 2) { sender.sendMessage(ChatColor.RED + "Gebruik: /spleef layers <aantal 1-8> [afstand tussen de lagen, standaard 7]"); return true; }
+                try {
+                    int count = Integer.parseInt(args[1]), gap = args.length > 2 ? Integer.parseInt(args[2]) : 7;
+                    if (plugin.getArenaManager().setLayerCount(count, gap))
+                        sender.sendMessage(ChatColor.GREEN + "De vloer heeft nu " + count + " laag/lagen, " + gap + " blokken uit elkaar (void-Y: "
+                                + plugin.getArenaManager().getArena().getVoidYLevel() + "). Zet eerst de bovenste laag met /spleef setlayer pos1|pos2.");
+                    else sender.sendMessage(ChatColor.RED + "Dat kan niet: zet eerst een laag (setlayer), aantal 1-8, afstand 3-30.");
+                } catch (NumberFormatException e) {
+                    sender.sendMessage(ChatColor.RED + "Ongeldig getal.");
+                }
+            }
             case "addspawn" -> {
                 if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return true; }
                 plugin.getArenaManager().addPlayerSpawn(p.getLocation());
@@ -130,6 +142,7 @@ public class SpleefCommand implements CommandExecutor, TabCompleter {
         s.sendMessage(ChatColor.YELLOW + "/spleef start | stop | status | reload");
         s.sendMessage(ChatColor.YELLOW + "/spleef setworld <world>");
         s.sendMessage(ChatColor.YELLOW + "/spleef setlayer <pos1|pos2>");
+        s.sendMessage(ChatColor.YELLOW + "/spleef layers <aantal> [afstand]  " + ChatColor.GRAY + "(meer vloeren onder elkaar)");
         s.sendMessage(ChatColor.YELLOW + "/spleef addspawn | clearspawns");
         s.sendMessage(ChatColor.YELLOW + "/spleef setvoidy <y>");
     }
@@ -137,7 +150,7 @@ public class SpleefCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
         if (args.length == 1) {
-            return List.of("start", "stop", "setworld", "setlayer", "addspawn",
+            return List.of("start", "stop", "setworld", "setlayer", "layers", "addspawn",
                     "clearspawns", "setvoidy", "status", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());

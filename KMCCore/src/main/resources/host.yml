@@ -46,6 +46,49 @@ dialogue-defaults:
 team-slogans: {}
 #  rood: "Wij bijten nooit los."
 
+# ── Persoonlijkheden: één per sessie (host.personality.mood in config.yml: random | none | een id hieronder) ──
+# pitch = hoogte van het praatgeluid. Daarna korte opmerkingen per moment: intro (na de introductie van een game), results (na de uitslag),
+# break (bij de pauze), reveal (bij de onthulling van de volgende game). Een opmerking mag tekst zijn of {nl: "..", en: ".."}.
+personalities:
+  enthousiast:
+    pitch: 1.35
+    intro: ["Ik heb er zin in!", "Dit wordt geweldig!", "Daar gaan we dan, allemaal!"]
+    results: ["Wat een spektakel!", "Dat was een topgame!", "Wauw, dat ging snel!"]
+    break: ["Even een momentje om bij te komen!", "Pak snel wat te drinken!"]
+    reveal: ["Trommelgeroffel!", "Hier komt ie!"]
+  rustig:
+    pitch: 0.85
+    intro: ["Neem er de tijd voor.", "Rustig aan, dan komt het goed."]
+    results: ["Mooi gespeeld, allemaal.", "Een nette game."]
+    break: ["Even ademhalen.", "Rustig even zitten."]
+    reveal: ["Laten we eens kijken...", "En dan nu..."]
+  sarcastisch:
+    pitch: 1.0
+    intro: ["Ik zie jullie al stralen. Echt.", "Zo, deze gaat vast prima."]
+    results: ["Nou, dat ging... uitstekend, hè.", "Indrukwekkend. Min of meer."]
+    break: ["Even bijkomen van al die sportiviteit.", "Pauze. Eindelijk."]
+    reveal: ["Oh, wat spannend...", "Ik hou mijn adem in. Niet echt."]
+  dramatisch:
+    pitch: 0.75
+    intro: ["Het lot beslist vandaag.", "Dit is het moment dat alles verandert."]
+    results: ["De geschiedenis is geschreven.", "Een ronde die niemand vergeet."]
+    break: ["De stilte voor de storm.", "Verzamel je krachten."]
+    reveal: ["De tijd is gekomen...", "Het noodlot spreekt..."]
+
+# ── Reacties op de chat: de eerste regel die past wint. match = reguliere expressie (hoofdletters maken niet uit), {player} = de schrijver.
+chat-reactions:
+  rules:
+    - match: "\\bgg\\b|goed gespeeld|well played"
+      replies: ["Dank je, {player}, jullie ook!", "GG, {player}!", "Sportief, {player}!"]
+    - match: "\\blag\\b|laggy"
+      replies: ["Ik ben zelf ook maar een NPC, {player}.", "Hou vol, {player}, het komt goed!"]
+    - match: "\\bhost\\b"
+      replies: ["Ja, {player}? Ik ben hier!", "Iemand riep mij?", "Altijd paraat, {player}!"]
+    - match: "\\bwie (gaat|wint)\\b|\\bwie wint\\b|who wins"
+      replies: ["Dat weet alleen het scorebord.", "Dat zien we vanzelf, {player}!"]
+    - match: "\\bwow\\b|\\bkrachtig\\b|\\bgaaf\\b"
+      replies: ["Dat vind ik ook, {player}!", "Echt waar, {player}!"]
+
 dialogues:
 
   # ── De KMC-lore: het allereerste wat er gebeurt bij /kmcauto start ──────────
@@ -301,6 +344,103 @@ dialogues:
     lines:
       - text: "Het volgende spel is {game}!"
         sound: cue:rise
+  # ── De pauzefilm: een stukje verhaal in de lange pauze (halverwege), elke keer een ander hoofdstuk ──
+  break-story-1:
+    staged: true
+    priority: NORMAL
+    skippable: true
+    max-wait-seconds: 60
+    lines:
+      - text: "&7&oHet is nacht geworden op het eiland. Het kampvuur knispert."
+        sound: cue:fire
+        shot: wide
+        act: stand
+        tension: 2
+        title: "&6&lPAUZE"
+        subtitle: "&7&oHoofdstuk 1: De eerste nacht"
+      - text: "&7&oIemand zegt zacht dat er geen weg terug is. Niemand spreekt hem tegen."
+        shot: orbit
+        act: crouch
+        tension: 3
+      - text: "&7&oVerderop in het donker beweegt iets tussen de palmen. Waarschijnlijk de wind."
+        sound: cue:wind
+        shot: low
+        tension: 4
+      - text: "&7&oWaarschijnlijk."
+        shot: closeup
+        act: nod
+        tension: 5
+        delay: 1.5
+      - text: "&7&oNog {rounds} rondes te gaan en {leaderboard_leader} staat nu bovenaan met {leader_points} punten."
+        requires: [rounds, leaderboard_leader, leader_points]
+        shot: crane
+        tension: 4
+      - text: "&7&oSlaap goed. Als je kunt."
+        shot: fly
+        act: wave
+        tension: 3
+  break-story-2:
+    staged: true
+    priority: NORMAL
+    skippable: true
+    max-wait-seconds: 60
+    lines:
+      - text: "&7&oHet radiobaken in de staart van het vliegtuig knettert. Heel even."
+        sound: cue:radio
+        shot: closeup
+        tension: 3
+        title: "&6&lPAUZE"
+        subtitle: "&7&oHoofdstuk 2: Het signaal"
+      - text: "&7&oEen stem, ver weg, tussen de ruis: 'Houd vol. We komen eraan.'"
+        sound: cue:radio
+        shot: push
+        act: nod
+        tension: 5
+      - text: "&7&oDaarna weer stilte. Maar nu weten jullie het zeker: er komt een vliegtuig."
+        shot: crane
+        tension: 5
+        delay: 1
+      - text: "&7&oEn er zijn maar {seats_word} stoelen."
+        requires: [seats_word]
+        sound: cue:heartbeat
+        shot: low
+        act: crouch
+        tension: 7
+        delay: 1.5
+      - text: "&7&oRust uit. Straks gaan jullie weer door."
+        shot: wide
+        act: stand
+        tension: 3
+  break-story-3:
+    staged: true
+    priority: NORMAL
+    skippable: true
+    max-wait-seconds: 60
+    lines:
+      - text: "&7&oBij het strand ligt een vlag van een oud zeil in het zand."
+        sound: cue:waves
+        shot: wide
+        tension: 2
+        title: "&6&lPAUZE"
+        subtitle: "&7&oHoofdstuk 3: De vlag"
+      - text: "&7&o{team_count} groepen hebben die vlag gezien. Elke groep denkt dat hij van hen is."
+        requires: [team_count]
+        shot: orbit
+        act: turn
+        tension: 4
+      - text: "&7&oEen van hen zal de eerste zijn die het vliegtuig bereikt."
+        sound: cue:plane
+        shot: crane
+        tension: 6
+      - text: "&7&oDe rest kijkt toe hoe het opstijgt."
+        shot: closeup
+        act: crouch
+        tension: 7
+        delay: 1.5
+      - text: "&7&oDeze pauze is bijna voorbij. Maak je klaar voor de volgende proef."
+        shot: fly
+        act: hop
+        tension: 4
   # ── Resultaten ───────────────────────────────────────────────────────────────
   results-game:
     staged: true                  # alleen de host beweegt: de camera blijft uit (scoreverslag, GG-knop)
@@ -320,6 +460,10 @@ dialogues:
         requires: [top_player, top_player_points]
         act: wave
         tension: 4
+      - text: "De grootste stijger: {climber}, {climber_places} plekken omhoog in het klassement!"
+        requires: [climber, climber_places]
+        act: jump
+        tension: 5
       - text: "De resultaten zijn verwerkt. Laten we kijken wat dit betekent voor het kampioenschap!"
         act: nod
         tension: 3
@@ -399,6 +543,22 @@ dialogues:
       - "Wat een doelpunt! {team_color}{team}§f laat zich niet tegenhouden!"
       - "{player} scoort! Wat een schot!"
       - "Goal! Dit team zit er bovenop!"
+  live-first-blood:
+    priority: HIGH
+    cooldown-seconds: 30
+    max-wait-seconds: 6
+    variants:
+      - "Eerste bloed! {player} slaat als eerste toe."
+      - "{player} haalt de eerste uit! Daar gaat de strijd."
+      - "En daar is de eerste: {player} opent de score!"
+  live-first-goal:
+    priority: HIGH
+    cooldown-seconds: 30
+    max-wait-seconds: 6
+    variants:
+      - "Het eerste doelpunt! {player} opent de score voor {team_color}{team}§f!"
+      - "{player} breekt de ban: 1-0 voor {team_color}{team}§f!"
+      - "Daar is ie dan, het eerste doelpunt van {player}!"
   live-puzzle:
     priority: NORMAL
     cooldown-seconds: 15
@@ -450,6 +610,20 @@ dialogues:
   # De ceremonies (podium en awards) spelen als één script: elk stuk hieronder is een onderdeel, en de ceremonie
   # onthult precies op de eerste regel van een onderdeel (plek op het podium, titel, vuurwerk). Een regel kan
   # shot / act / fx / walk / tension hebben; shot "none" = de camera blijft uit.
+  # De terugblik vlak voor het podium: drie hoogtepunten uit het grootboek. Een regel met een leeg {..} wordt overgeslagen.
+  recap:
+    priority: HIGH
+    max-wait-seconds: 60
+    once: true
+    lines:
+      - text: "Voor we de winnaar bekendmaken, even terugkijken op deze avond."
+      - text: "De beste prestatie van de avond: {recap_player} met {recap_points} punten in {recap_game}!"
+        requires: [recap_player]
+      - text: "{recap_team}§f won de meeste games: {recap_wins} stuks."
+        requires: [recap_team]
+      - text: "En de grootste klim: {recap_climber}§f ging {recap_places} plekken omhoog in {recap_climb_game}."
+        requires: [recap_climber]
+
   finale-announce:
     staged: true
     priority: CRITICAL
@@ -970,6 +1144,7 @@ game-defaults:
   scoring-header: "Zo verdien je punten:"
   duration: "Speelduur: {game_time}."
   closing: "Succes, en geef alles wat je hebt!"
+  record: "Het record staat op naam van {record_holder}: {record_points} punten in één game. Kan iemand dat verbreken?"
 
 games:
   laser_logic:
@@ -1103,21 +1278,6 @@ games:
       - "Wie net de bom heeft doorgegeven, kan hem niet meteen terugkrijgen."
     duration: "ongeveer 8 minuten"
     closing: "Houd afstand, en lach niet te vroeg!"
-  survival_games:
-    description: "Plunder kisten, vecht tegen de anderen en overleef tot de laatste."
-    objective: "Blijf als laatste team of speler over."
-    lore: "Een arena met een gouden hoorn in het midden, en iedereen weet wie er niet meer terugkomt."
-    rules:
-      - "Aan het begin kan niemand schade krijgen: gebruik die tijd om te plunderen."
-      - "Kisten bevatten spullen, die in het midden zijn het beste."
-      - "Na een tijd komen supply drops en begint het deathmatch met een Feast."
-      - "Een krimpende ring dwingt iedereen naar het midden."
-    controls:
-      - "Rechtsklik op kisten om spullen te pakken."
-    warnings:
-      - "Buiten de ring krijg je schade."
-    duration: "ongeveer 10 minuten"
-    closing: "Moge de beste winnen!"
   team_skywars:
     description: "Gevecht op zwevende eilanden: plunder, bouw niet te lang en gooi de anderen eraf."
     objective: "Overleef als laatste team."
@@ -1200,45 +1360,36 @@ games:
     rules:
       - "Muren met een gat bewegen over het platform."
       - "Loop door het gat, spring of bukken waar dat moet."
+      - "Sommige gaten schuiven, krimpen of klappen open en dicht, en sommige muren zijn een tunnel met bochten."
+      - "Blijf je een tijdje gebukt, dan krijg je een geladen sprong: één sprong die een blok hoger gaat."
+      - "Bij de kleurpoorten gaat alleen de poort in jouw teamkleur open."
       - "Wie door een muur wordt geraakt of van het platform valt, is eruit."
       - "De muren worden steeds sneller."
     controls:
-      - "Rennen, springen en sneaken."
+      - "Rennen, springen en sneaken; blijf gebukt voor een geladen sprong."
     warnings:
       - "Let op de kant waar de muur vandaan komt: de kleuren zijn de windrichtingen."
     duration: "ongeveer 6 minuten"
     closing: "Houd je ogen open en blijf in beweging!"
-  elytra_endrium:
-    description: "Race met een elytra door ringen over een parcours in de lucht."
-    objective: "Haal de meeste checkpoints en finish zo snel mogelijk."
-    lore: "De wind is sterk en de ringen wijzen de weg."
-    rules:
-      - "Vlieg door de ringen in volgorde."
-      - "Boost-ringen geven je een snelheidsduw."
-      - "Als je crasht, begin je weer bij je laatste checkpoint."
-      - "Wie finisht, krijgt een bonus."
-    controls:
-      - "Kijk in de richting waar je heen wilt vliegen."
-    warnings:
-      - "Langs de grond of in water vliegen telt als een crash."
-    duration: "ongeveer 8 minuten"
-    closing: "Vlieg hoog en vlieg snel!"
   adventure_escape:
-    description: "Race door een parcours vol effect-blokken, over meerdere rondes."
-    objective: "Finish als eerste na het aantal rondes."
-    lore: "Het is een wedstrijd met een raadsel: elk gekleurd blok geeft iets anders."
+    description: "Een rondjesrace over een parcours vol effect-blokken: de snelste route en het slimste gebruik van de blokken wint."
+    objective: "Rijd als eerste alle rondes en kom het eerst over de finish."
+    lore: "Het is een wedstrijd tegen de klok en tegen elkaar: elk gekleurd blok op het parcours geeft je even een andere kracht."
     rules:
-      - "Je rijdt meerdere rondes langs start en finish."
-      - "Gekleurde blokken geven je tijdelijk een effect, zoals snelheid, springen of vliegen."
+      - "Je rent meerdere rondes over hetzelfde parcours, langs de start en finish."
+      - "Wie als eerste alle rondes af heeft, wint. Daarna krijgen de anderen nog even de tijd om te finishen."
+      - "Je moet de checkpoints in volgorde halen, anders telt je ronde niet."
+      - "Gekleurde blokken geven je tijdelijk een effect: wit is snelheid, rood springen, lichtblauw een elytra met raketten, limoen dolfijn, cyaan waterlopen, paars zweven en oranje zacht vallen."
       - "Bij een checkpoint verdwijnen je effecten en uitrusting weer."
-      - "Je team krijgt een bonus op basis van jullie gemiddelde plek."
+      - "Je team krijgt een bonus op basis van de plekken van alle teamleden."
     controls:
       - "Stap op een effect-blok om het te gebruiken."
-      - "Gebruik het sleutel-item om naar je laatste checkpoint terug te gaan."
+      - "Gebruik het sleutel-item om terug te gaan naar je laatste checkpoint."
     warnings:
-      - "Het effect eindigt op tijd, dus plan je route."
+      - "Een effect duurt maar een paar seconden, dus plan je route."
+      - "Val je buiten het parcours, dan begin je weer bij je laatste checkpoint."
     duration: "ongeveer 10 minuten"
-    closing: "Kies de juiste blokken!"
+    closing: "Kies de juiste blokken en hou de snelste lijn!"
   mob_mayhem:
     description: "Overleef golven mobs met je team, en word sterker na elke golf."
     objective: "Versla zo veel mogelijk golven, en versla de eindbaas."
@@ -1346,6 +1497,22 @@ games:
       - "Een kroon kun je niet afdoen of weggooien."
     duration: "ongeveer 3 minuten"
     closing: "Lang leve de koning!"
+  bomberman:
+    description: "Zet bommen neer, blaas kratten op en blijf als laatste staan."
+    objective: "Blijf als laatste speler of team over."
+    lore: "Een veld vol pilaren en kratten, en iedereen heeft een lont."
+    rules:
+      - "Je start in een hoek van het veld met één bom."
+      - "Een bom ontploft na ongeveer drie seconden in een kruis: pilaren stoppen de vlammen, kratten breken."
+      - "Wie in een vlam staat, is er meteen uit. Dat geldt ook voor je eigen team."
+      - "Uit kratten komen soms powerups: meer bommen, meer bereik of meer snelheid."
+      - "Het laatste team dat staat wint."
+    controls:
+      - "Klik met rechts met het vuurbolletje om een bom neer te zetten."
+    warnings:
+      - "Sluit jezelf niet op met je eigen bom, en let op kettingreacties."
+    duration: "ongeveer 3 minuten"
+    closing: "Lont aan, en rennen!"
 # ── Menu bij het aanklikken van de host ──────────────────────────────────────
 menu:
   title: "&6&lKMC Host"

@@ -48,6 +48,13 @@ health:
   timeout-damage: 15         # teamschade als een kamer niet binnen de tijd af is
   void-damage: 5             # teamschade als iemand in de void valt (hij wordt teruggezet)
 
+relics:                      # na elke gehaalde kamer mag het team 1 van 3 relics kiezen (blijvende bonus voor de rest van de run)
+  enabled: true
+  from-room: 2               # vanaf het draftmenu van deze kamer (2 = na de eerste kamer)
+  offer-count: 3             # hoeveel relics er worden aangeboden
+  # De relics: iron_heart (+25 teamgezondheid), thick_skin (15% minder schade), second_wind (+1 leven), lucky_coin (15% meer punten per kamer),
+  # hourglass (20% meer tijd per kamer), feather (val- en void-schade gehalveerd), greedy_hands (dubbele munten uit kamers)
+
 shop:                        # uitgeven aan het draft-menu, verdiend met kisten en kamers
   heal-cost: 30
   heal-amount: 30
@@ -214,3 +221,125 @@ rooms:
     damage: 15
     add-at-percent: 50
     adds: {ZOMBIE: 3}
+
+  # ── Extra rooms (more variety). Each lies at its own x offset in the lane: build the room there first (or delete the entry), the plugin only
+  #    places mobs, chests and checks, not the walls and floor. /kmctest dungeon_draft builds a floor for every room. ──
+  - id: spider_nest
+    name: "Spinnennest"
+    description: "Spinnen en grotspinnen, overal."
+    type: COMBAT
+    difficulty: 2
+    reward: 160
+    time-limit-seconds: 100
+    risk: "Gemiddeld"
+    at: [140, 0, 0]
+    entry: [1, 0, 0]
+    spawns: [[10, 0, -3], [10, 0, 3], [11, 0, 0], [8, 0, -2]]
+    max-active: 7
+    wave-delay-seconds: 4
+    health-scale: 1.0
+    waves:
+      - {SPIDER: 3, CAVE_SPIDER: 3}
+      - {SPIDER: 3, CAVE_SPIDER: 4, SKELETON: 1}
+
+  - id: lava_run
+    name: "Lavaloop"
+    description: "Springen over eilandjes boven de lava."
+    type: PARKOUR
+    difficulty: 2
+    reward: 170
+    time-limit-seconds: 70
+    risk: "Hoog"
+    at: [154, 0, 0]
+    entry: [1, 0, 0]
+    checkpoints: [[3, 0, 0], [6, 0, 0], [9, 0, 0]]
+    finish-min: [11, 0, -1]
+    finish-max: [12, 0, 1]
+    fall-y: -3
+    fall-damage: 8
+    required: 3
+
+  - id: hoard
+    name: "De Schat van de Draak"
+    description: "Zes kisten, drie ervan zijn bevallen. Hoeveel durf je open te maken?"
+    type: TREASURE
+    difficulty: 2
+    reward: 140
+    time-limit-seconds: 80
+    risk: "Hoog"
+    at: [168, 0, 0]
+    entry: [1, 0, 0]
+    chests: [[8, 0, -4], [8, 0, -2], [8, 0, 0], [8, 0, 2], [8, 0, 4], [11, 0, 0]]
+    trapped: [1, 4, 5]
+    coins: 20
+    trap-damage: 15
+    required: 5
+
+  - id: pressure
+    name: "Drukplaten"
+    description: "Drie schakelaars, drie dodelijke vloeren."
+    type: TRAP
+    difficulty: 3
+    reward: 220
+    time-limit-seconds: 90
+    risk: "Zeer hoog"
+    at: [182, 0, 0]
+    entry: [1, 0, 0]
+    switches: [[10, 0, -4], [10, 0, 0], [10, 0, 4]]
+    hazards:
+      - {min: [3, 0, -4], max: [4, 0, 4], period-seconds: 4, warn-seconds: 1.2, damage: 10}
+      - {min: [6, 0, -4], max: [7, 0, 4], period-seconds: 5, warn-seconds: 1.2, damage: 12}
+      - {min: [8, 0, -4], max: [9, 0, 4], period-seconds: 6, warn-seconds: 1.2, damage: 14}
+
+  - id: echo_hall
+    name: "Echozaal"
+    description: "Vijf lichten en een lange reeks om te onthouden."
+    type: PUZZLE
+    difficulty: 3
+    reward: 210
+    time-limit-seconds: 110
+    risk: "Hoog"
+    at: [196, 0, 0]
+    entry: [1, 0, 0]
+    pads: [[8, 0, -4], [8, 0, -2], [8, 0, 0], [8, 0, 2], [8, 0, 4]]
+    length: 6
+    mistake-damage: 8
+
+  - id: husk_pit
+    name: "Zandput"
+    description: "Husks, strays en een heks in de hoek."
+    type: COMBAT
+    difficulty: 3
+    reward: 240
+    time-limit-seconds: 130
+    risk: "Zeer hoog"
+    at: [210, 0, 0]
+    entry: [1, 0, 0]
+    spawns: [[10, 0, -3], [10, 0, 3], [11, 0, 0], [9, 0, 0]]
+    max-active: 7
+    wave-delay-seconds: 4
+    health-scale: 1.2
+    waves:
+      - {HUSK: 4, STRAY: 2}
+      - {HUSK: 3, STRAY: 3, WITCH: 1}
+      - {HUSK: 5, STRAY: 3, WITCH: 1}
+
+  - id: ravager
+    name: "De Verwoester"
+    description: "Een woeste Ravager, met plunderaars als hulp."
+    type: BOSS
+    difficulty: 3
+    reward: 320
+    time-limit-seconds: 150
+    risk: "Zeer hoog"
+    at: [224, 0, 0]
+    entry: [1, 0, 0]
+    spawn: [10, 0, 0]
+    mob: RAVAGER
+    health: 140
+    attack-interval-seconds: 5
+    telegraph-seconds: 1.5
+    radius: 4
+    damage: 16
+    add-at-percent: 50
+    adds: {PILLAGER: 2}

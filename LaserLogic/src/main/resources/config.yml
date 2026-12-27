@@ -81,7 +81,10 @@ effects:
 # ── Puzzles ─────────────────────────────────────────────────────────────────
 # size: [width, height]; cells are (x, y): x to the east, y to the south (north = smaller y).
 # Components: EMITTER (dir, color), MIRROR (orient SLASH|BACKSLASH, rotatable, unlocked-by <receiver id>),
-# SPLITTER (sends a beam left and right), FILTER (color), ABSORBER, RECEIVER (id, need-color, need-dir).
+# SPLITTER (sends a beam left and right), FILTER (color), ABSORBER, RECEIVER (id, need-color, need-dir),
+# MIXER (dir: the way the mixed beam leaves it; swallows the beams that reach it and sends out their mix: RED+GREEN = YELLOW,
+#   RED+BLUE = PURPLE, GREEN+BLUE = CYAN, all three = WHITE; it needs two different colours, ORANGE cannot be mixed),
+# TELEPORTER (pair: two teleporters with the same pair name; a beam into one comes out of the other, same direction).
 # walls: cells the beam cannot pass. required: receivers that must be active (default: all).
 # Every puzzle is checked on load: it must have a solution and must not start solved.
 puzzles:
@@ -159,6 +162,49 @@ puzzles:
       - { type: RECEIVER, at: [6, 1], id: r1 }
       - { type: RECEIVER, at: [10, 7], id: r2 }
     walls: ["5,5", "8,3"]
+
+  # A mixer: red and blue light come together and leave as purple, which is what the receiver wants.
+  - id: medium_mixer
+    difficulty: MEDIUM
+    size: [9, 5]
+    time-limit-seconds: 120
+    components:
+      - { type: EMITTER, at: [0, 1], dir: EAST, color: RED }
+      - { type: EMITTER, at: [0, 3], dir: EAST, color: BLUE }
+      - { type: MIRROR, at: [4, 1], orient: SLASH, id: m1 }
+      - { type: MIRROR, at: [4, 3], orient: BACKSLASH, id: m2 }
+      - { type: MIXER, at: [4, 2], dir: EAST }
+      - { type: RECEIVER, at: [7, 2], id: r1, need-color: PURPLE }
+
+  # A teleporter pair: the wall cannot be crossed, but the beam that enters A comes out of B.
+  - id: medium_teleporter
+    difficulty: MEDIUM
+    size: [9, 5]
+    time-limit-seconds: 120
+    components:
+      - { type: EMITTER, at: [0, 2], dir: EAST, color: GREEN }
+      - { type: TELEPORTER, at: [2, 2], pair: a }
+      - { type: TELEPORTER, at: [5, 2], pair: a }
+      - { type: MIRROR, at: [6, 2], orient: SLASH, id: m1 }
+      - { type: RECEIVER, at: [6, 4], id: r1 }
+    walls: ["3,0", "3,1", "3,2", "3,3", "3,4"]
+
+  # Both together: the mixed beam has to go through a teleporter to reach the receiver behind the wall.
+  - id: hard_mix_and_jump
+    difficulty: HARD
+    size: [11, 7]
+    time-limit-seconds: 150
+    components:
+      - { type: EMITTER, at: [0, 1], dir: EAST, color: GREEN }
+      - { type: EMITTER, at: [0, 5], dir: EAST, color: BLUE }
+      - { type: MIRROR, at: [3, 1], orient: SLASH, id: m1 }
+      - { type: MIRROR, at: [3, 5], orient: BACKSLASH, id: m2 }
+      - { type: MIXER, at: [3, 3], dir: EAST }
+      - { type: TELEPORTER, at: [4, 3], pair: b }
+      - { type: TELEPORTER, at: [8, 3], pair: b }
+      - { type: MIRROR, at: [9, 3], orient: SLASH, id: m3 }
+      - { type: RECEIVER, at: [9, 1], id: r1, need-color: CYAN }
+    walls: ["6,0", "6,1", "6,2", "6,3", "6,4", "6,5", "6,6"]
 
 arena:
   world: ""

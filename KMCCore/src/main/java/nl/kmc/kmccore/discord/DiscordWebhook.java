@@ -68,7 +68,33 @@ public class DiscordWebhook {
         String content = winner != null
                 ? String.format("🏆 **%s won** %s!", winner, displayName)
                 : String.format("⏹ %s ended (no winner)", displayName);
+        if (plugin.getConfig().getBoolean("discord.post.standings", true)) {
+            List<KMCTeam> teams = plugin.getTeamManager().getTeamsSortedByPoints();
+            List<String> names = new java.util.ArrayList<>();
+            List<Integer> points = new java.util.ArrayList<>();
+            for (KMCTeam t : teams) { names.add(t.getDisplayName()); points.add(t.getPoints()); }
+            String table = standingsText(names, points, 8);
+            if (!table.isEmpty()) content += "\n\n**Stand**\n" + table;
+        }
         postEmbed("Game Result", content, 0x2ecc71);
+    }
+
+    /** A standings table as Discord text: medals for the top three, then numbers; at most {@code max} lines. */
+    public static String standingsText(List<String> names, List<Integer> points, int max) {
+        String[] medals = {"🥇", "🥈", "🥉"};
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(Math.min(names.size(), points.size()), max); i++) {
+            sb.append(i < medals.length ? medals[i] : "**" + (i + 1) + ".**").append(' ')
+              .append(names.get(i)).append(" — ").append(points.get(i)).append(" punten\n");
+        }
+        return sb.toString().stripTrailing();
+    }
+
+    /** {@code /kmcauto discord}: a test message, so the admin sees the webhook works. */
+    public boolean postTest() {
+        if (!isEnabled()) return false;
+        postEmbed("KMC", "✅ De koppeling werkt: hier komen de start, de uitslagen en de stand van het toernooi.", 0x95a5a6);
+        return true;
     }
 
     public void postRoundStart(int round, int total) {
@@ -117,7 +143,7 @@ public class DiscordWebhook {
 
     private void postEmbed(String title, String description, int color) {
         String url = getWebhookUrl();
-        if (url == null) return;
+        if (url == null || nl.kmc.core.DryRun.active()) return;       // a dry-run is not announced
 
         String username = plugin.getConfig().getString("discord.username", "KMC Tournament");
         String avatarUrl = plugin.getConfig().getString("discord.avatar-url", "");

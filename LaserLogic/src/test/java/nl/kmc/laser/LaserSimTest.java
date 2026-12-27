@@ -171,4 +171,85 @@ class LaserSimTest {
         b.set(3, 2, of(Type.WALL));          // the final stretch is blocked for good
         assertNull(LaserSim.solve(b, 200));
     }
+
+    private static Comp mixer(Dir out) {
+        Comp c = new Comp();
+        c.type = Type.MIXER; c.dir = out;
+        return c;
+    }
+
+    private static Comp teleporter(String pair) {
+        Comp c = new Comp();
+        c.type = Type.TELEPORTER; c.pair = pair;
+        return c;
+    }
+
+    @Test
+    void aMixerSendsOutTheMixOfTwoBeams() {
+        LaserBoard b = new LaserBoard(9, 5);
+        b.set(0, 1, emitter(Dir.E, "RED"));
+        b.set(0, 3, emitter(Dir.E, "BLUE"));
+        b.set(4, 1, mirror("m1", false));
+        b.set(4, 3, mirror("m2", true));
+        b.set(4, 2, mixer(Dir.E));
+        Comp r = receiver("r1");
+        r.needColor = "PURPLE";
+        b.set(7, 2, r);
+        var res = LaserSim.trace(b, 500);
+        assertEquals("PURPLE", res.active.get("r1"));
+    }
+
+    @Test
+    void aMixerWithOnlyOneBeamStaysDark() {
+        LaserBoard b = new LaserBoard(9, 5);
+        b.set(0, 1, emitter(Dir.E, "RED"));
+        b.set(4, 1, mirror("m1", false));
+        b.set(4, 2, mixer(Dir.E));
+        b.set(7, 2, receiver("r1"));
+        assertFalse(LaserSim.trace(b, 500).isActive("r1"));
+    }
+
+    @Test
+    void aTeleporterCarriesTheBeamPastAWall() {
+        LaserBoard b = new LaserBoard(9, 3);
+        b.set(0, 1, emitter(Dir.E, "GREEN"));
+        b.set(2, 1, teleporter("a"));
+        b.set(4, 1, of(Type.WALL));
+        b.set(5, 1, teleporter("a"));
+        b.set(7, 1, receiver("r1"));
+        assertTrue(LaserSim.trace(b, 500).isActive("r1"));
+        b.set(5, 1, teleporter("zzz"));                          // no partner: the beam stops
+        assertFalse(LaserSim.trace(b, 500).isActive("r1"));
+    }
+
+    @Test
+    void aTeleporterLoopDoesNotHang() {
+        LaserBoard b = new LaserBoard(9, 3);
+        b.set(0, 1, emitter(Dir.E, "GREEN"));
+        b.set(2, 1, teleporter("a"));
+        b.set(5, 1, teleporter("a"));
+        b.set(6, 1, mirror("m1", true));
+        b.set(6, 0, mirror("m2", false));
+        var res = LaserSim.trace(b, 500);
+        assertTrue(res.steps <= 500);
+    }
+
+    @Test
+    void mixerAndTeleporterPuzzlesAreSolvable() {
+        LaserBoard b = new LaserBoard(11, 7);
+        b.set(0, 1, emitter(Dir.E, "GREEN"));
+        b.set(0, 5, emitter(Dir.E, "BLUE"));
+        b.set(3, 1, mirror("m1", true));
+        b.set(3, 5, mirror("m2", false));
+        b.set(3, 3, mixer(Dir.E));
+        b.set(4, 3, teleporter("b"));
+        b.set(8, 3, teleporter("b"));
+        b.set(9, 3, mirror("m3", true));
+        Comp r = receiver("r1");
+        r.needColor = "CYAN";
+        b.set(9, 1, r);
+        for (int y = 0; y < 7; y++) b.set(6, y, of(Type.WALL));
+        assertFalse(LaserSim.solved(b, 500));
+        assertNotNull(LaserSim.solve(b, 500));
+    }
 }

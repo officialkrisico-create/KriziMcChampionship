@@ -83,7 +83,12 @@ team-placement:
 # not be worth far more or less than the others. Games that are not listed pay 1.0. See docs/PUNTEN.md for what every
 # game pays now. Example: mob_mayhem: 0.5 halves Mob Mayhem.
 # -----------------------------------------------------------------------
-game-scale: {}
+game-scale:
+  mob_mayhem: 0.5        # paid ~1700+ per survivor: halved
+  crown_control: 2.0     # paid only ~540 per team: doubled
+  block_party: 1.5       # winner ~450, no core placement: +50%
+  blockball: 1.3         # team games sat a third below the rest
+  zone_zero: 1.3
 
 # -----------------------------------------------------------------------
 # BONUS REWARDS (special events)

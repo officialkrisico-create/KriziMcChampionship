@@ -64,6 +64,12 @@ public interface GameApi {
     default void recordSector(String gameId, String trackId, int sector, java.util.UUID player,
                               String playerName, long millis) {}
 
+    /** The best time of this player on a sector (0 = whole run) of a track, in ms; -1 when there is none yet. Ask BEFORE recording the new time. */
+    default long bestSector(String gameId, String trackId, int sector, java.util.UUID player) { return -1; }
+
+    /** The track record of a sector (0 = whole run) in ms; -1 when there is none yet. */
+    default long recordSectorMs(String gameId, String trackId, int sector) { return -1; }
+
     boolean isScoreboardOwnedBy(String gameId);
 
     Optional<String> getScoreboardOwner();

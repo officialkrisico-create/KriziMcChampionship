@@ -8,7 +8,7 @@ import java.util.*;
  */
 public final class LaserBoard {
 
-    public enum Type { EMPTY, WALL, EMITTER, MIRROR, SPLITTER, ABSORBER, FILTER, RECEIVER }
+    public enum Type { EMPTY, WALL, EMITTER, MIRROR, SPLITTER, ABSORBER, FILTER, RECEIVER, MIXER, TELEPORTER }
 
     /** The four directions a beam can travel in. */
     public enum Dir {
@@ -47,6 +47,8 @@ public final class LaserBoard {
         public boolean slash = true;       // mirror orientation: '/' or '\'
         public boolean rotatable = true;   // mirror: may players turn it
         public String id;                  // mirrors and receivers have an id
+        public String pair;                // teleporter: two teleporters with the same pair name belong together
+        // mixer: dir = the way the mixed beam leaves it
         public String unlockedBy;          // mirror: only turnable while this receiver is active
         public String needColor;           // receiver: required beam colour (null = any)
         public Dir needDir;                // receiver: required travel direction (null = any)
@@ -54,7 +56,7 @@ public final class LaserBoard {
         public Comp copy() {
             Comp c = new Comp();
             c.type = type; c.dir = dir; c.color = color; c.slash = slash; c.rotatable = rotatable;
-            c.id = id; c.unlockedBy = unlockedBy; c.needColor = needColor; c.needDir = needDir;
+            c.id = id; c.pair = pair; c.unlockedBy = unlockedBy; c.needColor = needColor; c.needDir = needDir;
             return c;
         }
     }
@@ -119,6 +121,8 @@ public final class LaserBoard {
                         case SPLITTER -> ch = 'S';
                         case FILTER -> ch = 'F';
                         case RECEIVER -> ch = 'R';
+                        case MIXER -> ch = 'M';
+                        case TELEPORTER -> ch = 'T';
                         case MIRROR -> ch = c.slash ? '/' : '\\';
                         case EMITTER -> ch = switch (c.dir) { case N -> '^'; case E -> '>'; case S -> 'v'; case W -> '<'; };
                         default -> { }
@@ -129,6 +133,21 @@ public final class LaserBoard {
             rows.add(sb.toString());
         }
         return rows;
+    }
+
+    /** The other teleporter of the pair of the one at (x, y): {x, y}, or null when it has no (single) partner. */
+    public int[] partnerOf(int x, int y) {
+        Comp me = get(x, y);
+        if (me == null || me.type != Type.TELEPORTER || me.pair == null) return null;
+        int[] found = null;
+        for (int[] p : find(Type.TELEPORTER)) {
+            if (p[0] == x && p[1] == y) continue;
+            if (me.pair.equalsIgnoreCase(String.valueOf(get(p[0], p[1]).pair))) {
+                if (found != null) return null;           // more than two: not a pair
+                found = p;
+            }
+        }
+        return found;
     }
 
     /** Ids of the receivers that count: the required ones, or every receiver when none are listed. */

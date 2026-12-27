@@ -56,6 +56,7 @@ public final class BotCommand implements CommandExecutor, TabCompleter {
                 if (bots.isEmpty()) sender.sendMessage("§7Geen bots.");
                 for (Player b : bots) sender.sendMessage("§f" + b.getName() + " §7— " + FakePlayerSpawner.info(b));
             }
+            case "act" -> act(sender, args);
             case "here" -> {
                 if (!(sender instanceof Player admin)) { sender.sendMessage("Alleen spelers."); return true; }
                 var bots = new ArrayList<>(FakePlayerSpawner.bots());
@@ -65,6 +66,28 @@ public final class BotCommand implements CommandExecutor, TabCompleter {
             default -> usage(sender);
         }
         return true;
+    }
+
+    /** {@code /kmcbot act <mode> [naam|all]}: let the bots do something (walk around, follow you, jump, hit). */
+    private void act(CommandSender sender, String[] args) {
+        if (args.length < 2) {
+            sender.sendMessage("§cGebruik: /kmcbot act <modus> [naam|all]");
+            sender.sendMessage("§7Modi: §fidle §7(stilstaan), §fwander §7(rondlopen), §ffollow §7(volgt de dichtstbijzijnde echte speler), §fjump §7(springt), "
+                    + "§fhit §7(slaat wie dichtbij is), §fchaos §7(rondlopen + springen + slaan), §freal_chaos §7(als chaos, maar loopt ook van de rand)");
+            return;
+        }
+        BotBrain.Mode mode = BotBrain.Mode.parse(args[1]);
+        if (mode == null) { sender.sendMessage("§cOnbekende modus: " + args[1] + ". Zie /kmcbot act"); return; }
+        List<Player> targets = new ArrayList<>();
+        if (args.length < 3 || args[2].equalsIgnoreCase("all")) targets.addAll(FakePlayerSpawner.bots());
+        else {
+            Player t = Bukkit.getPlayerExact(args[2]);
+            if (!FakePlayerSpawner.isBot(t)) { sender.sendMessage("§c" + args[2] + " is geen bot."); return; }
+            targets.add(t);
+        }
+        if (targets.isEmpty()) { sender.sendMessage("§7Geen bots. Maak ze met /kmcbot add."); return; }
+        for (Player t : targets) BotBehavior.set(plugin, t, mode);
+        sender.sendMessage("§a" + targets.size() + " bot(s): " + mode.name().toLowerCase() + (mode == BotBrain.Mode.IDLE ? " (stilstaan)." : ". Stoppen: /kmcbot act idle"));
     }
 
     private void add(CommandSender sender, String[] args) {
@@ -108,6 +131,7 @@ public final class BotCommand implements CommandExecutor, TabCompleter {
         s.sendMessage("§e/kmcbot remove <naam|all> §7— verwijder een bot of alle bots");
         s.sendMessage("§e/kmcbot list §7— toon alle bots");
         s.sendMessage("§e/kmcbot here §7— teleporteer alle bots naar jou");
+        s.sendMessage("§e/kmcbot act <modus> [naam|all] §7— laat bots rondlopen, jou volgen, springen of slaan (idle = stoppen)");
         s.sendMessage("§e/kmcbot info §7— toestand van de bots (onkwetsbaar? geladen?)");
         s.sendMessage("§8Bots tellen als echte spelers voor alle games en blijven staan waar je ze zet.");
     }
@@ -115,13 +139,20 @@ public final class BotCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
         if (args.length == 1)
-            return List.of("add", "remove", "list", "here", "info").stream().filter(o -> o.startsWith(args[0].toLowerCase())).toList();
+            return List.of("add", "remove", "list", "here", "info", "act").stream().filter(o -> o.startsWith(args[0].toLowerCase())).toList();
         if (args.length == 2 && args[0].equalsIgnoreCase("remove")) {
             List<String> names = new ArrayList<>(FakePlayerSpawner.bots().stream().map(Player::getName).toList());
             names.add("all");
             return names.stream().filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase())).toList();
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("add")) return List.of("1", "2", "4", "8");
+        if (args.length == 2 && args[0].equalsIgnoreCase("act"))
+            return List.of("idle", "wander", "follow", "jump", "hit", "chaos", "real_chaos").stream().filter(o -> o.startsWith(args[1].toLowerCase())).toList();
+        if (args.length == 3 && args[0].equalsIgnoreCase("act")) {
+            List<String> names = new ArrayList<>(FakePlayerSpawner.bots().stream().map(Player::getName).toList());
+            names.add("all");
+            return names.stream().filter(n -> n.toLowerCase().startsWith(args[2].toLowerCase())).toList();
+        }
         return List.of();
     }
 }

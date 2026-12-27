@@ -702,7 +702,7 @@ public abstract class BaseGameManager implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline() || state == GameState.IDLE || state == GameState.ENDED) return;
             nl.kmc.core.Ghosts.apply(p);
-            p.sendMessage("§7Je was weg tijdens de game en kijkt nu mee tot hij voorbij is.");
+            p.sendMessage(nl.kmc.kmccore.KMCCore.getInstance().getLanguageManager().tr(p, "game.rejoin-ghost"));
         }, 5L);
     }
 

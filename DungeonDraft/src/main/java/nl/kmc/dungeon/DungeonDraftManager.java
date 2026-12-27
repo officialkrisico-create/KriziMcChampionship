@@ -55,6 +55,8 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         final Map<UUID, Integer> votes = new LinkedHashMap<>();
         long deadline;
         boolean locked;
+        List<Relics.Relic> relicOffer = new ArrayList<>();      // relics the team may take now (one pick)
+        boolean relicTaken;
     }
 
     private static final class Hazard {
@@ -103,6 +105,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         int roomNumber;                       // the number of the room that is current or being drafted
         final Set<String> used = new HashSet<>();
         Draft draft;
+        final Set<Relics.Relic> relics = new LinkedHashSet<>();
         RoomRun room;
         Option current;
         int currency, roomsDone, bosses, chests, deaths, points, bonus, highest, revivesUsed;
@@ -135,6 +138,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
     // ── Config ────────────────────────────────────────────────────────────────
 
     private int cfgInt(String p, int d) { return gamePlugin.getConfig().getInt(p, d); }
+    private boolean cfgBool(String p, boolean d) { return gamePlugin.getConfig().getBoolean(p, d); }
     private double cfgDouble(String p, double d) { return gamePlugin.getConfig().getDouble(p, d); }
     private boolean shared() { return !"INDIVIDUAL".equalsIgnoreCase(gamePlugin.getConfig().getString("health.mode", "SHARED")); }
 
@@ -281,6 +285,8 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         if (opts.isEmpty()) { finishRun(r, true); return; }
         r.draft = new Draft();
         r.draft.options = opts;
+        if (cfgBool("relics.enabled", true) && Relics.offersAt(r.roomNumber, cfgInt("relics.from-room", 2)))
+            r.draft.relicOffer = Relics.offer(r.relics, cfgInt("relics.offer-count", 3), rnd);
         r.draft.deadline = ticks + cfgInt("dungeon.draft-seconds", 20) * 20L;
 
         Location lobby = lobbyOf(r.lane);
@@ -316,7 +322,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
 
     private void openDraft(Player p, Run r) {
         DraftHolder h = new DraftHolder(r.team);
-        h.inv = Bukkit.createInventory(h, 27, api.tr(p.getUniqueId(), "dungeon.draft.title"));
+        h.inv = Bukkit.createInventory(h, 36, api.tr(p.getUniqueId(), "dungeon.draft.title"));
         renderDraft(h, p, r);
         p.openInventory(h.inv);
     }
@@ -349,11 +355,59 @@ public final class DungeonDraftManager extends ArcadeGameManager {
             lore.add("§e" + api.tr(id, "dungeon.votes", votes) + (mine ? " §a✔" : ""));
             inv.setItem(slots[i], named(icon(def.type()), "§e§l" + def.name(), lore.toArray(new String[0])));
         }
+        int[] relicSlots = {29, 31, 33};
+        for (int i = 0; i < d.relicOffer.size() && i < relicSlots.length; i++) {
+            Relics.Relic rel = d.relicOffer.get(i);
+            inv.setItem(relicSlots[i], named(d.relicTaken ? Material.GRAY_DYE : relicIcon(rel), "§d§l" + relicName(id, rel),
+                    "§7" + relicDesc(id, rel), d.relicTaken ? "§8" + api.tr(id, "dungeon.relic.taken") : "§e" + api.tr(id, "dungeon.relic.click")));
+        }
+        if (!r.relics.isEmpty()) {
+            List<String> mine = new ArrayList<>();
+            for (Relics.Relic rel : r.relics) mine.add("§d✦ §7" + relicName(id, rel));
+            inv.setItem(27, named(Material.ENDER_EYE, "§d" + api.tr(id, "dungeon.relic.owned", r.relics.size()), mine.toArray(new String[0])));
+        }
         inv.setItem(21, named(Material.GOLDEN_APPLE, "§a" + api.tr(id, "dungeon.shop.heal"),
                 "§7" + api.tr(id, "dungeon.shop.cost", cfgInt("shop.heal-cost", 30)),
                 "§7+" + cfgInt("shop.heal-amount", 30) + " HP"));
         inv.setItem(23, named(Material.TOTEM_OF_UNDYING, "§a" + api.tr(id, "dungeon.shop.revive"),
                 "§7" + api.tr(id, "dungeon.shop.cost", cfgInt("shop.revive-cost", 60))));
+    }
+
+    private Material relicIcon(Relics.Relic r) {
+        return switch (r) {
+            case IRON_HEART -> Material.REDSTONE_BLOCK;
+            case THICK_SKIN -> Material.IRON_CHESTPLATE;
+            case SECOND_WIND -> Material.PHANTOM_MEMBRANE;
+            case LUCKY_COIN -> Material.GOLD_NUGGET;
+            case HOURGLASS -> Material.CLOCK;
+            case FEATHER -> Material.FEATHER;
+            case GREEDY_HANDS -> Material.EMERALD;
+        };
+    }
+
+    private String relicName(UUID viewer, Relics.Relic r) {
+        String key = "dungeon.relic." + r.id + ".name";
+        String t = api.tr(viewer, key);
+        return t.equals(key) ? Relics.pretty(r) : t;
+    }
+
+    private String relicDesc(UUID viewer, Relics.Relic r) {
+        String key = "dungeon.relic." + r.id + ".desc";
+        String t = api.tr(viewer, key);
+        return t.equals(key) ? "" : t;
+    }
+
+    /** The team takes a relic: its bonus applies for the rest of the run and everybody is told. */
+    private void takeRelic(Run r, Player picker, Relics.Relic rel) {
+        r.relics.add(rel);
+        r.draft.relicTaken = true;
+        double hp = Relics.extraHealth(rel);
+        if (hp > 0) r.health.addMax(hp);
+        for (int i = 0; i < Relics.extraRevives(rel); i++) r.health.addRevive();
+        for (Player m : teamPlayers(r)) {
+            m.sendMessage(api.tr(m.getUniqueId(), "dungeon.relic.picked", picker.getName(), relicName(m.getUniqueId(), rel)));
+            m.playSound(m.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_RESONATE, 0.8f, 1.3f);
+        }
     }
 
     private ItemStack named(Material m, String name, String... lore) {
@@ -374,7 +428,13 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         Run r = runs.get(h.team);
         if (r == null || r.draft == null || r.draft.locked || r.stage != Stage.DRAFTING || !h.team.equals(teamId(id))) return;
         int raw = e.getRawSlot();
-        if (raw == 21) {                                         // team heal
+        int relicIdx = raw == 29 ? 0 : raw == 31 ? 1 : raw == 33 ? 2 : -1;
+        if (relicIdx >= 0) {                                     // a relic: one pick for the whole team
+            if (relicIdx < r.draft.relicOffer.size() && !r.draft.relicTaken) {
+                if (leaderMode() && !id.equals(leader(r))) { actionBar(p, api.tr(id, "dungeon.draft.leader-only")); return; }
+                takeRelic(r, p, r.draft.relicOffer.get(relicIdx));
+            }
+        } else if (raw == 21) {                                  // team heal
             int cost = cfgInt("shop.heal-cost", 30);
             if (r.currency < cost) { actionBar(p, api.tr(id, "dungeon.shop.poor")); return; }
             r.currency -= cost;
@@ -447,6 +507,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         room.started = ticks;
         int limit = def.timeLimitSeconds();
         if (opt.modifier() == Modifier.REDUCED_TIME) limit = Math.max(20, limit * 3 / 4);
+        if (limit > 0) limit = (int) Math.round(limit * Relics.timeFactor(r.relics));
         room.limit = limit > 0 ? limit * 20L : 0;
         r.room = room;
         r.current = opt;
@@ -673,7 +734,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
                 Location back = c >= 0 ? abs(room, cps.get(c)) : entryOf(room);
                 GamePlayerUtil.safeTeleport(p, back);
                 p.setFallDistance(0);
-                if (shared()) damageTeam(r, DungeonConfig.dbl(m.get("fall-damage"), 6));
+                if (shared()) damageTeam(r, DungeonConfig.dbl(m.get("fall-damage"), 6) * Relics.fallFactor(r.relics));
                 actionBar(p, api.tr(id, "dungeon.parkour.fell"));
             }
         }
@@ -885,7 +946,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         if (e.getCause() == EntityDamageEvent.DamageCause.VOID) {     // cancelled void damage must not leave a player falling forever
             GamePlayerUtil.safeTeleport(p, respawnLocation(p));
             p.setFallDistance(0);
-            if (r.stage == Stage.ROOM) damageTeam(r, cfgDouble("health.void-damage", 5));
+            if (r.stage == Stage.ROOM) damageTeam(r, cfgDouble("health.void-damage", 5) * Relics.fallFactor(r.relics));
             return;
         }
         if (r.stage != Stage.ROOM || r.room == null) return;
@@ -895,7 +956,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
 
     private void damageTeam(Run r, double amount) {
         if (r.stage != Stage.ROOM) return;
-        HealthResult res = r.health.damage(amount);
+        HealthResult res = r.health.damage(amount * Relics.damageFactor(r.relics));
         for (Player p : teamPlayers(r)) {
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_HURT, 0.6f, 1f);
             if (res == HealthResult.REVIVED) {
@@ -919,7 +980,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         room.complete = true;
         RoomDef def = room.def;
         long used = ticks - room.started;
-        int reward = DungeonLogic.roomReward(def.reward(), room.mod);
+        int reward = (int) Math.round(DungeonLogic.roomReward(def.reward(), room.mod) * Relics.rewardFactor(r.relics));
         int bonus = 0;
         if (room.limit > 0 && DungeonLogic.timeLeftFraction(room.limit, used) >= 0.5)
             bonus = Math.round(reward * cfgInt("points.fast-bonus-percent", 15) / 100f);
@@ -935,7 +996,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         r.points += reward;
         r.bonus += bonus;
         r.roomsDone++;
-        r.currency += Math.max(0, reward / 10);
+        r.currency += Math.max(0, (int) Math.round(reward / 10 * Relics.coinFactor(r.relics)));
         if (room.mod == Modifier.HEAL) r.health.heal(r.health.max() * 0.2);
         cleanupRoom(r, room);
 

@@ -1,0 +1,59 @@
+Stemmen met 5 opties en zwakste team kiest, statistieken over toernooien heen (records, vrienden, doelen, vergelijken, heatmap, pdf-export), host met persoonlijkheden/chatreacties/co-host/onthulling/trailer/stemmen, en veel game-uitbreidingen
+
+Stemmen
+- Elk stemmoment toont games.voting-options (5) willekeurige games uit de pool, bij elk kiesmoment nieuwe; bij het laatste kiesmoment staan alle games erin (VotePlan, GameManager.startVote)
+- In de rondes games.weakest-team-picks-rounds ([3, 4]) kiest alleen het team dat op dat moment laatste staat; de rest krijgt een melding en "niet jouw beurt" bij /kmcvote
+
+Statistieken (KMCCore)
+- GameRecordBook + StatsHub: resultaat per speler per game over alle toernooien (game-records.yml); /kmcgamerank <game> (ranglijst en record), /kmcmyrecords (persoonlijke records), melding bij een nieuw persoonlijk record en een nieuw gamerecord, "Records" in /kmcprofile
+- /kmccompare <speler> [speler]: punten, wins, kills, games, medailles, titels en games die beiden speelden naast elkaar
+- /kmcfriend add|remove|list (friends.yml, max 30) met melding als een vriend online komt
+- /kmcgoal set points|wins|podiums|best <aantal> (goals.yml, max 4, wordt gewist bij een nieuw toernooi), melding zodra een doel gehaald is
+- /kmcheatmap en /heatmap op de Live API: punten per team per game als gekleurde vakjes; ook in het eindverslag (stap "report", end-sequence.report-seconds) samen met je doelen
+- /kmcexport [speler]: eenvoudig PDF zonder extra library (SimplePdf), ook via /export/<naam>.pdf op de Live API
+- LangKeysUsedTest: elke letterlijke taalsleutel in alle modules moet in nl.yml en en.yml staan
+
+Host
+- Persoonlijkheden (enthousiast, rustig, sarcastisch, dramatisch) met toonhoogte en korte opmerkingen na intro, uitslag, pauze en onthulling (host.personality, host.yml personalities, /kmchost personality)
+- Reacties op de chat (gg, host, lag, wie wint, wow; host.yml chat-reactions), nooit tijdens een game of terwijl hij praat
+- Co-host: tweede NPC naast de host die om de andere opmerking spreekt (host.co-host, /kmchost cohost)
+- Onthulling van de volgende game letter voor letter met trommelgeroffel (/kmchost reveal), gebaar en voorwerp in de hand per game, trailer met titelkaarten (/kmchost trailer)
+- Stemmen als geluid: elke vaste regel naar host-voice/lines.txt, tools/host-voice/generate_host_voice.ps1 maakt er host_<id>.ogg van voor de pack (event kmc:host.<id>, categorie voice), host.voice.enabled speelt ze af
+
+Games
+- Bomberman: pickups schild en doorboor-bom (SHIELD, PIERCE)
+- Spleef: stevigere blokken (packed ice 2 slagen, blue ice 3 slagen) met game.special-blocks
+- SkyWars: kits (ridder, boogschutter, bouwer, verkenner, medic) met een menu tijdens de intro
+- Block Party: eigen muziek per ronde (block-party.game.music.round-tracks); dubbele kleuren bestond al als chaos-event DOUBLE_COLOR
+- Knockout Kings: powerups op het platform (snelheid, sprong, zwaar, krachtslag; powerups.*)
+- Crafting Countdown: tier 4 (anvil, diamanten borstplaat, smaragdblok) en vijf nieuwe tier-3 recepten, extra moeilijkheidsstappen
+- Laser Logic: menger (rood+blauw=paars, enz., ColorMix) en teleporter-paren, drie nieuwe puzzels
+- Dungeon Draft: zeven extra kamers (spinnennest, lavaloop, schat, drukplaten, echozaal, zandput, de Verwoester)
+- Zone Zero: bewegende zones (game.rotation) met waarschuwing, rood/groen knipperende rand en reset van eigenaar
+- TGTTOS: map-editor met gereedschappen in je hotbar (/tgttos edit <id>)
+- Hole in the Wall: baas-muren (BOSS_WALL, BOSS_GAUNTLET) met titel en Wither-geluid
+- Adventure Escape: launch pad, bounce, sprint+spring, modder en duister als effectblokken (launch: forward/up)
+- Mob Mayhem: vuur- en ijs-element pickups (elements.*)
+- Formula MC: het weer (clear, rain, storm, night) bestond al; geen wijziging
+
+Extra (30 okt, tweede ronde)
+- Host noemt bij de introductie van een game het record uit /kmcgamerank (host.game-intros.record)
+- Host noemt het eerste bloed en het eerste doelpunt van een game (live-first-blood, live-first-goal)
+- Host-terugblik voor het podium: beste prestatie, team met de meeste gewonnen games en grootste klim (HostRecap, host.recap)
+- Quake Craft: bounty op spelers met een killstreak (bounty.*, Bounty)
+- Spleef: Floor Bomb powerup die een 3x3-stuk vloer wegblaast (FloorBomb, powerups.weights.bomb)
+- Dungeon Draft: relics na elke kamer, een van drie voor het hele team (Relics, relics.*)
+- Adventure Escape: shortcut-poorten die checkpoints overslaan (/ae shortcut, Shortcut, RacerData.takeShortcut)
+
+Reparaties (30 okt, derde ronde)
+- Hole in the Wall: COMBO_ARCH_SLIDER laat altijd minstens 1 blok open (de schuivende opening blijft overlappen met die van de boog; WallBuildContext.overlapWidth, ComboOpeningTest)
+- Hole in the Wall: buiten het platform (op de muur blijven springen) is eruit na collision.off-platform-seconds
+- Laarzen-modus: standaardstraal 5 in plaats van 12 (alle vier de games), en de laarzen draaien alleen mee als de speler loopt
+- Maze Protocol: sidebar telt alleen poorten (niet de uitgang), en de uitgang meldt welke poorten nog dicht zijn
+- Bomberman: powerups vallen weer (ook met een oude config zonder lijst), meer kans, gewogen (bomb_up/fire_up vaker) en gegarandeerd na 4 kratten
+- Cutscenes: vliegsnelheid 0 zolang de camera je vasthoudt, spectator-teleport geblokkeerd, snelheid wordt hersteld
+
+Let op bij het uploaden
+- Nieuwe config-secties staan alleen in de jar-configs: voeg ze handmatig toe aan bestaande server-configs (host.*, end-sequence.report-seconds, game.rotation, powerups, kits, special-blocks, elements, fire_element/ice_element in de MobMayhem-weights, extra item-pool/puzzles/rooms)
+- Dungeon Draft heeft de nieuwe kamers nog niet gebouwd in de wereld (de x-offsets 140-224)
+- Voor de stemmen is ffmpeg en een Windows-stem voor de taal nodig (op deze pc is alleen Engels geïnstalleerd)

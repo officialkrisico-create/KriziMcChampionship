@@ -177,6 +177,27 @@ public class MapManager {
 
     public void clearPartial(String id) { partials.remove(id); }
 
+    /**
+     * The map under construction for the editor: seeded from the saved map of that id when there is one, a new map otherwise
+     * (named after its id, in {@code defaultWorld}).
+     */
+    public PartialMap beginEdit(String id, World defaultWorld) {
+        PartialMap partial = getPartial(id);
+        Map existing = maps.get(id);
+        if (existing != null) {
+            if (partial.displayName == null) partial.displayName = existing.getDisplayName();
+            if (partial.world == null) partial.world = existing.getWorld();
+            if (partial.startSpawns.isEmpty()) partial.startSpawns.addAll(existing.getStartSpawns());
+            if (partial.checkpoints.isEmpty()) partial.checkpoints.addAll(existing.getCheckpoints());
+            if (partial.finishPos1 == null) partial.finishPos1 = existing.getFinishPos1();
+            if (partial.finishPos2 == null) partial.finishPos2 = existing.getFinishPos2();
+            if (partial.voidY == null && existing.hasVoidFloor()) partial.voidY = existing.getVoidYLevel();
+        }
+        if (partial.displayName == null) partial.displayName = id;
+        if (partial.world == null) partial.world = defaultWorld;
+        return partial;
+    }
+
     public void commitPartial(String id) {
         PartialMap p = partials.get(id);
         if (p == null || !p.isComplete()) return;

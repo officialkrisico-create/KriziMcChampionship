@@ -23,6 +23,7 @@ public final class SkyWarsPlugin extends AbstractGamePlugin {
 
     private ArenaManager         arenaManager;
     private ChestStocker         chestStocker;
+    private nl.kmc.skywars.managers.SkyWarsKits kits;
     private SkyWarsGameManagerV2 skyWarsGameManagerV2;
 
     // ── AbstractGamePlugin metadata ───────────────────────────────────────────
@@ -103,6 +104,8 @@ public final class SkyWarsPlugin extends AbstractGamePlugin {
             bukkitCmd.setTabCompleter(cmd);
         }
         getServer().getPluginManager().registerEvents(new SkyWarsListener(this), this);
+        kits = new nl.kmc.skywars.managers.SkyWarsKits(this);
+        getServer().getPluginManager().registerEvents(kits, this);
     }
 
     @Override protected boolean supportsTestArena() { return true; }
@@ -159,5 +162,6 @@ public final class SkyWarsPlugin extends AbstractGamePlugin {
 
     public ArenaManager          getArenaManager()    { return arenaManager; }
     public ChestStocker          getChestStocker()    { return chestStocker; }
+    public nl.kmc.skywars.managers.SkyWarsKits getKits() { return kits; }
     public SkyWarsGameManagerV2  getSkyWarsGameManagerV2() { return skyWarsGameManagerV2; }
 }

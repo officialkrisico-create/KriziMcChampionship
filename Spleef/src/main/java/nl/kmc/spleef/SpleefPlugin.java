@@ -80,7 +80,7 @@ public final class SpleefPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** /kmctest: a 29x29 snow floor with 8 spawns on a ring above it. */
+    /** /kmctest: a 29x29 snow floor in 3 layers (7 blocks apart) with 8 spawns on a ring above the top one. */
     @Override
     protected org.bukkit.Location buildTestArena(org.bukkit.entity.Player admin, org.bukkit.Location origin) {
         var w = origin.getWorld();
@@ -91,6 +91,7 @@ public final class SpleefPlugin extends AbstractGamePlugin {
         arenaManager.setWorld(w);
         arenaManager.setLayerPos1(cx - half, y, cz - half);
         arenaManager.setLayerPos2(cx + half, y, cz + half);   // also sets the void level to y - 10
+        arenaManager.setLayerCount(3, 7);                     // two more floors below: break through to the next one
         arenaManager.clearPlayerSpawns();
         for (var spawn : nl.kmc.game.api.TestArenaKit.ring(w, cx, y + 1, cz, 10, 8))
             arenaManager.addPlayerSpawn(spawn);

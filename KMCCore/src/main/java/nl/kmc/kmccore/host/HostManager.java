@@ -13,6 +13,7 @@ import nl.kmc.kmccore.models.KMCGame;
 import nl.kmc.kmccore.presentation.camera.CameraRoute;
 import nl.kmc.kmccore.presentation.camera.CameraWaypoint;
 import nl.kmc.kmccore.presentation.camera.InterpolationType;
+import nl.kmc.kmccore.scoring.BalanceReport;
 import nl.kmc.kmccore.scoring.PointsLedger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -71,6 +72,9 @@ public final class HostManager implements Listener {
     private final Map<String, Sound> soundCache = new HashMap<>();
     private final HostSfx sfx;
     private final HostDirector director;
+    private final HostFlair flair;
+    /** Pages of the bubble that came from a template with placeholders: these are never recorded as a voice line. */
+    private final Set<String> dynamicPages = new HashSet<>();
 
     // playback
     private Speech current;
@@ -93,7 +97,9 @@ public final class HostManager implements Listener {
         this.queue = new HostQueue(plugin.getConfig().getInt("host.dialogue.queue-size", 16));
         this.sfx = new HostSfx(plugin, this::sound);
         this.director = new HostDirector(plugin, this::sound, sfx);
+        this.flair = new HostFlair(plugin, this, content);
         content.load();
+        flair.reload();
         reportWarnings();
         applyConfig();
     }
@@ -122,6 +128,7 @@ public final class HostManager implements Listener {
     /** Reloads host.yml and the {@code host:} settings. Safe at any time: it registers nothing new. */
     public void reload() {
         content.load();
+        flair.reload();
         reportWarnings();
         warnedPlaceholders.clear();
         applyConfig();
@@ -143,6 +150,16 @@ public final class HostManager implements Listener {
 
     /** A test run of one presentation part ({@code /kmchost <part>}): the hooks behave as in a session, with demo data. */
     private boolean demoActive;
+
+    /** Whether the host may speak by himself now (for the extras). */
+    boolean mayAutoNow() { return mayAuto(); }
+
+    /** A short free remark through the normal queue. */
+    void autoSayNow(String text, int seconds) { autoSay(text, seconds); }
+
+    HostSfx sfx() { return sfx; }
+
+    HostFlair flair() { return flair; }
 
     private boolean mayAuto() {
         if (demoActive) return sm.isEnabled() && flag("dialogue.enabled", true);
@@ -169,6 +186,7 @@ public final class HostManager implements Listener {
         lastLiveMs = 0;
         lastIntroGameId = null;
         cancelFinishTimeout();
+        flair.onSessionStart();
         takePodium();
     }
 
@@ -226,6 +244,7 @@ public final class HostManager implements Listener {
     /** The end sequence is done (or was cancelled): back to IDLE, silent until the next /kmcauto start. */
     public void onSessionEnd() {
         cancelFinishTimeout();
+        flair.onSessionEnd();
         if (sm.endFinishing()) {
             stopCurrent();
             queue.reset();
@@ -288,13 +307,25 @@ public final class HostManager implements Listener {
         if (!mayAuto() || !flag("game-intros.enabled", true)) return;
         List<String> sections = plugin.getConfig().getStringList("host.game-intros.prestart-sections");
         if (sections.isEmpty()) sections = List.of("intro", "goal", "closing");
+        if (flag("game-intros.record", true) && !sections.contains("record")) {       // the record of this game, right after the introduction
+            sections = new ArrayList<>(sections);
+            sections.add(Math.min(sections.size(), sections.indexOf("intro") + 1), "record");
+        }
         Dialogue d = content.gameIntro(game.getId(), sections, num("game-intros.max-scoring-lines", 3));
         Map<String, String> v = HostValues.tournament(plugin, content);
         HostValues.game(v, game, content);
+        var record = plugin.getStatsHub() == null ? null : plugin.getStatsHub().records.record(game.getId());
+        if (record != null) {
+            v.put("record_holder", record.name());
+            v.put("record_points", String.valueOf(record.best()));
+        }
         Speech s = build(d, v, "game-intro:" + game.getId() + ":" + gamesPlayed(), null, null, null, null, true);
         if (s == null) return;
         s = fit(s, Math.max(5, countdownSeconds) * 20L);
+        flair.reveal(game);
+        flair.gesture(game);
         offer(s);
+        flair.remark("intro");
     }
 
     /** A game ended and its points are booked ({@code seq} = the points-ledger sequence). */
@@ -308,6 +339,13 @@ public final class HostManager implements Listener {
             if (!byTeam.isEmpty()) {
                 KMCTeam top = plugin.getTeamManager().getTeam(byTeam.keySet().iterator().next());
                 if (top != null) v.put("game_winner", HostValues.colored(top));
+            }
+            var climb = BalanceReport.biggestClimber(
+                    BalanceReport.cumulativeByTeam(plugin.getPointsLedger().games(), plugin.getPointsLedger().all()),
+                    plugin.getPointsLedger().games().stream().map(g -> g.seq()).toList().indexOf(seq));
+            if (climb != null) {
+                KMCTeam ct = plugin.getTeamManager().getTeam(climb.teamId());
+                if (ct != null) { v.put("climber", HostValues.colored(ct)); v.put("climber_places", String.valueOf(climb.places())); }
             }
             var byPlayer = PointsLedger.byPlayer(entries);
             if (!byPlayer.isEmpty()) {
@@ -323,6 +361,18 @@ public final class HostManager implements Listener {
             plugin.getLogger().warning("[KMC] Host: could not read the game results: " + t);
         }
         speak("results-game", v, "results:" + seq, true, null, null, null);
+        flair.dropHand();
+        flair.remark("results");
+    }
+
+    private int breakStories;
+
+    /** The long mid-tournament break: the host tells the next chapter of the island story (break-story-1..3 in host.yml). */
+    public void onBreakStory() {
+        if (!mayAuto() || !flag("break-story.enabled", true)) return;
+        int n = breakStories++ % 3 + 1;
+        speak("break-story-" + n, HostValues.tournament(plugin, content), "break:" + breakStories, true, null, null, null);
+        flair.remark("break");
     }
 
     /** The leaderboard animation is over: the standings are final for this moment. */
@@ -343,6 +393,52 @@ public final class HostManager implements Listener {
         else if (gap >= num("leaderboard-announcements.runaway-gap", 500)) id = "standings-runaway";
         else id = "standings-normal";
         speak(id, HostValues.tournament(plugin, content), "standings:" + gamesPlayed() + ":" + id, true, null, null, null);
+    }
+
+    /**
+     * Just before the end of the tournament: the host looks back on three highlights (the best single performance, the team with the most game
+     * wins and the biggest climb in the standings), from the points ledger. Returns how many seconds the end sequence should wait for it (0 = nothing said).
+     */
+    public int onRecap() {
+        if (!mayAuto() || !flag("recap.enabled", true)) return 0;
+        Map<String, String> v = HostValues.tournament(plugin, content);
+        try {
+            var ledger = plugin.getPointsLedger();
+            var entries = ledger.all();
+            var games = ledger.games();
+            var perf = HostRecap.bestPerformance(entries);
+            if (perf != null) {
+                v.put("recap_player", perf.name() == null ? "?" : perf.name());
+                v.put("recap_points", String.valueOf(perf.points()));
+                v.put("recap_game", gameName(perf.gameId()));
+            }
+            var dom = HostRecap.mostGameWins(games, entries);
+            if (dom != null && dom.wins() >= 2) {
+                KMCTeam t = plugin.getTeamManager().getTeam(dom.teamId());
+                if (t != null) { v.put("recap_team", HostValues.colored(t)); v.put("recap_wins", String.valueOf(dom.wins())); }
+            }
+            var climb = HostRecap.biggestClimb(games, entries);
+            if (climb != null) {
+                KMCTeam t = plugin.getTeamManager().getTeam(climb.teamId());
+                if (t != null) {
+                    v.put("recap_climber", HostValues.colored(t));
+                    v.put("recap_places", String.valueOf(climb.places()));
+                    v.put("recap_climb_game", gameName(climb.gameId()));
+                }
+            }
+        } catch (Throwable t) {
+            plugin.getLogger().warning("[KMC] Host: could not work out the recap: " + t);
+            return 0;
+        }
+        int facts = 0;
+        for (String k : new String[]{"recap_player", "recap_team", "recap_climber"}) if (v.containsKey(k)) facts++;
+        if (facts == 0) return 0;
+        return speak("recap", v, "recap", true, null, null, null) ? 4 + facts * 5 : 0;
+    }
+
+    private String gameName(String id) {
+        var g = id == null ? null : plugin.getGameManager().getGame(id);
+        return g != null ? HostText.strip(g.getDisplayName()) : String.valueOf(id);
     }
 
     public void onFinaleAnnounce(KMCTeam a, KMCTeam b) {
@@ -462,6 +558,39 @@ public final class HostManager implements Listener {
         }
     }
 
+    /** A game trailer for everybody (or one admin); returns its length in ticks, 0 when there was nothing to show. */
+    public int trailer(String gameId, Player only) {
+        return flair.trailer(gameId, only == null ? null : p -> p.getUniqueId().equals(only.getUniqueId()));
+    }
+
+    /** The reveal of a game for everybody (a test of what comes before the introduction). */
+    public boolean reveal(String gameId) {
+        KMCGame g = plugin.getGameManager().getGame(gameId);
+        if (g == null) return false;
+        flair.reveal(g);
+        return true;
+    }
+
+    public String personalityName() { return flair.personality() == null ? "-" : flair.personality().id(); }
+
+    public boolean setPersonality(String id) { return flair.setPersonality(id); }
+
+    public List<String> personalityIds() { return flair.personalityIds(); }
+
+    public int voiceCount() { flair.scanVoices(); return flair.voiceCount(); }
+
+    /** A line from the co-host (a test). */
+    public boolean coHostSay(String text) { flair.forceCoHost(text); return true; }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChat(io.papermc.paper.event.player.AsyncChatEvent e) {
+        final Player p = e.getPlayer();
+        final String msg = net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(e.message());
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            try { flair.onChat(p, msg); } catch (Throwable t) { plugin.getLogger().warning("[KMC] Host chat reaction failed: " + t); }
+        });
+    }
+
     /** Short free text from older call sites ({@code presenter.*} language keys). */
     public void autoSay(String legacyText, int seconds) {
         if (!mayAuto() || legacyText == null || legacyText.isBlank()) return;
@@ -495,11 +624,32 @@ public final class HostManager implements Listener {
         if (speak(dialogueId, v, null, false, null, teamId, null)) lastLiveMs = System.currentTimeMillis();
     }
 
+    /** The ledger sequence of the game that is running: the key that makes "first" mean first in THIS game. */
+    private int currentGameSeq() {
+        try { return plugin.getPointsLedger().lastGameSeq(); } catch (Throwable t) { return -1; }
+    }
+
+    private int firstBloodSeq = -1, firstGoalSeq = -1;
+
+    /** The first kill of a game: "first blood" (once per game, through the normal live-announcement rules). */
+    public void onFirstBlood(Player killer, String gameId) {
+        int seq = currentGameSeq();
+        if (seq < 0 || firstBloodSeq == seq) return;
+        firstBloodSeq = seq;
+        try { live("live-first-blood", "first-blood", killer, gameId); }
+        catch (Throwable t) { plugin.getLogger().warning("[KMC] Host first blood failed: " + t); }
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onObjective(GameObjectiveEvent e) {
         try {
             switch (e.getType()) {
-                case GOAL_SCORED -> live("live-goal", "goal", e.getPlayer(), e.getGameId());
+                case GOAL_SCORED -> {
+                    int seq = currentGameSeq();
+                    boolean first = seq >= 0 && firstGoalSeq != seq;
+                    if (first) firstGoalSeq = seq;
+                    live(first ? "live-first-goal" : "live-goal", first ? "first-goal" : "goal", e.getPlayer(), e.getGameId());
+                }
                 case PUZZLE_SOLVED -> live("live-puzzle", "puzzle", e.getPlayer(), e.getGameId());
                 case ORDER_COMPLETED -> live("live-order", "order", e.getPlayer(), e.getGameId());
                 case ROOM_CLEARED -> live("live-room", "room", e.getPlayer(), e.getGameId());
@@ -577,10 +727,12 @@ public final class HostManager implements Listener {
             if (!ex.empty().isEmpty()) continue;        // a value that does not exist yet: do not invent it
             String text = ex.text().trim();
             if (text.isBlank()) continue;
+            boolean dynamicLine = line.text(lang()).contains("{");
             HostDialogues.Stage stage = expandStage(line.stage(), values);
             List<String> pages = HostText.paginate(text, maxChars, maxLines);
             for (int i = 0; i < pages.size(); i++) {
                 String page = pages.get(i);
+                if (dynamicLine) { if (dynamicPages.size() > 600) dynamicPages.clear(); dynamicPages.add(page); }
                 int delay = i > 0 ? 0 : (line.delayTicks() >= 0 ? line.delayTicks() : delayDef);
                 int hold = line.holdTicks() >= 0 ? line.holdTicks()
                         : (int) Math.max(minHold, Math.min(maxHold, HostText.visibleLength(page) * perChar));
@@ -1027,6 +1179,7 @@ public final class HostManager implements Listener {
         var presenter = plugin.getPresenter();
         Predicate<Player> viewers = viewers(s);
         if (flag("dialogue.show-above-head", true)) presenter.showBubble(l.text(), viewers);
+        flair.voice(l.text(), dynamicPages.contains(l.text()), viewers);
         if (flag("npc.look-at-players", true)) presenter.lookAtNearest(40);
         Location spot = presenter.getSpot();
 
@@ -1064,7 +1217,7 @@ public final class HostManager implements Listener {
             Sound snd = sound(str("effects.talk-sound", "ENTITY_VILLAGER_YES"));
             if (snd != null) {
                 float vol = (float) dbl("effects.volume", 0.8);
-                float pitch = (float) dbl("effects.pitch", 1.1);
+                float pitch = flair.pitch((float) dbl("effects.pitch", 1.1));
                 if (viewers == null) spot.getWorld().playSound(spot, snd, vol, pitch);
                 else for (Player p : Bukkit.getOnlinePlayers()) if (viewers.test(p)) p.playSound(spot, snd, vol, pitch);
             }
@@ -1235,6 +1388,8 @@ public final class HostManager implements Listener {
         v.putIfAbsent("game_winner", a);
         v.putIfAbsent("top_player", who);
         v.putIfAbsent("top_player_points", "340");
+        v.putIfAbsent("climber", b);
+        v.putIfAbsent("climber_places", "2");
         v.put("finalist_a", a);
         v.put("finalist_b", b);
         v.put("place", "1");

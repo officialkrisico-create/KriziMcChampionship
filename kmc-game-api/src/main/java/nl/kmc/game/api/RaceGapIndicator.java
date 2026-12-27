@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Live race-position line for checkpoint-based race games (Elytra Endrium,
+ * Live race-position line for checkpoint-based race games (Adventure Escape,
  * Parkour Warrior). Ranks racers by checkpoints/stages reached, then by how
  * close they are to the next one, and tells each viewer where they stand
  * relative to the leader.

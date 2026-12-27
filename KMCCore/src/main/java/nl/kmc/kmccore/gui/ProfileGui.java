@@ -100,6 +100,19 @@ public final class ProfileGui extends Gui {
                 "&7Beste plek: &f" + (best == Integer.MAX_VALUE ? "—" : "#" + best),
                 "&7Gebruik &e/kmcseason &7voor de ranglijst"));
 
+        // Personal records per game (over all tournaments).
+        var recs = plugin.getStatsHub() == null ? java.util.List.<java.util.Map.Entry<String, nl.kmc.kmccore.scoring.GameRecordBook.Entry>>of()
+                : plugin.getStatsHub().records.personal(uuid);
+        if (!recs.isEmpty()) {
+            java.util.List<String> lore = new java.util.ArrayList<>();
+            for (int i = 0; i < Math.min(5, recs.size()); i++) {
+                var g = plugin.getGameManager().getGame(recs.get(i).getKey());
+                lore.add("&7" + (g != null ? g.getDisplayName() : recs.get(i).getKey()) + ": &e" + recs.get(i).getValue().best());
+            }
+            lore.add("&7Gebruik &e/kmcmyrecords &7voor alles");
+            set(30, item(Material.GOLDEN_HELMET, "&6&lRecords", lore.toArray(new String[0])));
+        }
+
         // Achievements (V2).
         var ach = plugin.getAchievementServiceV2();
         if (ach != null) {

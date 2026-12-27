@@ -98,6 +98,7 @@ public class TournamentManager {
         championTeamId = null;
         runnerUpTeamId = null;
         if (plugin.getPointsLedger() != null) plugin.getPointsLedger().clear();   // a fresh book for a new event
+        if (plugin.getStatsHub() != null) plugin.getStatsHub().onTournamentStart();   // personal goals start over
         startedAtMs = System.currentTimeMillis();
         nl.kmc.kmccore.tournament.EventEndSequence.closeFeedback();
         nl.kmc.kmccore.scoring.StatsBook.removeFromAll();   // the book of the previous tournament
@@ -112,6 +113,7 @@ public class TournamentManager {
         plugin.getScoreboardManager().refreshAll();
         plugin.getTabListManager().refreshAll();
         plugin.getApi().fireTournamentStart();
+        try { plugin.getDiscordHook().postTournamentStart(); } catch (Throwable ignored) { }
         return true;
     }
 
@@ -160,6 +162,7 @@ public class TournamentManager {
      * then resets points and stats.
      */
     public void endTournament() {
+        try { plugin.getDiscordHook().postTournamentEnd(); } catch (Throwable ignored) { }   // before the points are reset
         active = false;
         goldenRound = null;
         plugin.getPointsManager().deactivateGoldenHour();
@@ -207,6 +210,7 @@ public class TournamentManager {
                 .replace("{multiplier}", String.valueOf(mul)));
         plugin.getScoreboardManager().refreshAll();
         plugin.getApi().fireRoundStart(currentRound);
+        try { plugin.getDiscordHook().postRoundStart(currentRound, totalRounds); } catch (Throwable ignored) { }
         return true;
     }
 

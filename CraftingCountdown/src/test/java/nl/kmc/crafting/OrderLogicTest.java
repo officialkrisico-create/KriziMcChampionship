@@ -150,6 +150,19 @@ class OrderLogicTest {
     }
 
     @Test
+    void tierFourOnlyAppearsWhenAllowedAndThenAlwaysOnce() {
+        List<PoolItem> pool = new ArrayList<>(POOL);
+        pool.add(new PoolItem("ANVIL", 4, 1, 1, 90.0));
+        Set<String> all = Set.of("OAK_LOG", "COBBLESTONE", "WHEAT", "BONE", "DIAMOND", "ANVIL");
+        Random rnd = new Random(11);
+        for (int i = 0; i < 100; i++) {
+            for (Line l : OrderLogic.generate(pool, all, new Difficulty(0, 3, 3, 1.0), 48, rnd)) assertNotEquals("ANVIL", l.item());
+            List<Line> hard = OrderLogic.generate(pool, all, new Difficulty(0, 3, 4, 1.0), 48, rnd);
+            assertTrue(hard.stream().anyMatch(l -> l.item().equals("ANVIL")), "a hard order holds a tier-4 recipe");
+        }
+    }
+
+    @Test
     void carryRoomNeverGoesNegative() {
         assertEquals(28, OrderLogic.carryRoom(100, 128));
         assertEquals(0, OrderLogic.carryRoom(140, 128));

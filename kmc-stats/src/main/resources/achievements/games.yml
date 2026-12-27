@@ -41,27 +41,6 @@ achievements:
     scope_game_id: bingo_teams
     progress_target: 3
 
-  - id: elytra_champion
-    name: "Wind Rider"
-    description: "Win a game of Elytra Endrium"
-    category: CHAMPIONSHIP
-    rarity: RARE
-    icon: ELYTRA
-    hidden: false
-    trigger: GAME_WIN_SPECIFIC
-    scope_game_id: elytra_endrium
-
-  - id: elytra_legend
-    name: "Endrium Ace"
-    description: "Win 3 games of Elytra Endrium"
-    category: LEGENDARY
-    rarity: EPIC
-    icon: FIREWORK_ROCKET
-    hidden: false
-    trigger: GAME_WIN_SPECIFIC
-    scope_game_id: elytra_endrium
-    progress_target: 3
-
   - id: parkour_champion
     name: "Skybound Sprint"
     description: "Win a game of Skybound Sprint"
@@ -144,27 +123,6 @@ achievements:
     hidden: false
     trigger: GAME_WIN_SPECIFIC
     scope_game_id: spleef_teams
-    progress_target: 3
-
-  - id: sg_champion
-    name: "Last Tribute"
-    description: "Win a game of Survival Games"
-    category: CHAMPIONSHIP
-    rarity: RARE
-    icon: IRON_SWORD
-    hidden: false
-    trigger: GAME_WIN_SPECIFIC
-    scope_game_id: survival_games
-
-  - id: sg_legend
-    name: "District Legend"
-    description: "Win 3 games of Survival Games"
-    category: LEGENDARY
-    rarity: EPIC
-    icon: DIAMOND_SWORD
-    hidden: false
-    trigger: GAME_WIN_SPECIFIC
-    scope_game_id: survival_games
     progress_target: 3
 
   - id: skywars_champion

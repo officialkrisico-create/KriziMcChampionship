@@ -70,6 +70,14 @@ public final class CinematicManager {
         // Shift/sneak normally lets a spectator leave the entity they follow — that would drop the
         // camera mid-flyover, so it is blocked for as long as a cinematic holds the player.
         plugin.getServer().getPluginManager().registerEvents(new org.bukkit.event.Listener() {
+            /** The spectator teleport menu / clicking another player would also move a player off the camera. */
+            @org.bukkit.event.EventHandler(ignoreCancelled = true)
+            public void onSpectatorTeleport(org.bukkit.event.player.PlayerTeleportEvent e) {
+                if (e.getCause() != org.bukkit.event.player.PlayerTeleportEvent.TeleportCause.SPECTATE) return;
+                CameraController c = playerInCinematic.get(e.getPlayer().getUniqueId());
+                if (c != null && c.holds(e.getPlayer().getUniqueId())) e.setCancelled(true);
+            }
+
             @org.bukkit.event.EventHandler(ignoreCancelled = true)
             public void onStopSpectating(
                     com.destroystokyo.paper.event.player.PlayerStopSpectatingEntityEvent e) {

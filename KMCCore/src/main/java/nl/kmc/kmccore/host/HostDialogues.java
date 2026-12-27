@@ -22,13 +22,15 @@ public final class HostDialogues {
             "player", "team", "team_color", "game", "game_description", "game_objective", "game_time",
             "team_score", "player_score", "leaderboard_position", "leaderboard_leader", "leader_points",
             "winner", "top_team_1", "top_team_2", "top_team_3", "team_count", "round", "rounds", "gap",
-            "second", "tournament_name", "games_played", "games_total", "top_player", "top_player_points",
+            "second", "tournament_name", "games_played", "games_total", "top_player", "top_player_points", "climber", "climber_places",
             "game_winner", "finalist_a", "finalist_b", "place", "place_team", "place_points", "host",
             "team_slogan", "team_members", "editions", "last_champion", "last_edition", "titles_leader", "titles_count",
             "award_mvp", "award_killer", "award_winner", "award_teammate", "award_comeback", "award_team_wins",
             "seats", "seats_word", "seats_cap",
             "award_name", "award_desc", "award_who", "award_value", "award_index", "award_total", "award_team",
-            "mvp_name", "mvp_team", "mvp_count", "record_kills", "record_wins", "record_streak");
+            "mvp_name", "mvp_team", "mvp_count", "record_kills", "record_wins", "record_streak",
+            "record_holder", "record_points",
+            "recap_player", "recap_points", "recap_game", "recap_team", "recap_wins", "recap_climber", "recap_places", "recap_climb_game");
 
     public enum Audience {
         ALL, TEAM, SPECTATORS, PLAYER, ADMINS;

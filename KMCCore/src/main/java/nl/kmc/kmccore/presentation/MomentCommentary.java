@@ -69,10 +69,14 @@ public final class MomentCommentary implements Listener {
         int variant = 1 + rng.nextInt(VARIANTS);
         var lang = plugin.getLanguageManager();
 
+        // where the commentator speaks: ACTIONBAR (default, does not cover the screen), TITLE or BOTH
+        String display = cfg.getString("commentary.display", "ACTIONBAR").toUpperCase(java.util.Locale.ROOT);
+        boolean asTitle = display.equals("TITLE") || display.equals("BOTH"), asBar = display.equals("ACTIONBAR") || display.equals("BOTH");
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             String title = lang.tr(viewer, "commentary." + typeKey + ".title");
             String line  = lang.tr(viewer, "commentary." + typeKey + ".line" + variant, subject.getName());
-            viewer.sendTitle(title, line, 5, 45, 10);
+            if (asTitle) viewer.sendTitle(title, line, 5, 45, 10);
+            if (asBar) viewer.sendActionBar(net.kyori.adventure.text.Component.text(title + " §8» " + line));
             if (chat) viewer.sendMessage(title + " §8» " + line);
             viewer.playSound(viewer.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.2f);
         }

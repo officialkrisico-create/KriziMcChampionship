@@ -32,6 +32,8 @@ game:
   
   # Respawn delay
   respawn-delay-seconds: 1
+  # The player who was hit watches the killer in spectator view for this many seconds before the respawn (0 = respawn at once; the delay is at least this long)
+  killcam-seconds: 3
   
   # Base railgun cooldown (ms between shots) for the wooden hoe
   railgun-cooldown-ms: 1500
@@ -441,6 +443,19 @@ killstreaks:
     10:
       bonus-points: 100
       message: "&4&l{player} &c&lDOMINATING! &7×10"
+
+# ================================================================
+# Bounty: from min-streak kills in a row a player is marked (glowing + announcement). Whoever kills a marked player gets the bounty:
+# base-points at the minimum streak plus per-streak for every kill above it, at most max-points. min-streak: 0 = off.
+# ================================================================
+
+bounty:
+  enabled: true
+  min-streak: 3
+  base-points: 20
+  per-streak: 5
+  max-points: 80
+  glow: true
 
 # ================================================================
 # Points (awarded via KMCCore PointsManager)

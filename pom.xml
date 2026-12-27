@@ -40,13 +40,11 @@
         <module>MazeProtocol</module>
         <module>MobMayhem</module>
         <module>Spleef</module>
-        <module>ElytraEndrium</module>
         <module>TGTTOS</module>
         <module>BlockParty</module>
         <module>SpeedBuild</module>
         <module>TNTTag</module>
         <module>SkyWars</module>
-        <module>SurvivalGames</module>
         <module>HoleInTheWall</module>
         <module>FormulaMC</module>
         <module>RisingInferno</module>
@@ -57,6 +55,7 @@
         <module>DungeonDraft</module>
         <module>ZoneZero</module>
         <module>CrownControl</module>
+        <module>Bomberman</module>
     </modules>
 
     <!-- ================================================== -->

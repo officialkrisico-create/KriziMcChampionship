@@ -18,6 +18,7 @@ public final class TGTTOSPlugin extends AbstractGamePlugin {
 
     private MapManager          mapManager;
     private TGTTOSGameManagerV2 tgttosGameManagerV2;
+    private nl.kmc.tgttos.managers.MapEditor mapEditor;
 
     /** The map currently being built in the Setup Dashboard wizard. */
     private String wizardMapId;
@@ -113,6 +114,8 @@ public final class TGTTOSPlugin extends AbstractGamePlugin {
         var bukkitCmd = getCommand("tgttos");
         if (bukkitCmd != null) { bukkitCmd.setExecutor(cmd); bukkitCmd.setTabCompleter(cmd); }
         getServer().getPluginManager().registerEvents(new MovementListener(this), this);
+        mapEditor = new nl.kmc.tgttos.managers.MapEditor(this);
+        getServer().getPluginManager().registerEvents(mapEditor, this);
     }
 
     @Override protected boolean supportsTestArena() { return true; }
@@ -154,6 +157,7 @@ public final class TGTTOSPlugin extends AbstractGamePlugin {
 
     @Override
     protected void onGameDisable() {
+        if (mapEditor != null) mapEditor.stopAll();
         if (tgttosGameManagerV2 != null && tgttosGameManagerV2.isRunning()) tgttosGameManagerV2.end();
     }
 
@@ -165,5 +169,6 @@ public final class TGTTOSPlugin extends AbstractGamePlugin {
     // ── Getters ───────────────────────────────────────────────────────────────
 
     public MapManager          getMapManager()         { return mapManager; }
+    public nl.kmc.tgttos.managers.MapEditor getMapEditor() { return mapEditor; }
     public TGTTOSGameManagerV2 getTGTTOSGameManagerV2(){ return tgttosGameManagerV2; }
 }

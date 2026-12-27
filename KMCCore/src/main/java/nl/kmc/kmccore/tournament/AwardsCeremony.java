@@ -41,7 +41,7 @@ public final class AwardsCeremony {
 
     /** Presentation order: the small prizes first, team prizes, and the MVP as the grand finale. */
     private static List<Award> order(List<Award> awards) {
-        List<String> order = List.of("consistent", "teammate", "clutch", "racer", "parkour", "killer", "winner",
+        List<String> order = List.of("improved", "consistent", "teammate", "clutch", "racer", "parkour", "killer", "winner",
                 "team_consistent", "team_comeback", "team_wins", "mvp");
         List<Award> out = new ArrayList<>(awards);
         out.sort(Comparator.comparingInt(a -> {

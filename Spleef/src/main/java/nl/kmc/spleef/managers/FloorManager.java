@@ -56,34 +56,34 @@ public class FloorManager {
             return;
         }
 
-        Material floorMat = parseMaterial(
-                plugin.getConfig().getString("game.floor-material", "SNOW_BLOCK"),
-                Material.SNOW_BLOCK);
-
         World world = arena.getWorld();
-        Arena.Layer layer = arena.getTopLayer();
-        if (layer == null) { onComplete.run(); return; }
 
-        // Build the list of positions to place
+        // Build the list of positions to place: every layer, top first, each with the material of its layer
         java.util.List<long[]> positions = new java.util.ArrayList<>();
-        for (int x = layer.getMinX(); x <= layer.getMaxX(); x++) {
-            for (int z = layer.getMinZ(); z <= layer.getMaxZ(); z++) {
-                positions.add(new long[]{x, layer.getYLevel(), z});
+        java.util.List<Material> materials = new java.util.ArrayList<>();
+        int layerIdx = 0;
+        for (Arena.Layer layer : arena.getLayers()) {
+            Material m = materialForLayer(layerIdx++);
+            for (int x = layer.getMinX(); x <= layer.getMaxX(); x++) {
+                for (int z = layer.getMinZ(); z <= layer.getMaxZ(); z++) {
+                    positions.add(new long[]{x, layer.getYLevel(), z});
+                    materials.add(pickMaterial(m));
+                }
             }
         }
 
-        plugin.getLogger().info("Placing " + positions.size() + " floor blocks ("
-                + floorMat + ")...");
+        plugin.getLogger().info("Placing " + positions.size() + " floor blocks (" + arena.getLayers().size() + " layers)...");
 
         int batchSize = plugin.getConfig().getInt("game.placement-batch-size", 50);
         java.util.Iterator<long[]> iter = positions.iterator();
+        int[] at = {0};
 
         placementTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             int placed = 0;
             while (iter.hasNext() && placed < batchSize) {
                 long[] pos = iter.next();
                 Block b = world.getBlockAt((int) pos[0], (int) pos[1], (int) pos[2]);
-                b.setType(floorMat, false);
+                b.setType(materials.get(at[0]++), false);
                 floorBlocks.add(encodePos((int) pos[0], (int) pos[1], (int) pos[2]));
                 placed++;
             }
@@ -135,6 +135,52 @@ public class FloorManager {
         }, 1L, 1L);
     }
 
+    private final java.util.Random rnd = new java.util.Random();
+    private final java.util.Map<Long, Integer> hitsTaken = new java.util.HashMap<>();
+
+    /** The shares of the special floor blocks (game.special-blocks), in config order. */
+    private java.util.LinkedHashMap<String, Double> specialChances() {
+        java.util.LinkedHashMap<String, Double> out = new java.util.LinkedHashMap<>();
+        var sec = plugin.getConfig().getConfigurationSection("game.special-blocks");
+        if (sec != null) for (String k : sec.getKeys(false)) out.put(k.toUpperCase(java.util.Locale.ROOT), sec.getDouble(k + ".chance", 0));
+        return out;
+    }
+
+    /** The material of one floor block: the layer's own material, or a stronger special kind for a share of the blocks. */
+    public Material pickMaterial(Material base) {
+        String name = SpecialBlocks.pick(base.name(), specialChances(), rnd.nextDouble());
+        Material m = Material.matchMaterial(name);
+        return m != null && m.isBlock() ? m : base;
+    }
+
+    /** How many hits the block needs before it breaks (1 for plain snow). */
+    public int hitsNeeded(Block b) {
+        java.util.Map<String, Integer> hits = new java.util.HashMap<>();
+        var sec = plugin.getConfig().getConfigurationSection("game.special-blocks");
+        if (sec != null) for (String k : sec.getKeys(false)) hits.put(k.toUpperCase(java.util.Locale.ROOT), sec.getInt(k + ".hits", 1));
+        return SpecialBlocks.hits(b.getType().name(), hits);
+    }
+
+    /** Counts one more hit on a block; returns true when it has now taken enough hits to break. */
+    public boolean hitBlock(Block b) {
+        int need = hitsNeeded(b);
+        if (need <= 1) return true;
+        long key = encodePos(b.getX(), b.getY(), b.getZ());
+        int n = hitsTaken.merge(key, 1, Integer::sum);
+        if (n >= need) { hitsTaken.remove(key); return true; }
+        return false;
+    }
+
+    /** The block of floor layer {@code idx} (0 = top): {@code game.layer-materials} when it lists one, else {@code game.floor-material}. */
+    public Material materialForLayer(int idx) {
+        java.util.List<String> list = plugin.getConfig().getStringList("game.layer-materials");
+        if (idx >= 0 && idx < list.size()) {
+            Material m = Material.matchMaterial(list.get(idx));
+            if (m != null && m.isBlock()) return m;
+        }
+        return parseMaterial(plugin.getConfig().getString("game.floor-material", "SNOW_BLOCK"), Material.SNOW_BLOCK);
+    }
+
     public void cancelTasks() {
         if (placementTask != null) { placementTask.cancel(); placementTask = null; }
         if (clearTask     != null) { clearTask.cancel();     clearTask = null; }
@@ -149,11 +195,12 @@ public class FloorManager {
     }
 
     public void unregisterBlock(Block b) {
+        hitsTaken.remove(encodePos(b.getX(), b.getY(), b.getZ()));
         floorBlocks.remove(encodePos(b.getX(), b.getY(), b.getZ()));
     }
 
     /** Clears the tracked breakable-floor set. */
-    public void clear() { floorBlocks.clear(); }
+    public void clear() { floorBlocks.clear(); hitsTaken.clear(); }
 
     /** Marks a position as a breakable floor block (used when the floor is restored). */
     public void register(int x, int y, int z) { floorBlocks.add(encodePos(x, y, z)); }

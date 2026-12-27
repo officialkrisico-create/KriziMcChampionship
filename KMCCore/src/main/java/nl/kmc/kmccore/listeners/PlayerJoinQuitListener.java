@@ -34,7 +34,19 @@ public class PlayerJoinQuitListener implements Listener {
 
         plugin.getScoreboardManager().onPlayerJoin(player);
         plugin.getAutomationManager().addPlayerToBossBar(player);
+        try { plugin.getMusicManager().onJoin(player); } catch (Throwable ignored) { }       // the resource pack with the music
+        String interrupted = plugin.getAutomationManager().recoverableGameId();
+        if (interrupted != null && player.hasPermission("kmc.admin")) {
+            player.sendMessage("§6[KMC] §eDe server is gestopt tijdens §f" + interrupted + "§e. Herstellen: §f/kmcauto recover §7(punten van die game terugdraaien en opnieuw spelen) §eof §f/kmcauto discard §7(vergeten, punten blijven).");
+        }
         plugin.getTabListManager().updateTabList(player);
+        // friends who have this player on their list are told that he/she is online
+        if (plugin.getStatsHub() != null) {
+            for (java.util.UUID w : plugin.getStatsHub().friends.watchers(player.getUniqueId())) {
+                var watcher = plugin.getServer().getPlayer(w);
+                if (watcher != null) watcher.sendMessage(plugin.getLanguageManager().tr(watcher, "sx.friend-online", player.getName()));
+            }
+        }
 
         // MULTIPLE delayed refreshes to beat Paper's packet timing
         // with low player counts — ensures all prefixes propagate

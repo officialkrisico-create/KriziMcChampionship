@@ -61,6 +61,10 @@ public final class BlockballManager extends ArcadeGameManager {
         final Set<UUID> sideA = new LinkedHashSet<>(), sideB = new LinkedHashSet<>();
         final Map<UUID, PlayerStat> stats = new HashMap<>();
         BlockDisplay display;
+        final BallTrail trail = new BallTrail(40);             // the last ~2.5 s of the ball, for the goal replay
+        BlockDisplay replayDisplay;
+        List<BallTrail.Point> replayPath;
+        long replayStart, replayTicks;
         Quaternionf spin = new Quaternionf();
         long remaining;                             // ticks of regular time (or overtime) left
         long resetAt = -1;                          // when the ball goes back to the centre after a goal
@@ -101,6 +105,7 @@ public final class BlockballManager extends ArcadeGameManager {
     private final Map<UUID, PlayerStat> totals = new HashMap<>();
     private final Cooldowns cooldowns = new Cooldowns();
     private final Map<UUID, Long> sneakSince = new HashMap<>();
+    private final Map<UUID, Double> yawTurn = new HashMap<>();             // how fast a player is turning (degrees per move), smoothed: a flick curls the ball
     private final Map<UUID, Integer> keeperStints = new HashMap<>();
     private long nextWaveAt = -1;
     private int matchCounter;
@@ -348,6 +353,15 @@ public final class BlockballManager extends ArcadeGameManager {
     // ── Controls ──────────────────────────────────────────────────────────────
 
     @EventHandler
+    public void onTurn(org.bukkit.event.player.PlayerMoveEvent e) {
+        if (!live || e.getTo() == null) return;
+        double d = e.getTo().getYaw() - e.getFrom().getYaw();
+        while (d > 180) d -= 360;
+        while (d < -180) d += 360;
+        yawTurn.merge(e.getPlayer().getUniqueId(), d * 0.5, (old, now) -> old * 0.5 + now);        // keeps a short memory of the turning
+    }
+
+    @EventHandler
     public void onSneak(PlayerToggleSneakEvent e) {
         if (e.isSneaking()) sneakSince.put(e.getPlayer().getUniqueId(), ticks);
         else sneakSince.remove(e.getPlayer().getUniqueId());
@@ -418,6 +432,9 @@ public final class BlockballManager extends ArcadeGameManager {
         if (pitch < 0) lift += (-pitch / 90.0) * cfgDouble("controls.pitch-lift", 9);
         else if (pitch > 15) lift *= 0.3;
         m.ball.kick(dir.getX(), dir.getZ(), power, lift);
+        // a shot that is flicked (turn the camera while you kick) curls: turning right curls to the right
+        double curl = kick && cfgBool("controls.curl-enabled", true) ? -yawTurn.getOrDefault(id, 0.0) * cfgDouble("controls.curl-per-degree", 0.12) : 0;
+        m.ball.setSpin(Math.abs(curl) < cfgDouble("controls.curl-dead-zone", 0.15) ? 0 : curl);
 
         m.touches.touch(id.toString(), side, ticks, !kick);
         PlayerStat s = m.stat(id);
@@ -698,7 +715,9 @@ public final class BlockballManager extends ArcadeGameManager {
             if (m.holder != null) tickHold(m);
             else dribble(m);
             m.ball.step(dt);
+            m.trail.record(m.ball.x, m.ball.y, m.ball.z);
         }
+        tickReplay(m);
         double mx = m.ball.x - ox, mz = m.ball.z - oz;
         double travelled = Math.hypot(mx, mz);
         Vector axis = travelled > 1e-6 ? new Vector(mz, 0, -mx).normalize() : null;
@@ -716,6 +735,8 @@ public final class BlockballManager extends ArcadeGameManager {
             m.goalLocked = false;
             m.resetAt = -1;
             m.touches.clear();
+            m.trail.clear();
+            endReplay(m);
         }
         // time
         if (!m.goalLocked && m.remaining <= 0 && !m.ended) {
@@ -782,6 +803,7 @@ public final class BlockballManager extends ArcadeGameManager {
         m.goalLocked = true;
         m.ball.setFrozen(true);
         m.resetAt = ticks + cfgInt("match.goal-reset-seconds", 3) * 20L;
+        startReplay(m, scoringSide);
         if (!m.state.goal(scoringSide)) return;
         Credit c = m.touches.credit(scoringSide, ticks, cfgInt("match.assist-window-seconds", 6) * 20L);
         String scorerName = null;
@@ -831,7 +853,58 @@ public final class BlockballManager extends ArcadeGameManager {
         }
     }
 
+    // ── Goal replay ───────────────────────────────────────────────────────────
+
+    /** After a goal the last seconds of the ball are shown again, slowly, by a glowing copy of the ball with a trail. */
+    private void startReplay(Match m, int scoringSide) {
+        if (!cfgBool("replay.enabled", true) || m.trail.size() < 6 || arena.world() == null) return;
+        List<BallTrail.Point> path = m.trail.snapshot();
+        double speed = cfgDouble("replay.speed", 0.5);
+        long dur = BallTrail.replayTicks(path.size(), STEP, speed);
+        m.replayPath = path;
+        m.replayStart = ticks + 30;                                  // a moment to enjoy the goal first
+        m.replayTicks = Math.max(1, dur);
+        m.resetAt = Math.max(m.resetAt, m.replayStart + m.replayTicks + 20);
+        double size = m.ball.cfg.radius * 2;
+        Color col = colorOf(teamColor(m.team(scoringSide)));
+        BallTrail.Point first = path.get(0);
+        m.replayDisplay = arena.world().spawn(new Location(arena.world(), first.x(), first.y(), first.z()), BlockDisplay.class, d -> {
+            d.setBlock(Material.matchMaterial(gamePlugin.getConfig().getString("ball.material", "WHITE_CONCRETE")) != null
+                    ? Material.matchMaterial(gamePlugin.getConfig().getString("ball.material", "WHITE_CONCRETE")).createBlockData() : Material.WHITE_CONCRETE.createBlockData());
+            d.setTransformation(new org.bukkit.util.Transformation(new Vector3f((float) -size / 2, (float) -size / 2, (float) -size / 2),
+                    new Quaternionf(), new Vector3f((float) size, (float) size, (float) size), new Quaternionf()));
+            d.setGlowing(true);
+            d.setGlowColorOverride(col);
+            d.setTeleportDuration(2);
+            d.setPersistent(false);
+        });
+    }
+
+    private void tickReplay(Match m) {
+        if (m.replayPath == null) return;
+        if (ticks < m.replayStart) return;
+        long t = ticks - m.replayStart;
+        if (t == 0 || t % 20 == 0) {
+            for (UUID id : concat(m.sideA, m.sideB)) {
+                Player p = Bukkit.getPlayer(id);
+                if (p != null) p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(id, "blockball.replay")));
+            }
+        }
+        if (t >= m.replayTicks) { endReplay(m); return; }
+        BallTrail.Point pt = BallTrail.at(m.replayPath, t / (double) m.replayTicks);
+        if (pt == null || m.replayDisplay == null || !m.replayDisplay.isValid()) return;
+        m.replayDisplay.teleport(new Location(m.replayDisplay.getWorld(), pt.x(), pt.y(), pt.z()));
+        m.replayDisplay.getWorld().spawnParticle(Particle.END_ROD, pt.x(), pt.y(), pt.z(), 1, 0, 0, 0, 0);
+    }
+
+    private void endReplay(Match m) {
+        if (m.replayDisplay != null && m.replayDisplay.isValid()) m.replayDisplay.remove();
+        m.replayDisplay = null;
+        m.replayPath = null;
+    }
+
     private void finishMatch(Match m) {
+        endReplay(m);
         if (m.ended) return;
         m.ended = true;
         m.holder = null;
@@ -857,6 +930,7 @@ public final class BlockballManager extends ArcadeGameManager {
                 p.sendMessage(api.tr(id, "blockball.keeper.summary", s.saves, s.catches));
         }
         if (m.display != null && m.display.isValid()) m.display.remove();
+        endReplay(m);
         for (UUID id : concat(m.sideA, m.sideB)) matchOf.remove(id);
         boolean allDone = true;
         for (Match o : matches) if (!o.ended) { allDone = false; break; }
@@ -930,7 +1004,7 @@ public final class BlockballManager extends ArcadeGameManager {
 
     @Override
     protected void cleanupGame() {
-        for (Match m : matches) if (m.display != null && m.display.isValid()) m.display.remove();
+        for (Match m : matches) { if (m.display != null && m.display.isValid()) m.display.remove(); endReplay(m); }
         matches.clear();
         matchOf.clear();
         sneakSince.clear();

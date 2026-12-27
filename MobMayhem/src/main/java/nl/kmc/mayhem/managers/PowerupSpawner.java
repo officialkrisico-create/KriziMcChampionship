@@ -165,6 +165,12 @@ public class PowerupSpawner {
         if (type == PowerupType.INSTANT_HEAL) {
             p.setHealth(Math.min(20.0, p.getHealth() + 10.0));
         }
+        if (type == PowerupType.FIRE_ELEMENT || type == PowerupType.ICE_ELEMENT) {
+            var plugin = MobMayhemPlugin.getPlugin(MobMayhemPlugin.class);
+            long dur = plugin.getConfig().getInt("elements.duration-seconds", 25) * 20L;
+            plugin.getElements().grant(p.getUniqueId(),
+                    type == PowerupType.FIRE_ELEMENT ? Elements.Element.FIRE : Elements.Element.ICE, Bukkit.getCurrentTick(), dur);
+        }
         type.buildEffects().forEach(p::addPotionEffect);
         var lm = nl.kmc.kmccore.KMCCore.getInstance().getLanguageManager();
         p.sendMessage(lm.tr(p, "mm.powerup.picked",

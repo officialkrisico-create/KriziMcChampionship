@@ -17,13 +17,11 @@ it as the rotation.
 - [Running a tournament](#running-a-tournament)
 - [Per-game setup guides](#per-game-setup-guides)
   - [SkyWars](#skywars)
-  - [Survival Games](#survival-games)
   - [QuakeCraft](#quakecraft)
   - [Spleef](#spleef)
   - [TGTTOS](#tgttos)
   - [Mob Mayhem](#mob-mayhem)
   - [TNT Tag](#tnt-tag)
-  - [Elytra Endrium](#elytra-endrium)
   - [Parkour Warrior](#parkour-warrior)
   - [Adventure Escape](#adventure-escape)
   - [Bingo](#bingo)
@@ -60,13 +58,11 @@ it as the rotation.
 | Game | Style | Players |
 |---|---|---|
 | **SkyWars** | PvP, last-alive, sky islands | Solo or teams |
-| **Survival Games** | PvP, hunger games style, world border shrinks | Solo |
 | **QuakeCraft** | PvP, railguns, first to 25 kills | Teams |
 | **Spleef** | Floor-breaking, last-alive | Solo |
 | **TGTTOS** | "Get to the other side" mini-courses | Teams (per-round placement) |
 | **Mob Mayhem** | Co-op wave defense, multi-team | Teams |
 | **TNT Tag** | Hot-potato-style with TNT | Solo |
-| **Elytra Endrium** | Elytra checkpoint race | Solo with team aggregation |
 | **Parkour Warrior** | Solo parkour with stages and CPs | Solo |
 | **Adventure Escape** | Multi-lap race with checkpoints | Solo with team avg bonus |
 | **Bingo** | Survival-style bingo card crafting | Teams |
@@ -238,8 +234,8 @@ If you want to manually pick games instead of voting:
 /kmcgame start
 ```
 
-Available `<game_id>` values: `skywars`, `survival_games`, `quake_craft`,
-`spleef`, `tgttos`, `mob_mayhem`, `tnt_tag`, `elytra_endrium`,
+Available `<game_id>` values: `skywars`, `quake_craft`,
+`spleef`, `tgttos`, `mob_mayhem`, `tnt_tag`, 
 `parkour_warrior`, `adventure_escape`, `bingo`.
 
 ### Skipping a stuck game
@@ -278,24 +274,6 @@ Sky islands with chests. Last alive wins, with personal placement points.
 ```
 
 **Run a game:** `/skywars start`
-
-### Survival Games
-
-Hunger Games style. Pedestals at start, chests throughout, world border
-shrinks for deathmatch.
-
-**Setup steps:**
-
-```
-/survivalgames setworld <world-name>
-/survivalgames setcornucopia            # Stand at center of cornucopia
-/survivalgames addpedestal              # Stand on each spawn pedestal, repeat
-/survivalgames setborder 200            # Initial border radius
-/survivalgames setvoidy 0
-/survivalgames stockchests              # Test chest stocking
-```
-
-**Run:** `/survivalgames start`
 
 ### QuakeCraft
 
@@ -387,24 +365,6 @@ Hot-potato with TNT. Survive each round; tag others to pass the bomb.
 ```
 
 **Run:** `/tnttag start`
-
-### Elytra Endrium
-
-Elytra-only race through hoops and checkpoints.
-
-**Setup steps:**
-
-```
-/elytraendrium setworld <world-name>
-/elytraendrium setlaunch                 # Stand at launch pad
-/elytraendrium cp <name>                 # Stand AT a checkpoint, optionally name it
-/elytraendrium points 8                  # Set CP point value
-/elytraendrium boost <id> FORWARD 2.5    # Add a boost hoop (Type, strength)
-/elytraendrium listcp                    # Verify checkpoints
-/elytraendrium listboosts                # Verify hoops
-```
-
-**Run:** `/elytraendrium start`
 
 ### Parkour Warrior
 
@@ -504,13 +464,6 @@ by round multiplier automatically.
 - Living while someone dies: **+5** (each survivor)
 - Placement: **+250 → +10** (-10/place, 26th+ = 0)
 
-### Survival Games
-- Kill: **+35**
-- Living while someone dies: **+5**
-- Living while a team dies: **+20**
-- Win (last alive): **+200**
-- Placement: **+250 → +10** (-10/place)
-
 ### QuakeCraft
 - Kill: **+12**
 - Win-game (top kills): **+50**
@@ -540,11 +493,6 @@ by round multiplier automatically.
 - Last alive: **+50**
 - Living while someone dies: **+5**
 - Placement: **+250 → +10** (-10/place)
-
-### Elytra Endrium
-- Checkpoint: **+8**
-- First team to fully finish: **+10** each member
-- Finish placement: **+320 → +10** (-10/place, 33rd+ = 0)
 
 ### Parkour Warrior
 - EASY checkpoint: **+8** | MEDIUM: **+12** | HARD: **+15**
@@ -648,13 +596,11 @@ Every minigame has a `start`, `stop`, `status`, and `reload` command:
 
 ```
 /skywars start         /skywars stop         /skywars status         /skywars reload
-/survivalgames start   /survivalgames stop   /survivalgames status   /survivalgames reload
 /quakecraft start      /quakecraft stop      /quakecraft status      /quakecraft reload
 /spleef start          /spleef stop          /spleef status          /spleef reload
 /tgttos start          /tgttos stop          /tgttos status          /tgttos reload
 /mobmayhem start       /mobmayhem stop       /mobmayhem status       /mobmayhem reload
 /tnttag start          /tnttag stop          /tnttag status          /tnttag reload
-/elytraendrium start   /elytraendrium stop   /elytraendrium status   /elytraendrium reload
 /parkourwarrior start  /parkourwarrior stop  /parkourwarrior status  /parkourwarrior reload
 /adventure start       /adventure stop       /adventure status       /adventure reload
 /bingo start           /bingo stop           /bingo status           /bingo reload
@@ -745,7 +691,6 @@ Or add the world to `bukkit.yml` to auto-load at startup.
 Run the per-game `status` command to see what's missing:
 ```
 /skywars status
-/survivalgames status
 ```
 
 It'll list every required setting and whether it's set.

@@ -72,6 +72,7 @@ public final class MobMayhemGameManagerV2 extends BaseGameManager {
             Location spawn = arena.getPlayerSpawn();
             if (spawn != null) p.teleport(spawn);
             plugin.getKitManager().giveStarterKit(p);
+            plugin.getClassManager().applyKit(p);
             plugin.getUpgradeManager().restoreGear(p);
             var maxHp = p.getAttribute(org.bukkit.attribute.Attribute.MAX_HEALTH);
             p.setHealth(maxHp != null ? maxHp.getValue() : 20.0);
@@ -268,13 +269,23 @@ public final class MobMayhemGameManagerV2 extends BaseGameManager {
                     }
                     @Override public Location flyoverCenter() { return spawn; }
                     @Override public void onFinished() {
-                        for (Player p : parts) plugin.getKitManager().giveStarterKit(p);
+                        plugin.getClassManager().assign(parts.stream().map(Player::getUniqueId).toList());
+                        for (Player p : parts) {
+                            plugin.getClassManager().closeMenu(p);
+                            plugin.getKitManager().giveStarterKit(p);
+                            plugin.getClassManager().applyKit(p);
+                        }
                         startWaveForTeam(ts, arena, wave1);
                     }
                 });
         teamStartFlows.put(ts.getTeamId(), flow);
         flow.prepareAndFreeze();
         flow.start();
+        if (plugin.getClassManager().enabled()) {             // everybody picks a class while the intro runs
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (getState().isRunning() && !ts.isEliminated()) parts.forEach(p -> plugin.getClassManager().openMenu(p));
+            }, 40L);
+        }
     }
 
     /** Removes every non-player creature near {@code centre} that is not one of this match's wave mobs. */
@@ -379,6 +390,7 @@ public final class MobMayhemGameManagerV2 extends BaseGameManager {
                 : (ranked.get(0).getHighestWaveSurvived() + " waves — team " + teamLabel(ranked.get(0).getTeamId()));
 
         if (plugin.getUpgradeManager() != null) plugin.getUpgradeManager().clearAll();
+        plugin.getClassManager().clearAll();
         returnToLobby();
         clearAllPockets();
         teamStates.clear();

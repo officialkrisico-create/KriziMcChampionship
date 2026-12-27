@@ -48,11 +48,35 @@ world:
   # one team's arena can never reach another's, regardless of arena size.
   pocket-spacing: 10000
 
+# Classes: before wave 1 everybody picks Tank, Healer or Gunner (whoever does not pick gets what the team lacks).
+classes:
+  enabled: true
+  tank:
+    extra-health: 8.0               # half hearts on top of 20
+    knockback-resistance: 0.4
+  healer:
+    extra-health: 0.0
+    aura-seconds: 4                 # every so often teammates close by heal a little
+    aura-radius: 6
+    aura-heal: 1.0
+    staff-cooldown-seconds: 25      # the healing staff (blaze rod): a big heal for the team nearby
+    staff-radius: 8
+    staff-heal: 8.0
+  gunner:
+    extra-health: -4.0
+    bow-power: 2
+    start-arrows: 40
+    max-arrows: 40
+    arrow-seconds: 4                # one arrow comes back every so often
+
 game:
   # Force-kill any mobs still alive when a wave's timer runs out (so a
   # stalled wave doesn't block the game forever). If false, the team just
   # waits until the mobs are dead, however long that takes.
   force-end-wave-on-timeout: true
+
+  # A health bar at the top of the screen for the boss of a boss wave (shown to the living players of that team)
+  boss-bar: true
 
   # ── When does the whole game end? ────────────────────────────────────
   #  1. every team is eliminated or has cleared all waves
@@ -142,6 +166,18 @@ powerups:
     resistance: 15
     absorption: 15
     instant_health: 20
+    # Elements: your attacks carry fire / ice for elements.duration-seconds (a share of 0 or removing the line = never spawns)
+    fire_element: 8
+    ice_element: 8
+
+# Elements (the fire and ice pickups): fire sets a mob alight and hits harder, ice slows it down.
+elements:
+  duration-seconds: 25
+  fire-ticks: 80              # how long the mob burns
+  fire-bonus-damage: 2.0
+  ice-slow-seconds: 3
+  ice-slow-level: 2           # Slowness II
+  ice-bonus-damage: 1.0
 
 # ----------------------------------------------------------------------
 # Wave modifiers — random twists applied to a wave's mobs/players.

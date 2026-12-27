@@ -30,6 +30,10 @@ game:
   # Pre-game countdown (seconds)
   countdown-seconds: 15
   
+  # Everybody starts with a stack of building blocks (material and amount; amount 0 = off)
+  start-blocks: OAK_PLANKS
+  start-blocks-amount: 64
+
   # Grace period after countdown — chests can be opened, no PvP yet
   grace-seconds: 10
   
@@ -62,6 +66,13 @@ game:
 
   # Re-fill all chests every N seconds during the match (0 = off).
   chest-restock-seconds: 0
+
+# Kits: everybody picks one while the intro runs (knight, archer, builder, scout, medic); whoever does not pick gets a random one.
+kits:
+  enabled: true
+  list: [knight, archer, builder, scout, medic]
+  archer-arrows: 16
+  medic-apples: 3
 
 points:
   # Per kill — unchanged from previous config

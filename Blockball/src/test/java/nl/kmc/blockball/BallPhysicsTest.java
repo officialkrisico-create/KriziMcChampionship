@@ -148,4 +148,51 @@ class BallPhysicsTest {
         assertEquals(2, west.size());
         assertTrue(west.stream().allMatch(b -> b.maxX() <= GOAL_W.maxX() + 1e-9));
     }
+
+    @Test
+    void aCurledBallTurnsInTheAirAndKeepsItsSpeed() {
+        BallPhysics b = ball();
+        b.x = 5; b.y = 4; b.z = 8;
+        b.vx = 10; b.vz = 0; b.vy = 0;
+        b.setSpin(1.0);
+        double speedBefore = Math.hypot(b.vx, b.vz);
+        b.step(0.2);
+        assertTrue(b.vz > 0.5, "turns from +x towards +z: vz=" + b.vz);
+        assertEquals(speedBefore, Math.hypot(b.vx, b.vz), speedBefore * 0.1);
+        assertTrue(b.spin > 0 && b.spin < 1.0, "the curl fades: " + b.spin);
+    }
+
+    @Test
+    void negativeSpinCurlsTheOtherWay() {
+        BallPhysics b = ball();
+        b.x = 5; b.y = 4; b.z = 8;
+        b.vx = 10;
+        b.setSpin(-1.0);
+        b.step(0.2);
+        assertTrue(b.vz < -0.5);
+    }
+
+    @Test
+    void theCurlHasAMaximumAndIsGoneOnTheGround() {
+        BallPhysics b = ball();
+        b.setSpin(50);
+        assertEquals(b.cfg.maxSpin, b.spin, 1e-9);
+        b.setSpin(-50);
+        assertEquals(-b.cfg.maxSpin, b.spin, 1e-9);
+        BallPhysics g = ball();
+        g.vx = 5;
+        g.setSpin(1);
+        g.step(0.1);
+        assertEquals(0, g.spin, 1e-9, "a ball on the floor does not curl");
+        assertEquals(0, g.vz, 1e-9);
+    }
+
+    @Test
+    void aKickOrResetClearsTheCurl() {
+        BallPhysics b = ball();
+        b.y = 4;
+        b.setSpin(1);
+        b.reset();
+        assertEquals(0, b.spin, 1e-9);
+    }
 }

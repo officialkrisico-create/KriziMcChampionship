@@ -154,7 +154,7 @@ public final class DungeonLogic {
     public enum HealthResult { OK, REVIVED, FAILED }
 
     public static final class Health {
-        private final double max;
+        private double max;
         private double cur;
         private int revives;
         private boolean failed;
@@ -190,6 +190,13 @@ public final class DungeonLogic {
         }
 
         public void addRevive() { revives++; }
+
+        /** More room in the health pool (a relic): the maximum grows and so does the current health. */
+        public void addMax(double amount) {
+            if (failed || amount <= 0) return;
+            max += amount;
+            cur += amount;
+        }
     }
 
     // ── Sequence puzzle ───────────────────────────────────────────────────────

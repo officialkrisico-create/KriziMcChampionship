@@ -41,6 +41,11 @@ game:
   # front of you. Set to 0 to disable.
   fog-of-war-chance: 0.15
 
+  # Variation: with this chance a map also rolls one other twist from the list (speed, leap, feather, dark, heavy) that applies to
+  # everybody still racing on that map. 0 = never.
+  twist-chance: 0.3
+  twists: [speed, leap, feather, dark, heavy]
+
   # Whoever is currently furthest from the finish gets a brief Speed II,
   # recalculated every second (never sticks to someone who caught up).
   # Only kicks in with 3+ players still racing. Set to false to disable.

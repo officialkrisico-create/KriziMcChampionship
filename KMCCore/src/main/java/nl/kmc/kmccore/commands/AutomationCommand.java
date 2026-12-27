@@ -140,6 +140,22 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
                             + nl.kmc.kmccore.director.TimeBudget.format(line.seconds())));
             }
 
+            case "recover" -> {
+                String game = am.recoverableGameId();
+                String err = am.recoverAfterCrash();
+                sender.sendMessage(MessageUtil.color(err == null
+                        ? "&a[KMC] Hersteld: de punten staan weer zoals vóór " + game + " en die game wordt opnieuw gespeeld."
+                        : "&c[KMC] " + err));
+            }
+
+            case "discord" -> sender.sendMessage(MessageUtil.color(plugin.getDiscordHook().postTest()
+                    ? "&a[KMC] Testbericht naar Discord gestuurd."
+                    : "&c[KMC] Discord staat uit: zet discord.enabled op true en vul discord.webhook-url in (config.yml van KMCCore), daarna /kmcauto discord."));
+
+            case "discard" -> sender.sendMessage(MessageUtil.color(am.discardRecovery()
+                    ? "&7[KMC] De onderbroken game is vergeten; de punten blijven zoals ze nu zijn."
+                    : "&7Er was geen onderbroken game."));
+
             case "rerun" -> {
                 String err = am.rerunLastGame();
                 sender.sendMessage(MessageUtil.color(err == null
@@ -398,7 +414,7 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
         if (args.length == 1)
             return List.of("start","stop","skip","pause","resume","status","endgame","schedule",
-                            "preset","games","time","rerun","dryrun","finale","director")
+                            "preset","games","time","rerun","recover","discard","discord","dryrun","finale","director")
                     .stream().filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("schedule"))

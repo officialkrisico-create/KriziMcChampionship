@@ -56,7 +56,7 @@ public class AutomationManager {
     private boolean    rerunInProgress;
 
     /** Everything needed to roll the tournament back to the moment just before the last game launched. */
-    private record PreGameState(String gameId, String snapshotLabel, String tournamentData,
+    record PreGameState(String gameId, String snapshotLabel, String tournamentData,
                                 int gamesThisRound, int gamesPlayedTotal, int round,
                                 String repGameId, int repetition, int maxRepetitions,
                                 boolean goldenActive, double goldenMultiplier,
@@ -83,7 +83,13 @@ public class AutomationManager {
     private BukkitTask scheduledStartTask;
     private long       scheduledStartAtMs;
 
-    public AutomationManager(KMCCore plugin) { this.plugin = plugin; }
+    public AutomationManager(KMCCore plugin) {
+        this.plugin = plugin;
+        this.recoveryFile = new java.io.File(plugin.getDataFolder(), "recovery.yml");
+    }
+
+    /** Written when a game launches and removed when it ends: when it exists at startup the server went down in the middle of a game. */
+    private final java.io.File recoveryFile;
 
     // ----------------------------------------------------------------
     // Control
@@ -298,7 +304,7 @@ public class AutomationManager {
         cancelCeremony();
         host().ifPresent(h -> h.skipAll());      // the lore and the stage speeches go with it
         for (Player p : Bukkit.getOnlinePlayers()) p.clearTitle();
-        broadcast("&6[KMC] &7Presentatie overgeslagen door een admin.");
+        tell("auto.skip-presentation");
         enterIntermission();
         return true;
     }
@@ -651,6 +657,8 @@ public class AutomationManager {
     }
 
     public void stop() {
+        AutomationRecovery.clear(recoveryFile);        // stopped on purpose: nothing to recover
+        try { plugin.getMusicManager().stop(); } catch (Throwable ignored) { }
         plugin.getChatGate().clear();
         cancelCeremony();                              // first: a speech that ends now must not continue the opening
         host().ifPresent(h -> h.onAutomationStop());   // pending speech is dropped; nothing comes back
@@ -692,7 +700,7 @@ public class AutomationManager {
             if (at <= 0) continue;
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 long secsLeft = Math.max(1, (scheduledStartAtMs - System.currentTimeMillis()) / 1000);
-                broadcast("&6[KMC] &eToernooi start over &6" + formatDuration(secsLeft) + "&e!");
+                tell("auto.start-in", formatDuration(secsLeft));
             }, at);
         }
 
@@ -727,6 +735,15 @@ public class AutomationManager {
         if (state != State.GAME_ACTIVE && state != State.PAUSED) {
             if (state == State.IDLE) return;
         }
+        AutomationRecovery.clear(recoveryFile);        // the game ended: its result is in the points, a crash from here on loses nothing
+        try { plugin.getMusicManager().onGameEnd(); } catch (Throwable ignored) { }
+        Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            try { nl.kmc.kmccore.commands.BalanceCommand.announceLastGame(plugin); } catch (Throwable ignored) { }
+        }, 40L);
+        try {
+            KMCGame ended = currentRepGameId != null ? plugin.getGameManager().getGame(currentRepGameId) : null;
+            plugin.getDiscordHook().postGameEnd(currentRepGameId, ended != null ? ended.getDisplayName() : String.valueOf(currentRepGameId), winnerName);
+        } catch (Throwable ignored) { }
         // De-dupe: a game-end can be signalled from several paths in the same
         // moment (result-event bridge, stopGame, health monitor). Only handle
         // the first within a short window so the end ceremony/leaderboards
@@ -737,7 +754,13 @@ public class AutomationManager {
         // Winner ceremony cinematic for the game that just finished, then continue.
         // (Active game is already cleared by stopGame, so use the tracked rep id.)
         String winnerRoute = currentRepGameId != null ? "winner-" + currentRepGameId : "winner";
-        playCinematic(winnerRoute, () -> continueGameEnd(winnerName));
+        var cinematics = plugin.getCinematicManager();
+        if (cinematics != null && cinematics.routeExists(winnerRoute)) playCinematic(winnerRoute, () -> continueGameEnd(winnerName));
+        else {
+            KMCGame justEnded = currentRepGameId != null ? plugin.getGameManager().getGame(currentRepGameId) : null;
+            nl.kmc.kmccore.presentation.WinnerFlyover.playForLastGame(plugin,
+                    justEnded != null ? org.bukkit.ChatColor.stripColor(MessageUtil.color(justEnded.getDisplayName())) : "", () -> continueGameEnd(winnerName));
+        }
     }
 
     /** Runs the post-game flow after the winner cinematic finishes. */
@@ -749,9 +772,7 @@ public class AutomationManager {
             currentRepetition++;
             KMCGame same = plugin.getGameManager().getGame(currentRepGameId);
             int done = currentRepetition - 1;
-            broadcast("&6[KMC] &e" + (same != null ? same.getDisplayName() : currentRepGameId)
-                    + " &7— spel &e" + done + "&7/&e" + maxRepetitions
-                    + " &7klaar. Volgende start zo...");
+            tell("auto.repeat-done", same != null ? same.getDisplayName() : currentRepGameId, done, maxRepetitions);
             plugin.getArenaManager().teleportAllToLobby();
 
             int interSec = plugin.getConfig().getInt("automation.repetition-intermission-seconds", 20);
@@ -826,8 +847,7 @@ public class AutomationManager {
             }
             if (midBreak) {
                 int secs = plugin.getConfig().getInt("automation.mid-break.seconds", 300);
-                broadcast("&6&l[KMC] &eHalverwege het toernooi! &7Pauze van &f" + formatDuration(secs)
-                        + "&7 — een admin kan hem overslaan met &e/kmcauto skip&7.");
+                tell("auto.midbreak", formatDuration(secs));
                 enterIntermission(secs, true);
             } else {
                 enterIntermission();
@@ -868,8 +888,7 @@ public class AutomationManager {
         }
         if (plugin.getTeamManager().getTeamsSortedByPoints().size() < 2) return false;
         if (!isGameReadyUnified(gameId)) {
-            broadcast("&e[KMC] &7De finale-game &e" + game.getDisplayName() + " &7is niet geconfigureerd ("
-                    + readinessReasonUnified(gameId) + ") — het toernooi eindigt op punten.");
+            tell("auto.finale-unconfigured", game.getDisplayName(), readinessReasonUnified(gameId));
             return false;
         }
         return true;
@@ -982,10 +1001,47 @@ public class AutomationManager {
                     finalePhase, List.copyOf(finaleTeamIds),
                     plugin.getPointsLedger().size(), plugin.getPointsLedger().highlightCount(),
                     plugin.getPointsLedger().lastGameSeq());
+            if (!nl.kmc.core.DryRun.active()) AutomationRecovery.save(recoveryFile, preGame);   // a dry-run has no points to roll back
         } catch (Throwable t) {
             preGame = null;
             plugin.getLogger().warning("[KMC] Could not capture the pre-game state (rerun unavailable): " + t);
         }
+    }
+
+    /** The id of the game that was running when the server went down, or {@code null} when there is nothing to recover. */
+    public String recoverableGameId() {
+        if (state != State.IDLE) return null;
+        var saved = AutomationRecovery.load(recoveryFile);
+        return saved == null ? null : saved.gameId();
+    }
+
+    /**
+     * After a crash or restart in the middle of a game: rolls points and counters back to just before that game and plays it again
+     * (the same as {@link #rerunLastGame()}, from the state that was saved to disk).
+     *
+     * @return null on success, otherwise a Dutch error message
+     */
+    public String recoverAfterCrash() {
+        if (state != State.IDLE) return "De automatisering draait al; gebruik /kmcauto rerun voor de laatste game.";
+        var saved = AutomationRecovery.load(recoveryFile);
+        if (saved == null) return "Er is geen onderbroken game om te herstellen.";
+        if (plugin.getGameManager().getGame(saved.gameId()) == null) return "Game " + saved.gameId() + " bestaat niet meer.";
+        if (plugin.getSnapshotManager().findSnapshot(saved.snapshotLabel()) == null) return "De snapshot van voor de game is niet meer beschikbaar.";
+        disableLocatorBar();
+        enableImmediateRespawn();
+        host().ifPresent(h -> h.onAutomationStart());
+        preGame = saved;
+        state = State.INTERMISSION;            // the rerun needs a running automation
+        String err = rerunLastGame();
+        if (err != null) { preGame = null; stop(); }
+        return err;
+    }
+
+    /** Forgets the interrupted game (the points stay as they are now). */
+    public boolean discardRecovery() {
+        boolean had = AutomationRecovery.load(recoveryFile) != null;
+        AutomationRecovery.clear(recoveryFile);
+        return had;
     }
 
     /** The game a rerun would replay, or {@code null} when none is available. */
@@ -1040,7 +1096,7 @@ public class AutomationManager {
             rerunInProgress = false;
         }
 
-        broadcast("&6&l[KMC] &e" + game.getDisplayName() + " &7wordt opnieuw gespeeld — punten van deze game zijn teruggedraaid.");
+        tell("auto.rerun", game.getDisplayName());
         createBossBar();
         enterPreStart(game);
         return null;
@@ -1050,7 +1106,7 @@ public class AutomationManager {
     public boolean skipMidBreak() {
         if (!midBreakActive || state != State.INTERMISSION) return false;
         countdownSeconds = 1;   // the next tick moves on to voting / the next game
-        broadcast("&6[KMC] &7Pauze overgeslagen door een admin.");
+        tell("auto.break-skipped");
         return true;
     }
 
@@ -1063,7 +1119,7 @@ public class AutomationManager {
     public boolean requestPause() {
         if (state == State.GAME_ACTIVE) {
             pauseAfterGame = true;
-            broadcast("&6[KMC] &ePauze aangevraagd — het toernooi pauzeert na deze game.");
+            tell("auto.pause-queued");
             return false;
         }
         pause();
@@ -1082,7 +1138,7 @@ public class AutomationManager {
         state = State.PAUSED;
         cancelTick();
         hideBossBar();
-        broadcast("&6[KMC] &eHet toernooi is gepauzeerd door een admin. &7(hervatten: &e/resume&7)");
+        tell("auto.paused");
     }
 
     public void resume() {
@@ -1099,7 +1155,7 @@ public class AutomationManager {
                     : plugin.getGameManager().getNextGame());
             default           -> {}
         }
-        broadcast("&6[KMC] &aHet toernooi gaat verder.");
+        tell("auto.resumed");
     }
 
     // ----------------------------------------------------------------
@@ -1122,9 +1178,9 @@ public class AutomationManager {
                 ? "Volgende game wordt gekozen over"
                 : "Volgende game start over";
 
+        if (longBreak && !finalePhase) host().ifPresent(h -> h.onBreakStory());     // the break film: a chapter of the island story
         setBossBar(label + " " + countdownSeconds + "s", BarColor.YELLOW, 1.0);
-        broadcast("&6[KMC] &eTussenpauze! Volgende game start over &6"
-                + countdownSeconds + " &eseconden.");
+        tell("auto.intermission", countdownSeconds);
 
         startTick(() -> {
             countdownSeconds--;
@@ -1202,7 +1258,8 @@ public class AutomationManager {
         countdownSeconds = plugin.getConfig().getInt("games.voting-duration", 30);
 
         setBossBar("Stem voor de volgende game!", BarColor.BLUE, 1.0);
-        plugin.getGameManager().startVote();
+        // the very last choice of the regular part offers every game; the others a handful at random
+        plugin.getGameManager().startVote(nl.kmc.kmccore.managers.VotePlan.isLastChoice(gamesPlayedTotal, getTotalGames()));
 
         startTick(() -> {
             countdownSeconds--;
@@ -1228,7 +1285,7 @@ public class AutomationManager {
      */
     private void enterPreStart(KMCGame game) {
         if (game == null) {
-            broadcast("&c[KMC] Geen game beschikbaar! Automatisering en toernooi gestopt.");
+            tell("auto.no-game");
             stop();
             stopTournamentCleanly();
             return;
@@ -1239,14 +1296,13 @@ public class AutomationManager {
             attemptedThisCycle.add(game.getId());
             String reason = readinessReasonUnified(game.getId());
             boolean secretGame = plugin.getGameManager().isSurpriseHidden(game.getId());
-            broadcast("&e[KMC] &7Game &e" + (secretGame ? "???" : game.getDisplayName())
-                    + " &7is niet geconfigureerd" + (secretGame ? "" : " (" + reason + ")") + ". Overslaan...");
+            tell("auto.game-skipped", secretGame ? "???" : game.getDisplayName(), secretGame ? "" : " (" + reason + ")");
 
             // Try another game — avoid already-attempted ones
             KMCGame fallback = pickNextReadyGame();
             if (fallback == null) {
-                broadcast("&c[KMC] Geen enkele game is correct geconfigureerd! Automatisering en toernooi gestopt.");
-                broadcast("&7Controleer de setup via &e/kmcsetup &7of &e/kmcvalidate &7en probeer opnieuw.");
+                tell("auto.none-configured");
+                tell("auto.none-configured-hint");
                 stop();
                 stopTournamentCleanly();
                 return;
@@ -1263,7 +1319,7 @@ public class AutomationManager {
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 0.8f);
                 p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
             }
-            broadcast("&d&l✦ DE VERRASSINGSGAME IS: &f&l" + game.getDisplayName() + " &d&l✦");
+            tell("auto.surprise", game.getDisplayName());
             try { plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.GAME_CARD); }
             catch (Throwable ignored) { }
         }
@@ -1273,8 +1329,7 @@ public class AutomationManager {
 
         setBossBar("&a" + game.getDisplayName() + " start over " + countdownSeconds + "s",
                 BarColor.GREEN, 1.0);
-        broadcast("&6[KMC] &a" + game.getDisplayName() + " &estart over &6"
-                + countdownSeconds + " &eseconden!");
+        tell("auto.game-starts", game.getDisplayName(), countdownSeconds);
         host().ifPresent(h -> h.onGameIntro(game, countdownSeconds));
 
         startTick(() -> {
@@ -1378,15 +1433,16 @@ public class AutomationManager {
         // showcase, intermission, voting, countdown) has already played by
         // now, so this can't collide with it.
         plugin.getTournamentManager().revealGoldenHourIfDue();
+        try { plugin.getDiscordHook().postGameStart(game.getId(), game.getDisplayName(), plugin.getTournamentManager().getCurrentRound()); } catch (Throwable ignored) { }
         capturePreGame(game);
+        try { plugin.getMusicManager().onGameStart(game.getId()); } catch (Throwable ignored) { }
         // Hide the automation bossbar entirely while the game runs — the game
         // shows its OWN bossbar + scoreboard, so we don't stack a second one.
         hideBossBar();
         plugin.getGameManager().startGame(game.getId());
 
         if (maxRepetitions > 1) {
-            broadcast("&6[KMC] &e" + game.getDisplayName() + " &7— spel &e"
-                    + currentRepetition + "&7/&e" + maxRepetitions);
+            tell("auto.repetition", game.getDisplayName(), currentRepetition, maxRepetitions);
         }
     }
 
@@ -1428,6 +1484,10 @@ public class AutomationManager {
         int seq = plugin.getPointsLedger().lastGameSeq();
         // The host presents the result now that the points are booked (the ledger has them).
         host().ifPresent(h -> h.onGameResults(finalGameName, seq));
+        if (plugin.getStatsHub() != null && seq > 0) {
+            try { plugin.getStatsHub().onGameFinished(seq, finalGameName); }
+            catch (Throwable t) { plugin.getLogger().warning("[Stats] could not book the game: " + t); }
+        }
         if (nl.kmc.kmccore.scoring.ScoreReport.hasData(plugin, seq)) {
             // Where did THIS game's points come from: top players, per-team breakdown, "your game".
             nl.kmc.kmccore.scoring.ScoreReport.schedule(plugin, seq, finalGameName);
@@ -1457,38 +1517,36 @@ public class AutomationManager {
 
     private void broadcastTopPlayers(String gameName) {
         broadcast("&6═══════════════════════════════════");
-        broadcast("&e&lTop Spelers &7— " + gameName);
+        tell("auto.top-players", gameName);
         broadcast("&6═══════════════════════════════════");
         List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard().stream().limit(5).toList();
-        if (top.isEmpty()) broadcast("&7Geen data beschikbaar.");
+        if (top.isEmpty()) tell("auto.no-data");
         else for (int i = 0; i < top.size(); i++) {
             PlayerData pd = top.get(i);
-            String medal = i == 0 ? "&6🥇" : i == 1 ? "&7🥈" : i == 2 ? "&c🥉" : "&7#" + (i + 1);
-            broadcast("  " + medal + " &f" + pd.getName() + " &8- &e" + pd.getPoints() + " punten");
+            tell("auto.player-line", medalOf(i), pd.getName(), pd.getPoints());
         }
         broadcast("&6═══════════════════════════════════");
     }
 
     private void broadcastGameTeamLeaderboard(String gameName) {
         broadcast("&6═══════════════════════════════════");
-        broadcast("&e&lTop Teams &7— " + gameName);
+        tell("auto.top-teams", gameName);
         broadcast("&6═══════════════════════════════════");
         List<KMCTeam> teams = plugin.getTeamManager().getTeamsSortedByPoints().stream().limit(5).toList();
-        if (teams.isEmpty()) broadcast("&7Geen teams actief.");
+        if (teams.isEmpty()) tell("auto.no-teams-active");
         else for (int i = 0; i < teams.size(); i++) {
             KMCTeam t = teams.get(i);
-            String medal = i == 0 ? "&6🥇" : i == 1 ? "&7🥈" : i == 2 ? "&c🥉" : "&7#" + (i + 1);
-            broadcast("  " + medal + " " + t.getColor() + t.getDisplayName() + " &8- &e" + t.getPoints() + " punten");
+            tell("auto.team-line", medalOf(i), t.getColor() + t.getDisplayName(), t.getPoints());
         }
         broadcast("&6═══════════════════════════════════");
     }
 
     private void broadcastOverallTeamLeaderboard() {
         broadcast("&6═══════════════════════════════════");
-        broadcast("&d&l🏆 TOTAAL TOERNOOI KLASSEMENT 🏆");
+        tell("auto.overall-title");
         broadcast("&6═══════════════════════════════════");
         List<KMCTeam> all = plugin.getTeamManager().getTeamsSortedByPoints();
-        if (all.isEmpty()) broadcast("&7Geen teams geregistreerd.");
+        if (all.isEmpty()) tell("auto.no-teams-registered");
         else for (int i = 0; i < all.size(); i++) {
             KMCTeam t = all.get(i);
             String medal = i == 0 ? "&6#1" : i == 1 ? "&7#2" : i == 2 ? "&c#3" : "&7#" + (i + 1);
@@ -1497,13 +1555,11 @@ public class AutomationManager {
         // Individual ranking next to the team one.
         List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard().stream().limit(5).toList();
         if (!top.isEmpty()) {
-            broadcast("&d&lTOP SPELERS (totaal)");
+            tell("auto.top-players-total");
             for (int i = 0; i < top.size(); i++) {
                 PlayerData pd = top.get(i);
                 KMCTeam pt = plugin.getTeamManager().getTeamByPlayer(pd.getUuid());
-                broadcast("  &7#" + (i + 1) + " &f" + pd.getName()
-                        + (pt != null ? " &8(" + pt.getColor() + pt.getDisplayName() + "&8)" : "")
-                        + " &8- &e" + pd.getPoints());
+                tell("auto.player-total-line", i + 1, pd.getName(), pt != null ? " &8(" + pt.getColor() + pt.getDisplayName() + "&8)" : "", pd.getPoints());
             }
         }
         broadcast("&6═══════════════════════════════════");
@@ -1561,6 +1617,15 @@ public class AutomationManager {
     private void broadcast(String msg) {
         Bukkit.broadcastMessage(MessageUtil.color(msg));
     }
+
+    /** An announcement to everybody in their own language (key in lang/*.yml under auto.*); the console gets the default language. */
+    private void tell(String key, Object... args) {
+        var lm = plugin.getLanguageManager();
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(lm.tr(p, key, args));
+        Bukkit.getConsoleSender().sendMessage(lm.tr("nl", key, args));
+    }
+
+    private static String medalOf(int i) { return i == 0 ? "&6🥇" : i == 1 ? "&7🥈" : i == 2 ? "&c🥉" : "&7#" + (i + 1); }
 
     // ----------------------------------------------------------------
     // Cinematic presentation hooks

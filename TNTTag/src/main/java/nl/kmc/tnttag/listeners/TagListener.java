@@ -79,7 +79,7 @@ public class TagListener implements Listener {
         if (ps == null || !ps.isAlive()) { event.setCancelled(true); return; }
         if (plugin.getPowerupManager().isPowerupItem(item.getItemStack()) && !plugin.getPowerupManager().canHold(p.getUniqueId())) {
             event.setCancelled(true);
-            p.sendActionBar(net.kyori.adventure.text.Component.text("§cGebruik eerst je huidige powerup (rechtsklik)!"));
+            p.sendActionBar(net.kyori.adventure.text.Component.text(nl.kmc.kmccore.KMCCore.getInstance().getLanguageManager().tr(p, "tnt.use-powerup-first")));
             return;
         }
         if (plugin.getPowerupManager().handlePickup(p, item)) {

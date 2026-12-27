@@ -145,6 +145,23 @@ public class ArenaManager {
 
     public boolean hasPos1() { return tempPos1 != null; }
 
+    /**
+     * Makes the floor {@code count} layers: copies of the top layer, each {@code gap} blocks lower (a gap of 5+ leaves room to stand and to
+     * fall from one layer to the next). The void level moves to 10 below the bottom layer.
+     *
+     * @return false when there is no top layer yet or the numbers make no sense
+     */
+    public boolean setLayerCount(int count, int gap) {
+        Arena.Layer top = arena.getTopLayer();
+        if (top == null || count < 1 || count > 8 || gap < 3 || gap > 30) return false;
+        arena.clearLayers();
+        for (int i = 0; i < count; i++)
+            arena.addLayer(new Arena.Layer(top.getYLevel() - i * gap, top.getMinX(), top.getMaxX(), top.getMinZ(), top.getMaxZ()));
+        arena.setVoidYLevel(arena.getBottomLayer().getYLevel() - 10);
+        save();
+        return true;
+    }
+
     public void addPlayerSpawn(Location loc) {
         arena.addPlayerSpawn(loc);
         save();
@@ -173,17 +190,15 @@ public class ArenaManager {
     public void restoreFloor() {
         World world = arena.getWorld();
         if (world == null) return;
-        Material floorMaterial = Material.matchMaterial(
-                plugin.getConfig().getString("game.floor-material", "SNOW_BLOCK"));
-        if (floorMaterial == null) floorMaterial = Material.SNOW_BLOCK;
-
         // Rebuild AND re-register every floor block, otherwise FloorManager's
         // breakable-block set stays empty and players can't dig the floor.
         plugin.getFloorManager().clear();
+        int layerIdx = 0;
         for (Arena.Layer layer : arena.getLayers()) {
+            Material floorMaterial = plugin.getFloorManager().materialForLayer(layerIdx++);
             for (int x = layer.getMinX(); x <= layer.getMaxX(); x++) {
                 for (int z = layer.getMinZ(); z <= layer.getMaxZ(); z++) {
-                    world.getBlockAt(x, layer.getYLevel(), z).setType(floorMaterial);
+                    world.getBlockAt(x, layer.getYLevel(), z).setType(plugin.getFloorManager().pickMaterial(floorMaterial));
                     plugin.getFloorManager().register(x, layer.getYLevel(), z);
                 }
             }

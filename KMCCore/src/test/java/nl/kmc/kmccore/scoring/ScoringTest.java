@@ -86,6 +86,30 @@ class ScoringTest {
     }
 
     @Test
+    void mostImprovedIsTheBiggestRiseFromTheFirstToTheSecondHalf() {
+        List<Entry> es = new ArrayList<>();
+        int[] a = {10, 20, 200, 300};       // rises by 235 on average
+        int[] b = {100, 100, 120, 120};     // rises by 20
+        int[] c = {300, 300, 10, 10};       // falls
+        for (int g = 1; g <= 4; g++) {
+            es.add(e(g, "OBJECTIVE", A, "A", "red", a[g - 1]));
+            es.add(e(g, "OBJECTIVE", B, "B", "blue", b[g - 1]));
+            es.add(e(g, "OBJECTIVE", C, "C", "blue", c[g - 1]));
+        }
+        Award improved = AwardsEngine.compute(es, List.of(), games(4)).stream().filter(x -> x.id().equals("improved")).findFirst().orElseThrow();
+        assertEquals(A, improved.player());
+        assertEquals(235.0, improved.value(), 1e-9);
+        assertEquals(1, improved.runnersUp().size(), "C fell, so only B is a runner-up");
+    }
+
+    @Test
+    void nobodyIsMostImprovedWithTooFewGames() {
+        List<Entry> es = new ArrayList<>();
+        for (int g = 1; g <= 3; g++) es.add(e(g, "OBJECTIVE", A, "A", "red", g * 100));
+        assertTrue(AwardsEngine.compute(es, List.of(), games(3)).stream().noneMatch(x -> x.id().equals("improved")));
+    }
+
+    @Test
     void consistencyNeedsEnoughGames() {
         List<Entry> es = List.of(e(1, "OBJECTIVE", A, "A", "red", 100), e(2, "OBJECTIVE", A, "A", "red", 100));
         List<Award> awards = AwardsEngine.compute(es, List.of(), games(2));

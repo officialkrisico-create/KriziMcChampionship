@@ -117,6 +117,50 @@ public class AdventureCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(ChatColor.RED + "Gebruik pos1 of pos2");
                 }
             }
+            // ----------------------------------------------------------------
+            // Shortcuts: /ae shortcut add <id> <from> <to> | pos1 <id> | pos2 <id> | remove <id> | list
+            // ----------------------------------------------------------------
+            case "shortcut" -> {
+                var arena = plugin.getArenaManager();
+                String sub = args.length > 1 ? args[1].toLowerCase() : "list";
+                switch (sub) {
+                    case "add" -> {
+                        if (args.length < 5) { sender.sendMessage(ChatColor.RED + "Gebruik: /ae shortcut add <id> <vanafCheckpoint> <naarCheckpoint>  (de shortcut slaat de checkpoints ertussen over; 0 = begin van de ronde)"); return true; }
+                        int from, to;
+                        try { from = Integer.parseInt(args[3]); to = Integer.parseInt(args[4]); }
+                        catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Geef twee getallen."); return true; }
+                        if (from < 0 || to - from < 2) { sender.sendMessage(ChatColor.RED + "De shortcut moet minstens één checkpoint overslaan (naar >= vanaf + 2)."); return true; }
+                        var old = arena.getShortcut(args[2]);
+                        arena.putShortcut(new nl.kmc.adventure.models.Shortcut(args[2], from, to,
+                                old == null ? null : old.getPos1(), old == null ? null : old.getPos2()));
+                        sender.sendMessage(ChatColor.GREEN + "Shortcut '" + args[2] + "' slaat checkpoint " + (from + 1) + " t/m " + (to - 1)
+                                + " over. Zet nu de poort met /ae shortcut pos1 " + args[2] + " en pos2.");
+                    }
+                    case "pos1", "pos2" -> {
+                        if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return true; }
+                        if (args.length < 3) { sender.sendMessage(ChatColor.RED + "Gebruik: /ae shortcut " + sub + " <id>"); return true; }
+                        var sc = arena.getShortcut(args[2]);
+                        if (sc == null) { sender.sendMessage(ChatColor.RED + "Onbekende shortcut. Maak hem eerst met /ae shortcut add."); return true; }
+                        arena.putShortcut(sub.equals("pos1") ? sc.withPos1(p.getLocation()) : sc.withPos2(p.getLocation()));
+                        sender.sendMessage(ChatColor.GREEN + "Poort van '" + args[2] + "': " + sub + " ingesteld.");
+                    }
+                    case "remove" -> {
+                        if (args.length < 3) { sender.sendMessage(ChatColor.RED + "Gebruik: /ae shortcut remove <id>"); return true; }
+                        sender.sendMessage(arena.removeShortcut(args[2]) ? ChatColor.GREEN + "Shortcut verwijderd." : ChatColor.RED + "Onbekende shortcut.");
+                    }
+                    default -> {
+                        var all = arena.getShortcuts();
+                        if (all.isEmpty()) { sender.sendMessage(ChatColor.YELLOW + "Geen shortcuts. Maak er een met /ae shortcut add <id> <vanaf> <naar>."); return true; }
+                        sender.sendMessage(ChatColor.GOLD + "=== Shortcuts (" + all.size() + ") ===");
+                        int total = arena.getCheckpointCount();
+                        for (var sc : all) {
+                            String problem = !sc.isComplete() ? " §c(poort niet af)" : sc.getTo() > total ? " §c(naar-checkpoint bestaat niet)" : "";
+                            sender.sendMessage(ChatColor.YELLOW + sc.getId() + ChatColor.GRAY + ": checkpoint " + sc.getFrom() + " → " + sc.getTo()
+                                    + " (slaat " + sc.skipped() + " over)" + problem);
+                        }
+                    }
+                }
+            }
             case "setlaps" -> {
                 if (args.length < 2) { sender.sendMessage(ChatColor.RED + "Gebruik: /ae setlaps <n>"); return true; }
                 try {
@@ -267,7 +311,7 @@ public class AdventureCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1)
             return List.of("start","stop","setworld","setspawn","clearspawns",
                     "setstartline","setfinishline","setlaps","status","reload",
-                    "setcheckpoint","setcheckpointtrigger","setoutofbounds","setoob",
+                    "setcheckpoint","setcheckpointtrigger","setoutofbounds","setoob","shortcut",
                     "listcheckpoints","listcp","removecheckpoint","removecp","removeoob")
                     .stream().filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
@@ -276,6 +320,14 @@ public class AdventureCommand implements CommandExecutor, TabCompleter {
                 (args[0].equalsIgnoreCase("setstartline") || args[0].equalsIgnoreCase("setfinishline")))
             return List.of("pos1","pos2").stream()
                     .filter(o -> o.startsWith(args[1].toLowerCase()))
+                    .collect(Collectors.toList());
+        if (args.length == 2 && args[0].equalsIgnoreCase("shortcut"))
+            return List.of("add","pos1","pos2","remove","list").stream()
+                    .filter(o -> o.startsWith(args[1].toLowerCase()))
+                    .collect(Collectors.toList());
+        if (args.length == 3 && args[0].equalsIgnoreCase("shortcut") && !args[1].equalsIgnoreCase("add"))
+            return plugin.getArenaManager().getShortcuts().stream().map(nl.kmc.adventure.models.Shortcut::getId)
+                    .filter(o -> o.toLowerCase().startsWith(args[2].toLowerCase()))
                     .collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("setworld"))
             return Bukkit.getWorlds().stream().map(World::getName)

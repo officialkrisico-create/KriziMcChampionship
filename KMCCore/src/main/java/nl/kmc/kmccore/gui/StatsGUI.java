@@ -154,11 +154,9 @@ public class StatsGUI implements Listener {
         Map<String, Material> icons = Map.ofEntries(
                 Map.entry("adventure_escape", Material.GOLDEN_BOOTS),
                 Map.entry("skywars",          Material.FEATHER),
-                Map.entry("survival_games",   Material.STONE_AXE),
                 Map.entry("quakecraft",       Material.BOW),
                 Map.entry("skybound_sprint",  Material.LIME_WOOL),
                 Map.entry("tgttos",           Material.RABBIT_FOOT),
-                Map.entry("elytra_endrium",   Material.ELYTRA),
                 Map.entry("spleef",           Material.IRON_SHOVEL),
                 Map.entry("meltdown_mayhem",  Material.LAVA_BUCKET),
                 Map.entry("mob_mayhem",       Material.ZOMBIE_HEAD),

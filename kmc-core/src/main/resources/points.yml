@@ -41,10 +41,6 @@ mvp:
       kills: 3.0
       survival-time: 0.5
       won: 100.0
-    survival_games:
-      kills: 3.0
-      survival-time: 0.8
-      won: 100.0
   tournament:
     mvp-awards: 5.0
     kills: 1.0

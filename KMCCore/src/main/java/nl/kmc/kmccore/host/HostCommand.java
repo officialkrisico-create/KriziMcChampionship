@@ -22,7 +22,7 @@ import java.util.Map;
 public final class HostCommand implements CommandExecutor, TabCompleter {
 
     private static final List<String> SUBS = new ArrayList<>(List.of("info", "spawn", "setspawn", "remove", "skin", "intro",
-            "announce", "dialogue", "test", "stage", "arena", "skip", "enable", "disable", "reload"));
+            "announce", "dialogue", "test", "stage", "arena", "trailer", "reveal", "personality", "cohost", "voice", "skip", "enable", "disable", "reload"));
     static { SUBS.addAll(HostManager.DEMOS); }
 
     private final KMCCore plugin;
@@ -108,6 +108,32 @@ public final class HostCommand implements CommandExecutor, TabCompleter {
                 msg(sender, ok ? "&a[KMC] De host verschijnt in de arena en presenteert &e" + id + "&a. &7/kmchost skip slaat over."
                         : "&cGeen scène: de host staat uit of is niet geplaatst, host.arena-scene staat uit, er is geen vrije plek (&7/kmchost stage " + id + "&c) of er is niets te zeggen.");
             }
+            case "trailer" -> {
+                if (args.length < 2) { msg(sender, "&cGebruik: /kmchost trailer <game> [all]  &7(titelkaarten van die game; standaard alleen voor jou)"); return true; }
+                String id = args[1].toLowerCase(Locale.ROOT);
+                boolean everybody = args.length >= 3 && args[2].equalsIgnoreCase("all");
+                int ticks = host.trailer(id, everybody || !(sender instanceof Player) ? null : (Player) sender);
+                msg(sender, ticks > 0 ? "&a[KMC] Trailer van &e" + id + "&a speelt (" + (ticks / 20) + " s)." : "&cOnbekende game of niets om te tonen.");
+            }
+            case "reveal" -> {
+                if (args.length < 2) { msg(sender, "&cGebruik: /kmchost reveal <game>  &7(de onthulling van de volgende game, voor iedereen)"); return true; }
+                msg(sender, host.reveal(args[1].toLowerCase(Locale.ROOT)) ? "&a[KMC] Onthulling gestart." : "&cOnbekende game, of de host staat uit.");
+            }
+            case "personality" -> {
+                if (args.length < 2) {
+                    msg(sender, "&7Persoonlijkheid nu: &e" + host.personalityName() + "&7. Kies uit: &f" + String.join(", ", host.personalityIds()) + ", random, none");
+                    return true;
+                }
+                msg(sender, host.setPersonality(args[1]) ? "&a[KMC] Persoonlijkheid: &e" + host.personalityName() : "&cOnbekende persoonlijkheid. Kies uit: " + String.join(", ", host.personalityIds()) + ", random, none");
+            }
+            case "cohost" -> {
+                String text = args.length >= 2 ? String.join(" ", Arrays.copyOfRange(args, 1, args.length)) : "Ik ben de co-host!";
+                msg(sender, host.coHostSay(text) ? "&a[KMC] De co-host zegt het (host.co-host in config.yml bepaalt naam, skin en afstand)." : "&cDe host is niet geplaatst.");
+            }
+            case "voice" -> {
+                msg(sender, "&7Opgenomen stemmen in de pack-map: &f" + host.voiceCount()
+                        + "&7. Regels om in te spreken staan in &fplugins/KMCCore/host-voice/lines.txt&7; maak er geluiden van met &ftools/host-voice/generate_host_voice.ps1&7 en bouw daarna de pack (&f/kmcmusic pack build&7).");
+            }
             case "skip" -> {
                 boolean any = host.skip();
                 var auto = plugin.getAutomationManager();
@@ -185,8 +211,14 @@ public final class HostCommand implements CommandExecutor, TabCompleter {
         if (host == null) return List.of();
         if (args.length == 2 && args[0].equalsIgnoreCase("dialogue")) return filter(host.dialogueIds(), args[1]);
         if (args.length == 3 && args[0].equalsIgnoreCase("stage")) return filter(List.of("clear"), args[2]);
+        if (args.length == 3 && args[0].equalsIgnoreCase("trailer")) return filter(List.of("all"), args[2]);
+        if (args.length == 2 && args[0].equalsIgnoreCase("personality")) {
+            List<String> ids = new ArrayList<>(host.personalityIds());
+            ids.addAll(List.of("random", "none"));
+            return filter(ids, args[1]);
+        }
         if (args.length == 2 && (args[0].equalsIgnoreCase("intro") || args[0].equalsIgnoreCase("arena")
-                || args[0].equalsIgnoreCase("stage"))) {
+                || args[0].equalsIgnoreCase("stage") || args[0].equalsIgnoreCase("trailer") || args[0].equalsIgnoreCase("reveal"))) {
             List<String> ids = new ArrayList<>();
             for (var g : plugin.getGameManager().getEnabledGames()) ids.add(g.getId());
             return filter(ids, args[1]);

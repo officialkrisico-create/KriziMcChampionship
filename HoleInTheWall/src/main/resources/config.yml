@@ -89,78 +89,110 @@ collision:
   stand-height: 1.8
   sneak-height: 1.5                  # a HIGH wall's underside is above this, so sneaking passes beneath it
   fall-below: 3.0                    # fall this far below the platform = eliminated
+  off-platform-seconds: 1.0          # beside the platform (e.g. stuck standing on a wall) for this long = eliminated (0 = off)
+  off-platform-margin: 0.7           # how far past the platform edge counts as "beside it"
+
+# Glowing orbs that appear on the platform between the walls; touch one for a short boost (speed, a higher jump, or slow-motion walls for everybody).
+orbs:
+  enabled: true
+  first-after-seconds: 8
+  interval-seconds: 14
+  max-at-once: 2
+  lifetime-seconds: 12
+  effects: [speed, leap, slowmo]
+  slowmo:
+    factor: 0.55
+    seconds: 4
+
+# The charged jump: stay crouched for charge-seconds and you get ONE jump about a block higher (Jump Boost, amplifier 1 = II) within window-seconds.
+charged-jump:
+  enabled: true
+  charge-seconds: 1.2
+  window-seconds: 3.0
+  amplifier: 1
 
 # ----------------------------------------------------------------------
-# Wall types. shape HOLES = a full wall with openings, BAR = one bar from y-min to y-max.
-# Add your own: copy an entry, change the numbers/material.
+# Wall types. EVERY wall is drawn in concrete (the material / materials of a type must be *_CONCRETE; anything else falls back to orange).
+# shape HOLES = a full wall with openings (arch: true rounds the top), BAR = one bar from y-min to y-max, MOTIF = a row of slots
+#   . open  L low bar (jump)  H high bar (sneak)  J tall bar (only with the CHARGED JUMP: crouch about a second, then jump)  # solid
+# Moving and special shapes: SLIDER (the gap slides while the wall comes closer), SHRINK, SHUTTER (the gap flaps), STOPGO (creeps, then rushes),
+# CEILING (comes down), DOUBLE (two walls close behind each other), TUNNEL (slices deep with small bends), FAKE (a closed dark "hole" next to
+# the real one), HOURGLASS (narrow waist), GATES (one gate per team in the team's colour: only your own team passes it).
+# 'materials' = a random one of them per wall. Add your own: copy an entry, change the numbers/material.
 # ----------------------------------------------------------------------
 wall-types:
   NORMAL:
     shape: HOLES
     display-name: "NORMAL"
+    materials: [ORANGE_CONCRETE, RED_CONCRETE]
     material: ORANGE_CONCRETE
     holes: 1
     gap-width: 3.0
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   DOUBLE_HOLE:
     shape: HOLES
     display-name: "DOUBLE HOLE"
+    materials: [PURPLE_CONCRETE, MAGENTA_CONCRETE]
     material: PURPLE_CONCRETE
     holes: 2
     gap-width: 2.6
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   SPLIT:
     shape: HOLES
     display-name: "SPLIT"
+    materials: [PINK_CONCRETE, MAGENTA_CONCRETE]
     material: PINK_CONCRETE
     holes: 4
     gap-width: 1.7
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   LOW:
-    shape: BAR                       # jump over it
+    shape: BAR
     display-name: "LOW WALL"
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
     material: YELLOW_CONCRETE
     y-min: 0.0
     y-max: 0.7
     thickness: 0.5
     speed-mult: 1.0
   HIGH:
-    shape: BAR                       # sneak under it
+    shape: BAR
     display-name: "HIGH WALL"
+    materials: [CYAN_CONCRETE, LIGHT_BLUE_CONCRETE]
     material: CYAN_CONCRETE
     y-min: 1.6
-    y-max: 4.5
+    y-max: 12.0
     thickness: 0.7
     speed-mult: 1.0
   FAST:
     shape: HOLES
     display-name: "FAST"
+    materials: [RED_CONCRETE, ORANGE_CONCRETE]
     material: RED_CONCRETE
     holes: 1
-    gap-width: 3.4                   # a bit wider to compensate for the speed
-    height: 5.0
+    gap-width: 3.4
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.6
-
-  # ── More wall types ───────────────────────────────────────────────────
-  # shape MOTIF: a row of slots of gap-width blocks each, the rest of the wall is solid. Motif characters:
-  #   .  open     L  low bar (jump over it)     H  high bar (sneak under it)     #  solid
-  # 'materials' = a random one of them per wall.
   ARCH:
     shape: HOLES
     display-name: "ARCH"
-    materials: [QUARTZ_BLOCK, SMOOTH_QUARTZ, CALCITE]
-    material: QUARTZ_BLOCK
+    materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: WHITE_CONCRETE
     holes: 1
     gap-width: 3.8
-    arch: true                       # the top of the hole narrows
-    height: 5.0
+    arch: true
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   WIDE:
@@ -170,7 +202,8 @@ wall-types:
     material: LIME_CONCRETE
     holes: 1
     gap-width: 6.0
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   NARROW:
@@ -180,9 +213,32 @@ wall-types:
     material: BLACK_CONCRETE
     holes: 1
     gap-width: 1.8
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 0.9
+  NEEDLE:
+    shape: HOLES
+    display-name: "NEEDLE"
+    materials: [BLACK_CONCRETE, BROWN_CONCRETE]
+    material: BLACK_CONCRETE
+    holes: 1
+    gap-width: 1.4
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.85
+  GIANT_GATE:
+    shape: HOLES
+    display-name: "GIANT GATE"
+    materials: [LIME_CONCRETE, WHITE_CONCRETE]
+    material: LIME_CONCRETE
+    holes: 1
+    gap-width: 9.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
   TRIPLE:
     shape: HOLES
     display-name: "TRIPLE"
@@ -190,7 +246,30 @@ wall-types:
     material: LIGHT_BLUE_CONCRETE
     holes: 3
     gap-width: 2.0
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  FIVE_SLOTS:
+    shape: HOLES
+    display-name: "FIVE SLOTS"
+    materials: [CYAN_CONCRETE, BLUE_CONCRETE]
+    material: CYAN_CONCRETE
+    holes: 5
+    gap-width: 1.6
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  WIDE_PAIR:
+    shape: HOLES
+    display-name: "WIDE PAIR"
+    materials: [GREEN_CONCRETE, LIME_CONCRETE]
+    material: GREEN_CONCRETE
+    holes: 2
+    gap-width: 4.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   COMB:
@@ -200,47 +279,63 @@ wall-types:
     material: MAGENTA_CONCRETE
     holes: 6
     gap-width: 1.5
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   JUMP_ZONE:
     shape: MOTIF
     display-name: "JUMP ZONE"
-    materials: [YELLOW_TERRACOTTA, ORANGE_TERRACOTTA]
-    material: YELLOW_TERRACOTTA
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
+    material: YELLOW_CONCRETE
     motifs: ["L"]
-    gap-width: 5.0                   # one wide low bar: jump over it
-    height: 5.0
+    gap-width: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 0.6
     speed-mult: 1.0
   CROUCH_ZONE:
     shape: MOTIF
     display-name: "CROUCH ZONE"
-    materials: [CYAN_TERRACOTTA, LIGHT_BLUE_TERRACOTTA]
-    material: CYAN_TERRACOTTA
+    materials: [CYAN_CONCRETE, LIGHT_BLUE_CONCRETE]
+    material: CYAN_CONCRETE
     motifs: ["H"]
-    gap-width: 4.0                   # one wide tunnel: sneak under it
-    height: 5.0
+    gap-width: 4.0
+    height: 12.0
+    height-max: 15.0
     thickness: 0.8
     speed-mult: 1.0
   DEEP_TUNNEL:
     shape: MOTIF
     display-name: "DEEP TUNNEL"
-    materials: [DEEPSLATE_BRICKS, DEEPSLATE_TILES]
-    material: DEEPSLATE_BRICKS
+    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    material: GRAY_CONCRETE
     motifs: ["H"]
     gap-width: 4.0
-    height: 5.0
-    thickness: 3.5                   # a long tunnel
+    height: 12.0
+    height-max: 15.0
+    thickness: 3.5
     speed-mult: 0.9
   JUMP_OR_DUCK:
     shape: MOTIF
     display-name: "JUMP OR DUCK"
-    materials: [RED_TERRACOTTA, BROWN_TERRACOTTA]
-    material: RED_TERRACOTTA
-    motifs: ["L.H", "H.L"]           # mirrored at random
+    materials: [RED_CONCRETE, BROWN_CONCRETE]
+    material: RED_CONCRETE
+    motifs: ["L.H", "H.L"]
     gap-width: 1.9
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  WIPWAP:
+    shape: MOTIF
+    display-name: "WIPWAP"
+    materials: [LIME_CONCRETE, YELLOW_CONCRETE]
+    material: LIME_CONCRETE
+    motifs: ["LH", "HL"]
+    gap-width: 3.2
+    height: 12.0
+    height-max: 15.0
     thickness: 0.8
     speed-mult: 1.0
   SLALOM:
@@ -250,7 +345,8 @@ wall-types:
     material: WHITE_CONCRETE
     motifs: [".#.#.", "#.#.#.#"]
     gap-width: 1.7
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 1.0
     speed-mult: 1.0
   HURDLES:
@@ -260,28 +356,358 @@ wall-types:
     material: ORANGE_CONCRETE
     motifs: ["LL.LL", "L.L.L"]
     gap-width: 1.8
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 0.6
     speed-mult: 1.0
   GAUNTLET:
     shape: MOTIF
     display-name: "GAUNTLET"
-    materials: [PURPLE_TERRACOTTA, MAGENTA_TERRACOTTA]
-    material: PURPLE_TERRACOTTA
+    materials: [PURPLE_CONCRETE, MAGENTA_CONCRETE]
+    material: PURPLE_CONCRETE
     motifs: ["L.H.L", "H.L.H", "L.#.H"]
     gap-width: 1.7
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 0.8
     speed-mult: 1.0
   LOW_AND_HIGH:
     shape: MOTIF
     display-name: "LOW & HIGH"
-    materials: [GOLD_BLOCK, RAW_GOLD_BLOCK]
-    material: GOLD_BLOCK
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
+    material: YELLOW_CONCRETE
     motifs: ["LHLH", "HLHL"]
     gap-width: 2.2
-    height: 5.0
+    height: 12.0
+    height-max: 15.0
     thickness: 0.7
+    speed-mult: 1.0
+  TWIN_TUNNELS:
+    shape: MOTIF
+    display-name: "TWIN TUNNELS"
+    materials: [CYAN_CONCRETE, GRAY_CONCRETE]
+    material: CYAN_CONCRETE
+    motifs: ["H.H"]
+    gap-width: 2.4
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  TRIPLE_TUNNELS:
+    shape: MOTIF
+    display-name: "TRIPLE TUNNELS"
+    materials: [LIGHT_BLUE_CONCRETE, CYAN_CONCRETE]
+    material: LIGHT_BLUE_CONCRETE
+    motifs: ["H.H.H"]
+    gap-width: 2.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  FENCE_POST:
+    shape: MOTIF
+    display-name: "FENCE POST"
+    materials: [BROWN_CONCRETE, ORANGE_CONCRETE]
+    material: BROWN_CONCRETE
+    motifs: ["L#L"]
+    gap-width: 2.2
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  DUCK_DUCK_JUMP:
+    shape: MOTIF
+    display-name: "DUCK DUCK JUMP"
+    materials: [BLUE_CONCRETE, LIGHT_BLUE_CONCRETE]
+    material: BLUE_CONCRETE
+    motifs: ["HHL", "LLH"]
+    gap-width: 2.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  STEPPING_STONES:
+    shape: MOTIF
+    display-name: "STEPPING STONES"
+    materials: [LIME_CONCRETE, GREEN_CONCRETE]
+    material: LIME_CONCRETE
+    motifs: ["L.L.L.L"]
+    gap-width: 1.8
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.6
+    speed-mult: 1.0
+  LONG_JUMP:
+    shape: MOTIF
+    display-name: "LONG JUMP"
+    materials: [YELLOW_CONCRETE, LIME_CONCRETE]
+    material: YELLOW_CONCRETE
+    motifs: ["LLLL"]
+    gap-width: 3.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.6
+    speed-mult: 1.0
+  LONG_CROUCH:
+    shape: MOTIF
+    display-name: "LONG CROUCH"
+    materials: [GRAY_CONCRETE, CYAN_CONCRETE]
+    material: GRAY_CONCRETE
+    motifs: ["HHHH"]
+    gap-width: 3.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  CHECKERBOARD:
+    shape: MOTIF
+    display-name: "CHECKERBOARD"
+    materials: [BLACK_CONCRETE, WHITE_CONCRETE]
+    material: BLACK_CONCRETE
+    motifs: ["L#H#L", "H#L#H"]
+    gap-width: 1.9
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  HALF_OPEN:
+    shape: MOTIF
+    display-name: "HALF OPEN"
+    materials: [LIME_CONCRETE, GREEN_CONCRETE]
+    material: LIME_CONCRETE
+    motifs: ["..L", "..H", "L..", "H.."]
+    gap-width: 3.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  CHARGE_BAR:
+    shape: BAR
+    display-name: "CHARGE WALL"
+    materials: [LIGHT_BLUE_CONCRETE, WHITE_CONCRETE]
+    material: LIGHT_BLUE_CONCRETE
+    y-min: 0.0
+    y-max: 1.9
+    thickness: 0.8
+    speed-mult: 0.9
+  CHARGE_OR_GAP:
+    shape: MOTIF
+    display-name: "CHARGE OR GAP"
+    materials: [LIGHT_BLUE_CONCRETE, CYAN_CONCRETE]
+    material: LIGHT_BLUE_CONCRETE
+    motifs: [".J", "J.", "JJ.JJ"]
+    gap-width: 2.6
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  CHARGE_TOWER:
+    shape: MOTIF
+    display-name: "CHARGE TOWER"
+    materials: [PURPLE_CONCRETE, BLUE_CONCRETE]
+    material: PURPLE_CONCRETE
+    motifs: ["J.H", "H.J", "L.J"]
+    gap-width: 1.9
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  TUNNEL_5:
+    shape: TUNNEL
+    display-name: "TUNNEL"
+    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    material: GRAY_CONCRETE
+    slices: 5
+    bends: 2
+    bend-shift: 1.1
+    gap-width: 2.6
+    height: 12.0
+    height-max: 15.0
+    thickness: 5.0
+    speed-mult: 0.9
+  SNAKE_TUNNEL:
+    shape: TUNNEL
+    display-name: "SNAKE TUNNEL"
+    materials: [GREEN_CONCRETE, LIME_CONCRETE]
+    material: GREEN_CONCRETE
+    slices: 5
+    bends: 3
+    bend-shift: 0.9
+    gap-width: 2.4
+    height: 12.0
+    height-max: 15.0
+    thickness: 5.0
+    speed-mult: 0.9
+  LONG_TUNNEL:
+    shape: TUNNEL
+    display-name: "LONG TUNNEL"
+    materials: [BROWN_CONCRETE, GRAY_CONCRETE]
+    material: BROWN_CONCRETE
+    slices: 8
+    bends: 3
+    bend-shift: 1.0
+    gap-width: 2.8
+    height: 12.0
+    height-max: 15.0
+    thickness: 8.0
+    speed-mult: 0.8
+  DOUBLE_WALL:
+    shape: DOUBLE
+    display-name: "DOUBLE WALL"
+    materials: [RED_CONCRETE, ORANGE_CONCRETE]
+    material: RED_CONCRETE
+    shift: 3.2
+    slice: 0.8
+    gap-width: 3.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 4.0
+    speed-mult: 1.0
+  DEEP_WALL:
+    shape: HOLES
+    display-name: "DEEP WALL"
+    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    material: GRAY_CONCRETE
+    holes: 1
+    gap-width: 3.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 3.0
+    speed-mult: 0.9
+  PANCAKE:
+    shape: HOLES
+    display-name: "PANCAKE"
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
+    material: YELLOW_CONCRETE
+    holes: 1
+    gap-width: 3.4
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.3
+    speed-mult: 1.8
+  SNAIL:
+    shape: HOLES
+    display-name: "SNAIL"
+    materials: [BROWN_CONCRETE, GREEN_CONCRETE]
+    material: BROWN_CONCRETE
+    holes: 1
+    gap-width: 2.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 3.0
+    speed-mult: 0.6
+  SLIDER:
+    shape: SLIDER
+    display-name: "SLIDING GAP"
+    materials: [LIME_CONCRETE, CYAN_CONCRETE]
+    material: LIME_CONCRETE
+    shift: 7.0
+    gap-width: 3.2
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  SLIDER_FAST:
+    shape: SLIDER
+    display-name: "SLIDING GAP FAST"
+    materials: [RED_CONCRETE, YELLOW_CONCRETE]
+    material: RED_CONCRETE
+    shift: 9.0
+    gap-width: 3.6
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.3
+  SHRINKING:
+    shape: SHRINK
+    display-name: "SHRINKING GAP"
+    materials: [ORANGE_CONCRETE, RED_CONCRETE]
+    material: ORANGE_CONCRETE
+    start-scale: 2.6
+    gap-width: 2.4
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  SHUTTER:
+    shape: SHUTTER
+    display-name: "SHUTTER"
+    materials: [PURPLE_CONCRETE, PINK_CONCRETE]
+    material: PURPLE_CONCRETE
+    period: 8.0
+    open: 0.62
+    gap-width: 3.6
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  FLAP_FAST:
+    shape: SHUTTER
+    display-name: "FLAP FAST"
+    materials: [MAGENTA_CONCRETE, PURPLE_CONCRETE]
+    material: MAGENTA_CONCRETE
+    period: 5.0
+    open: 0.6
+    gap-width: 3.8
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  STOP_GO:
+    shape: STOPGO
+    display-name: "STOP & GO"
+    materials: [RED_CONCRETE, BLACK_CONCRETE]
+    material: RED_CONCRETE
+    holes: 1
+    gap-width: 3.2
+    creep-speed: 0.22
+    rush-speed: 2.3
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  FALLING_CEILING:
+    shape: CEILING
+    display-name: "FALLING CEILING"
+    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    material: GRAY_CONCRETE
+    start-height: 11.0
+    y-min: 1.6
+    y-max: 12.0
+    thickness: 0.8
+    speed-mult: 1.0
+  FAKE_HOLE:
+    shape: FAKE
+    display-name: "FAKE HOLE"
+    materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: WHITE_CONCRETE
+    gap-width: 3.0
+    fake-material: BLACK_CONCRETE
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  HOURGLASS:
+    shape: HOURGLASS
+    display-name: "HOURGLASS"
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
+    material: YELLOW_CONCRETE
+    gap-width: 4.0
+    waist: 1.6
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  COLOR_GATES:
+    shape: GATES
+    display-name: "COLOUR GATES"
+    materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: WHITE_CONCRETE
+    gap-width: 2.0
+    pillar: 0.8
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
     speed-mult: 1.0
 
 # ----------------------------------------------------------------------
@@ -289,6 +715,273 @@ wall-types:
 # weight = how likely; min-time/max-time = seconds into the round it can appear;
 # rotation = degrees/second the walls swing around the centre (random direction); speed-mult = extra speed.
 # ----------------------------------------------------------------------
+  # ---- Shapes cut out of a tall wall (stencil: heart, star, diamond, arrow, cross, castle, keyhole, pyramid) - walk through the door at the bottom ----
+  STENCIL_HEART:
+    shape: STENCIL
+    stencil: heart
+    display-name: "HEART"
+    materials: [PINK_CONCRETE, RED_CONCRETE, MAGENTA_CONCRETE]
+    material: PINK_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_STAR:
+    shape: STENCIL
+    stencil: star
+    display-name: "STAR"
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
+    material: YELLOW_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_DIAMOND:
+    shape: STENCIL
+    stencil: diamond
+    display-name: "DIAMOND"
+    materials: [LIGHT_BLUE_CONCRETE, CYAN_CONCRETE]
+    material: LIGHT_BLUE_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_ARROW:
+    shape: STENCIL
+    stencil: arrow
+    display-name: "ARROW"
+    materials: [LIME_CONCRETE, GREEN_CONCRETE]
+    material: LIME_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_CROSS:
+    shape: STENCIL
+    stencil: cross
+    display-name: "CROSS"
+    materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: WHITE_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_CASTLE:
+    shape: STENCIL
+    stencil: castle
+    display-name: "CASTLE"
+    materials: [GRAY_CONCRETE, BROWN_CONCRETE]
+    material: GRAY_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_KEYHOLE:
+    shape: STENCIL
+    stencil: keyhole
+    display-name: "KEYHOLE"
+    materials: [BLACK_CONCRETE, PURPLE_CONCRETE]
+    material: BLACK_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  STENCIL_PYRAMID:
+    shape: STENCIL
+    stencil: pyramid
+    display-name: "PYRAMID"
+    materials: [ORANGE_CONCRETE, YELLOW_CONCRETE]
+    material: ORANGE_CONCRETE
+    height: 13.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  # ---- Half walls, windows, growing gaps, mist, flicker, curtain ----
+  HALF_WALL:
+    shape: HALF
+    display-name: "HALF WALL"
+    materials: [GREEN_CONCRETE, LIME_CONCRETE]
+    material: GREEN_CONCRETE
+    open: NONE
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.1
+  HALF_CROUCH:
+    shape: HALF
+    display-name: "HALF + DUCK"
+    materials: [CYAN_CONCRETE, BLUE_CONCRETE]
+    material: CYAN_CONCRETE
+    open: CROUCH
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  HALF_JUMP:
+    shape: HALF
+    display-name: "HALF + JUMP"
+    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
+    material: YELLOW_CONCRETE
+    open: JUMP
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  WINDOW:
+    shape: WINDOW
+    display-name: "WINDOW"
+    materials: [WHITE_CONCRETE, LIGHT_BLUE_CONCRETE]
+    material: WHITE_CONCRETE
+    gap-width: 3.0
+    sill: 0.7
+    lintel: 3.2
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  GROWING_GAP:
+    shape: GROWING
+    display-name: "GROWING GAP"
+    materials: [LIME_CONCRETE, GREEN_CONCRETE]
+    material: LIME_CONCRETE
+    gap-width: 3.6
+    start-scale: 0.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.9
+  FLICKER:
+    shape: HIDDEN
+    display-name: "FLICKER"
+    materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: WHITE_CONCRETE
+    holes: 1
+    gap-width: 3.0
+    flicker-period: 1.1
+    flicker-on: 0.55
+    visible-within: 99.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  MIST:
+    shape: HIDDEN
+    display-name: "MIST"
+    materials: [GRAY_CONCRETE, LIGHT_GRAY_CONCRETE]
+    material: GRAY_CONCRETE
+    holes: 1
+    gap-width: 3.2
+    visible-within: 7.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 0.85
+  CURTAIN:
+    shape: TUNNEL
+    display-name: "CURTAIN"
+    materials: [PURPLE_CONCRETE, MAGENTA_CONCRETE]
+    material: PURPLE_CONCRETE
+    slices: 5
+    slice-depth: 0.4
+    spacing: 1.4
+    bends: 2
+    bend-shift: 1.6
+    gap-width: 3.0
+    height: 12.0
+    height-max: 15.0
+    thickness: 1.0
+    speed-mult: 1.0
+  # ---- Combination walls: SERIES = one behind the other, SPLIT = each half of the wall its own kind. parts = fixed pair, pool = random pair ----
+  COMBO_LOW_HIGH:
+    shape: COMBO
+    display-name: "JUMP + DUCK"
+    parts: [LOW, HIGH]
+    mode: SERIES
+    space: 2.0
+  COMBO_ARCH_SLIDER:
+    shape: COMBO
+    display-name: "ARCH + SLIDE"
+    parts: [ARCH, SLIDER]
+    mode: SERIES
+    space: 2.2
+  COMBO_HEART_HALF:
+    shape: COMBO
+    display-name: "HEART + HALF"
+    parts: [STENCIL_HEART, HALF_WALL]
+    mode: SERIES
+    space: 2.5
+  COMBO_SPLIT_LOW_NARROW:
+    shape: COMBO
+    display-name: "SPLIT: LOW | NARROW"
+    parts: [LOW, NARROW]
+    mode: SPLIT
+  COMBO_SPLIT_SLIDER_ARCH:
+    shape: COMBO
+    display-name: "SPLIT: SLIDE | ARCH"
+    parts: [SLIDER, ARCH]
+    mode: SPLIT
+  COMBO_RANDOM:
+    shape: COMBO
+    display-name: "COMBO"
+    mode: AUTO
+    pool: [NORMAL, DOUBLE_HOLE, LOW, HIGH, ARCH, NARROW, SLIDER, SHRINKING, SHUTTER, HOURGLASS, WINDOW, GROWING_GAP, HALF_WALL, STENCIL_STAR, STENCIL_DIAMOND, STENCIL_CROSS, FAKE_HOLE, WIPWAP]
+    space: 2.0
+
+  # ---- Boss walls: several hard walls close behind each other, announced with a title and a sound (boss: true) ----
+  BOSS_WALL:
+    shape: COMBO
+    display-name: "BOSS-MUUR"
+    boss: true
+    parts: [COMBO_ARCH_SLIDER, COMBO_HEART_HALF]
+    mode: SERIES
+    space: 3.0
+    speed-mult: 0.8
+  BOSS_GAUNTLET:
+    shape: COMBO
+    display-name: "BOSS: SPINNER"
+    boss: true
+    parts: [TUNNEL_5, SPINNER_WALL]
+    mode: SERIES
+    space: 3.0
+    speed-mult: 0.8
+
+  # ---- A round window with two spokes that turn and stand still on arrival; walk through the free part ----
+  SPINNER_WALL:
+    shape: SPINNER
+    display-name: "SPINNER"
+    materials: [ORANGE_CONCRETE, YELLOW_CONCRETE]
+    material: ORANGE_CONCRETE
+    radius: 3.0
+    turns: 1.5
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 0.9
+  BIG_SPINNER:
+    shape: SPINNER
+    display-name: "BIG SPINNER"
+    materials: [PURPLE_CONCRETE, MAGENTA_CONCRETE]
+    material: PURPLE_CONCRETE
+    radius: 3.8
+    turns: 2.5
+    height: 13.0
+    height-max: 15.0
+    thickness: 0.8
+    speed-mult: 1.0
+  # ---- A narrow slit that opens into a wide gate when somebody steps on the glowing plate on the platform ----
+  PLATE_WALL:
+    shape: PLATE
+    display-name: "PLATE"
+    materials: [RED_CONCRETE, ORANGE_CONCRETE]
+    material: RED_CONCRETE
+    slit: 1.4
+    gate: 4.6
+    plate-radius: 1.3
+    height: 12.0
+    height-max: 15.0
+    thickness: 0.9
+    speed-mult: 0.8
+
 patterns:
   single_hole:
     weight: 4
@@ -392,6 +1085,84 @@ patterns:
       - { type: LOW_AND_HIGH, count: 1 }
       - { type: COMB,         count: 1 }
       - { type: FAST,         count: 1 }
+  wipwap_run:
+    weight: 3
+    min-time: 6
+    steps: [ { type: WIPWAP, count: 4 } ]
+  color_gates:
+    weight: 2
+    min-time: 20
+    steps: [ { type: COLOR_GATES, count: 3 } ]
+  tunnels:
+    weight: 3
+    min-time: 14
+    steps: [ { type: TUNNEL_5, count: 3 } ]
+  snake_tunnel:
+    weight: 2
+    min-time: 28
+    steps: [ { type: SNAKE_TUNNEL, count: 2 }, { type: LONG_TUNNEL, count: 1 } ]
+  sliders:
+    weight: 3
+    min-time: 16
+    steps: [ { type: SLIDER, count: 3 } ]
+  slider_rush:
+    weight: 2
+    min-time: 35
+    steps: [ { type: SLIDER_FAST, count: 3 } ]
+  shrinking:
+    weight: 3
+    min-time: 12
+    steps: [ { type: SHRINKING, count: 3 } ]
+  shutters:
+    weight: 2
+    min-time: 22
+    steps: [ { type: SHUTTER, count: 3 }, { type: FLAP_FAST, count: 1 } ]
+  stop_and_go:
+    weight: 3
+    min-time: 14
+    steps: [ { type: STOP_GO, count: 3 } ]
+  falling_ceiling:
+    weight: 2
+    min-time: 18
+    steps: [ { type: FALLING_CEILING, count: 3 } ]
+  double_wall:
+    weight: 3
+    min-time: 16
+    steps: [ { type: DOUBLE_WALL, count: 3 } ]
+  fake_holes:
+    weight: 2
+    min-time: 20
+    steps: [ { type: FAKE_HOLE, count: 3 } ]
+  hourglass:
+    weight: 3
+    min-time: 10
+    steps: [ { type: HOURGLASS, count: 3 } ]
+  charge_run:
+    weight: 3
+    min-time: 12
+    steps: [ { type: CHARGE_OR_GAP, count: 2 }, { type: CHARGE_BAR, count: 1 }, { type: CHARGE_TOWER, count: 1 } ]
+  jump_and_duck:
+    weight: 3
+    min-time: 10
+    steps: [ { type: TWIN_TUNNELS, count: 1 }, { type: FENCE_POST, count: 1 }, { type: DUCK_DUCK_JUMP, count: 1 }, { type: STEPPING_STONES, count: 1 } ]
+  big_and_small:
+    weight: 2
+    min-time: 8
+    steps: [ { type: GIANT_GATE, count: 1 }, { type: NEEDLE, count: 1 }, { type: WIDE_PAIR, count: 1 }, { type: FIVE_SLOTS, count: 1 } ]
+  speed_and_depth:
+    weight: 2
+    min-time: 24
+    steps: [ { type: PANCAKE, count: 2 }, { type: SNAIL, count: 1 }, { type: DEEP_WALL, count: 1 } ]
+  boss_run:
+    weight: 1
+    min-time: 45
+    steps:
+      - { type: TUNNEL_5,        count: 1 }
+      - { type: DOUBLE_WALL,     count: 1 }
+      - { type: CHARGE_TOWER,    count: 1 }
+      - { type: SHUTTER,         count: 1 }
+      - { type: SLIDER,          count: 1 }
+      - { type: HOURGLASS,       count: 1 }
   warm_up_wide:
     weight: 2
     max-time: 20
@@ -401,6 +1172,74 @@ patterns:
     min-time: 40
     rotation: 5
     steps: [ { type: ARCH, count: 2 }, { type: TRIPLE, count: 1 } ]
+  stencils:
+    weight: 3
+    min-time: 14
+    steps:
+      - { type: STENCIL_HEART,   count: 1 }
+      - { type: STENCIL_STAR,    count: 1 }
+      - { type: STENCIL_DIAMOND, count: 1 }
+      - { type: STENCIL_ARROW,   count: 1 }
+  stencils_hard:
+    weight: 2
+    min-time: 30
+    steps:
+      - { type: STENCIL_CROSS,   count: 1 }
+      - { type: STENCIL_CASTLE,  count: 1 }
+      - { type: STENCIL_KEYHOLE, count: 1 }
+      - { type: STENCIL_PYRAMID, count: 1 }
+  # The boss: one huge wall made of two hard walls in a row (the title comes when it appears). Late in the round only.
+  boss_wall:
+    weight: 1
+    min-time: 60
+    steps: [ { type: BOSS_WALL, count: 1 } ]
+  boss_gauntlet:
+    weight: 1
+    min-time: 70
+    steps: [ { type: BOSS_GAUNTLET, count: 1 } ]
+  half_walls:
+    weight: 3
+    min-time: 8
+    steps: [ { type: HALF_WALL, count: 2 }, { type: HALF_CROUCH, count: 1 }, { type: HALF_JUMP, count: 1 } ]
+  windows:
+    weight: 3
+    min-time: 10
+    steps: [ { type: WINDOW, count: 3 } ]
+  growing:
+    weight: 2
+    min-time: 20
+    steps: [ { type: GROWING_GAP, count: 3 } ]
+  see_nothing:
+    weight: 2
+    min-time: 28
+    steps: [ { type: MIST, count: 2 }, { type: FLICKER, count: 2 } ]
+  curtains:
+    weight: 2
+    min-time: 22
+    steps: [ { type: CURTAIN, count: 3 } ]
+  combos:
+    weight: 4
+    min-time: 20
+    steps:
+      - { type: COMBO_RANDOM,           count: 2 }
+      - { type: COMBO_LOW_HIGH,         count: 1 }
+      - { type: COMBO_SPLIT_LOW_NARROW, count: 1 }
+  combos_hard:
+    weight: 2
+    min-time: 40
+    steps:
+      - { type: COMBO_ARCH_SLIDER,       count: 1 }
+      - { type: COMBO_HEART_HALF,        count: 1 }
+      - { type: COMBO_SPLIT_SLIDER_ARCH, count: 1 }
+      - { type: COMBO_RANDOM,            count: 2 }
+  spinners:
+    weight: 3
+    min-time: 16
+    steps: [ { type: SPINNER_WALL, count: 2 }, { type: BIG_SPINNER, count: 1 } ]
+  plates:
+    weight: 2
+    min-time: 22
+    steps: [ { type: PLATE_WALL, count: 3 } ]
 
 # ----------------------------------------------------------------------
 # Special events — temporary twists. Every number below is a parameter, so new events are just new entries.
@@ -472,4 +1311,4 @@ points:
 # ── Boots mode: everybody wears boots in the colour of their team; players within radius blocks of you show only their boots ──
 boots-mode:
   enabled: true
-  radius: 12
+  radius: 5

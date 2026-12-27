@@ -133,6 +133,14 @@ public final class LaserLogicManager extends ArcadeGameManager {
                             mirrorLabels.put(cellKey(x, y), d);
                         }
                         case FILTER -> put(cell, filterGlass(c.color));
+                        case MIXER -> {
+                            put(cell, Material.AMETHYST_BLOCK);
+                            label(x, y, "§d§l⊕" + arrow(c.dir), 0.4f);
+                        }
+                        case TELEPORTER -> {
+                            put(cell, Material.CRYING_OBSIDIAN);
+                            label(x, y, "§5§l◈ §7" + (c.pair == null ? "" : c.pair.toUpperCase(Locale.ROOT)), 0.4f);
+                        }
                         case RECEIVER -> {
                             put(cell, Material.REDSTONE_LAMP);
                             label(x, y, "§e§l◎ §7" + (c.needColor != null ? c.needColor : ""), 0.4f);
@@ -234,6 +242,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
             case "YELLOW" -> Color.YELLOW;
             case "PURPLE" -> Color.PURPLE;
             case "ORANGE" -> Color.ORANGE;
+            case "CYAN" -> Color.fromRGB(0, 210, 210);
             default -> Color.WHITE;
         };
     }
@@ -244,7 +253,9 @@ public final class LaserLogicManager extends ArcadeGameManager {
     List<PuzzleDef> loadPuzzles(List<String> problems) {
         List<PuzzleDef> out = new ArrayList<>();
         Set<String> ids = new HashSet<>();
-        for (Object o : gamePlugin.getConfig().getList("puzzles", List.of())) {
+        List<Object> all = new ArrayList<>(gamePlugin.getConfig().getList("puzzles", List.of()));
+        all.addAll(CustomPuzzles.load(CustomPuzzles.file(gamePlugin.getDataFolder())));       // the puzzles made in the editor
+        for (Object o : all) {
             if (!(o instanceof Map<?, ?> m)) { problems.add("puzzles: ongeldige regel " + o); continue; }
             PuzzleDef.Difficulty d;
             try { d = PuzzleDef.Difficulty.valueOf(String.valueOf(m.get("difficulty")).toUpperCase(Locale.ROOT)); }

@@ -30,9 +30,11 @@ public final class MobMayhemPlugin extends AbstractGamePlugin {
     private WorldCloner            worldCloner;
     private VoidWorldManager       voidWorldManager;
     private KitManager             kitManager;
+    private nl.kmc.mayhem.classes.ClassManager classManager;
     private nl.kmc.mayhem.managers.UpgradeManager upgradeManager;
     private nl.kmc.mayhem.managers.SpectatorCompass spectatorCompass;
     private MobMayhemGameManagerV2 mobMayhemV2;
+    private final nl.kmc.mayhem.managers.Elements elements = new nl.kmc.mayhem.managers.Elements();
 
     // ── AbstractGamePlugin metadata ───────────────────────────────────────────
 
@@ -58,6 +60,7 @@ public final class MobMayhemPlugin extends AbstractGamePlugin {
         worldCloner      = new WorldCloner(this);
         voidWorldManager = new VoidWorldManager(this);
         kitManager       = new KitManager(this);
+        classManager     = new nl.kmc.mayhem.classes.ClassManager(this);
         upgradeManager   = new nl.kmc.mayhem.managers.UpgradeManager(this);
         spectatorCompass = new nl.kmc.mayhem.managers.SpectatorCompass(this);
         mobMayhemV2  = new MobMayhemGameManagerV2(this, reg, stats);
@@ -109,6 +112,7 @@ public final class MobMayhemPlugin extends AbstractGamePlugin {
         if (bukkitCmd != null) { bukkitCmd.setExecutor(cmd); bukkitCmd.setTabCompleter(cmd); }
         getServer().getPluginManager().registerEvents(new MobListener(this), this);
         if (upgradeManager != null) getServer().getPluginManager().registerEvents(upgradeManager, this);
+        getServer().getPluginManager().registerEvents(classManager, this);
         if (spectatorCompass != null) getServer().getPluginManager().registerEvents(spectatorCompass, this);
     }
 
@@ -164,7 +168,10 @@ public final class MobMayhemPlugin extends AbstractGamePlugin {
     public WorldCloner            getWorldCloner()   { return worldCloner; }
     public VoidWorldManager       getVoidWorldManager() { return voidWorldManager; }
     public KitManager             getKitManager()    { return kitManager; }
+    public nl.kmc.mayhem.classes.ClassManager getClassManager() { return classManager; }
     public nl.kmc.mayhem.managers.UpgradeManager getUpgradeManager() { return upgradeManager; }
     public nl.kmc.mayhem.managers.SpectatorCompass getSpectatorCompass() { return spectatorCompass; }
+    public nl.kmc.mayhem.managers.Elements getElements() { return elements; }
+
     public MobMayhemGameManagerV2 getGameManagerV2() { return mobMayhemV2; }
 }

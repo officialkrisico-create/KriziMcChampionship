@@ -208,8 +208,11 @@ games:
   voting-enabled: true
   # Voting duration in seconds
   voting-duration: 30
-  # Number of options shown in vote
-  voting-options: 3
+  # Number of games offered at every choice moment (drawn at random from the games not played yet, new ones every time).
+  # The very last choice of the tournament offers every game that is left.
+  voting-options: 5
+  # In these tournament rounds only the team at the bottom of the standings picks the next game (the others do not vote). [] = never.
+  weakest-team-picks-rounds: [3, 4]
 
   # Available game pool
   list:
@@ -227,12 +230,6 @@ games:
       repetitions: 1
 
 
-
-    survival_games:
-      display-name: "Survival Games"
-      icon: CARROT
-      min-players: 2
-      repetitions: 1
 
     quake_craft:
       display-name: "Quake Craft"
@@ -279,12 +276,6 @@ games:
     bingo_teams:
       display-name: "Bingo Teams"
       icon: PAPER
-      min-players: 2
-      repetitions: 1
-
-    elytra_endrium:
-      display-name: "Elytra Endrium"
-      icon: ELYTRA
       min-players: 2
       repetitions: 1
 
@@ -347,6 +338,12 @@ games:
     crown_control:
       display-name: "Crown Control"
       icon: GOLDEN_HELMET
+      min-players: 2
+      repetitions: 1
+
+    bomberman:
+      display-name: "Bomberman"
+      icon: TNT
       min-players: 2
       repetitions: 1
 
@@ -449,6 +446,8 @@ announcements:
 # ----------------------------------------------------------------------
 commentary:
   enabled: true
+  # Waar de commentator spreekt: ACTIONBAR (standaard, bedekt het scherm niet), TITLE of BOTH
+  display: ACTIONBAR
   # Minimale tijd tussen twee aankondigingen (zodat het niet vol loopt)
   global-cooldown-seconds: 6
   # Zelfde speler + zelfde soort moment: pas na zoveel seconden opnieuw
@@ -466,6 +465,8 @@ cinematic:
 end-sequence:
   fan-favorite-seconds: 20
   feedback-seconds: 15
+  # How long the points heatmap and everybody's own goals stay on screen before the statsbooks (0 = no wait).
+  report-seconds: 8
 
 awards-ceremony:
   enabled: true
@@ -519,6 +520,44 @@ presenter:
 # (/kmcauto start ... end). The texts are in host.yml. Admin: /kmchost (or /kmc host).
 # -----------------------------------------------------------------------
 host:
+  # ── Host extras (all optional, none of them changes anything in the tournament) ──
+  # personality: a mood for the whole session with its own short remarks (host.yml: personalities) and voice pitch. mood: random | none | an id from host.yml.
+  personality:
+    enabled: true
+    mood: random
+    chance: 0.6                 # chance that the host adds a remark after a game intro / result / break
+  # chat-reactions: the host (or the co-host) answers certain words in the chat (host.yml: chat-reactions), never while he talks and not during a game.
+  chat-reactions:
+    enabled: true
+    in-game: false
+    cooldown-seconds: 45
+    chance: 0.5
+  # co-host: a second NPC next to the host that says every second remark. Place the host first (/kmchost setspawn); test with /kmchost cohost <text>.
+  co-host:
+    enabled: false
+    name: "&b&lKMC Co-host"
+    skin: ""
+    offset: 2.5                 # blocks to the right of the host
+  # reveal: before a game starts everybody sees "NEXT GAME" and the name uncovering letter by letter (test: /kmchost reveal <game>).
+  reveal:
+    enabled: true
+    ticks-per-letter: 4
+  # game-gestures: the host holds an item that fits the game and makes a gesture while he introduces it (games.<id>.hand / .act in host.yml override).
+  game-gestures:
+    enabled: true
+  # recap: just before the podium the host looks back on three highlights of the tournament (best performance, most game wins, biggest climb).
+  recap:
+    enabled: true
+  # trailer: /kmchost trailer <game> shows title cards (name, goal, rules, duration; games.<id>.trailer in host.yml replaces the rules).
+  trailer:
+    rules: 3
+    card-seconds: 3
+  # voice: plays a pre-recorded sound of a line when the resource pack has one. record writes every fixed line to host-voice/lines.txt;
+  # tools/host-voice/generate_host_voice.ps1 turns those into pack/sounds/host_<id>.ogg (then /kmcmusic pack build).
+  voice:
+    enabled: false
+    record: true
+    volume: 1.0
   enabled: true
   language: nl                  # language of the bubble (a text may have nl/en variants in host.yml)
   npc:
@@ -560,6 +599,7 @@ host:
   game-intros:
     enabled: true
     prestart-sections: [intro, goal, closing]       # what is said in the pre-start countdown (must fit it)
+    record: true                                    # after the intro the host names the record of the game (from /kmcgamerank) when there is one
     sections: [intro, lore, goal, rules, controls, scoring, warnings, duration, closing]   # menu / replay
     max-scoring-lines: 4
   live-announcements:
@@ -571,6 +611,8 @@ host:
       order: true
       room: true
       boss: true
+      first-blood: true         # the first kill of a game
+      first-goal: true          # the first goal of a game
       checkpoint: false         # busy: off by default
       last-standing: true
       clutch: true
@@ -680,6 +722,78 @@ live-api:
   port: 8765
   bind: "127.0.0.1"
   token: ""
+  # true: the page /scores (live standings for the audience, made for a phone) and /api/state need no token, so you can share the link.
+  # To open it to others also set bind to "0.0.0.0" and open the port in your router / host; the overlay stays behind the token.
+  public-scores: false
+
+# One kill feed and killstreak counter for every game that reports its eliminations (SkyWars, Knockout Kings ...): a line in chat for everybody
+# and a bar message at a streak milestone. Games with their own feed are skipped.
+killfeed:
+  enabled: true
+  skip-games: [quake_craft, tnt_tag, mob_mayhem]
+  streak-milestones: [3, 5, 7, 10]
+
+# Practice parkour in the lobby for the wait between games (no points; /kmcparkour setstart, addcheckpoint, setfinish; /kmcparkour top).
+# It only runs when no game is being played.
+lobby-parkour:
+  enabled: true
+  radius: 1.8        # how close to a spot you must be to touch it
+  fall-depth: 8      # falling this far below the lowest spot sends you back to the last checkpoint
+
+# The follow camera of a ghost (/kmcspec follow, then /kmcspec view chase|orbit and /kmcspec distance 2-14): a third-person camera that eases
+# towards a spot behind the player it follows (or circles him) and is pulled in by walls.
+spectator:
+  follow:
+    distance: 5.0
+    height: 2.0
+    smoothing: 0.35                  # 0 = stands still, 1 = sticks to the spot
+    orbit-degrees-per-tick: 1.5
+
+# Own music from the resource pack. Put .ogg files in plugins/KMCCore/pack/sounds/, run /kmcmusic pack build (makes pack/kmc-pack.zip with
+# the sounds as kmc:music.<name>), put the zip online (or use http://<server>:<live-api port>/pack.zip when the Live API is on) and fill in pack-url.
+# Players without the pack just hear nothing. /kmcmusic play <name> tries a track.
+music:
+  enabled: false
+  volume: 0.6
+  lobby: ""                  # track name played between the games (e.g. lobby); empty = no music there
+  games:                     # track per game id while it is played; default is used for games without their own
+    default: ""
+    # quake_craft: quake_craft
+  pack-url: ""               # where players download the pack; it is sent to them on join
+  pack-sha1: ""              # empty: read from pack/kmc-pack.sha1
+  pack-required: false
+  pack-format: 69            # pack_format of your Minecraft version; a wrong one only gives a warning in the client
+  pack-description: "KMC Tournament"
+
+# After every game the camera flies once around the best player of that game while confetti falls (more confetti for a bigger margin).
+# A cinematic route called winner-<gameId> replaces it. Turn off with enabled: false.
+winner-flyover:
+  enabled: true
+  seconds: 6
+  radius: 7
+
+# After every game the admins who are online get one line: what that game paid in total, the average and the best earner, and a warning
+# when it paid ratio-warn times more (or less) than the other games. Details: /kmcbalance report, /kmcbalance all.
+balance-report:
+  enabled: true
+  ratio-warn: 1.8
+
+# Discord: the start, the results and the standings of the tournament in a channel.
+# Create the webhook in Discord: Server Settings > Integrations > Webhooks > New Webhook > pick the channel > Copy Webhook URL.
+# Paste it below, set enabled to true and test it with /kmcauto discord.
+discord:
+  enabled: false
+  webhook-url: ""
+  username: "KMC Tournament"
+  avatar-url: ""
+  post:
+    tournament-start: true
+    round-start: true
+    game-start: true
+    game-end: true
+    standings: true        # the team standings under every game result
+    tournament-end: true
+    health-alerts: true
 
 # Clip markers: timecodes of notable moments, written to clip-markers.csv (/clip start = stream went live).
 clips:

@@ -27,6 +27,14 @@ game:
   capture-seconds: 5
   # How fast an unfinished capture drains when nobody stands in the zone (seconds per second).
   decay-per-second: 1.0
+  # Moving zones: only active-zones of the zones you set up are open at a time. Every interval-seconds one open zone closes (it loses its owner
+  # and its progress) and a closed one opens, so the fight moves over the map. The move is announced warn-seconds ahead (red = closing,
+  # green = opening). Needs more zones than active-zones.
+  rotation:
+    enabled: false
+    active-zones: 3
+    interval-seconds: 45
+    warn-seconds: 6
 
 points:
   capture: 20

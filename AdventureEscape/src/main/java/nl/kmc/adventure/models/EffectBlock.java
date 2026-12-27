@@ -23,11 +23,22 @@ public class EffectBlock {
     private final List<String>              equipment;
     private final String                    message;
     private final Sound                     sound;
+    /** Launch pad: horizontal (in the look direction) and vertical speed; both 0 = no launch. */
+    private final double launchForward, launchUp;
 
     public EffectBlock(String id, Material material, int durationSeconds,
                        List<Map<String, Object>> effects,
                        List<String> equipment,
                        String message, Sound sound) {
+        this(id, material, durationSeconds, effects, equipment, message, sound, 0, 0);
+    }
+
+    public EffectBlock(String id, Material material, int durationSeconds,
+                       List<Map<String, Object>> effects,
+                       List<String> equipment,
+                       String message, Sound sound, double launchForward, double launchUp) {
+        this.launchForward   = launchForward;
+        this.launchUp        = launchUp;
         this.id              = id;
         this.material        = material;
         this.durationSeconds = durationSeconds;
@@ -44,4 +55,7 @@ public class EffectBlock {
     public List<String> getEquipment()    { return equipment; }
     public String    getMessage()         { return message; }
     public Sound     getSound()           { return sound; }
+    public double    getLaunchForward()   { return launchForward; }
+    public double    getLaunchUp()        { return launchUp; }
+    public boolean   launches()           { return launchForward != 0 || launchUp != 0; }
 }

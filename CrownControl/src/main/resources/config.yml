@@ -34,6 +34,7 @@ crowns:
   pickup-radius: 1.8
   hits-to-steal: 3
   drop-delay-ticks: 30
+  relocate-seconds: 0   # > 0: a crown nobody carries jumps to another spot in the zone after this many seconds (3 s warning); 0 = stays
 
 points:
   hold: 10            # per carrier, per score interval

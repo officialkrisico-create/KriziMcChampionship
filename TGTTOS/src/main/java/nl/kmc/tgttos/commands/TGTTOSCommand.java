@@ -68,6 +68,14 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
                         + "Vul nu world, spawns, finish, voidy in via /tgttos editmap.");
             }
             case "editmap" -> handleEditMap(sender, args);
+            case "edit" -> {
+                if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return true; }
+                var editor = plugin.getMapEditor();
+                if (args.length < 2 || args[1].equalsIgnoreCase("stop")) {
+                    if (editor.isEditing(p)) editor.stop(p, ChatColor.GRAY + "Bewerken gestopt.");
+                    else sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos edit <id>  (maakt de map aan als die er nog niet is)");
+                } else editor.start(p, args[1].toLowerCase().replace(' ', '_'));
+            }
             case "commit" -> {
                 if (args.length < 2) { sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos commit <id>"); return true; }
                 String id = args[1];
@@ -201,6 +209,7 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
     private void usage(CommandSender s) {
         s.sendMessage(ChatColor.GOLD + "=== TGTTOS ===");
         s.sendMessage(ChatColor.YELLOW + "/tgttos start | stop | status | reload");
+        s.sendMessage(ChatColor.YELLOW + "/tgttos edit <id> " + ChatColor.GRAY + "- map-editor met gereedschappen in je hotbar (spawns, checkpoints, finish, void, opslaan)");
         s.sendMessage(ChatColor.YELLOW + "/tgttos createmap <id> <display name>");
         s.sendMessage(ChatColor.YELLOW + "/tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name> [val]");
         s.sendMessage(ChatColor.YELLOW + "/tgttos commit <id> | deletemap <id> | listmaps");
@@ -210,12 +219,12 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
         if (args.length == 2 && args[0].equalsIgnoreCase("chaos")) return List.of("fog");
         if (args.length == 1) {
-            return List.of("start", "stop", "createmap", "editmap", "commit",
+            return List.of("start", "stop", "createmap", "edit", "editmap", "commit",
                     "deletemap", "listmaps", "status", "chaos", "reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         }
-        if (args.length == 2 && (args[0].equalsIgnoreCase("editmap")
+        if (args.length == 2 && (args[0].equalsIgnoreCase("editmap") || args[0].equalsIgnoreCase("edit")
                 || args[0].equalsIgnoreCase("commit") || args[0].equalsIgnoreCase("deletemap"))) {
             return plugin.getMapManager().getMaps().keySet().stream()
                     .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))

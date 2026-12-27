@@ -11,6 +11,9 @@ common:
   no-permission: "&cJe hebt hier geen toestemming voor."
 
 vote:
+  team-picks: "&6[KMC] &eTeam {0} &estaat onderaan en kiest de volgende game!"
+  team-picks-you: "&aJouw team kiest! Stem in het menu."
+  not-your-turn: "&cNu kiest team {0}; jij hoeft niet te stemmen."
   confirm: "&a✔ Je hebt gestemd op &e{0}&a!"
 
 scoreboard:
@@ -22,6 +25,9 @@ scoreboard:
   your-points: "&b&lJouw Punten: &e{0}"
 
 game:
+  rejoin-ghost: "&7Je was weg tijdens de game en kijkt nu mee tot hij voorbij is."
+  mvp-title: "&6&l★ MVP ★"
+  mvp-sub: "&eJij was de MVP van deze game!"
   overtime:
     title: "&c&lVERLENGING!"
     sub: "&7Gelijke stand — de beslissing valt nu"
@@ -186,6 +192,9 @@ commentary:
 
 # ── TNT Tag ───────────────────────────────────────────────────────────────────
 tnt:
+  use-powerup-first: "&cGebruik eerst je huidige powerup (rechtsklik)!"
+  shield-title: "&e&lSHIELD"
+  shield-sub: "&7Blokkeert de volgende TNT-overdracht"
   intro:
     title: "&c&lTNT TAG"
     sub: "&eOverleef. Ontsnap. Explodeer niet."
@@ -304,54 +313,75 @@ fmc:
     quali: "&eQualifying"
     item: "&7Item: &f{0}"
 
-# ── Survival Games ────────────────────────────────────────────────────────────
-sg:
-  grace:
-    start: "&a&l[SG] &eGrace period: &f{0}s &7— verzamel loot, niemand kan geraakt worden."
-    title: "&a&lGRACE PERIOD"
-    sub: "&7PvP begint over &f{0}s"
-    over: "&c&l[SG] &eDe grace period is voorbij — PvP is actief!"
-  pvp:
-    title: "&c&lPVP ACTIEF"
-    sub: "&7Succes!"
-  bloodbath: "&c&l[SG] &eBloodbath gestart — PvP is actief!"
-  stocked: "&6[SG] &e{0} kisten gevuld."
-  restock: "&6[SG] &eDe kisten zijn opnieuw gevuld! &7({0})"
-  feast:
-    chat: "&6&l🍗 THE FEAST &eis verschenen bij de cornucopia — topspul, kom en haal het!"
-    title: "&6&l🍗 THE FEAST"
-    sub: "&eTop-loot bij de cornucopia!"
-  drop:
-    chat-incoming: "&5&l📦 SUPPLY DROP &7landt over &e{2}s &7bij &fX {0}&7, &fZ {1}&7 — zoek de lichtstraal!"
-    chat-landed: "&5&l📦 De supply drop is geland bij &fX {0}&7, &fZ {1}&7!"
-    chat-opened: "&5📦 &f{0} &7was er als eerste bij en opende de supply drop."
-    incoming:
-      title: "&5&l📦 SUPPLY DROP"
-      sub: "&7Er komt epische loot uit de lucht!"
-  event:
-    refill-chat: "&9&l⚡ CORNUCOPIA REFILL &7— &f{0} &7kisten zijn opnieuw gevuld!"
-    refill:
-      title: "&9&l⚡ CORNUCOPIA REFILL"
-      sub: "&7De zeldzame kisten zijn bijgevuld"
-  intro-sub: "&eLaatste overlevende wint"
-  tut:
-    "1": "&7Graai spullen uit de cornucopia en omliggende kisten."
-    "2": "&7De wereldgrens sluit langzaam richting het midden."
-    "3": "&7Laatste speler die overleeft wint!"
-
 # ── Gedeelde start-flow ───────────────────────────────────────────────────────
+auto:
+  skip-presentation: "&6[KMC] &7Presentatie overgeslagen door een admin."
+  start-in: "&6[KMC] &eToernooi start over &6{0}&e!"
+  repeat-done: "&6[KMC] &e{0} &7— spel &e{1}&7/&e{2} &7klaar. Volgende start zo..."
+  midbreak: "&6&l[KMC] &eHalverwege het toernooi! &7Pauze van &f{0}&7 — een admin kan hem overslaan met &e/kmcauto skip&7."
+  finale-unconfigured: "&e[KMC] &7De finale-game &e{0} &7is niet geconfigureerd ({1}) — het toernooi eindigt op punten."
+  rerun: "&6&l[KMC] &e{0} &7wordt opnieuw gespeeld — punten van deze game zijn teruggedraaid."
+  break-skipped: "&6[KMC] &7Pauze overgeslagen door een admin."
+  pause-queued: "&6[KMC] &ePauze aangevraagd — het toernooi pauzeert na deze game."
+  paused: "&6[KMC] &eHet toernooi is gepauzeerd door een admin. &7(hervatten: &e/resume&7)"
+  resumed: "&6[KMC] &aHet toernooi gaat verder."
+  intermission: "&6[KMC] &eTussenpauze! Volgende game start over &6{0} &eseconden."
+  no-game: "&c[KMC] Geen game beschikbaar! Automatisering en toernooi gestopt."
+  game-skipped: "&e[KMC] &7Game &e{0} &7is niet geconfigureerd{1}. Overslaan..."
+  none-configured: "&c[KMC] Geen enkele game is correct geconfigureerd! Automatisering en toernooi gestopt."
+  none-configured-hint: "&7Controleer de setup via &e/kmcsetup &7of &e/kmcvalidate &7en probeer opnieuw."
+  surprise: "&d&l✦ DE VERRASSINGSGAME IS: &f&l{0} &d&l✦"
+  game-starts: "&6[KMC] &a{0} &estart over &6{1} &eseconden!"
+  repetition: "&6[KMC] &e{0} &7— spel &e{1}&7/&e{2}"
+  top-players: "&e&lTop Spelers &7— {0}"
+  no-data: "&7Geen data beschikbaar."
+  player-line: "  {0} &f{1} &8- &e{2} punten"
+  top-teams: "&e&lTop Teams &7— {0}"
+  no-teams-active: "&7Geen teams actief."
+  team-line: "  {0} {1} &8- &e{2} punten"
+  overall-title: "&d&l🏆 TOTAAL TOERNOOI KLASSEMENT 🏆"
+  no-teams-registered: "&7Geen teams geregistreerd."
+  top-players-total: "&d&lTOP SPELERS (totaal)"
+  player-total-line: "  &7#{0} &f{1}{2} &8- &e{3}"
+
+parkour:
+  started: "&a▶ Parkour gestart! &7({0} checkpoints)"
+  checkpoint: "&b✔ Checkpoint {0}/{1} &7— {2}"
+  fell: "&cGevallen — terug naar het laatste checkpoint"
+  time: "&7⏱ {0}"
+  finish: "&a&lFINISH!"
+  record: "&f{0} &6— nieuw record!"
+  no-record: "&f{0} &7(beste {1})"
+  broadcast: "&6[Parkour] &e{0} &7zet {1} neer op de lobby-parkour!"
+  stopped: "&7Parkour gestopt"
+
+winner:
+  champions: "&6&l🏆 KAMPIOENEN"
+  mvp-title: "&b&l★ TOURNAMENT MVP ★"
+  mvp-sub: "&eJij was de beste van het toernooi!"
+
 flow:
   starting: "&7Game start..."
   get-ready: "&7Maak je klaar..."
 
 # ── Adventure Escape ──────────────────────────────────────────────────────────
 ae:
+  shortcut: "&d⚡ Shortcut! &7{0} checkpoint(s) overgeslagen, volgende: &e{1}"
+  race-start: "&6[Adventure Escape] &eRace start over &6{0} &eseconden!"
+  race-go: "&a&l[Adventure Escape] &eGO! &7Wees de eerste over de finishlijn!"
+  race-time-up: "&c[Adventure Escape] &eTijd is op!"
+  race-finish: "&6[Adventure Escape] &e{0} &bfinisht als &6#{1} &7({2})"
+  result-title: "&6&lAdventure Escape — Uitslag"
+  result-line: "  {0} &f{1} &8- &e{2} punten &8({3})"
+  result-dnf: "  &7DNF &f{0} &8- &e{1} punten"
+  fastest-lap: "&6&l⏱ Snelste ronde: &e{0} &7({1}, +{2} bonus)"
+  team-avg: "&6&l✦ Team {0} &7team-avg #{1} &8({2} avg) &e+{3} voor het team"
   intro-sub: "&aRace door de puzzel-route"
   tut:
-    "1": "&a&l» &fRace door de puzzel-ontsnappingsroute."
-    "2": "&a&l» &fRaak checkpoints om je voortgang te bewaren."
-    "3": "&a&l» &fBuiten de route? Je respawnt bij je laatste checkpoint."
-    "4": "&a&l» &fAls eerste alle rondes voltooien wint!"
+    "1": "&a&l» &fRen meerdere rondes over het parcours: wie als eerste alle rondes af heeft, wint."
+    "2": "&a&l» &fHaal de checkpoints in volgorde; elke ronde telt pas als je ze allemaal hebt."
+    "3": "&a&l» &fStap op gekleurde blokken voor een effect: snelheid, springen, elytra, dolfijn en meer."
+    "4": "&a&l» &fValt of mis je een stuk? Het sleutel-item brengt je terug naar je laatste checkpoint."
   go-sub: "&eDe race is begonnen!"
   time-up: "&c[Adventure Escape] &eTijd om!"
   finished: "&6[Adventure Escape] &e{0} &bfinishte als #{1} &7({2})"
@@ -493,40 +523,24 @@ bp:
 
 
 
-# ── Elytra Endrium ────────────────────────────────────────────────────────────
-ee:
-  intro-sub: "&6Vlieg door alle checkpoints"
-  tut:
-    "1": "&6&l» &fVlieg door alle checkpoints in volgorde."
-    "2": "&6&l» &fGebruik boost-hoepels voor extra snelheid."
-    "3": "&6&l» &fCrash je? Je respawnt bij je laatste checkpoint."
-    "4": "&6&l» &fAls eerste alle checkpoints halen wint!"
-  go:
-    title: "&a&lGO!"
-    sub: "&eVlieg door de hoepels!"
-  cp-reached: "&b✔ {0} &7(+{1} ptn)"
-  finished: "&6[Elytra] &e{0} &bfinishte als #{1} &7({2}, +{3} ptn)"
-  time: "&7Tijd: {0}"
-  grace: "&6[Elytra] &7De anderen hebben nog &f{0}s &7om te finishen!"
-  time-up: "&6[Elytra] &eTijd om — einde race!"
-  crash:
-    title: "&c&lCrash!"
-    sub: "&7Respawnen..."
-  return:
-    name: "&b&lTerug naar vorig checkpoint"
-    lore1: "&7Rechtsklik: vlieg weer vanaf je laatste checkpoint"
-    lore2: "&8Geen straf, wel 3s wachttijd"
-    done: "&b↩ Terug bij {0}"
-  start: "de start"
-
 # ── Hole in the Wall ──────────────────────────────────────────────────────────
 hitw:
+  boss-title: "&4&lBOSS-MUUR"
+  boss-sub: "&c{0} &7- twee muren achter elkaar!"
+  charged: "&b⬆ &lGeladen sprong! &7Spring nu (een blok hoger)"
+  orb:
+    speed: "&b⚡ Snelheid!"
+    leap: "&a⬆ Hoge sprong!"
+    slowmo: "&d⏱ Slow-motion: de muren gaan trager!"
+    slowmo-other: "&d⏱ {0} pakte slow-motion!"
   intro-sub: "&6Ga door het gat in de muur"
   tut:
     "1": "&6&l» &fMuren komen op je af — ga door het gat!"
     "2": "&6&l» &eLage muur: &fspring eroverheen.  &bHoge muur: &fsneak eronderdoor."
     "3": "&6&l» &fEen muur duwt je mee naar de rand — wie van het platform valt, is eruit."
     "4": "&6&l» &fDe muren worden steeds sneller. Overleef zo lang mogelijk!"
+    "5": "&6&l» &bBlijf een seconde gebukt: je krijgt een &lgeladen sprong&b, één sprong een blok hoger (voor de hoge balken)."
+    "6": "&6&l» &fBij de &lkleurpoorten&f gaat alleen de poort in jouw teamkleur open."
   round-sub: "&7Ronde &f{0}&7/&f{1}"
   go:
     title: "&a&lGO!"
@@ -561,6 +575,25 @@ hitw:
 
 # ── Mob Mayhem ────────────────────────────────────────────────────────────────
 mm:
+  class:
+    title: "Kies je klasse"
+    picked: "&aJe koos &f{0}"
+    you-are: "&7Jouw klasse: {0}"
+    tank:
+      name: "&6&lTANK"
+      desc1: "&7Veel harten, een schild en zware kleding."
+      desc2: "&7Houdt de mobs bezig voor de rest."
+    healer:
+      name: "&a&lHEALER"
+      desc1: "&7Heelt je team om zich heen."
+      desc2: "&7Heilstaf: een grote heal om de 25 seconden."
+    gunner:
+      name: "&b&lSCHUTTER"
+      desc1: "&7Sterke boog, pijlen die terugkomen."
+      desc2: "&7Minder harten, dus blijf achter de tank."
+    staff: "&a&lHeilstaf &7(rechtsklik)"
+    staff-used: "&aJe heelde {0} spelers"
+    staff-cooldown: "&cHeilstaf nog {0}s"
   intro: "&4&l[Mob Mayhem] &eOverleef de golven! Het team dat het langst standhoudt wint!"
   intro-sub: "&cOverleef de golven"
   tut:
@@ -642,6 +675,8 @@ mm:
     resistance: "Weerstand"
     absorption: "Absorptie"
     instant_health: "Genezing"
+    fire_element: "Vuur-element"
+    ice_element: "IJs-element"
 
 # ── Skybound Sprint (de voormalige Parkour Warrior) ───────────────────────────
 sprint:
@@ -658,6 +693,8 @@ sprint:
     sub: "&7{0} checkpoints, in volgorde"
   cp-title: "&bCheckpoint {0}/{1}"
   cp: "&b✔ Checkpoint {0}/{1} &8| &f{2}"
+  split: "&7Split &f{0} &8({1}&8)"
+  split-first: "&7Split &f{0} &8(eerste keer)"
   cp-order: "&c✘ Eerst checkpoint {0}!"
   finish-missing: "&c✘ Je mist nog {0} checkpoint(s) voordat je mag finishen!"
   finished: "&b&l[Sprint] &e{0} &bfinisht als &6#{1} &7({2})"
@@ -778,6 +815,7 @@ maze:
   timed-closed: "&6De poort is weer dicht."
   secret-open: "&7De gekraste muur brokkelt af."
   gate-open: "&3[Maze] &aPoort {0} is open! &7({1}/{2})"
+  exit-locked: "&cDe uitgang is nog dicht: los eerst poort {0} op."
   gate-open-title: "&aPoort {0} open"
   plates-hold: "&aHoud vast... {0}%"
   bonus-found: "&e★ Geheime kamer gevonden!"
@@ -801,6 +839,12 @@ maze:
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
+  bounty:
+    set: "&6&l☠ BOUNTY &e{0} &7staat op een streak van &e{1}&7: wie hem doodt krijgt de bounty!"
+    claimed: "&6&l☠ &e{0} &7pakte de bounty van &e{1} &6(+{2})"
+  shield-saved: "&b🛡 Je shield ving de treffer op!"
+  shield-enemy: "&b🛡 {0} had een shield!"
+  killcam: "&c☠ &7Je wordt bekeken door... &e{0}"
   round:
     end:
       title: "&6&lRONDE {0} VOORBIJ"
@@ -898,9 +942,37 @@ spleef:
     free_dig: "&6⛏ Gratis graven voor {0} seconden!"
     speed: "&bSpeed voor {0} seconden!"
     jump: "&dSprongboost voor {0} seconden!"
+    bomb: "&c💣 Vloerbom! Rechtsklik op de vloer om een stuk weg te blazen."
+  bomb-name: "&c&lVloerbom"
+  bomb-use: "&7Rechtsklik op de vloer"
+  bomb-no-target: "&cRicht op de vloer (binnen bereik)!"
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
+  kit:
+    title: "Kies je kit"
+    picked: "&aJe koos &f{0}"
+    you-got: "&7Jouw kit: {0}"
+    knight:
+      name: "&6&lRIDDER"
+      desc1: "&7Stenen zwaard en maliënkolder."
+      desc2: "&7Klaar voor een gevecht van dichtbij."
+    archer:
+      name: "&b&lBOOGSCHUTTER"
+      desc1: "&7Een boog met Power I en pijlen."
+      desc2: "&7Raak je tegenstanders vanaf een ander eiland."
+    builder:
+      name: "&e&lBOUWER"
+      desc1: "&7Twee extra stapels blokken en een houweel."
+      desc2: "&7Bouw sneller bruggen dan de rest."
+    scout:
+      name: "&a&lVERKENNER"
+      desc1: "&7Een enderpearl en laarzen met Feather Falling."
+      desc2: "&7Snel naar het midden, zonder valschade."
+    medic:
+      name: "&d&lMEDIC"
+      desc1: "&7Gouden appels."
+      desc2: "&7Overleef een gevecht langer."
   intro-sub: "&eLaatste team dat overblijft wint"
   tut:
     "1": "&7Open kisten op je eigen eiland — geen PvP tot de start."
@@ -926,6 +998,19 @@ tgttos:
   team-bonus: "&b&lTEAM-BONUS &7— het hele team is klaar! &8(&b+{0}&8 ptn voor het team)"
   map: "&e&l[TGTTOS] &eMap &6{0}&e/&6{1} &7— &b{2}"
   map-rule: "&7De map eindigt &e{0} &7nadat &e{1}% &7gefinisht is."
+  twist:
+    speed: "&b⚡ Twist: SNEL &7— iedereen heeft Speed op deze map!"
+    leap: "&a⬆ Twist: SPRING &7— je springt hoger op deze map!"
+    feather: "&f🪶 Twist: VEER &7— je valt zacht op deze map!"
+    dark: "&8🌑 Twist: DUISTER &7— het wordt donker op deze map!"
+    heavy: "&6⚓ Twist: ZWAAR &7— iedereen is trager op deze map!"
+  twist-title:
+    speed: "&b&l⚡ SNEL"
+    leap: "&a&l⬆ SPRING"
+    feather: "&f&l🪶 VEER"
+    dark: "&8&l🌑 DUISTER"
+    heavy: "&6&l⚓ ZWAAR"
+  twist-sub: "&7Een twist voor deze map"
   fog: "&8&l🌫 FOG OF WAR &7— je ziet nu maar een klein stukje voor je!"
   fog-sub: "&7Beperkt zicht deze map!"
   half: "&e&l⚡ DE HELFT VAN HET VELD IS GEFINISHT!"
@@ -1013,6 +1098,10 @@ awards:
     name: "&a&l🥇 MEESTE GAME-OVERWINNINGEN"
     desc: "&7De meeste games als beste speler afgesloten."
     value: "&e{0} games"
+  improved:
+    name: "&a&l📈 MEEST VERBETERD"
+    desc: "&7Het sterkst gestegen van de eerste naar de tweede helft van het toernooi."
+    value: "&e+{0} punten per game"
   consistent:
     name: "&b&l≈ MEEST CONSISTENT"
     desc: "&7De minste uitschieters tussen games."
@@ -1231,6 +1320,10 @@ story:
   champion: "Event #{1} is voorbij — {0} gaat met de beker naar huis!"
 
 spectator:
+  view-set: "&7Camera: &f{0}"
+  view-usage: "&7Gebruik: &e/kmcspec view chase&7 (achter de speler) of &e/kmcspec view orbit&7 (cirkelend)"
+  distance-set: "&7Cameraafstand: &f{0} blokken"
+  distance-usage: "&7Gebruik: &e/kmcspec distance <2-14>"
   hint: "&7Klik hier of typ &e/kmcspec&7 voor het teleportmenu, &e/kmcspec follow&7 om iemand te volgen."
   not-spectating: "&7Je kijkt nu niet mee als toeschouwer."
   compass:
@@ -1265,6 +1358,13 @@ arcade:
     sub-out: "&7Je ligt eruit tot het einde van de ronde"
 
 knockout:
+  power:
+    spawned: "&bEen power-up ligt op het platform: &f{0}"
+    got: "&aJe pakte &f{0} &7({1}s)"
+    speed: "SNELHEID"
+    jump: "SPRONG"
+    heavy: "ZWAAR"
+    punch: "KRACHTSLAG"
   intro-sub: "&cSla ze van het platform"
   tut:
     "1": "&c&l» &fSla je tegenstanders met je stok van het platform."
@@ -1277,6 +1377,7 @@ knockout:
     holding: "&6♛ Heuvel: &e+{0} punten"
     contested: "&c⚔ De heuvel is betwist!"
     free: "&8vrij"
+    moved: "&6♛ De heuvel is verplaatst!"
     contested-short: "&cbetwist"
   kill: "&c✔ Je hebt {0} eruit geslagen"
   round:
@@ -1403,6 +1504,7 @@ laser:
   result-line: "  &7#{0} {1} &8— &e{2} ptn &8| &7{3} puzzels (&a{4}&7/&e{5}&7/&c{6}&7), gem. {7}s, {8} hints"
 
 blockball:
+  replay: "&e&l⏪ HERHALING"
   intro-sub: "&aSchop de bal in het doel"
   tut:
     "1": "&a&l» &fJe team speelt 4 tegen 4: schop de bal in het doel van de tegenstander."
@@ -1454,6 +1556,32 @@ blockball:
   result-line: "  &7#{0} {1} &8— &e{2} ptn &8| &7{3}/{4} gewonnen, doelsaldo {5}-{6}"
 
 dungeon:
+  relic:
+    owned: "Je relics ({0})"
+    click: "Klik om te kiezen (één per kamer)"
+    taken: "Al gekozen"
+    picked: "&d✦ &f{0} &7koos de relic &d{1}&7!"
+    iron_heart:
+      name: "Ijzeren Hart"
+      desc: "+25 teamgezondheid"
+    thick_skin:
+      name: "Dikke Huid"
+      desc: "15% minder schade voor het team"
+    second_wind:
+      name: "Tweede Adem"
+      desc: "Een extra leven"
+    lucky_coin:
+      name: "Gelukspenning"
+      desc: "15% meer punten per kamer"
+    hourglass:
+      name: "Zandloper"
+      desc: "20% meer tijd in elke kamer"
+    feather:
+      name: "Veer"
+      desc: "Val- en void-schade gehalveerd"
+    greedy_hands:
+      name: "Gulzige Handen"
+      desc: "Dubbele munten uit kamers"
   intro-sub: "&5Draft je route door de dungeon"
   tut:
     "1": "&5&l» &fElk team loopt zijn eigen dungeon. Na elke kamer kies je de volgende uit een paar opties."
@@ -1546,6 +1674,9 @@ dungeon:
     boss: "&7Baas &c{0} HP"
 
 zonezero:
+  rot:
+    warn: "&d&l» &fZone &e{0}&f sluit over &e{2}s&f, zone &a{1}&f gaat open!"
+    now: "&d&l» &fZone &c{0}&f is dicht, zone &a{1}&f is open."
   intro-sub: "&5Verover zones, bezit er zoveel mogelijk"
   tut:
     "1": "&5&l» &fOver de hele map liggen zones. Ze zijn de hele ronde open."
@@ -1565,7 +1696,44 @@ zonezero:
     mine: "&7Jouw zones &a{0}&7/&f{1} &8(&e{2}&7/s&8)"
     team: "{0} &f{1} &8(&e{2}&7/s&8)"
 
+killfeed:
+  line: "&c☠ &7{0} &8← &e{1}"
+  env: "&c☠ &7{0} &8is uitgeschakeld"
+  streak-tag: " &6🔥 {0}"
+  streak: "&6🔥 &e{0} &6staat op een reeks van &c{1} &6eliminaties!"
+
+bomberman:
+  intro-sub: "&cZet bommen neer, blijf als laatste staan"
+  tut:
+    "1": "&c&l» &fKlik met rechts met het vuurbolletje om een bom neer te zetten; hij ontploft na ongeveer 3 seconden."
+    "2": "&c&l» &fDe vlammen gaan in een kruis: pilaren stoppen ze, kratten breken. Wie in een vlam staat, is eruit."
+    "3": "&c&l» &fUit kratten komen powerups: extra bom, groter bereik, meer snelheid."
+    "4": "&c&l» &fHet laatste team dat nog staat wint!"
+  item: "&c&lBOM &7(rechtsklik)"
+  no-bombs: "&cAl je bommen liggen al ({0})"
+  pick:
+    bomb: "&e💣 Extra bom! &7Je kunt nu {0} bommen leggen"
+    fire: "&6🔥 Groter bereik! &7Je bom reikt nu {1} cellen"
+    speed: "&b⚡ Sneller!"
+    shield: "&9🛡 Schild! &7Je overleeft één vlam"
+    pierce: "&d➶ Doorboor-bom! &7Je volgende bom brandt dwars door kratten"
+  shield-broke: "&9🛡 Je schild ving de vlam op!"
+  out: "&c☠ &e{0} &7is opgeblazen"
+  out-by: "&c☠ &e{0} &7is opgeblazen door &e{1}"
+  results: "&c&l═══ Bomberman — uitslag ═══"
+  result:
+    alive: "&a{0}. &f{1} &7— nog in leven, {2} opgeblazen, {3} kratten"
+    out: "&7{0}. &f{1} &7— {2} opgeblazen, {3} kratten"
+  sb:
+    time: "&7Tijd &f{0}"
+    alive: "&7Over &a{0}&7/&f{1}"
+    stats: "&7Bommen &e{0} &7· bereik &6{1}"
+    kills: "&7Opgeblazen &c{0} &7· kratten &f{1}"
+    top-alive: "&a{0} &c{1}"
+    top-out: "&8{0} &c{1}"
+
 crown:
+  moved: "&6♛ Een kroon is verplaatst!"
   intro-sub: "&6Pak de kroon en houd hem vast"
   tut:
     "1": "&6&l» &fEr liggen meerdere kronen in de arena: loop erheen om er een op te zetten."
@@ -1627,3 +1795,72 @@ crown:
     double: "&6Double Down &e{0}s"
     bounty: "&cBounty op {0}"
     you: "&7Jouw bijdrage &f{0}"
+
+# ── Statistieken over toernooien heen: ranglijst en records per game, vrienden, doelen, vergelijken, heatmap, export ──
+sx:
+  by: "van {0}"
+  unknown-player: "&cSpeler &f{0}&c is niet gevonden."
+  players-only: "&cDit commando is voor spelers."
+  new-pb: "&a&l★ &fNieuw persoonlijk record in &e{0}&f: &a{1} ptn &7(was {2})"
+  new-record: "&6&l★ &eNIEUW RECORD in {0}&f: &6{1} &fmet &e{2} ptn &7(was {3}{4})"
+  rank-overview: "&6&l» &fRecords per game &7(alle toernooien)"
+  rank-overview-line: "  &f{0} &8— &6{1} &8(&e{2} ptn&8)"
+  rank-usage: "&7Gebruik &e/kmcgamerank <game> &7voor de ranglijst van één game."
+  rank-unknown: "&cOnbekende game: &f{0}"
+  rank-empty: "&7Niemand heeft {0} nog gespeeld."
+  rank-header: "&6&l» &fRanglijst &e{0} &7(alle toernooien, totaal aantal punten)"
+  rank-record: "  &6★ Record: &f{0} &8— &e{1} ptn in één game"
+  rank-line: "  &7#{0} {1} &8— &e{2} ptn &8(&7{3}x gespeeld, beste {4}&8)"
+  my-header: "&6&l» &fPersoonlijke records van &e{0}"
+  my-empty: "&7{0} heeft nog geen game gespeeld."
+  my-line: "  &f{0} &8— &ebeste {1} ptn &8(&7totaal {2} in {3}x&8){4}"
+  compare-usage: "&cGebruik: /kmccompare <speler> [tweede speler]"
+  compare-header: "&6&l» &e{0} &7vs &e{1}"
+  compare-row: "  &7{0}: &f{1} &8| &f{2}"
+  compare-games: "&7Games die jullie allebei speelden (beste resultaat):"
+  compare-game-line: "  &f{0} &8— &e{1} &8vs &e{2}"
+  compare:
+    points: "Punten"
+    wins: "Gewonnen games"
+    kills: "Kills"
+    games: "Gespeelde games"
+    gold: "Gouden medailles"
+    medals: "Medailles totaal"
+    titles: "Titels"
+  friend-usage: "&cGebruik: /kmcfriend <add|remove|list> [speler]"
+  friend-added: "&a{0} staat nu op je vriendenlijst."
+  friend-removed: "&7{0} staat niet meer op je vriendenlijst."
+  friend-not: "&c{0} staat niet op je vriendenlijst."
+  friend-self: "&cJe kunt jezelf niet toevoegen."
+  friend-already: "&c{0} staat al op je lijst."
+  friend-full: "&cJe vriendenlijst zit vol."
+  friend-none: "&7Je hebt nog geen vrienden. Voeg er een toe met &e/kmcfriend add <speler>&7."
+  friend-header: "&6&l» &fJe vrienden &7({0})"
+  friend-line: "  {0} &8— {1} &8| &e{2} ptn"
+  friend-online: "&a● &f{0} &7is online gekomen."
+  goal-usage: "&cGebruik: /kmcgoal <list|set <points|wins|podiums|best> <aantal>|remove <soort>|clear>"
+  goal-unknown-kind: "&cOnbekende soort. Kies uit: points, wins, podiums, best."
+  goal-bad-target: "&cKies een aantal tussen 1 en 100000."
+  goal-too-many: "&cJe kunt maximaal 4 doelen tegelijk hebben."
+  goal-set: "&a✔ Doel gezet: &f{0} &7— &e{1}"
+  goal-removed: "&7Doel &f{0}&7 verwijderd."
+  goal-cleared: "&7Al je doelen zijn gewist."
+  goal-none: "&7Je hebt nog geen doelen voor dit toernooi."
+  goal-header: "&6&l» &fJe doelen voor dit toernooi"
+  goal-line: "  {0} &f{1} &7{2}/{3} {4}"
+  goal-reached: "&a&l✔ DOEL BEHAALD! &f{0}: &e{1}"
+  goal:
+    kind:
+      points: "Punten in dit toernooi"
+      wins: "Games winnen"
+      podiums: "Top-3 plekken in een game"
+      best: "Punten in één game"
+  heat-header: "&6&l» &fPunten-heatmap &7(rij = team, kolom = game)"
+  heat-empty: "&7Er is in dit toernooi nog geen game gespeeld."
+  heat-legend: "&7Hoe warmer het vakje, hoe meer punten dat team in die game haalde."
+  export-done: "&a✔ Je profiel is opgeslagen als &f{0}&a."
+  export-link: "&7Ophalen kan op &fhttp://<server>:{0}/export/{1}.pdf &7(token nodig als die is ingesteld)."
+  export-failed: "&cExporteren mislukt: {0}"
+
+hostx:
+  reveal-title: "&8VOLGENDE GAME"

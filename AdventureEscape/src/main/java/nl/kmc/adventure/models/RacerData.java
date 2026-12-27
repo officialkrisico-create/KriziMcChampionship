@@ -116,6 +116,21 @@ public class RacerData {
 
     public enum CheckpointResult { OK, ALREADY_PASSED, OUT_OF_ORDER }
 
+    public enum ShortcutResult { TAKEN, WRONG_POSITION, NOT_A_SKIP }
+
+    /**
+     * Runs through a shortcut gate: when the racer has just passed checkpoint {@code from} (0 = he is at the start of the lap), the checkpoints
+     * {@code from + 1 .. to - 1} are credited and the next one he needs is {@code to}. A gate that skips nothing, or one taken from anywhere else
+     * in the order, changes nothing.
+     */
+    public ShortcutResult takeShortcut(int from, int to) {
+        if (to - from < 2) return ShortcutResult.NOT_A_SKIP;
+        if (lastCheckpointIndex != from) return ShortcutResult.WRONG_POSITION;
+        for (int i = from + 1; i < to; i++) checkpointsThisLap.add(i);
+        lastCheckpointIndex = to - 1;
+        return ShortcutResult.TAKEN;
+    }
+
     // ---- Getters ---------------------------------------------------
 
     public UUID    getUuid()            { return uuid; }

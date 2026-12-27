@@ -217,7 +217,7 @@ public final class TestArenaCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§e/kmctest <game> §7— test een game met zíjn arena, in zijn eigen void-wereld (heeft hij er nog geen: dan wordt een testarena gebouwd)");
         sender.sendMessage("§e/kmctest <game> rebuild [confirm] §7— een nieuwe testarena bouwen (een eigen arena wordt eerst als backup bewaard)");
         sender.sendMessage("§e/kmctest all confirm §7— testarena's voor alle games zonder arena");
-        sender.sendMessage("§7Je mag korte namen gebruiken: §fsg §7voor survival_games. Beheer: §e/kmcarena");
+        sender.sendMessage("§7Je mag korte namen gebruiken: §fqc §7voor quake_craft. Beheer: §e/kmcarena");
         sender.sendMessage("§8Games:");
         for (var b : svc.bindings()) {
             var e = svc.activeEntry(b.gameId());

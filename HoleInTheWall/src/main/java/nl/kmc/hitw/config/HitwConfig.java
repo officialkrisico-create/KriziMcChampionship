@@ -46,6 +46,8 @@ public final class HitwConfig {
     public double standHeight;
     public double sneakHeight;
     public double fallBelow;
+    /** Off the platform sideways (standing on a wall, hovering at the edge) for this long = eliminated; the margin is how far past the edge counts as off. */
+    public double offPlatformSeconds, offPlatformMargin;
 
     // points
     public final Map<Integer, Integer> roundPlacementPoints = new HashMap<>();
@@ -100,6 +102,8 @@ public final class HitwConfig {
         standHeight  = cfg.getDouble("collision.stand-height", 1.8);
         sneakHeight  = cfg.getDouble("collision.sneak-height", 1.5);
         fallBelow    = cfg.getDouble("collision.fall-below", 3.0);
+        offPlatformSeconds = cfg.getDouble("collision.off-platform-seconds", 1.0);
+        offPlatformMargin  = cfg.getDouble("collision.off-platform-margin", 0.7);
 
         roundPlacementPoints.clear();
         ConfigurationSection pts = cfg.getConfigurationSection("points.round-placement");

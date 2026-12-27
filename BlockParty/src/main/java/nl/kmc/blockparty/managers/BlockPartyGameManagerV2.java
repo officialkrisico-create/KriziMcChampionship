@@ -258,6 +258,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         giveColourItem();
         handOutPowerups();
         announceRound(target);
+        playRoundMusic();
 
         Bukkit.getPluginManager().callEvent(new BlockPartyRoundStartEvent(round, target, displayColour, aliveCount));
 
@@ -630,8 +631,19 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         secondsLeft--;
     }
 
+    /** A track of the resource pack per round (music.round-tracks in the Block Party config, round after round; empty = none). */
+    private void playRoundMusic() {
+        try {
+            var music = nl.kmc.kmccore.KMCCore.getInstance().getMusicManager();
+            var tracks = plugin.getConfig().getStringList("block-party.game.music.round-tracks");
+            if (!music.enabled() || tracks.isEmpty()) return;
+            music.play(nl.kmc.kmccore.music.MusicManager.keyOf(tracks.get((round - 1) % tracks.size())));
+        } catch (Throwable ignored) { }
+    }
+
     private void eliminate() {
         if (roundTask != null) { roundTask.cancel(); roundTask = null; }
+        try { var music = nl.kmc.kmccore.KMCCore.getInstance().getMusicManager(); if (music.enabled() && !plugin.getConfig().getStringList("block-party.game.music.round-tracks").isEmpty()) music.stop(); } catch (Throwable ignored) { }
         removePowerupDrops();
 
         for (Player p : alivePlayers()) p.sendTitle(api.tr(p.getUniqueId(), "bp.vanish"), "", 0, 15, 5);

@@ -22,13 +22,11 @@ as the rotation.
 - [Points & scoring](#points--scoring)
 - [Per-game setup guides](#per-game-setup-guides)
   - [SkyWars](#skywars)
-  - [Survival Games](#survival-games)
   - [QuakeCraft](#quakecraft)
   - [Spleef](#spleef)
   - [TGTTOS](#tgttos)
   - [Mob Mayhem](#mob-mayhem)
   - [TNT Tag](#tnt-tag)
-  - [Elytra Endrium](#elytra-endrium)
   - [Skybound Sprint (the former Parkour Warrior)](#skybound-sprint)
   - [Adventure Escape](#adventure-escape)
   - [Bingo](#bingo)
@@ -78,17 +76,16 @@ as the rotation.
 | Game | Style | Players |
 |---|---|---|
 | **SkyWars** | PvP, last alive, sky islands | Teams |
-| **Survival Games** | PvP, hunger games, border shrinks | Solo |
 | **QuakeCraft** | PvP, railguns, first to kill limit | Teams |
 | **Spleef** | Floor-breaking, last alive | Teams |
 | **TGTTOS** | Race to the other side, multi-round | Teams |
 | **Mob Mayhem** | Co-op wave defense | Teams |
 | **TNT Tag** | Hot-potato with TNT | Solo |
-| **Elytra Endrium** | Elytra checkpoint race | Solo with team scoring |
 | **Skybound Sprint** | Floating multilevel parkour time trial (checkpoints, shortcuts, launch pads) | Solo with team scoring |
 | **Floor Is Falling** | The floors collapse while you race down (or outlast the others) | Solo with team scoring |
 | **Maze Protocol** | Cooperative maze race, four roles that see different things | Teams |
 | **Adventure Escape** | Puzzle escape room with effect blocks | Teams |
+| **Bomberman** | Bombs, crates and powerups on a grid, last team standing wins | Teams |
 | **Bingo** | Collect items to complete a bingo card | Teams |
 | **Block Party** | Colour-elimination, last standing | Solo with team scoring |
 | **Speed Build** | Solo schematic-accuracy build challenge | Solo |
@@ -299,8 +296,8 @@ If you want to pick games manually instead of voting:
 /kmcgame start
 ```
 
-Available game IDs: `team_skywars`, `survival_games`, `quake_craft`, `spleef_teams`,
-`tgttos`, `mob_mayhem`, `tnt_tag`, `elytra_endrium`, `skybound_sprint`, `floor_is_falling`, `maze_protocol`,
+Available game IDs: `team_skywars`, `quake_craft`, `spleef_teams`,
+`tgttos`, `mob_mayhem`, `tnt_tag`, `skybound_sprint`, `floor_is_falling`, `maze_protocol`,
 `adventure_escape`, `bingo_teams`, `block_party`,
 `speed_build`
 
@@ -515,27 +512,6 @@ disable). SkyWars is currently the only game with assist points wired in.
 
 ---
 
-### Survival Games
-
-Hunger Games style. Pedestals at start, world border shrinks for deathmatch.
-Once the deathmatch trigger time hits, a one-time "🍗 THE FEAST" chest
-appears at the cornucopia stocked with top-tier loot (`feast-enabled`,
-`loot.feast`).
-
-**Setup:**
-```
-/survivalgames setworld <world-name>
-/survivalgames setcornucopia    ← stand at center
-/survivalgames addpedestal      ← stand on each starting pedestal, repeat
-/survivalgames setborder 200    ← initial border radius
-/survivalgames setvoidy 0
-/survivalgames stockchests
-```
-
-**Run:** `/survivalgames start`
-
----
-
 ### QuakeCraft
 
 Railgun PvP — one shot, one kill, first to the kill limit wins. QuakeCraft has
@@ -664,25 +640,6 @@ separate from the dedicated Final Showdown shrink once only 2 players remain.
 ```
 
 **Run:** `/tnttag start`
-
----
-
-### Elytra Endrium
-
-Elytra-only race through hoops and checkpoints.
-
-**Setup:**
-```
-/elytraendrium setworld <world-name>
-/elytraendrium setlaunch                        ← stand at launch pad
-/elytraendrium cp <name>                        ← stand at each checkpoint
-/elytraendrium points 8                         ← set CP point value
-/elytraendrium boost <id> FORWARD 2.5           ← add a boost hoop (type, strength)
-/elytraendrium listcp                           ← verify checkpoints
-/elytraendrium listboosts                       ← verify boost hoops
-```
-
-**Run:** `/elytraendrium start`
 
 ---
 
@@ -938,7 +895,7 @@ contribution; par time scales with difficulty too
 
 ## Arena system (one overview, one void world per game)
 
-Every game keeps being set up with its **own commands** (`/sg`, `/sw`, `/tgttos`, ...). The arena system watches those
+Every game keeps being set up with its **own commands** (`/sw`, `/tgttos`, ...). The arena system watches those
 configs: whenever a game saves its config (or an admin runs one of its commands) the arena is mirrored into the central
 registry, linked to the game and its void world, and shown in `/kmcarena`. Existing arenas are picked up at startup; nothing
 has to be set up again, and nothing in a game's config is ever changed by the mirroring.
@@ -1160,13 +1117,11 @@ and Speed Build**, which don't have a `reload` subcommand yet (change their
 
 ```
 /skywars        start | stop | status | reload
-/survivalgames  start | stop | status | reload
 /quakecraft     start | stop | status | reload
 /spleef         start | stop | status | reload
 /tgttos         start | stop | status | reload
 /mm             start | stop | status | reload   (aliases /mobmayhem, /mayhem)
 /tnttag         start | stop | status | reload
-/elytraendrium  start | stop | status | reload
 /sprint         start | stop | status | validate
 /floor          start | stop | status | validate
 /maze           start | stop | status | validate
@@ -1397,8 +1352,8 @@ The automation (`/kmcauto`) is steered from a few places:
 | Estimated duration | `/kmcauto time [games]` — also in the start menu and director panel |
 | Pause | `/pause` — during a game: everybody stands still and is untouchable, mobs stand still and the timers, spawners and rounds of the games wait (`BaseGameManager.tournamentPaused()`); between games: pauses the tournament. `/resume`, `/pause after` (pause when the game is over), `/pause cancel` |
 | Freeze | `/pause now` — the same freeze, also between games |
-| Series of rounds | `series.rounds` in a game's config.yml (SkyWars, Spleef, Floor Is Falling, Elytra Endrium, TNT Tag, Block Party and Rising Inferno ship with 3): the game is played that many times in a row, each round pays 1/N of the points (`PointScale`), only round 1 has the introduction; `series.break-seconds` between rounds |
-| Boots mode | `boots-mode.enabled` / `boots-mode.radius` in a game's config.yml (Adventure Escape, Skybound Sprint, Elytra Endrium, Block Party, Hole in the Wall): team-coloured boots, and players within the radius show only their boots |
+| Series of rounds | `series.rounds` in a game's config.yml (SkyWars, Spleef, Floor Is Falling, TNT Tag, Block Party and Rising Inferno ship with 3): the game is played that many times in a row, each round pays 1/N of the points (`PointScale`), only round 1 has the introduction; `series.break-seconds` between rounds |
+| Boots mode | `boots-mode.enabled` / `boots-mode.radius` in a game's config.yml (Adventure Escape, Skybound Sprint, Block Party, Hole in the Wall): team-coloured boots, and players within the radius show only their boots |
 | Rerun the last game | `/kmcauto rerun` — points, rounds and medals are rolled back, then the game is replayed |
 | Dry-run a game | `/kmcauto dryrun <game>` — no points, kills, medals, MVP or achievements; state restored afterwards |
 | Finale on/off | `/kmcauto finale on|off` |
@@ -1440,7 +1395,7 @@ Skip a part with `/kmcauto skip`. Settings: `end-sequence.*`, `awards-ceremony.*
 **Games report highlights and sector times** through `api.games()`:
 `recordHighlight(uuid, "clutch"|"racer"|"parkour"|"teammate", value, gameId)` feeds the awards;
 `recordSector(gameId, trackId, sector, uuid, name, millis)` feeds the track records (sector 0 = whole lap/course).
-Formula MC, Adventure Escape, Elytra Endrium, Skybound Sprint, Floor Is Falling and TGTTOS report sector times.
+Formula MC, Adventure Escape, Skybound Sprint, Floor Is Falling and TGTTOS report sector times.
 
 ## Presentation (wave 3)
 
@@ -1475,11 +1430,6 @@ scaled block display (no real lava blocks, nothing to clean up). Placement point
 /inferno start | stop | status
 ```
 `/kmctest rising_inferno` builds a 30-step test tower (spiral = safe, magma helix = risky).
-
-### Survival Games: supply drops, loot tiers, cornucopia events
-- **Loot tiers**: gear shows its rarity (Common / Rare / Epic / Legendary); `loot.rare-chest-chance` turns a few outer chests into cornucopia-tier chests.
-- **Supply drops** (`drops.*`): an announced beam of light, a chest with epic loot (`loot.drop`) lands after 15 s; the first opener is announced.
-- **Cornucopia events** (`cornucopia-events`): `REFILL_CORNUCOPIA` restocks the rare chests, `CORNUCOPIA_DROP` drops a chest next to the cornucopia.
 
 ### Formula MC: qualifying, boost pads, power-ups, weather
 - **Qualifying** (`qualifying.*`, `/fmc quali on|off`): everyone drives one timed lap, the fastest starts on pole (+10 points).
@@ -1662,7 +1612,6 @@ Run the game's status command to see exactly what is missing:
 
 ```
 /skywars status
-/survivalgames status
 /bingo status
 ```
 

@@ -32,7 +32,7 @@ import java.util.*;
  *         desert:
  *           weight: 1
  *           display-name: "Desert Mesa"
- *     survival_games:
+ *     spleef_teams:
  *       mode: VOTE
  *       maps:
  *         forest: { display-name: "Mirkwood" }

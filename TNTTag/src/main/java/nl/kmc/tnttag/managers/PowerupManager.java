@@ -163,7 +163,7 @@ public final class PowerupManager {
         switch (type) {
             case SPEED -> p.addPotionEffect(new PotionEffect(effect("speed"), 200, 1, true, true, true));
             case SHIELD -> { if (ps != null) ps.setShielded(true);
-                p.sendTitle("§e§lSHIELD", "§7Blokkeert de volgende TNT-overdracht", 5, 30, 5); }
+                p.sendTitle(nl.kmc.kmccore.KMCCore.getInstance().getLanguageManager().tr(p, "tnt.shield-title"), nl.kmc.kmccore.KMCCore.getInstance().getLanguageManager().tr(p, "tnt.shield-sub"), 5, 30, 5); }
             case TELEPORTER -> {
                 var spawns = plugin.getArenaManager().getArena().getSpawns();
                 if (!spawns.isEmpty()) {

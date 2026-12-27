@@ -85,7 +85,8 @@ public class EffectBlockManager {
                 }
             }
 
-            byMaterial.put(mat, new EffectBlock(id, mat, duration, effects, equipment, message, sound));
+            byMaterial.put(mat, new EffectBlock(id, mat, duration, effects, equipment, message, sound,
+                    b.getDouble("launch.forward", 0), b.getDouble("launch.up", 0)));
         }
 
         plugin.getLogger().info("Loaded " + byMaterial.size() + " effect blocks.");
@@ -140,6 +141,12 @@ public class EffectBlockManager {
         }
 
         for (String key : eb.getEquipment()) applyEquipment(player, key);
+
+        if (eb.launches()) {
+            double[] v = nl.kmc.adventure.models.Launch.velocity(player.getLocation().getYaw(), eb.getLaunchForward(), eb.getLaunchUp());
+            player.setVelocity(new org.bukkit.util.Vector(v[0], v[1], v[2]));
+            player.getWorld().spawnParticle(org.bukkit.Particle.CLOUD, player.getLocation(), 12, 0.3, 0.1, 0.3, 0.05);
+        }
 
         if (eb.getMessage() != null && !eb.getMessage().isBlank()) {
             player.sendActionBar(net.kyori.adventure.text.Component.text(

@@ -97,6 +97,24 @@ public final class HostContent {
 
     public ConfigurationSection menu() { return cfg.getConfigurationSection("menu"); }
 
+    /** A host.yml section as nested plain maps (empty when it is missing). */
+    public Map<String, Object> plainMap(String path) {
+        ConfigurationSection s = cfg.getConfigurationSection(path);
+        return s == null ? Map.of() : plain(s);
+    }
+
+    private static Map<String, Object> plain(ConfigurationSection s) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (String k : s.getKeys(false)) {
+            Object v = s.get(k);
+            out.put(k, v instanceof ConfigurationSection cs ? plain(cs) : v);
+        }
+        return out;
+    }
+
+    /** A host.yml list as it is (maps and strings), empty when missing. */
+    public List<?> list(String path) { return cfg.getList(path, List.of()); }
+
     // ── Games ─────────────────────────────────────────────────────────────────
 
     public String gameString(String gameId, String key) {
@@ -129,6 +147,12 @@ public final class HostContent {
                     add(lines, "{game_description}");
                 }
                 case "lore" -> add(lines, gameString(gameId, "lore"));
+                case "record" -> {
+                    // only said when the game has a record (see record_holder / record_points in HostManager.onGameIntro)
+                    Map<String, String> t = new LinkedHashMap<>();
+                    t.put("*", defaultText("record", "Het record staat op naam van {record_holder}: {record_points} punten in één game."));
+                    lines.add(new HostDialogues.Line(t, -1, -1, null, List.of("record_holder", "record_points")));
+                }
                 case "goal" -> add(lines, defaultText("goal", "Het doel: {game_objective}"));
                 case "rules" -> gameList(gameId, "rules").forEach(s -> add(lines, s));
                 case "controls" -> gameList(gameId, "controls").forEach(s -> add(lines, s));

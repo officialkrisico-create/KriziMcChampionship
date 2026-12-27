@@ -122,6 +122,16 @@
                 <directory>src/main/resources</directory>
                 <filtering>true</filtering>
             </resource>
+            <resource>
+                <!-- the test lists, so /kmctestlist shows what is still open in exactly this build -->
+                <directory>../docs</directory>
+                <includes>
+                    <include>TESTEN.md</include>
+                    <include>TESTEN-GESLAAGD.md</include>
+                </includes>
+                <targetPath>testen</targetPath>
+                <filtering>false</filtering>
+            </resource>
         </resources>
     </build>
 </project>

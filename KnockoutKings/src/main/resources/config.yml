@@ -64,6 +64,18 @@ hill:
   enabled: true
   auto: true             # no region set: a square around the middle of the platform
   auto-radius: 3
+  move-seconds: 0        # > 0: the hill jumps to a random spot on the (shrinking) platform every this many seconds (0 = it stays in the middle)
+
+# Power-ups on the platform: every spawn-seconds one lands on a random spot (at most max-on-field at a time); walk over it to pick it up.
+# speed = faster, jump = higher jumps, heavy = you are knocked back less, punch = your hits knock back harder (all for duration-seconds).
+powerups:
+  enabled: true
+  spawn-seconds: 12
+  max-on-field: 2
+  duration-seconds: 8
+  kinds: [speed, jump, heavy, punch]
+  punch-multiplier: 1.6
+  heavy-multiplier: 0.5
 
 points:
   hill-per-second: 2

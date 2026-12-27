@@ -127,6 +127,9 @@ orders:
     - { from-order: 3, lines: 2, max-tier: 2, scale: 1.0 }
     - { from-order: 6, lines: 3, max-tier: 3, scale: 1.0 }
     - { from-order: 9, lines: 3, max-tier: 3, scale: 1.5 }
+    # tier 4 (very hard recipes: many rare raw materials, several crafting steps) only for teams that are far ahead
+    - { from-order: 12, lines: 3, max-tier: 4, scale: 1.5 }
+    - { from-order: 15, lines: 4, max-tier: 4, scale: 1.5 }
 
 # The recipes that can be ordered (crafted items). tier: 1 easy, 2 medium, 3 hard; min/max = how many are
 # ordered (before the scale); value = points per crafted item; requires = the raw materials, which must
@@ -157,6 +160,15 @@ item-pool:
   - { item: FIREWORK_ROCKET, tier: 3, min: 3, max: 6,  value: 6.0,  requires: [PAPER, GUNPOWDER] }
   - { item: ENCHANTING_TABLE, tier: 3, min: 1, max: 1, value: 70.0, requires: [PAPER, LEATHER, DIAMOND, OBSIDIAN] }
   - { item: DIAMOND_PICKAXE, tier: 3, min: 1, max: 1,  value: 55.0, requires: [DIAMOND, OAK_PLANKS] }
+  - { item: CLOCK,          tier: 3, min: 1,  max: 2,  value: 30.0, requires: [GOLD_INGOT, REDSTONE] }
+  - { item: COMPARATOR,     tier: 3, min: 1,  max: 2,  value: 32.0, requires: [REDSTONE, QUARTZ, COBBLESTONE, OAK_PLANKS] }
+  - { item: JUKEBOX,        tier: 3, min: 1,  max: 1,  value: 45.0, requires: [OAK_PLANKS, DIAMOND] }
+  - { item: CROSSBOW,       tier: 3, min: 1,  max: 2,  value: 28.0, requires: [STRING, IRON_INGOT, OAK_PLANKS] }
+  - { item: GOLDEN_CARROT,  tier: 3, min: 2,  max: 4,  value: 14.0, requires: [GOLD_INGOT, CARROT] }
+  # tier 4: very hard
+  - { item: ANVIL,          tier: 4, min: 1,  max: 1,  value: 90.0, requires: [IRON_INGOT] }
+  - { item: DIAMOND_CHESTPLATE, tier: 4, min: 1, max: 1, value: 100.0, requires: [DIAMOND] }
+  - { item: EMERALD_BLOCK,  tier: 4, min: 1,  max: 1,  value: 80.0, requires: [EMERALD] }
 
 points:
   base-per-order: 10         # for every completed order

@@ -329,38 +329,81 @@ public class GameManager {
     }
 
     // ----------------------------------------------------------------
-    // VOTING — now includes ALL unplayed games
+    // VOTING — a handful of random games per choice moment, every game for the last one
     // ----------------------------------------------------------------
 
+    /** The team that picks in this vote (the others do not vote), or null when everybody votes. */
+    private String votePickerTeam;
+
+    public String getVotePickerTeam() { return votePickerTeam; }
+
+    public void startVote() { startVote(false); }
+
     /**
-     * Opens a vote with EVERY game that hasn't been played yet this tournament.
-     * Sends a clickable chat prompt so players can open the GUI.
+     * Opens a vote. Normally {@code games.voting-options} (5) different games drawn at random from the games that have not been played yet
+     * this tournament, new ones at every choice moment; for the {@code lastChoice} every unplayed game is offered. In the rounds listed in
+     * {@code games.weakest-team-picks-rounds} only the team at the bottom of the standings votes.
      */
-    public void startVote() {
+    public void startVote(boolean lastChoice) {
         if (votingActive) return;
 
         int durationSecs = plugin.getConfig().getInt("games.voting-duration", 30);
 
-        // ALL unplayed, enabled games this tournament — not limited to 3
-        voteOptions = new ArrayList<>(getAvailableGames());
-        if (voteOptions.isEmpty()) voteOptions = getEnabledGames();
-        // Shuffle so the order in the GUI varies
-        Collections.shuffle(voteOptions, random);
+        List<KMCGame> pool = new ArrayList<>(getAvailableGames());
+        if (pool.isEmpty()) pool = getEnabledGames();
+        voteOptions = VotePlan.options(pool, plugin.getConfig().getInt("games.voting-options", 5), lastChoice, random);
 
         votes        = new HashMap<>();
         votingActive = true;
 
-        // Send clickable chat prompt — clicking opens the GUI via /kmcvote
-        ClickableVoteMessage.sendGuiPrompt(voteOptions.size(), durationSecs);
-
-        // Auto-open the GUI for everyone online
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            plugin.getVoteGuiListener().openVoteGui(p);
+        votePickerTeam = pickerTeam();
+        if (votePickerTeam == null) {
+            // Send clickable chat prompt — clicking opens the GUI via /kmcvote
+            ClickableVoteMessage.sendGuiPrompt(voteOptions.size(), durationSecs);
+            // Auto-open the GUI for everyone online
+            for (Player p : Bukkit.getOnlinePlayers()) plugin.getVoteGuiListener().openVoteGui(p);
+            return;
         }
+        var picker = plugin.getTeamManager().getTeam(votePickerTeam);
+        String name = picker != null ? picker.getColor() + picker.getDisplayName() : votePickerTeam;
+        var lm = plugin.getLanguageManager();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            var mine = plugin.getTeamManager().getTeamByPlayer(p.getUniqueId());
+            boolean picks = mine != null && mine.getId().equals(votePickerTeam);
+            p.sendMessage(lm.tr(p, "vote.team-picks", name));
+            if (picks) {
+                p.sendMessage(lm.tr(p, "vote.team-picks-you"));
+                plugin.getVoteGuiListener().openVoteGui(p);
+            }
+        }
+    }
+
+    /** The team that picks this time (the last team with a player online), or null for a normal vote. */
+    private String pickerTeam() {
+        var cfg = plugin.getConfig();
+        int round = plugin.getTournamentManager().getCurrentRound();
+        if (!VotePlan.weakestPicks(round, cfg.getIntegerList("games.weakest-team-picks-rounds"))) return null;
+        List<String> standings = new ArrayList<>();
+        for (var t : plugin.getTeamManager().getTeamsSortedByPoints()) standings.add(t.getId());
+        Set<String> online = new HashSet<>();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            var t = plugin.getTeamManager().getTeamByPlayer(p.getUniqueId());
+            if (t != null) online.add(t.getId());
+        }
+        return VotePlan.weakestOnlineTeam(standings, online);
     }
 
     public boolean castVote(Player player, int option) {
         if (!votingActive) { player.sendMessage(MessageUtil.get("vote.not-active")); return false; }
+        if (votePickerTeam != null) {
+            var mine = plugin.getTeamManager().getTeamByPlayer(player.getUniqueId());
+            if (mine == null || !mine.getId().equals(votePickerTeam)) {
+                var picker = plugin.getTeamManager().getTeam(votePickerTeam);
+                player.sendMessage(plugin.getLanguageManager().tr(player, "vote.not-your-turn",
+                        picker != null ? picker.getColor() + picker.getDisplayName() : votePickerTeam));
+                return false;
+            }
+        }
         if (option < 1 || option > voteOptions.size()) {
             player.sendMessage(MessageUtil.color("&cOngeldige optie.")); return false;
         }
@@ -378,6 +421,7 @@ public class GameManager {
     public void endVote() {
         if (!votingActive) return;
         votingActive = false;
+        votePickerTeam = null;
 
         Map<String, Integer> tally = new HashMap<>();
         for (String gameId : votes.values()) tally.merge(gameId, 1, Integer::sum);

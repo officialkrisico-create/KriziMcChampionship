@@ -29,6 +29,8 @@ public final class BallPhysics {
         public double maxSpeed = 26;
         public double radius = 0.45;
         public double restSpeed = 0.2;          // below this on the ground the ball stands still
+        public double spinDecay = 0.7;          // fraction of the curl that is lost per second
+        public double maxSpin = 1.6;            // the most curl, in radians per second
     }
 
     public final Config cfg;
@@ -37,6 +39,8 @@ public final class BallPhysics {
     private final double spawnX, spawnY, spawnZ;
 
     public double x, y, z, vx, vy, vz;
+    /** Curl: the horizontal direction of the ball turns by this many radians per second (positive turns from +x towards +z). Set by a kick, fades by itself. */
+    public double spin;
     private double lastGoodX, lastGoodY, lastGoodZ;
     private boolean frozen;
 
@@ -60,8 +64,12 @@ public final class BallPhysics {
     public void reset() {
         x = spawnX; y = spawnY; z = spawnZ;
         vx = vy = vz = 0;
+        spin = 0;
         lastGoodX = x; lastGoodY = y; lastGoodZ = z;
     }
+
+    /** Puts curl on the ball (radians per second, limited to the maximum); a kick without curl calls this with 0. */
+    public void setSpin(double s) { spin = Math.max(-cfg.maxSpin, Math.min(cfg.maxSpin, s)); }
 
     public double speed() { return Math.sqrt(vx * vx + vy * vy + vz * vz); }
     public double groundY() { return field.minY() + cfg.radius; }
@@ -117,6 +125,15 @@ public final class BallPhysics {
         boolean wasGround = onGround();
         if (wasGround && vy <= 0) vy = 0;                // resting on the floor: no gravity, no jitter
         else vy -= cfg.gravity * dt;
+        if (spin != 0 && onGround()) spin = 0;             // on the ground the curl is gone at once
+        if (spin != 0) {                                  // curl in the air: the horizontal direction turns, the speed stays
+            double a = spin * dt, cos = Math.cos(a), sin = Math.sin(a);
+            double nvx = vx * cos - vz * sin, nvz = vx * sin + vz * cos;
+            vx = nvx;
+            vz = nvz;
+            spin *= Math.max(0, 1 - cfg.spinDecay * dt);
+            if (Math.abs(spin) < 0.02) spin = 0;
+        }
         x += vx * dt;
         y += vy * dt;
         z += vz * dt;
@@ -133,6 +150,7 @@ public final class BallPhysics {
         double cy = field.maxY() - r;
         if (y > cy) { y = cy; if (vy > 0) vy = -vy * 0.4; }
         // side walls
+        if (x < field.minX() + r || x > field.maxX() - r || z < field.minZ() + r || z > field.maxZ() - r) spin *= 0.3;     // a wall takes most of the curl
         if (x < field.minX() + r) { x = field.minX() + r; vx = Math.abs(vx) * cfg.wallBounce; }
         if (x > field.maxX() - r) { x = field.maxX() - r; vx = -Math.abs(vx) * cfg.wallBounce; }
         if (z < field.minZ() + r) { z = field.minZ() + r; vz = Math.abs(vz) * cfg.wallBounce; }

@@ -13,7 +13,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 /**
- * "Feet only" racing look (Adventure Escape, Parkour Warrior, Elytra Endrium): every racer is made invisible,
+ * "Feet only" racing look (Adventure Escape, Parkour Warrior): every racer is made invisible,
  * but the armour layer still renders — so what other players see of you is a pair of leather boots in your
  * team colour. Keeps a crowded start line readable without a forest of player models.
  */
@@ -37,7 +37,7 @@ public final class FeetOnlyVisibility {
         inv.setHelmet(null);
         inv.setLeggings(null);
         inv.setBoots(boots);
-        // The chestplate slot is left alone on purpose (Elytra Endrium needs its elytra there).
+        // The chestplate slot is left alone on purpose (Adventure Escape needs its elytra there).
     }
 
     /** Takes the invisibility away again. */

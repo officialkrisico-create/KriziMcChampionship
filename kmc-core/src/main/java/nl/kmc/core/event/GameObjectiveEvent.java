@@ -21,7 +21,7 @@ public final class GameObjectiveEvent extends Event {
     public enum Type {
         /** Player scored a goal (Blockball). */
         GOAL_SCORED,
-        /** Player completed a lap (Adventure Escape, Elytra Endrium). */
+        /** Player completed a lap (Adventure Escape). */
         LAP_COMPLETED,
         /** Player finished a race. */
         RACE_FINISHED,
@@ -35,13 +35,11 @@ public final class GameObjectiveEvent extends Event {
         ROOM_CLEARED,
         /** Player completed an entire parkour run without dying. */
         PARKOUR_PERFECT_RUN,
-        /** Player completed all checkpoints in an Elytra run without crashing. */
-        ELYTRA_NO_CRASH,
         /** Bingo: player completed a line on the card. */
         BINGO_LINE,
         /** Mob Mayhem: player survived a full wave. */
         WAVE_SURVIVED,
-        /** Generic checkpoint hit (Skybound Sprint, AE, Elytra). */
+        /** Generic checkpoint hit (Skybound Sprint, AE). */
         CHECKPOINT_HIT,
         /** TGTTOS: player reached finish in 1st place. */
         TGTTOS_FIRST_FINISH,

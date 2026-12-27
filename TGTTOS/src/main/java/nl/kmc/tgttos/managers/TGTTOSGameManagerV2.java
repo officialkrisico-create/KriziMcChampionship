@@ -41,6 +41,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     private int  finishThreshold;     // # finishers that triggers the countdown (50%)
     private MapPhase mapPhase = MapPhase.RACING;
     private boolean forcedFog;         // an admin asked for Fog of War on the next map (/tgttos chaos fog)
+    private nl.kmc.tgttos.models.MapTwist activeTwist;   // this map's other twist (speed, leap, feather, dark, heavy), if it rolled one
     private boolean fogOfWarActive;    // this map's random "restricted visibility" twist
 
     // Team-finish-bonus bookkeeping for the current map (see points.team-finish-bonus).
@@ -414,7 +415,29 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             }
         }
 
+        activeTwist = nl.kmc.tgttos.models.MapTwist.pick(plugin.getConfig().getDouble("game.twist-chance", 0.3),
+                plugin.getConfig().getStringList("game.twists"), new java.util.Random());
+        if (activeTwist != null) {
+            tellKey("tgttos.twist." + activeTwist.id);
+            for (Player p : online) {
+                p.sendTitle(api.tr(p.getUniqueId(), "tgttos.twist-title." + activeTwist.id), api.tr(p.getUniqueId(), "tgttos.twist-sub"), 8, 50, 12);
+                applyTwist(p);
+            }
+        }
+
         mapTickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::mapTick, 20L, 20L);
+    }
+
+    /** The effect of this map's twist, refreshed every second for everybody who is still racing (so it ends by itself). */
+    private void applyTwist(Player p) {
+        if (activeTwist == null) return;
+        switch (activeTwist) {
+            case SPEED -> p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 40, 0, true, false, false));
+            case LEAP -> p.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 40, 0, true, false, false));
+            case FEATHER -> p.addPotionEffect(new PotionEffect(PotionEffectType.SLOW_FALLING, 40, 0, true, false, false));
+            case DARK -> p.addPotionEffect(new PotionEffect(PotionEffectType.DARKNESS, 60, 0, true, false, false));
+            case HEAVY -> p.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 40, 0, true, false, false));
+        }
     }
 
     /** One-second tick: drive the threshold check, countdown, and live display. */
@@ -427,6 +450,12 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 RunnerState rs = runners.get(p.getUniqueId());
                 if (rs != null && !rs.isCurrentRoundFinished()) applyFogOfWar(p);
+            }
+        }
+        if (activeTwist != null) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                RunnerState rs = runners.get(p.getUniqueId());
+                if (rs != null && !rs.isCurrentRoundFinished()) applyTwist(p);
             }
         }
         applyRubberBanding();
@@ -603,6 +632,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
     private void returnToLobby() {
         fogOfWarActive = false;
+        activeTwist = null;
         Location lobby = plugin.getKmcCore().getArenaManager().getLobby();
         runners.keySet().forEach(uuid -> {
             Player p = Bukkit.getPlayer(uuid);

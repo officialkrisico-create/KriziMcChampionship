@@ -25,6 +25,8 @@ import java.util.concurrent.Executors;
  *   <li>{@code GET /api/state} — JSON: round, multiplier, current/next game, team and player standings,
  *       live game points per team, recent clip markers</li>
  *   <li>{@code GET /overlay} — a ready-made overlay page that polls the JSON</li>
+ *   <li>{@code GET /scores} — a phone-friendly live standings page for the audience (also polls the JSON); with
+ *       {@code live-api.public-scores: true} this page and the JSON need no token, so the link can be shared</li>
  * </ul>
  *
  * <p>Off by default ({@code live-api.enabled}). Binds to 127.0.0.1 unless {@code live-api.bind} says otherwise;
@@ -37,6 +39,7 @@ public final class LiveApiServer {
     private HttpServer server;
     private BukkitTask refresher;
     private volatile String cached = "{}";
+    private volatile String heatHtml = "";
     private volatile String lastError = "";
 
     public LiveApiServer(KMCCore plugin) { this.plugin = plugin; }
@@ -57,6 +60,10 @@ public final class LiveApiServer {
             server = HttpServer.create(new InetSocketAddress(bind, port), 0);
             server.createContext("/api/state", this::handleState);
             server.createContext("/overlay", this::handleOverlay);
+            server.createContext("/scores", this::handleScores);
+            server.createContext("/pack.zip", this::handlePack);
+            server.createContext("/heatmap", this::handleHeat);
+            server.createContext("/export/", this::handleExport);
             server.createContext("/", ex -> {
                 ex.getResponseHeaders().add("Location", "/overlay" + (ex.getRequestURI().getQuery() != null
                         ? "?" + ex.getRequestURI().getQuery() : ""));
@@ -90,6 +97,10 @@ public final class LiveApiServer {
     // ── HTTP ──────────────────────────────────────────────────────────────────
 
     private boolean authorised(HttpExchange ex) {
+        if (plugin.getConfig().getBoolean("live-api.public-scores", false)) {
+            String path = ex.getRequestURI().getPath();
+            if ("/scores".equals(path) || "/api/state".equals(path)) return true;
+        }
         String token = plugin.getConfig().getString("live-api.token", "");
         if (token == null || token.isBlank()) return true;
         String q = ex.getRequestURI().getQuery();
@@ -102,6 +113,48 @@ public final class LiveApiServer {
         ex.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
         ex.getResponseHeaders().add("Cache-Control", "no-store");
         send(ex, 200, "application/json; charset=utf-8", cached);
+    }
+
+    /** The resource pack built with /kmcmusic pack build, so music.pack-url can point at this server. */
+    private void handlePack(HttpExchange ex) throws IOException {
+        if (!authorised(ex)) { send(ex, 401, "text/plain", "unauthorised"); return; }
+        java.io.File zip = plugin.getMusicManager() == null ? null : plugin.getMusicManager().packZip();
+        if (zip == null || !zip.isFile()) { send(ex, 404, "text/plain", "geen pack gebouwd: /kmcmusic pack build"); return; }
+        byte[] b = java.nio.file.Files.readAllBytes(zip.toPath());
+        ex.getResponseHeaders().set("Content-Type", "application/zip");
+        ex.sendResponseHeaders(200, b.length);
+        try (var os = ex.getResponseBody()) { os.write(b); }
+    }
+
+    private void handleScores(HttpExchange ex) throws IOException {
+        if (!authorised(ex)) { send(ex, 401, "text/plain", "unauthorised"); return; }
+        try (InputStream in = plugin.getResource("scores.html")) {
+            if (in == null) { send(ex, 404, "text/plain", "scores.html missing"); return; }
+            send(ex, 200, "text/html; charset=utf-8", new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    /** The points heatmap of the running tournament (teams x games) as a page that refreshes itself. */
+    private void handleHeat(HttpExchange ex) throws IOException {
+        if (!authorised(ex)) { send(ex, 401, "text/plain", "unauthorised"); return; }
+        send(ex, 200, "text/html; charset=utf-8", "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+                + "<meta http-equiv=\"refresh\" content=\"15\"><title>Heatmap</title><style>body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:16px}"
+                + "table{border-collapse:collapse}th,td{padding:6px 10px;text-align:center;border:1px solid #222}th{font-weight:600;background:#1b1b1b}</style></head><body><h2>Points heatmap</h2>"
+                + heatHtml + "</body></html>");
+    }
+
+    /** A profile pdf made with /kmcexport: GET /export/&lt;name&gt;.pdf. */
+    private void handleExport(HttpExchange ex) throws IOException {
+        if (!authorised(ex)) { send(ex, 401, "text/plain", "unauthorised"); return; }
+        String path = ex.getRequestURI().getPath();
+        String file = path.substring(path.lastIndexOf('/') + 1);
+        if (!file.matches("[A-Za-z0-9_]{1,32}\\.pdf")) { send(ex, 404, "text/plain", "not found"); return; }
+        java.io.File f = new java.io.File(new java.io.File(plugin.getDataFolder(), "exports"), file);
+        if (!f.isFile()) { send(ex, 404, "text/plain", "not found"); return; }
+        byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+        ex.getResponseHeaders().set("Content-Type", "application/pdf");
+        ex.sendResponseHeaders(200, b.length);
+        try (var os = ex.getResponseBody()) { os.write(b); }
     }
 
     private void handleOverlay(HttpExchange ex) throws IOException {
@@ -122,6 +175,10 @@ public final class LiveApiServer {
     // ── Snapshot (main thread) ────────────────────────────────────────────────
 
     private void refresh() {
+        try {
+            var h = plugin.getStatsHub().heat();
+            heatHtml = nl.kmc.kmccore.scoring.HeatMap.html(h.rowNames(), h.colNames(), h.values());
+        } catch (Throwable ignored) { }
         try { cached = buildJson(); }
         catch (Throwable t) { plugin.getLogger().warning("[LiveApi] snapshot failed: " + t); }
     }
@@ -190,7 +247,9 @@ public final class LiveApiServer {
             kv(sb, "points", pd.getPoints());
             sb.append('}');
         }
-        sb.append("],\"events\":[");
+        sb.append("],\"history\":");
+        history(sb, ledger);
+        sb.append(",\"events\":[");
         var clips = plugin.getClipMarkers();
         if (clips != null) {
             List<ClipMarkers.Marker> recent = clips.recent(8);
@@ -207,6 +266,28 @@ public final class LiveApiServer {
         }
         sb.append("]}");
         return sb.toString();
+    }
+
+    /** The standings after each game: {"games":[ids],"teams":[{id,name,color,points:[cumulative per game]}]}. */
+    private void history(StringBuilder sb, PointsLedger ledger) {
+        sb.append("{\"games\":[");
+        if (ledger == null) { sb.append("],\"teams\":[]}"); return; }
+        var games = ledger.games();
+        for (int i = 0; i < games.size(); i++) { if (i > 0) sb.append(','); sb.append(q(games.get(i).gameId())); }
+        sb.append("],\"teams\":[");
+        var cum = nl.kmc.kmccore.scoring.BalanceReport.cumulativeByTeam(games, ledger.all());
+        boolean first = true;
+        for (var t : cum.entrySet()) {
+            KMCTeam team = plugin.getTeamManager().getTeam(t.getKey());
+            if (!first) sb.append(',');
+            first = false;
+            sb.append('{');
+            kv(sb, "id", t.getKey()).append(',');
+            kv(sb, "name", team != null ? team.getDisplayName() : t.getKey()).append(',');
+            kv(sb, "color", team != null ? hex(team.getColor()) : "#FFFFFF").append(",\"points\":").append(t.getValue());
+            sb.append('}');
+        }
+        sb.append("]}");
     }
 
     private void game(StringBuilder sb, KMCGame g, boolean hidden) {

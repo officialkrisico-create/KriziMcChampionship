@@ -430,6 +430,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     @Override
     protected void onGameEnd() {
+        clearBountyGlow();
         phase = MatchPhase.ENDING;
         cancelStartFlow();
         if (gameTimerTask != null) { gameTimerTask.cancel(); gameTimerTask = null; }
@@ -532,8 +533,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             Location at = target.getLocation().add(0, 1, 0);
             target.getWorld().spawnParticle(Particle.ELECTRIC_SPARK, at, 40, 0.4, 0.6, 0.4, 0.3);
             nl.kmc.quake.util.Sfx.play(plugin, at, "shield.break", Sound.ITEM_SHIELD_BREAK, 1f, 1f);
-            target.sendActionBar(net.kyori.adventure.text.Component.text("§b🛡 Je shield ving de treffer op!"));
-            shooter.sendActionBar(net.kyori.adventure.text.Component.text("§b🛡 " + target.getName() + " had een shield!"));
+            target.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(target.getUniqueId(), "qc.shield-saved")));
+            shooter.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(shooter.getUniqueId(), "qc.shield-enemy", target.getName())));
             return;
         }
 
@@ -547,6 +548,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             lastKilledAt.remove(shooter.getUniqueId());
         }
 
+        final int victimStreak = targetState.getCurrentStreak();       // before the death resets it: the bounty depends on it
         shooterState.addKill();
         targetState.addDeath();
         targetState.clearBuffs();
@@ -580,8 +582,9 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         nl.kmc.quake.util.Sfx.playTo(plugin, shooter, "kill.confirm", Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2.0f);
         broadcast("§c☠ §7" + target.getName() + " §8← §e" + shooter.getName() + " §8(" + shooterState.getKills() + ") §6(+" + award + ")");
 
-        respawnAfterDeath(target);
+        respawnAfterDeath(target, shooter);
         checkKillstreak(shooter, shooterState);
+        handleBounty(shooter, shooterState, target, victimStreak);
         updateBossBar();
     }
 
@@ -607,6 +610,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     /** The round is over (target reached or time up): the best of the round gets a bonus, a short break, then the next round. */
     private void endRound() {
+        clearBountyGlow();
         if (phase != MatchPhase.RUNNING) return;
         phase = MatchPhase.ROUND_BREAK;
         breakLeft = Math.max(3, plugin.getConfig().getInt("game.round-break-seconds", 8));
@@ -678,15 +682,34 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         updateBossBar();
     }
 
-    private void respawnAfterDeath(Player target) {
+    private void respawnAfterDeath(Player target) { respawnAfterDeath(target, null); }
+
+    /** The dead player watches the killer for a moment (game.killcam-seconds) before the respawn. */
+    private void respawnAfterDeath(Player target, Player killer) {
         nl.kmc.core.Ghosts.apply(target);
         target.getInventory().clear();
         target.setHealth(20); target.setFoodLevel(20);
         target.setFireTicks(0); target.setFallDistance(0);
 
         int delay = plugin.getConfig().getInt("game.respawn-delay-seconds", 1) * 20;
+        int killcam = plugin.getConfig().getInt("game.killcam-seconds", 3) * 20;
+        final boolean watching = killer != null && killcam > 0;
+        if (watching) {
+            delay = Math.max(delay, killcam);
+            final UUID killerId = killer.getUniqueId();
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                Player k = Bukkit.getPlayer(killerId);
+                if (!getState().isRunning() || !target.isOnline() || k == null || !k.isOnline() || !k.getWorld().equals(target.getWorld())) return;
+                try {
+                    target.setGameMode(GameMode.SPECTATOR);
+                    target.setSpectatorTarget(k);
+                    target.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(target.getUniqueId(), "qc.killcam", k.getName())));
+                } catch (Throwable ignored) { }
+            }, 8L);
+        }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!getState().isRunning()) return;
+            if (watching) { try { target.setSpectatorTarget(null); } catch (Throwable ignored) { } }
             // Respawn near a living teammate (or the team's home spawn) so teams
             // stay grouped instead of being scattered to opposite sides.
             Location spawn = safeRandomRespawn(target);
@@ -764,6 +787,37 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         }
     }
 
+    /**
+     * Bounty: from bounty.min-streak kills in a row a player is marked (glowing + an announcement); whoever kills a marked player gets the
+     * bounty (it grows with the streak). The mark goes when the player dies, and when a round or the game ends.
+     */
+    private void handleBounty(Player shooter, PlayerState shooterState, Player target, int victimStreak) {
+        var cfg = plugin.getConfig();
+        if (!cfg.getBoolean("bounty.enabled", true)) return;
+        int min = cfg.getInt("bounty.min-streak", 3);
+        target.setGlowing(false);
+        int reward = nl.kmc.quake.models.Bounty.reward(victimStreak, min, cfg.getInt("bounty.base-points", 20),
+                cfg.getInt("bounty.per-streak", 5), cfg.getInt("bounty.max-points", 80));
+        if (reward > 0) {
+            api.points().givePoints(shooter.getUniqueId(), reward, PointAward.Reason.BONUS, registration.getId());
+            for (Player rp : Bukkit.getOnlinePlayers())
+                rp.sendMessage(api.tr(rp.getUniqueId(), "qc.bounty.claimed", shooter.getName(), target.getName(), reward));
+            shooter.playSound(shooter.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
+        }
+        if (shooterState.getCurrentStreak() == min && nl.kmc.quake.models.Bounty.active(min, min)) {
+            if (cfg.getBoolean("bounty.glow", true)) shooter.setGlowing(true);
+            for (Player rp : Bukkit.getOnlinePlayers())
+                rp.sendMessage(api.tr(rp.getUniqueId(), "qc.bounty.set", shooter.getName(), min));
+        }
+    }
+
+    private void clearBountyGlow() {
+        for (UUID id : players.keySet()) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && p.isGlowing()) p.setGlowing(false);
+        }
+    }
+
     private void checkKillstreak(Player shooter, PlayerState ps) {
         if (!plugin.getConfig().getBoolean("killstreaks.enabled", true)) return;
         var rewards = plugin.getConfig().getConfigurationSection("killstreaks.rewards");
@@ -783,8 +837,12 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             String text = api.tr(rp.getUniqueId(), langKey, shooter.getName());
             if (text.equals(langKey)) text = ChatColor.translateAlternateColorCodes('&',
                     msg.replace("{player}", shooter.getName()));
-            if (!text.isBlank()) rp.sendMessage(text + pointsTag);
+            if (!text.isBlank()) {
+                rp.sendMessage(text + pointsTag);
+                rp.sendActionBar(net.kyori.adventure.text.Component.text(text));
+            }
         }
+        shooter.playSound(shooter.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.2f);
     }
 
     private void updateBossBar() {

@@ -103,7 +103,7 @@ public class RaceManager {
                 org.bukkit.boss.BarColor.YELLOW, org.bukkit.boss.BarStyle.SOLID);
         for (Player p : Bukkit.getOnlinePlayers()) bossBar.addPlayer(p);
 
-        broadcast("&6[Adventure Escape] &eRace start over &6" + countdownSeconds + " &eseconden!");
+        tell("ae.race-start", countdownSeconds);
 
         // Countdown ticking
         countdownTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -152,7 +152,7 @@ public class RaceManager {
             }
         }
 
-        broadcast("&a&l[Adventure Escape] &eGO! &7Wees de eerste over de finishlijn!");
+        tell("ae.race-go");
 
         // Wire up checkpoint/OOB/trial key features
         if (plugin.getCheckpointManager() != null) {
@@ -183,7 +183,7 @@ public class RaceManager {
         if (maxDuration > 0) {
             timeLimitTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
                 if (state == State.ACTIVE) {
-                    broadcast("&c[Adventure Escape] &eTijd is op!");
+                    tell("ae.race-time-up");
                     endRace();
                 }
             }, maxDuration * 20L);
@@ -216,9 +216,7 @@ public class RaceManager {
                     10, 60, 20);
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
 
-            broadcast("&6[Adventure Escape] &e" + player.getName()
-                    + " &bfinisht als &6#" + placement
-                    + " &7(" + RacerData.formatMs(rd.getTotalTimeMs()) + ")");
+            tell("ae.race-finish", player.getName(), placement, RacerData.formatMs(rd.getTotalTimeMs()));
 
             // Switch to spectator to watch the rest
             nl.kmc.core.Ghosts.apply(player);
@@ -266,7 +264,7 @@ public class RaceManager {
         KMCApi api = plugin.getKmcCore().getApi();
 
         broadcast("&6═══════════════════════════════════");
-        broadcast("&6&lAdventure Escape — Uitslag");
+        tell("ae.result-title");
         broadcast("&6═══════════════════════════════════");
 
         // Award finish-order placements (tiered: 1st=320, -10/place, default=0)
@@ -280,8 +278,7 @@ public class RaceManager {
             Player p = Bukkit.getPlayer(uuid);
             String name = p != null ? p.getName() : rd != null ? rd.getName() : "?";
             String medal = placement == 1 ? "&6🥇" : placement == 2 ? "&7🥈" : placement == 3 ? "&c🥉" : "&7#" + placement;
-            broadcast("  " + medal + " &f" + name + " &8- &e" + awarded + " punten "
-                    + "&8(" + RacerData.formatMs(rd != null ? rd.getTotalTimeMs() : 0) + ")");
+            tell("ae.result-line", medal, name, awarded, RacerData.formatMs(rd != null ? rd.getTotalTimeMs() : 0));
 
             if (p != null) {
                 var pd = plugin.getKmcCore().getPlayerDataManager().getOrCreate(uuid, name);
@@ -299,7 +296,7 @@ public class RaceManager {
             RacerData rd = racers.get(uuid);
             Player p = Bukkit.getPlayer(uuid);
             String name = p != null ? p.getName() : rd != null ? rd.getName() : "?";
-            broadcast("  &7DNF &f" + name + " &8- &e" + dnfPoints + " punten");
+            tell("ae.result-dnf", name, dnfPoints);
         }
 
         // ===== FASTEST LAP BONUS =====
@@ -318,9 +315,7 @@ public class RaceManager {
                 api.givePoints(fastestUuid, fastestBonus, nl.kmc.core.domain.PointAward.Reason.BONUS, GAME_ID);
                 RacerData rd = racers.get(fastestUuid);
                 String fastestName = rd != null ? rd.getName() : "?";
-                broadcast("&6&l⏱ Snelste ronde: &e" + fastestName
-                        + " &7(" + RacerData.formatMs(fastestMs)
-                        + ", +" + fastestBonus + " bonus)");
+                tell("ae.fastest-lap", fastestName, RacerData.formatMs(fastestMs), fastestBonus);
             }
         }
 
@@ -355,10 +350,7 @@ public class RaceManager {
             // a team bonus: it goes to the team, not to the personal points of its members
             int teamTotal = bonusEach * Math.max(1, team.getMembers().size());
             api.giveTeamPoints(teamId, teamTotal);
-            broadcast("&6&l✦ Team " + team.getDisplayName()
-                    + " &7team-avg #" + teamRank
-                    + " &8(" + String.format("%.1f", teamAverages.get(i).getValue())
-                    + " avg) &e+" + teamTotal + " voor het team");
+            tell("ae.team-avg", team.getDisplayName(), teamRank, String.format("%.1f", teamAverages.get(i).getValue()), teamTotal);
         }
 
         broadcast("&6═══════════════════════════════════");
@@ -407,6 +399,13 @@ public class RaceManager {
 
     private void broadcast(String msg) {
         Bukkit.broadcastMessage(ChatColor.translateAlternateColorCodes('&', msg));
+    }
+
+    /** An announcement in everybody's own language (lang key ae.*); the console gets the default language. */
+    private void tell(String key, Object... args) {
+        var lm = nl.kmc.kmccore.KMCCore.getInstance().getLanguageManager();
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(lm.tr(p, key, args));
+        Bukkit.getConsoleSender().sendMessage(lm.tr("nl", key, args));
     }
 
     // ---- Getters ---------------------------------------------------

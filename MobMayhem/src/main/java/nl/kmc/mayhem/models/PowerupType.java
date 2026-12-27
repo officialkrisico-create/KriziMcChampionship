@@ -18,7 +18,10 @@ public enum PowerupType {
     REGENERATION("Regeneratie", Material.GHAST_TEAR, "regeneration", 1, 15),
     RESISTANCE("Weerstand", Material.IRON_CHESTPLATE, "resistance", 0, 30),
     ABSORPTION("Absorptie", Material.GOLDEN_APPLE, "absorption", 1, 45),
-    INSTANT_HEAL("Genezing", Material.GLISTERING_MELON_SLICE, "instant_health", 0, 0);
+    INSTANT_HEAL("Genezing", Material.GLISTERING_MELON_SLICE, "instant_health", 0, 0),
+    /** Element pickups: no potion effect, your attacks carry fire / ice for a while (see Elements and elements.* in config.yml). */
+    FIRE_ELEMENT("Vuur-element", Material.BLAZE_ROD, "fire_element", 0, 0),
+    ICE_ELEMENT("IJs-element", Material.PACKED_ICE, "ice_element", 0, 0);
 
     private final String   displayName;
     private final Material icon;

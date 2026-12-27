@@ -28,7 +28,8 @@ public final class ZoneZeroManager extends ArcadeGameManager {
     private static final class Zone {
         final String id;
         final Region region;
-        final CaptureMeter meter;
+        CaptureMeter meter;
+        boolean active = true;               // game.rotation: only some of the zones are open at a time
         String name;
         double multiplier = 1;
         int speed;
@@ -42,6 +43,9 @@ public final class ZoneZeroManager extends ArcadeGameManager {
     /** Points a team has earned from held zones but that are not booked yet (fractions carry over). */
     private final Map<String, Double> earned = new HashMap<>();
     private long durationTicks;
+    private long nextRotateTick, warnTick;
+    private ZoneRotation.Move pendingMove;
+    private String lastOpened, lastClosed;
 
     public ZoneZeroManager(ZoneZeroPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
         super(plugin, reg, stats, arena);
@@ -96,6 +100,68 @@ public final class ZoneZeroManager extends ArcadeGameManager {
             zones.put(en.getKey(), z);
         }
         durationTicks = cfg.getInt("game.duration-seconds", 300) * 20L;
+
+        pendingMove = null;
+        lastOpened = lastClosed = null;
+        if (rotationOn()) {
+            Set<String> open = ZoneRotation.initial(new ArrayList<>(zones.keySet()), cfg.getInt("game.rotation.active-zones", 3), rnd);
+            for (Zone z : zones.values()) z.active = open.contains(z.id);
+            long every = rotateEveryTicks();
+            nextRotateTick = every;
+            warnTick = every - Math.max(1, cfg.getInt("game.rotation.warn-seconds", 6)) * 20L;
+        }
+    }
+
+    // ── Moving zones (game.rotation) ──────────────────────────────────────────
+
+    private final Random rnd = new Random();
+
+    private boolean rotationOn() {
+        return gamePlugin.getConfig().getBoolean("game.rotation.enabled", false) && zones.size() > 1;
+    }
+
+    private long rotateEveryTicks() { return Math.max(10, gamePlugin.getConfig().getInt("game.rotation.interval-seconds", 45)) * 20L; }
+
+    private int openZones() {
+        int n = 0;
+        for (Zone z : zones.values()) if (z.active) n++;
+        return n;
+    }
+
+    /** Warns shortly before a zone moves, then closes it and opens another; the closed zone loses its owner and its capture progress. */
+    private void rotationStep() {
+        if (!rotationOn()) return;
+        if (pendingMove == null && ticks >= warnTick) {
+            Set<String> open = new LinkedHashSet<>();
+            for (Zone z : zones.values()) if (z.active) open.add(z.id);
+            pendingMove = ZoneRotation.next(new ArrayList<>(zones.keySet()), open, lastOpened, lastClosed, rnd);
+            if (pendingMove == null) { warnTick = Long.MAX_VALUE; return; }
+            Zone from = zones.get(pendingMove.leaving()), to = zones.get(pendingMove.arriving());
+            long secs = Math.max(1, (nextRotateTick - ticks) / 20);
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (!isParticipant(p.getUniqueId())) continue;
+                p.sendMessage(api.tr(p.getUniqueId(), "zonezero.rot.warn", from.name, to.name, secs));
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 0.8f, 0.8f);
+            }
+        }
+        if (pendingMove != null && ticks >= nextRotateTick) {
+            Zone from = zones.get(pendingMove.leaving()), to = zones.get(pendingMove.arriving());
+            var cfg = gamePlugin.getConfig();
+            from.active = false;
+            from.meter = new CaptureMeter(cfg.getDouble("game.capture-seconds", 5), cfg.getDouble("game.decay-per-second", 1.0));
+            to.active = true;
+            to.meter = new CaptureMeter(cfg.getDouble("game.capture-seconds", 5), cfg.getDouble("game.decay-per-second", 1.0));
+            lastOpened = to.id;
+            lastClosed = from.id;
+            pendingMove = null;
+            nextRotateTick = ticks + rotateEveryTicks();
+            warnTick = nextRotateTick - Math.max(1, cfg.getInt("game.rotation.warn-seconds", 6)) * 20L;
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                if (!isParticipant(p.getUniqueId())) continue;
+                p.sendMessage(api.tr(p.getUniqueId(), "zonezero.rot.now", from.name, to.name));
+                p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.8f, 1.2f);
+            }
+        }
     }
 
     @Override
@@ -118,7 +184,7 @@ public final class ZoneZeroManager extends ArcadeGameManager {
     private int heldBy(String team) {
         int n = 0;
         for (Zone z : zones.values())
-            if (team.equals(z.meter.owner()) && z.meter.status() != CaptureStatus.CONTESTED) n++;
+            if (z.active && team.equals(z.meter.owner()) && z.meter.status() != CaptureStatus.CONTESTED) n++;
         return n;
     }
 
@@ -131,7 +197,7 @@ public final class ZoneZeroManager extends ArcadeGameManager {
         int held = heldBy(team);
         if (held == 0) return 0;
         for (Zone z : zones.values())
-            if (team.equals(z.meter.owner()) && z.meter.status() != CaptureStatus.CONTESTED) sum += base * z.multiplier;
+            if (z.active && team.equals(z.meter.owner()) && z.meter.status() != CaptureStatus.CONTESTED) sum += base * z.multiplier;
         return sum * (1 + (held - 1) * chain);
     }
 
@@ -143,7 +209,7 @@ public final class ZoneZeroManager extends ArcadeGameManager {
             double pts = earned.getOrDefault(team, 0.0);
             int whole = (int) Math.floor(pts);
             int held = heldBy(team);
-            if (allBonus > 0 && zones.size() >= 2 && held == zones.size()) {
+            if (allBonus > 0 && openZones() >= 2 && held == openZones()) {
                 whole += allBonus;
                 for (Player p : Bukkit.getOnlinePlayers())
                     if (isParticipant(p.getUniqueId())) p.sendMessage(api.tr(p.getUniqueId(), "zonezero.all", teamName(team)));
@@ -169,8 +235,11 @@ public final class ZoneZeroManager extends ArcadeGameManager {
         var cfg = gamePlugin.getConfig();
         double dt = STEP / 20.0;
 
-        // capture meters of all zones
+        rotationStep();
+
+        // capture meters of all open zones
         for (Zone z : zones.values()) {
+            if (!z.active) continue;
             Map<String, List<UUID>> present = new HashMap<>();
             for (UUID pid : players) {
                 if (!isActive(pid)) continue;
@@ -200,7 +269,7 @@ public final class ZoneZeroManager extends ArcadeGameManager {
 
         if (ticks % 10 == 0) drawZones();
         long left = Math.max(0, durationTicks - ticks) / 20;
-        bar("§5§lZONE ZERO §8| §e" + mmss(left) + " §8| §7" + zones.size() + " zones",
+        bar("§5§lZONE ZERO §8| §e" + mmss(left) + " §8| §7" + openZones() + " zones",
                 1.0 - (double) ticks / Math.max(1, durationTicks), left <= 20 ? BarColor.RED : BarColor.PURPLE);
         if (ticks >= durationTicks) end();
     }
@@ -231,9 +300,14 @@ public final class ZoneZeroManager extends ArcadeGameManager {
         World w = arena.world();
         if (w == null) return;
         for (Zone z : zones.values()) {
+            if (!z.active && !(pendingMove != null && z.id.equals(pendingMove.arriving()))) continue;
             Region r = z.region;
             Particle.DustOptions dust;
-            if (z.meter.status() == CaptureStatus.CONTESTED) {
+            if (pendingMove != null && z.id.equals(pendingMove.leaving())) {
+                dust = new Particle.DustOptions(ticks / 10 % 2 == 0 ? Color.RED : Color.BLACK, 1.6f);   // about to close: blinks
+            } else if (pendingMove != null && z.id.equals(pendingMove.arriving())) {
+                dust = new Particle.DustOptions(Color.LIME, 1.6f);
+            } else if (z.meter.status() == CaptureStatus.CONTESTED) {
                 dust = new Particle.DustOptions(Color.WHITE, 1.4f);
             } else {
                 String owner = z.meter.owner() != null ? z.meter.owner() : z.meter.capturer();
@@ -263,7 +337,7 @@ public final class ZoneZeroManager extends ArcadeGameManager {
         String team = teamId(id);
         List<String> l = new ArrayList<>();
         l.add(api.tr(id, "zonezero.sb.time", mmss(Math.max(0, durationTicks - ticks) / 20)));
-        l.add(api.tr(id, "zonezero.sb.mine", heldBy(team), zones.size(),
+        l.add(api.tr(id, "zonezero.sb.mine", heldBy(team), openZones(),
                 String.format(Locale.ROOT, "%.1f", rate(team))));
         // the teams that hold zones, best first
         List<String> teams = new ArrayList<>(activeTeams());

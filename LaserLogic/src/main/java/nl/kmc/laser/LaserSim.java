@@ -30,13 +30,40 @@ public final class LaserSim {
         public boolean isActive(String receiverId) { return active.containsKey(receiverId); }
     }
 
+    /**
+     * Traces all beams. A mixer swallows the beams that reach it and sends out the mix of their colours (ColorMix) in its own
+     * direction, so the trace is repeated with the mixer outputs as extra emitters until they stop changing (at most a few rounds).
+     */
     public static Result trace(LaserBoard board, int maxSteps) {
+        Map<String, String> mixed = new HashMap<>();           // mixer cell "x,y" -> colour it sends out
+        Result r = null;
+        for (int round = 0; round < 6; round++) {
+            Map<String, Set<String>> arrived = new HashMap<>();
+            r = traceOnce(board, maxSteps, mixed, arrived);
+            Map<String, String> next = new HashMap<>();
+            for (var en : arrived.entrySet()) {
+                String c = ColorMix.mix(en.getValue());
+                if (c != null) next.put(en.getKey(), c);
+            }
+            if (next.equals(mixed)) return r;
+            mixed = next;
+        }
+        return r;
+    }
+
+    private static Result traceOnce(LaserBoard board, int maxSteps, Map<String, String> mixed, Map<String, Set<String>> arrived) {
         Result r = new Result();
         Deque<Seg> queue = new ArrayDeque<>();
         Set<String> seen = new HashSet<>();
         for (int[] p : board.find(Type.EMITTER)) {
             Comp e = board.get(p[0], p[1]);
             queue.add(new Seg(p[0], p[1], e.dir, e.color));
+        }
+        for (var en : mixed.entrySet()) {
+            String[] xy = en.getKey().split(",");
+            int mx = Integer.parseInt(xy[0]), my = Integer.parseInt(xy[1]);
+            Comp m = board.get(mx, my);
+            if (m != null && m.type == Type.MIXER) queue.add(new Seg(mx, my, m.dir, en.getValue()));
         }
         while (!queue.isEmpty()) {
             if (r.steps >= maxSteps) { r.stepLimit = true; break; }
@@ -67,6 +94,18 @@ public final class LaserSim {
                 case FILTER -> {
                     r.segments.add(new Seg(nx, ny, b.dir(), c.color));
                     queue.add(new Seg(nx, ny, b.dir(), c.color));
+                }
+                case MIXER -> {
+                    r.segments.add(new Seg(nx, ny, b.dir(), b.color()));
+                    arrived.computeIfAbsent(nx + "," + ny, k -> new TreeSet<>()).add(b.color());
+                }
+                case TELEPORTER -> {
+                    r.segments.add(new Seg(nx, ny, b.dir(), b.color()));
+                    int[] to = board.partnerOf(nx, ny);
+                    if (to != null) {
+                        r.segments.add(new Seg(to[0], to[1], b.dir(), b.color()));
+                        queue.add(new Seg(to[0], to[1], b.dir(), b.color()));
+                    }
                 }
                 case RECEIVER -> {
                     r.segments.add(new Seg(nx, ny, b.dir(), b.color()));

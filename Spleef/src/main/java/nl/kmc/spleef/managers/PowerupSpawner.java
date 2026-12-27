@@ -80,13 +80,13 @@ public class PowerupSpawner {
     }
 
     private void spawnOne(Arena arena) {
-        var layer = arena.getTopLayer();
-        if (layer == null || arena.getWorld() == null) return;
+        if (arena.getLayers().isEmpty() || arena.getWorld() == null) return;
 
         // Pick a random point on the floor — must still have a snow
         // block under it (don't drop into the void)
         int attempts = 0;
         while (attempts < 20) {
+            var layer = arena.getLayers().get(rng.nextInt(arena.getLayers().size()));   // any floor, so powerups also lie on the lower ones
             int x = layer.getMinX() + rng.nextInt(layer.getMaxX() - layer.getMinX() + 1);
             int z = layer.getMinZ() + rng.nextInt(layer.getMaxZ() - layer.getMinZ() + 1);
             var blockBelow = arena.getWorld().getBlockAt(x, layer.getYLevel(), z);
@@ -103,6 +103,7 @@ public class PowerupSpawner {
                 case "free_dig" -> { stack = new ItemStack(Material.GOLDEN_SHOVEL); label = ChatColor.GOLD + "⛏ Free Dig"; }
                 case "speed"    -> { stack = new ItemStack(Material.SUGAR);        label = ChatColor.AQUA + "Speed"; }
                 case "jump"     -> { stack = new ItemStack(Material.RABBIT_FOOT);  label = ChatColor.LIGHT_PURPLE + "Leap"; }
+                case "bomb"     -> { stack = new ItemStack(Material.TNT);          label = ChatColor.RED + "\uD83D\uDCA3 Floor Bomb"; }
                 default -> {
                     int snowballCount = plugin.getConfig().getInt("powerups.snowball-count", 4);
                     stack = new ItemStack(Material.SNOWBALL, snowballCount);

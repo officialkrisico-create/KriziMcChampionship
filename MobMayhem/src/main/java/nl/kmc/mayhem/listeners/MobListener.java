@@ -182,6 +182,34 @@ public class MobListener implements Listener {
     }
 
     // ----------------------------------------------------------------
+    // Elements: attacks with a fire / ice pickup active
+    // ----------------------------------------------------------------
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onElementHit(EntityDamageByEntityEvent event) {
+        MobMayhemGameManagerV2 gm = gm();
+        if (gm == null || !gm.getState().isRunning()) return;
+        if (event.getEntity() instanceof Player || !(event.getEntity() instanceof LivingEntity target) || !isWaveMob(target)) return;
+        org.bukkit.entity.Entity damager = event.getDamager();
+        if (damager instanceof org.bukkit.entity.Projectile proj && proj.getShooter() instanceof org.bukkit.entity.Entity shooter) damager = shooter;
+        if (!(damager instanceof Player p)) return;
+        var el = plugin.getElements().of(p.getUniqueId(), Bukkit.getCurrentTick());
+        if (el == null) return;
+        var cfg = plugin.getConfig();
+        if (el == nl.kmc.mayhem.managers.Elements.Element.FIRE) {
+            target.setFireTicks(Math.max(target.getFireTicks(), cfg.getInt("elements.fire-ticks", 80)));
+            event.setDamage(event.getDamage() + cfg.getDouble("elements.fire-bonus-damage", 2.0));
+            target.getWorld().spawnParticle(org.bukkit.Particle.FLAME, target.getLocation().add(0, 1, 0), 8, 0.3, 0.4, 0.3, 0.02);
+        } else {
+            PotionEffectType slow = lookup("slowness");
+            if (slow != null) target.addPotionEffect(new PotionEffect(slow, cfg.getInt("elements.ice-slow-seconds", 3) * 20,
+                    Math.max(0, cfg.getInt("elements.ice-slow-level", 2) - 1), true, true, true));
+            event.setDamage(event.getDamage() + cfg.getDouble("elements.ice-bonus-damage", 1.0));
+            target.getWorld().spawnParticle(org.bukkit.Particle.SNOWFLAKE, target.getLocation().add(0, 1, 0), 10, 0.3, 0.4, 0.3, 0.02);
+        }
+    }
+
+    // ----------------------------------------------------------------
     // Powerup pickup
     // ----------------------------------------------------------------
 

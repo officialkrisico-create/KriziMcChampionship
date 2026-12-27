@@ -85,6 +85,7 @@ public final class MazeProtocolManager extends ArcadeGameManager {
         long finishTick = -1;
         long lastProgress;
         int gatesDone;
+        long exitHintAt;
         Location lastSafe;
 
         TeamRun(String id, Plot plot) { this.id = id; this.plot = plot; }
@@ -747,7 +748,7 @@ public final class MazeProtocolManager extends ArcadeGameManager {
         for (UUID id : t.members) {
             Player m = Bukkit.getPlayer(id);
             if (m == null) continue;
-            m.sendMessage(tr(id, "maze.gate-open", g.index + 1, t.board.mandatoryDone(), t.board.mandatoryTotal()));
+            m.sendMessage(tr(id, "maze.gate-open", g.index + 1, t.gatesDone, layout.gates.size()));
             m.sendTitle("", tr(id, "maze.gate-open-title", g.index + 1), 0, 25, 8);
         }
     }
@@ -828,7 +829,21 @@ public final class MazeProtocolManager extends ArcadeGameManager {
     }
 
     private void exitCheck(TeamRun t, List<Player> active) {
-        if (!t.board.available("exit")) return;
+        if (!t.board.available("exit")) {
+            // somebody stands in the exit but gates are still shut (flown over, walked around): say which ones, instead of nothing happening
+            if (ticks - t.exitHintAt >= 60) {
+                for (Player p : active) {
+                    if (!layout.exit.equals(t.plot.cellAt(p.getLocation(), layout))) continue;
+                    StringBuilder missing = new StringBuilder();
+                    for (Gate g : layout.gates) if (!t.board.done("gate:" + g.index)) missing.append(missing.length() > 0 ? ", " : "").append(g.index + 1);
+                    if (missing.length() == 0) continue;
+                    t.exitHintAt = ticks;
+                    actionBar(p, tr(p.getUniqueId(), "maze.exit-locked", missing.toString()));
+                    p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.8f, 0.8f);
+                }
+            }
+            return;
+        }
         int inside = 0;
         for (Player p : active) {
             Cell c = t.plot.cellAt(p.getLocation(), layout);
@@ -1097,7 +1112,7 @@ public final class MazeProtocolManager extends ArcadeGameManager {
         TeamRun t = runOf(id);
         l.add(tr(id, "maze.sb.time", RaceLogic.clock(Math.max(0, durationTicks - ticks))));
         if (t != null && t.board != null) {
-            l.add(tr(id, "maze.sb.gates", t.board.mandatoryDone(), t.board.mandatoryTotal()));
+            l.add(tr(id, "maze.sb.gates", t.gatesDone, layout.gates.size()));        // the gates only: the exit is not a puzzle
             l.add(tr(id, "maze.sb.bonus", t.board.doneOptional(), t.secretIndex.size()));
             if (t.penaltyTicks > 0) l.add(tr(id, "maze.sb.penalty", t.penaltyTicks / 20));
             StringBuilder r = new StringBuilder();

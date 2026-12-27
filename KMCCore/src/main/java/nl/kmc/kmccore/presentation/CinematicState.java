@@ -26,12 +26,13 @@ public final class CinematicState {
     private final int               foodLevel;
     private final boolean           allowFlight;
     private final boolean           flying;
+    private final float             flySpeed;
 
     private CinematicState(UUID uuid, Location location, GameMode gameMode,
                            ItemStack[] inventory, ItemStack[] armor,
                            Collection<PotionEffect> effects,
                            float health, int foodLevel,
-                           boolean allowFlight, boolean flying) {
+                           boolean allowFlight, boolean flying, float flySpeed) {
         this.uuid        = uuid;
         this.location    = location;
         this.gameMode    = gameMode;
@@ -42,6 +43,7 @@ public final class CinematicState {
         this.foodLevel   = foodLevel;
         this.allowFlight = allowFlight;
         this.flying      = flying;
+        this.flySpeed    = flySpeed;
     }
 
     /** Captures the current state of the player. */
@@ -56,7 +58,8 @@ public final class CinematicState {
                 (float) player.getHealth(),
                 player.getFoodLevel(),
                 player.getAllowFlight(),
-                player.isFlying()
+                player.isFlying(),
+                player.getFlySpeed()
         );
     }
 
@@ -73,6 +76,7 @@ public final class CinematicState {
         effects.forEach(player::addPotionEffect);
         try { player.setHealth(Math.min(health, 20)); } catch (Exception ignored) {}
         player.setFoodLevel(foodLevel);
+        try { player.setFlySpeed(flySpeed); } catch (Exception ignored) { }
         player.setAllowFlight(allowFlight);
         player.setFlying(flying && allowFlight);
     }
