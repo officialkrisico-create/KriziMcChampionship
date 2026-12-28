@@ -24,6 +24,8 @@ game:
   max-teleport-step: 30
   # Seconds without moving before a racer is put back on the track.
   stuck-seconds: 8
+  # This many blocks below the lowest grid slot or gate = fallen off, back to the last checkpoint. 0 = off.
+  fall-below: 6
   # How long (seconds) after the first finisher the others still have to finish. 0 = wait for everyone.
   finish-grace-seconds: 60
 
@@ -32,10 +34,13 @@ boat:
   type: OAK
   # Let boats hop up 1-block steps (ramps) without losing speed.
   step-assist: true
+  # Which steps count: ice, slabs, stairs and the block you drive on always do. Add others here, e.g. SNOW_BLOCK.
+  step-materials: []
   # Boats drive on land/ice too, not only in water.
   work-on-land: true
 
-# Other racers only show up when they are this close (blocks).
+# Other racers only show up when they are this close (blocks). Racers never see the real boats of others but a
+# stand-in car that cannot be bumped into; spectators see the real race.
 visibility:
   enabled: true
   radius: 10
@@ -72,11 +77,26 @@ boost:
   pad-material: ""
   pad-seconds: 1.5
   turbo-seconds: 3.0
-  # Speed (blocks/tick) while boosting. A boat on ice does about 0.5 to 0.7.
+  # Speed (blocks/tick) while boosting. A boat that is already fast gets "factor" times its own speed instead
+  # (flat out: about 2.0 on packed ice, 3.6 on blue ice).
+  factor: 1.3
   min-speed: 0.55
   max-speed: 1.1
 
-# Item boxes (/fmc box add) give power-ups: TURBO, SHIELD, BLIND, STUN. Right-click to use.
+# Rough patches (/fmc hazard add): this is the highest speed (blocks/tick) on them. A shield protects.
+hazards:
+  max-speed: 0.35
+
+# Drive close behind another racer for a moment and you get a short boost to pull past.
+slipstream:
+  enabled: true
+  distance: 8
+  charge-seconds: 1.5
+  boost-seconds: 1.0
+  factor: 1.15
+  cooldown-seconds: 5
+
+# Item boxes (/fmc box add) give power-ups: TURBO, SHIELD, BLIND, STUN, TRAP. Right-click to use.
 powerups:
   enabled: true
   # Hotbar slot (0-8) of the held power-up.
@@ -85,6 +105,12 @@ powerups:
   shield-seconds: 10.0
   # Blind / stun duration for the racer who is hit.
   hit-seconds: 3.0
+  # Highest speed (blocks/tick) of a stunned racer.
+  stun-speed: 0.15
+  # After a hit nobody can hit the same racer again for this long.
+  safe-seconds: 4.0
+  # How long a trap stays on the track.
+  trap-seconds: 20
 
 points:
   # Placement points per finishing position (like Ace Race): first, minus step per place, never below min.

@@ -53,6 +53,7 @@ public final class SafeTeleportGuard implements Listener {
                 && c != PlayerTeleportEvent.TeleportCause.UNKNOWN) return;
         Player p = e.getPlayer();
         if (p.getGameMode() == GameMode.SPECTATOR || p.getGameMode() == GameMode.CREATIVE) return;
+        if (p.isInsideVehicle()) return;      // moved along with his vehicle: a seat is lower than the floor, and lifting him would throw him out
         var cm = plugin.getCinematicManager();
         if (cm != null && cm.isInCinematic(p.getUniqueId())) return;
 

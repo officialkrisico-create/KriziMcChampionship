@@ -21,7 +21,7 @@ if not exist dist mkdir dist
 
 REM Copy each built jar (skip original-*.jar produced by shade, and the libraries packed into KMCCore)
 for /r %%f in (target\*.jar) do (
-    echo %%~nxf | findstr /v "original- kmc-core- kmc-stats-" >nul
+    echo %%~nxf | findstr /v "original- kmc-core- kmc-stats- nms-stubs-" >nul
     if not errorlevel 1 copy /Y "%%f" dist\ >nul
 )
 

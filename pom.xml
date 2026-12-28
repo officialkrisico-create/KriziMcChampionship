@@ -41,6 +41,7 @@
         <module>TNTTag</module>
         <module>SkyWars</module>
         <module>HoleInTheWall</module>
+        <module>nms-stubs</module>
         <module>FormulaMC</module>
         <module>KnockoutKings</module>
         <module>CraftingCountdown</module>

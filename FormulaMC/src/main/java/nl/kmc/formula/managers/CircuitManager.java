@@ -64,6 +64,11 @@ public final class CircuitManager {
                     try { c.getBoostPads().add(gateFromMap(m)); } catch (Exception ignored) { }
                 }
             }
+            for (Object o : s.getList("hazards", List.of())) {
+                if (o instanceof Map<?, ?> m) {
+                    try { c.getHazards().add(gateFromMap(m)); } catch (Exception ignored) { }
+                }
+            }
             for (Object o : s.getList("boxes", List.of())) {
                 if (!(o instanceof Map<?, ?> m) || w == null) continue;
                 try { c.getItemBoxes().add(new Location(w, num(m, "x"), num(m, "y"), num(m, "z"))); }
@@ -102,6 +107,7 @@ public final class CircuitManager {
             List<Map<String, Object>> pads = new ArrayList<>();
             for (Gate g : c.getBoostPads()) pads.add(toMap(g));
             cfg.set(p + "pads", pads);
+            cfg.set(p + "hazards", c.getHazards().stream().map(CircuitManager::toMap).toList());
             List<Map<String, Object>> boxes = new ArrayList<>();
             for (Location l : c.getItemBoxes()) {
                 Map<String, Object> m = new LinkedHashMap<>();

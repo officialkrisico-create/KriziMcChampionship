@@ -11,7 +11,7 @@ mvn clean package
 echo ""
 echo "[KMC] Collecting jars into dist/..."
 mkdir -p dist
-find . -path ./dist -prune -o -name "*.jar" -path "*/target/*" ! -name "original-*" -print0 | \
+find . -path ./dist -prune -o -name "*.jar" -path "*/target/*" ! -name "original-*" ! -name "kmc-core-*" ! -name "kmc-stats-*" ! -name "nms-stubs-*" -print0 | \
     xargs -0 -I {} cp {} dist/
 
 echo ""

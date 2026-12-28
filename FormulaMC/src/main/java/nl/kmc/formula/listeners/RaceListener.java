@@ -9,12 +9,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.vehicle.VehicleDamageEvent;
 import org.bukkit.event.vehicle.VehicleDestroyEvent;
-import org.bukkit.event.vehicle.VehicleEntityCollisionEvent;
 import org.bukkit.event.vehicle.VehicleExitEvent;
 
 /**
- * Keeps the race fair: nobody can leave their boat or break it, and a race boat never collides with another
- * entity (belt and braces next to the team collision rules the game switches on).
+ * Keeps the race fair: nobody can leave their boat or break it.
  */
 public final class RaceListener implements Listener {
 
@@ -23,6 +21,12 @@ public final class RaceListener implements Listener {
     public RaceListener(FormulaMCPlugin plugin) { this.plugin = plugin; }
 
     private FormulaGameManagerV2 gm() { return plugin.getGameManagerV2(); }
+
+    @EventHandler
+    public void onQuit(org.bukkit.event.player.PlayerQuitEvent e) {
+        FormulaGameManagerV2 gm = gm();
+        if (gm != null && gm.getState().isRunning()) gm.onQuit(e.getPlayer());
+    }
 
     /** Boats cannot be left during the race (shift does nothing). */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -45,16 +49,6 @@ public final class RaceListener implements Listener {
     public void onDamage(VehicleDamageEvent e) {
         FormulaGameManagerV2 gm = gm();
         if (gm != null && gm.isRaceBoat(e.getVehicle())) e.setCancelled(true);
-    }
-
-    /** No collisions at all — not with other boats, not with players, not with mobs. */
-    @EventHandler(priority = EventPriority.HIGHEST)
-    public void onCollide(VehicleEntityCollisionEvent e) {
-        FormulaGameManagerV2 gm = gm();
-        if (gm == null) return;
-        if (gm.isRaceBoat(e.getVehicle()) || gm.isRaceBoat(e.getEntity())) {
-            e.setCancelled(true);   // cancels the collision and the pickup in one go
-        }
     }
 
     /** Right-click with a power-up item uses it. */

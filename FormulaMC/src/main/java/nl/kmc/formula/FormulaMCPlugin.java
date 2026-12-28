@@ -71,7 +71,7 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
 
     /**
      * /kmctest: a rectangular ice circuit (track 8 wide, black walls), start line on the south straight,
-     * three checkpoints, a 2-wide grid, 2 laps. Races run counter-clockwise.
+     * three checkpoints, a 2-wide grid, 2 laps, item boxes, a boost pad, a rough patch and a step. Races run counter-clockwise.
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
@@ -97,6 +97,11 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
         // start/finish stripe on the south straight at x = cx
         TestArenaKit.fill(w, cx, y, cz + iz + 2, cx, y, cz + oz - 1, Material.WHITE_CONCRETE);
 
+        // West straight: a boost pad (packed ice), then a rough patch on the outer half. North straight: a step on the outer half.
+        TestArenaKit.fill(w, cx - ox, y, cz - 8, cx - ix - 1, y, cz - 6, Material.PACKED_ICE);
+        TestArenaKit.fill(w, cx - ox, y, cz + 6, cx - ox + 3, y, cz + 9, Material.SNOW_BLOCK);
+        TestArenaKit.fill(w, cx - 14, y + 1, cz - oz, cx - 8, y + 1, cz - oz + 3, Material.BLUE_ICE);
+
         Circuit c = circuitManager.get("test");
         if (c == null) c = circuitManager.create("test", "Test Circuit", w);
         c.setWorld(w);
@@ -112,6 +117,12 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
         c.getCheckpoints().add(new Gate(w.getName(), cx + ix + 1, y, cz, cx + ox, y + 3, cz));   // east straight
         c.getCheckpoints().add(new Gate(w.getName(), cx, y, cz - oz, cx, y + 3, cz - iz - 1));   // north straight
         c.getCheckpoints().add(new Gate(w.getName(), cx - ox, y, cz, cx - ix - 1, y + 3, cz));   // west straight
+        c.getBoostPads().clear();
+        c.getBoostPads().add(new Gate(w.getName(), cx - ox, y, cz - 8, cx - ix - 1, y + 3, cz - 6));
+        c.getHazards().clear();
+        c.getHazards().add(new Gate(w.getName(), cx - ox, y, cz + 6, cx - ox + 3, y + 3, cz + 9));
+        c.getItemBoxes().clear();
+        for (int i = 0; i < 3; i++) c.getItemBoxes().add(new Location(w, cx + ix + 2.5 + i * 2.5, y + 1, cz - 8 + 0.5));
         c.setReset(new Location(w, cx - 8 + 0.5, y + 1, cz + iz + 5 + 0.5, -90f, 0f));
         circuitManager.select("test");
         circuitManager.save();

@@ -29,6 +29,7 @@ import java.util.List;
  * /fmc cp add | clear | list selected gate = next checkpoint (order matters)
  * /fmc reset                 safe reset spot for stuck racers
  * /fmc pad add | clear | list  selected gate = boost pad (speed boost)
+ * /fmc hazard add | clear | list  selected gate = rough patch (slows boats down)
  * /fmc box add | clear | list  item box (power-up) where you stand
  * /fmc weather <auto|clear|rain|storm|night>  force the track weather
  * /fmc quali <on|off>        qualifying lap before the race
@@ -83,6 +84,7 @@ public final class FmcCommand implements CommandExecutor, TabCompleter {
                 s.sendMessage("§7Checkpoints: §f" + sel.getCheckpoints().size()
                         + " §7| Reset: §f" + (sel.getReset() != null ? "gezet" : "niet gezet"));
                 s.sendMessage("§7Boost pads: §f" + sel.getBoostPads().size()
+                        + " §7| Hindernissen: §f" + sel.getHazards().size()
                         + " §7| Item boxes: §f" + sel.getItemBoxes().size());
                 s.sendMessage(sel.isReady() ? "§a✔ Klaar om te racen" : "§c✘ " + sel.problems());
             }
@@ -153,6 +155,23 @@ public final class FmcCommand implements CommandExecutor, TabCompleter {
                         int i = 1;
                         for (Gate g : sel.getBoostPads()) s.sendMessage("§7#" + (i++) + " §f" + g.describe());
                         if (i == 1) s.sendMessage("§7Geen boost pads. (Of zet boost.pad-material in de config.)");
+                    }
+                }
+            }
+            case "hazard" -> {
+                if (!need(s, sel, label) || !(s instanceof Player p)) return true;
+                switch (a.length >= 2 ? a[1].toLowerCase() : "list") {
+                    case "add" -> {
+                        Gate g = gateFromSelection(p);
+                        if (g == null) { s.sendMessage("§cZet eerst /" + label + " pos1 en pos2."); return true; }
+                        sel.getHazards().add(g); mgr.save();
+                        s.sendMessage("§a[Formula MC] Hindernis #" + sel.getHazards().size() + " toegevoegd.");
+                    }
+                    case "clear" -> { sel.getHazards().clear(); mgr.save(); s.sendMessage("§a[Formula MC] Hindernissen gewist."); }
+                    default -> {
+                        int i = 1;
+                        for (Gate g : sel.getHazards()) s.sendMessage("§7#" + (i++) + " §f" + g.describe());
+                        if (i == 1) s.sendMessage("§7Geen hindernissen.");
                     }
                 }
             }
@@ -234,17 +253,17 @@ public final class FmcCommand implements CommandExecutor, TabCompleter {
     }
 
     private void help(CommandSender s, String l) {
-        s.sendMessage("§b§lFormula MC §7— /" + l + " create|delete|select|list|info|laps|spawn|pos1|pos2|line|cp|reset|pad|box|weather|quali|start|stop|status|cam");
+        s.sendMessage("§b§lFormula MC §7— /" + l + " create|delete|select|list|info|laps|spawn|pos1|pos2|line|cp|reset|pad|hazard|box|weather|quali|start|stop|status|cam");
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         if (a.length == 1) return Arrays.asList("create", "delete", "select", "list", "info", "laps", "spawn", "pos1",
-                "pos2", "line", "cp", "reset", "pad", "box", "weather", "quali", "start", "stop", "status", "cam");
+                "pos2", "line", "cp", "reset", "pad", "hazard", "box", "weather", "quali", "start", "stop", "status", "cam");
         if (a.length == 2 && (a[0].equalsIgnoreCase("select") || a[0].equalsIgnoreCase("delete")))
             return new ArrayList<>(plugin.getCircuitManager().all().keySet());
         if (a.length == 2 && a[0].equalsIgnoreCase("spawn")) return Arrays.asList("add", "clear");
-        if (a.length == 2 && (a[0].equalsIgnoreCase("cp") || a[0].equalsIgnoreCase("pad") || a[0].equalsIgnoreCase("box")))
+        if (a.length == 2 && (a[0].equalsIgnoreCase("cp") || a[0].equalsIgnoreCase("pad") || a[0].equalsIgnoreCase("hazard") || a[0].equalsIgnoreCase("box")))
             return Arrays.asList("add", "clear", "list");
         if (a.length == 2 && a[0].equalsIgnoreCase("weather")) return Arrays.asList("auto", "clear", "rain", "storm", "night");
         if (a.length == 2 && a[0].equalsIgnoreCase("quali")) return Arrays.asList("on", "off");

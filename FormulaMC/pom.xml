@@ -54,6 +54,19 @@
             <version>1.0.0</version>
             <scope>provided</scope>
         </dependency>
+        <!-- compile-time shells of the server classes for RaceBoat; the server has the real ones -->
+        <dependency>
+            <groupId>nl.kmc</groupId>
+            <artifactId>nms-stubs</artifactId>
+            <version>1.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
 
     </dependencies>
 

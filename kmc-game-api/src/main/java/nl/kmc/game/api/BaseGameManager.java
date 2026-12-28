@@ -535,6 +535,8 @@ public abstract class BaseGameManager implements Listener {
         try { onGameEnd(); }                                         catch (Throwable t) { log.severe("onGameEnd failed: " + t); t.printStackTrace(); }
         log.info("Game ended.");
 
+        if (!plugin.isEnabled()) { state = GameState.IDLE; return; }     // the server stops: no more tasks
+
         // Return to IDLE shortly after cleanup so the game can be started again.
         int resetTicks = Math.max(1, plugin.getConfig().getInt("post-game-reset-ticks", 100));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {

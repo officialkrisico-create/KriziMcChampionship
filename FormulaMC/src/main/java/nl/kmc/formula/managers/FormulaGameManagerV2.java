@@ -3,6 +3,9 @@ package nl.kmc.formula.managers;
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.core.domain.PointAward;
 import nl.kmc.formula.FormulaMCPlugin;
+import nl.kmc.formula.boat.RaceBoats;
+import nl.kmc.formula.boat.RaceRules;
+import nl.kmc.formula.boat.RaceView;
 import nl.kmc.formula.models.Circuit;
 import nl.kmc.formula.models.Gate;
 import nl.kmc.formula.models.Racer;
@@ -17,8 +20,6 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.scoreboard.Scoreboard;
-import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Vector;
 
 import java.util.*;
@@ -27,8 +28,8 @@ import java.util.*;
  * Formula MC — a boat race over a hand-built ice circuit.
  *
  * <p>Flow: onPrepare puts everybody in a boat on the grid (held in place), the shared start presentation runs,
- * and at GO the race goes live: checkpoints in fixed order, laps, lap times, finish order. Collisions between
- * boats and players are switched off for the whole race (see {@link #disableCollisions()}).
+ * and at GO the race goes live: checkpoints in fixed order, laps, lap times, finish order. Racers drive through
+ * each other: the server side is {@code RaceBoat}, the side of the driver's client {@link RaceView}.
  */
 public final class FormulaGameManagerV2 extends BaseGameManager {
 
@@ -50,12 +51,9 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     private BossBar bossBar;
     private StandardStartFlow startFlow;
 
-    // collision handling
-    private final Map<String, Team.OptionStatus> previousCollision = new HashMap<>();
-    private Team boatTeam;
-
-    // visibility (pair keys "a|b" currently hidden)
-    private final Set<String> hiddenPairs = new HashSet<>();
+    private final RaceView view;
+    private Material hull = Material.OAK_PLANKS;
+    private long lastPollMs;
 
     private long fastestLapMs = -1;
     private UUID fastestLapOwner;
@@ -72,6 +70,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     public FormulaGameManagerV2(FormulaMCPlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
         this.plugin = plugin;
+        this.view = new RaceView(plugin);
         this.powerups = new RacePowerups(plugin, (id, key, args) -> api.tr(id, key, args));
     }
 
@@ -82,7 +81,6 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         racers.clear();
         finishOrder.clear();
         grid.clear();
-        hiddenPairs.clear();
         fastestLapMs = -1;
         fastestLapOwner = null;
         raceLive = false;
@@ -95,7 +93,6 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             return;
         }
 
-        disableCollisions();
         weather = chooseWeather();
         powerups.begin(circuit);
 
@@ -104,7 +101,8 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             Player p = players.get(i);
             Location slot = gridSlot(i);
             var team = api.teams().getTeamByPlayer(p.getUniqueId());
-            Racer r = new Racer(p.getUniqueId(), p.getName(), team.map(t -> t.getId()).orElse("none"));
+            Racer r = new Racer(p.getUniqueId(), p.getName(), team.map(t -> t.getId()).orElse("none"),
+                    team.map(t -> FeetOnlyVisibility.toColor(t.getColor())).orElse(Color.WHITE));
             racers.put(p.getUniqueId(), r);
             grid.put(p.getUniqueId(), slot);
 
@@ -117,6 +115,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             spawnBoatFor(p, r, slot);
             applyWeather(p);
         }
+        refreshView();
 
         bossBar = Bukkit.createBossBar(ChatColor.AQUA + "" + ChatColor.BOLD + "Formula MC — " + circuit.getDisplayName()
                         + " " + weatherIcon(),
@@ -125,6 +124,12 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
         // Hold every boat on its grid slot until GO (the intro/flyover/countdown run in between).
         holdTask = Bukkit.getScheduler().runTaskTimer(plugin, this::holdOnGrid, 1L, 1L);
+        // From the grid to the finish: the cars follow the boats, and twice a second who sees whom.
+        int[] tick = {0};
+        visTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            view.follow(entries(), hull);
+            if (++tick[0] % 10 == 0) refreshView();
+        }, 1L, 1L);
 
         List<Player> parts = racers.keySet().stream().map(Bukkit::getPlayer).filter(Objects::nonNull).toList();
         Location center = circuit.getLine() != null ? circuit.getLine().center(circuit.getWorld()) : null;
@@ -175,6 +180,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             bossBar.setTitle(ChatColor.YELLOW + "" + ChatColor.BOLD + "Qualifying — " + circuit.getDisplayName());
         }
         startLiveTasks();
+        refreshView();
         tellKey("fmc.quali.start");
         int max = plugin.getConfig().getInt("qualifying.max-seconds", 120);
         if (max <= 0 && plugin.getConfig().getInt("qualifying.max-laps", 0) <= 0) max = 120;   // it must be able to end
@@ -254,7 +260,6 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         cancelLiveTasks();
         raceLive = false;
         phase = Phase.GRID;
-        showEveryone();
 
         List<Racer> progress = ranking();
         List<Racer> order = new ArrayList<>(racers.values());
@@ -280,6 +285,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
                 if (!b.getPassengers().contains(p)) b.addPassenger(p);
             }
         }
+        refreshView();
 
         int bonus = plugin.getConfig().getInt("points.pole-bonus", 10);
         Racer pole = order.isEmpty() ? null : order.get(0);
@@ -318,16 +324,14 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
     private void startLiveTasks() {
         cancelLiveTasks();
+        lastPollMs = System.currentTimeMillis();
         pollTask = Bukkit.getScheduler().runTaskTimer(plugin, this::pollRacers, 2L, 2L);
         stepTask = Bukkit.getScheduler().runTaskTimer(plugin, this::assistSteps, 1L, 1L);
-        if (plugin.getConfig().getBoolean("visibility.enabled", true)) {
-            visTask = Bukkit.getScheduler().runTaskTimer(plugin, this::updateVisibility, 10L, 10L);
-        }
     }
 
     private void cancelLiveTasks() {
-        for (BukkitTask t : new BukkitTask[]{pollTask, stepTask, visTask}) if (t != null) t.cancel();
-        pollTask = stepTask = visTask = null;
+        for (BukkitTask t : new BukkitTask[]{pollTask, stepTask}) if (t != null) t.cancel();
+        pollTask = stepTask = null;
     }
 
     private void beginRace() {
@@ -376,7 +380,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         if (startFlow != null) { startFlow.cancel(); startFlow = null; }
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
 
-        showEveryone();
+        view.clear();
         for (Racer rr : racers.values()) {
             Player wp = Bukkit.getPlayer(rr.getUuid());
             if (wp != null) { resetWeather(wp); powerups.forget(rr.getUuid(), wp); }
@@ -463,7 +467,6 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             p.getActivePotionEffects().forEach(e -> p.removePotionEffect(e.getType()));
             GamePlayerUtil.teleportToLobby(p, lobby);
         }
-        restoreCollisions();
 
         String winner = ranked.isEmpty() ? "Niemand" : ranked.get(0).getName();
         UUID mvp = ranked.isEmpty() ? null : ranked.get(0).getUuid();
@@ -489,7 +492,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
     @SuppressWarnings("deprecation")
     private void spawnBoatFor(Player p, Racer r, Location at) {
-        Boat boat = at.getWorld().spawn(at, boatClass(), b -> {
+        Boat boat = RaceBoats.spawn(at, boatType(), b -> {
             b.setInvulnerable(true);
             b.setPersistent(false);
             b.setCustomName("§b" + r.getName());
@@ -497,25 +500,43 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             b.getPersistentDataContainer().set(new NamespacedKey(plugin, BOAT_TAG),
                     org.bukkit.persistence.PersistentDataType.STRING, r.getUuid().toString());
             if (plugin.getConfig().getBoolean("boat.work-on-land", true)) b.setWorkOnLand(true);
-        });
+        }, log);
+        r.getMotion().reset();
         r.setBoatId(boat.getUniqueId());
-        r.setLastSafe(at.clone());
+        if (r.getLastSafe() == null) r.setLastSafe(at.clone());
         boat.addPassenger(p);
-        if (boatTeam != null) boatTeam.addEntity(boat);
     }
 
-    private Class<? extends Boat> boatClass() {
+    /** The wood of {@code boat.type}, for the real boat and for the car the others see. */
+    private org.bukkit.entity.EntityType boatType() {
         String t = plugin.getConfig().getString("boat.type", "OAK").toUpperCase(Locale.ROOT);
-        return switch (t) {
-            case "BIRCH" -> org.bukkit.entity.boat.BirchBoat.class;
-            case "JUNGLE" -> org.bukkit.entity.boat.JungleBoat.class;
-            case "ACACIA" -> org.bukkit.entity.boat.AcaciaBoat.class;
-            case "DARK_OAK" -> org.bukkit.entity.boat.DarkOakBoat.class;
-            case "CHERRY" -> org.bukkit.entity.boat.CherryBoat.class;
-            case "MANGROVE" -> org.bukkit.entity.boat.MangroveBoat.class;
-            case "PALE_OAK" -> org.bukkit.entity.boat.PaleOakBoat.class;
-            default -> org.bukkit.entity.boat.OakBoat.class;
-        };
+        try {
+            var type = org.bukkit.entity.EntityType.valueOf(t + "_BOAT");
+            hull = Material.valueOf(t + "_PLANKS");
+            return type;
+        } catch (IllegalArgumentException e) {
+            hull = Material.OAK_PLANKS;
+            return org.bukkit.entity.EntityType.OAK_BOAT;
+        }
+    }
+
+    // ── Who sees whom ─────────────────────────────────────────────────────────
+
+    /** Everybody who is still driving. */
+    private List<RaceView.Entry> entries() {
+        List<RaceView.Entry> out = new ArrayList<>();
+        for (Racer r : racers.values()) {
+            if (r.isFinished() || Bukkit.getPlayer(r.getUuid()) == null) continue;
+            out.add(new RaceView.Entry(r.getUuid(), r.getName(), r.getColor(), boatOf(r)));
+        }
+        return out;
+    }
+
+    private void refreshView() {
+        List<RaceView.Entry> list = entries();
+        view.follow(list, hull);
+        view.update(list, phase == Phase.QUALI, plugin.getConfig().getBoolean("visibility.enabled", true),
+                plugin.getConfig().getDouble("visibility.radius", 10.0));
     }
 
     private Boat boatOf(Racer r) {
@@ -562,42 +583,6 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         spawnBoatFor(p, r, at);
     }
 
-    // ── Collisions: boats and players never push each other ───────────────────
-
-    private void disableCollisions() {
-        try {
-            Scoreboard main = Bukkit.getScoreboardManager().getMainScoreboard();
-            previousCollision.clear();
-            for (Team t : main.getTeams()) {
-                previousCollision.put(t.getName(), t.getOption(Team.Option.COLLISION_RULE));
-                t.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
-            }
-            boatTeam = main.getTeam("kmc_fmc_boats");
-            if (boatTeam == null) boatTeam = main.registerNewTeam("kmc_fmc_boats");
-            boatTeam.setOption(Team.Option.COLLISION_RULE, Team.OptionStatus.NEVER);
-            boatTeam.setOption(Team.Option.NAME_TAG_VISIBILITY, Team.OptionStatus.NEVER);
-        } catch (Throwable t) {
-            log.warning("[FormulaMC] Could not switch off team collisions: " + t);
-        }
-    }
-
-    private void restoreCollisions() {
-        try {
-            Scoreboard main = Bukkit.getScoreboardManager().getMainScoreboard();
-            for (Team t : main.getTeams()) {
-                Team.OptionStatus prev = previousCollision.get(t.getName());
-                if (prev != null) t.setOption(Team.Option.COLLISION_RULE, prev);
-            }
-            previousCollision.clear();
-            if (boatTeam != null) {
-                try { boatTeam.unregister(); } catch (IllegalStateException ignored) { }
-                boatTeam = null;
-            }
-        } catch (Throwable t) {
-            log.warning("[FormulaMC] Could not restore team collisions: " + t);
-        }
-    }
-
     // ── Polling: checkpoints, laps, stuck racers ──────────────────────────────
 
     private void pollRacers() {
@@ -605,6 +590,11 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         long now = System.currentTimeMillis();
         timerHud(now);
         double maxStep = plugin.getConfig().getDouble("game.max-teleport-step", 30.0);
+        long prevMs = lastPollMs;
+        lastPollMs = now;
+        double fall = plugin.getConfig().getDouble("game.fall-below", 6);
+        double lowest = fall > 0 ? circuit.lowestY() - fall : Double.NEGATIVE_INFINITY;
+        Map<Racer, Long> crossedLine = new LinkedHashMap<>();
         long stuckMs = plugin.getConfig().getInt("game.stuck-seconds", 8) * 1000L;
 
         for (Racer r : new ArrayList<>(racers.values())) {
@@ -617,6 +607,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             if (!boat.getPassengers().contains(p)) boat.addPassenger(p);   // knocked out of the boat: back in
 
             Location cur = boat.getLocation();
+            if (cur.getY() < lowest) { respawnAtSafe(r, p); r.setLastMovedMs(now); continue; }   // fell off the track
             Location prev = r.getLastPoll();
             r.setLastPoll(cur.clone());
             if (prev == null || prev.getWorld() != cur.getWorld()) { r.setLastMovedMs(now); continue; }
@@ -635,11 +626,19 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             for (int s = 1; s <= steps && !r.isFinished(); s++) {
                 double t = (double) s / steps;
                 Location sample = prev.clone().add(cur.clone().subtract(prev).toVector().multiply(t));
-                if (!advance(r, p, sample, now)) break;
+                sample.setYaw(cur.getYaw());
+                long at = RaceRules.crossedAt(prevMs, now, t);
+                if (!advance(r, p, sample, at)) {
+                    if (phase == Phase.RACE && r.getLapsCompleted() >= circuit.getLaps()) crossedLine.put(r, at);
+                    break;
+                }
             }
-            // Track a safe spot (on the track, not in the air) for resets.
-            if (boat.getStatus() != Boat.Status.IN_AIR) r.setLastSafe(cur.clone());
+            if (phase == Phase.GRID) return;       // that lap ended qualifying: everybody is back on the grid
         }
+        // Several finishes within one poll: who crossed the line first is first.
+        crossedLine.entrySet().stream().sorted(Map.Entry.comparingByValue())
+                .forEach(e -> finishRacer(e.getKey(), Bukkit.getPlayer(e.getKey().getUuid()), e.getValue()));
+        if (!crossedLine.isEmpty() && getState().isRunning()) afterFinishes();
     }
 
     /** Checks the next required gate; returns false if the racer finished (stop sweeping). */
@@ -653,11 +652,14 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
                 api.games().recordSector(registration.getId(), circuit.getId(), next + 1,
                         r.getUuid(), r.getName(), now - r.getSectorStartMs());
                 r.setSectorStartMs(now);
-                Gate g = cps.get(next);
-                r.setLastSafe(g.center(circuit.getWorld()).add(0, 1, 0));
+                r.setLastSafe(at.clone().add(0, 0.1, 0));       // a spot on the track, facing the way he drove
                 p.sendActionBar(net.kyori.adventure.text.Component.text(
                         api.tr(p.getUniqueId(), "fmc.checkpoint", next + 1, cps.size())));
                 p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.7f, 1.6f);
+            } else if (now - r.getMissedToldMs() > 3000 && missed(cps, next, at)) {
+                r.setMissedToldMs(now);
+                p.sendTitle("", api.tr(p.getUniqueId(), "fmc.missed", next + 1), 0, 30, 10);
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 1f, 0.7f);
             }
             return true;
         }
@@ -671,6 +673,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         api.games().recordSector(registration.getId(), circuit.getId(), cps.size() + 1,
                 r.getUuid(), r.getName(), now - r.getSectorStartMs());
         r.setSectorStartMs(now);
+        r.setLastSafe(at.clone().add(0, 0.1, 0));
         long lap = r.completeLap(now);
         api.games().recordSector(registration.getId(), circuit.getId(), 0, r.getUuid(), r.getName(), lap);
         if (phase == Phase.QUALI) {          // qualifying: a timed lap; the racer keeps driving for a better one
@@ -680,14 +683,19 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         if (fastestLapMs < 0 || lap < fastestLapMs) { fastestLapMs = lap; fastestLapOwner = r.getUuid(); }
 
         if (r.getLapsCompleted() >= circuit.getLaps()) {
-            finishRacer(r, p, now);
-            return false;
+            return false;          // pollRacers hands out the places
         }
         p.sendTitle("", api.tr(p.getUniqueId(), "fmc.lap", r.getLapsCompleted(), circuit.getLaps(), fmt(lap)), 0, 30, 10);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.5f);
         int perLap = plugin.getConfig().getInt("points.per-lap", 0);
         if (perLap > 0) p.sendMessage(api.tr(p.getUniqueId(), "fmc.lap-points", perLap));
         return true;
+    }
+
+    /** Whether this spot is a later checkpoint than the one that is due (not the one just passed). */
+    private static boolean missed(List<Gate> cps, int next, Location at) {
+        for (int i = next + 1; i < cps.size(); i++) if (cps.get(i).contains(at)) return true;
+        return false;
     }
 
     private void finishRacer(Racer r, Player p, long now) {
@@ -704,9 +712,13 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
         removeBoat(r);
         nl.kmc.core.Ghosts.apply(p);
+    }
 
+    /** Ends the race when everybody is in, or starts the grace period after the first. */
+    private void afterFinishes() {
+        refreshView();
         if (finishOrder.size() >= racers.size()) { end(); return; }
-        if (finishOrder.size() == 1 && racers.size() > 1) {
+        if (graceTask == null) {
             int grace = plugin.getConfig().getInt("game.finish-grace-seconds", 60);
             if (grace > 0) {
                 tellKey("fmc.grace", grace);
@@ -736,101 +748,58 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     // ── Step assist: ramps of one block never stop a boat ─────────────────────
 
     /**
-     * Boats cannot be made non-solid for each other with team rules (only pushing living entities is covered
-     * by those), so a boat that is close to another one is switched to no-physics for as long as they
-     * overlap: they drive through each other. Gravity is held while ghosting so nothing sinks into the floor.
+     * Lifts a boat over a step of one block just in front of it, keeping its speed: a hop with velocity alone is
+     * too slow, the boat hits the step first. Only steps of ice, of the material the boat drives on or from
+     * {@code boat.step-materials} count, so nobody climbs the edge of the track.
      */
-    /** Pairs (viewer|other) whose boat is hidden from the viewer because they are on top of each other. */
-    private final Set<String> ghostPairs = new HashSet<>();
-
-    /**
-     * A boat is pushed by other boats in the client of its driver, which the server cannot switch off. What
-     * the client does not know about it cannot hit: while two racers are close, each is hidden from the
-     * other (boat and driver) and shown again as soon as they have driven apart. A racer who has not moved
-     * yet is passed through in the same way.
-     */
-    private void hideOverlapping() {
-        double close = plugin.getConfig().getDouble("boat.ghost-distance", 5.0);
-        double far = close + 1.5;
-        // Qualifying is a lap on your own: every other boat and driver is out of sight for the whole session
-        // (parked boats on the track were driven through, with the boats and drivers still in view).
-        boolean solo = phase == Phase.QUALI;
-        List<Racer> list = new ArrayList<>(racers.values());
-        for (int i = 0; i < list.size(); i++) {
-            Racer ra = list.get(i);
-            Player a = Bukkit.getPlayer(ra.getUuid());
-            Boat ba = boatOf(ra);
-            if (a == null || !a.isOnline() || ba == null) continue;
-            for (int j = 0; j < list.size(); j++) {
-                if (i == j) continue;
-                Racer rb = list.get(j);
-                Player b = Bukkit.getPlayer(rb.getUuid());
-                Boat bb = boatOf(rb);
-                if (b == null || !b.isOnline() || bb == null || bb.getWorld() != ba.getWorld()) continue;
-                Location la = ba.getLocation(), lb = bb.getLocation();
-                double dx = la.getX() - lb.getX(), dz = la.getZ() - lb.getZ();
-                double d2 = dx * dx + dz * dz;
-                boolean sameLevel = Math.abs(la.getY() - lb.getY()) < 2.5;
-                String key = a.getUniqueId() + "|" + b.getUniqueId();
-                boolean hidden = ghostPairs.contains(key);
-                if (!hidden && (solo || (sameLevel && d2 < close * close))) {
-                    a.hideEntity(plugin, bb);
-                    a.hideEntity(plugin, b);
-                    ghostPairs.add(key);
-                } else if (hidden && !solo && (!sameLevel || d2 > far * far)) {
-                    if (!hiddenPairs.contains(key)) {          // not hidden for being far away
-                        a.showEntity(plugin, bb);
-                        a.showEntity(plugin, b);
-                    }
-                    ghostPairs.remove(key);
-                }
-            }
-        }
-    }
-
-    /**
-     * Racers never get in each other's way: boats that are close are hidden from one another (the driver's
-     * client cannot push what it does not know about) and the team collision rules cover the server side.
-     * A boat is never switched to "no physics" any more: that is what made boats sink through the floor and
-     * jitter when two overlapped.
-     */
-    private void ghostNearbyBoats() {
-        if (!plugin.getConfig().getBoolean("boat.ghost-collisions", true)) return;
-        hideOverlapping();
-        for (Racer r : racers.values()) {
-            Boat b = boatOf(r);
-            if (b != null && b.hasNoPhysics()) b.setNoPhysics(false);      // left over from an earlier version
-        }
-    }
-
-    /**
-     * A step of one block right in front of the bow (on ice too): the boat is lifted onto it at once, with its
-     * driver and its speed. A hop with velocity alone failed on ice, where the boat slides into the step and
-     * stops before it gets any height.
-     */
-    private boolean liftOverStep(Boat b, Vector v, double speed) {
-        double dx = v.getX() / speed, dz = v.getZ() / speed;
+    private boolean liftOverStep(Boat b, Player p, Vector v, double speed) {
         Location l = b.getLocation();
-        Location front = l.clone().add(dx * 0.8, 0, dz * 0.8);
-        var f0 = front.getBlock();
-        var f1 = front.clone().add(0, 1, 0).getBlock();
-        var f2 = front.clone().add(0, 2, 0).getBlock();
-        if (!f0.getType().isSolid() || f1.getType().isSolid() || f2.getType().isSolid()) return false;
-        // the place on top of the step must be free for the boat's width
-        Location top = l.clone().add(dx * 1.2, 1.0, dz * 1.2);
-        if (top.getBlock().getType().isSolid() || top.clone().add(0, 1, 0).getBlock().getType().isSolid()) return false;
-        top.setYaw(l.getYaw());
-        top.setPitch(l.getPitch());
-        boolean keepNoPhysics = b.hasNoPhysics();
-        b.teleport(top, PlayerTeleportEvent.TeleportCause.PLUGIN);
-        b.setVelocity(new Vector(v.getX(), 0, v.getZ()));
-        if (keepNoPhysics) b.setNoPhysics(true);
-        return true;
+        double dx, dz;
+        if (speed > 0.05) { dx = v.getX() / speed; dz = v.getZ() / speed; }
+        else if (p.getCurrentInput().isForward()) {          // stopped against the step
+            double yaw = Math.toRadians(l.getYaw());
+            dx = -Math.sin(yaw);
+            dz = Math.cos(yaw);
+        } else return false;
+        double reach = Math.max(1.6, 1.0 + speed * 1.5);
+        for (double d = 0.8; d <= reach; d += 0.4) {
+            // over the full width: a step can catch just a corner of the bow
+            org.bukkit.block.Block step = null;
+            for (double side : new double[]{0, -0.65, 0.65}) {
+                var hit = l.clone().add(dx * d - dz * side, 0.1, dz * d + dx * side).getBlock();
+                if (hit.isPassable()) continue;
+                var up = hit.getRelative(0, 1, 0);
+                if (!isRoad(hit.getType(), l) || !up.isPassable() || !up.getRelative(0, 1, 0).isPassable()) return false;
+                if (step == null || hit.getBoundingBox().getMaxY() > step.getBoundingBox().getMaxY()) step = hit;
+            }
+            if (step == null) continue;
+            Location top = l.clone();
+            top.setY(step.getBoundingBox().getMaxY() + 0.05);
+            if (!top.getBlock().isPassable() || !top.clone().add(0, 0.6, 0).getBlock().isPassable()) return false;
+            double go = Math.max(speed, 0.3);
+            b.teleport(top, PlayerTeleportEvent.TeleportCause.PLUGIN);
+            b.setVelocity(new Vector(dx * go, 0.15, dz * go));
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isRoad(Material step, Location boat) {
+        if (Tag.ICE.isTagged(step) || Tag.SLABS.isTagged(step) || Tag.STAIRS.isTagged(step)) return true;
+        if (step == boat.clone().subtract(0, 0.5, 0).getBlock().getType()) return true;
+        return plugin.getConfig().getStringList("boat.step-materials").contains(step.name());
     }
 
     private void assistSteps() {
         if (!raceLive) return;
-        ghostNearbyBoats();
+        powerups.respawnBoxes(System.currentTimeMillis());
+        Map<Racer, Location> driving = new LinkedHashMap<>();
+        for (Racer r : racers.values()) {
+            Boat b = r.isFinished() ? null : boatOf(r);
+            if (b == null) continue;
+            r.getMotion().add(b.getLocation());
+            driving.put(r, b.getLocation());
+        }
         boolean stepAssist = plugin.getConfig().getBoolean("boat.step-assist", true);
         long nowMs = System.currentTimeMillis();
         double drag = weatherDrag();
@@ -841,23 +810,11 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             Boat b = boatOf(r);
             if (b == null || b.getPassengers().isEmpty()) continue;
             Player rp = Bukkit.getPlayer(r.getUuid());
-            if (rp != null) powerups.tick(r, b, rp, nowMs, drag, this::ranking);
-            if (!stepAssist) continue;
-            Vector v = b.getVelocity();
-            double speed = Math.hypot(v.getX(), v.getZ());
-            if (speed < 0.03) continue;
-            if (b.getStatus() == Boat.Status.IN_AIR) continue;
-            if (liftOverStep(b, v, speed)) continue;
-
-            double look = 0.9 + speed * 1.5;
-            Location ahead = b.getLocation().add(v.getX() / speed * look, 0, v.getZ() / speed * look);
-            var b0 = ahead.getBlock();
-            var b1 = ahead.clone().add(0, 1, 0).getBlock();
-            var b2 = ahead.clone().add(0, 2, 0).getBlock();
-            if (b0.getType().isSolid() && !b1.getType().isSolid() && !b2.getType().isSolid()) {
-                // a step of exactly one block: hop it and keep the speed
-                b.setVelocity(new Vector(v.getX() * 1.04, 0.42, v.getZ() * 1.04));
-            }
+            if (rp == null) continue;
+            powerups.tick(r, b, rp, nowMs, drag, driving, phase == Phase.RACE, this::ranking);
+            if (!stepAssist || b.getLocation().subtract(0, 0.3, 0).getBlock().isPassable()) continue;     // in the air
+            Vector v = r.getMotion().velocity();
+            liftOverStep(b, rp, v, Math.hypot(v.getX(), v.getZ()));
         }
     }
 
@@ -926,54 +883,6 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         Location l = p.getLocation().add((Math.random() - 0.5) * 60, 0, (Math.random() - 0.5) * 60);
         l.setY(l.getWorld().getHighestBlockYAt(l) + 1);
         l.getWorld().strikeLightningEffect(l);
-    }
-
-    // ── Visibility: other racers only within N blocks ─────────────────────────
-
-    private void updateVisibility() {
-        if (!raceLive || phase == Phase.QUALI) return;     // qualifying: everybody else stays hidden (see hideOverlapping)
-        double radius = plugin.getConfig().getDouble("visibility.radius", 10.0);
-        double rSq = radius * radius;
-        List<Racer> list = new ArrayList<>(racers.values());
-        for (int i = 0; i < list.size(); i++) {
-            Player a = Bukkit.getPlayer(list.get(i).getUuid());
-            if (a == null || !a.isOnline()) continue;
-            for (int j = 0; j < list.size(); j++) {
-                if (i == j) continue;
-                Racer rb = list.get(j);
-                Player b = Bukkit.getPlayer(rb.getUuid());
-                if (b == null || !b.isOnline()) continue;
-                boolean close = a.getWorld().equals(b.getWorld()) && a.getLocation().distanceSquared(b.getLocation()) <= rSq;
-                String key = a.getUniqueId() + "|" + b.getUniqueId();
-                boolean hidden = hiddenPairs.contains(key);
-                Boat boatB = boatOf(rb);
-                if (close && hidden) {
-                    a.showEntity(plugin, b);
-                    if (boatB != null) a.showEntity(plugin, boatB);
-                    hiddenPairs.remove(key);
-                } else if (!close && !hidden) {
-                    a.hideEntity(plugin, b);
-                    if (boatB != null) a.hideEntity(plugin, boatB);
-                    hiddenPairs.add(key);
-                }
-            }
-        }
-    }
-
-    private void showEveryone() {
-        for (Racer ra : racers.values()) {
-            Player a = Bukkit.getPlayer(ra.getUuid());
-            if (a == null) continue;
-            for (Racer rb : racers.values()) {
-                if (ra == rb) continue;
-                Player b = Bukkit.getPlayer(rb.getUuid());
-                if (b != null) a.showEntity(plugin, b);
-                Boat boatB = boatOf(rb);
-                if (boatB != null) a.showEntity(plugin, boatB);
-            }
-        }
-        hiddenPairs.clear();
-        ghostPairs.clear();
     }
 
     // ── Ranking / display ─────────────────────────────────────────────────────
@@ -1098,6 +1007,14 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         Racer r = racers.get(p.getUniqueId());
         if (r == null || !raceLive || phase != Phase.RACE || r.isFinished()) return;
         powerups.use(p, r, ranking(), Bukkit::getPlayer, System.currentTimeMillis());
+    }
+
+    /** A racer leaves the server: his boat goes with him, he gets a new one when he is back. */
+    public void onQuit(Player p) {
+        Racer r = racers.get(p.getUniqueId());
+        if (r == null) return;
+        removeBoat(r);
+        r.setLastPoll(null);
     }
 
     public boolean isPowerupItem(org.bukkit.inventory.ItemStack item) { return powerups.isPowerupItem(item); }

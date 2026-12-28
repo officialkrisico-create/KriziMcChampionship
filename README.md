@@ -779,8 +779,13 @@ Look at a wall without playing: `/hitw testwall <type> [degrees]` (harmless demo
 
 Boat race over a circuit you build yourself. Everybody gets a boat on the grid, a 3-2-1-GO start,
 then races a configurable number of laps through ordered checkpoints. **Boats and players never collide**
-(team collision rules are switched off and every boat-entity collision is cancelled), other racers only show
-when they are within 10 blocks, and 1-block ramps never stop a boat.
+but still hit the track, the floor and the walls. Other racers only show within 10 blocks, and 1-block ramps never stop a boat.
+
+How that works: on the server every racer drives a `RaceBoat`, a boat that ignores other entities. A driver's own client lets
+a boat bump into every boat and player it knows about, so racers never get the real boats of others but a stand-in car
+(`RaceView`); spectators see the real race. `RaceBoat` is the only class that uses server internals. It compiles against the
+empty shells in `nms-stubs` (not a plugin, never copied to the server) and **has to be checked for every new Minecraft
+version**: when it does not fit, the console says so in red and a normal boat is used.
 
 Setup (stand where it should be, each step is one command):
 
@@ -790,6 +795,7 @@ Setup (stand where it should be, each step is one command):
 /fmc pos1 + /fmc pos2     select a gate;  /fmc line = start/finish line,  /fmc cp add = next checkpoint
 /fmc reset                safe reset spot for stuck racers
 /fmc laps <n>             number of laps
+/fmc hazard add           selected gate = rough patch that slows boats down
 /fmc start                run it   (/kmctest formula_mc builds a test circuit)
 ```
 
@@ -1345,7 +1351,11 @@ Formula MC, Adventure Escape, Skybound Sprint and TGTTOS report sector times.
 ### Formula MC: qualifying, boost pads, power-ups, weather
 - **Qualifying** (`qualifying.*`, `/fmc quali on|off`): everyone drives one timed lap, the fastest starts on pole (+10 points).
 - **Boost pads**: `/fmc pad add` (selected gate) or any block of `boost.pad-material`.
-- **Item boxes** (`/fmc box add`): TURBO, SHIELD, BLIND (ink bomb), STUN (ice cannon) — right-click to use, rubber-banded odds.
+- **Item boxes** (`/fmc box add`): TURBO, SHIELD, BLIND (ink bomb), STUN (ice cannon), TRAP (a slick behind you) — right-click to
+  use, rubber-banded odds. Whoever was hit cannot be hit again for `powerups.safe-seconds`.
+- **Slipstream** (`slipstream.*`): stay close behind another racer for 1.5 s and you get a short boost to pull past.
+- **Rough patches** (`/fmc hazard add`, `hazards.max-speed`): cap your speed; a shield protects.
+- **Back on track**: stuck for 8 s or `game.fall-below` blocks under the track puts you back at your last checkpoint.
 - **Track weather** (`weather.*`, `/fmc weather <auto|clear|rain|storm|night>`): changes time of day, rain and the grip (drag).
 - **Track Mastery**: a clickable link to `/kmctrack` after every race.
 

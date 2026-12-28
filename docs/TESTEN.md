@@ -879,8 +879,12 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 **Game-specifiek**
 - [ ] `/kmctest formula_mc`: kwalificatie → pole → race; ronde-detectie, checkpoints, snelste-ronde-bonus; vastzittende boot wordt teruggezet.
 - [ ] Klok met honderdsten (bossbar in de race, actiebalk in qualifying); meerdere qualifying-rondes, de snelste telt, resterende tijd wordt gemeld.
-- [ ] ↻ Je glitcht niet meer door/tegen andere boten (ook niet tegen stilstaande boten van bots); hou je dat nog, maak dan een video.
-- [ ] **Een stap van 1 blok omhoog lukt met je boot, ook op ijs.**
+- [ ] ↻ **Door elkaar heen varen (belangrijkste test, met minstens twee echte spelers):** vaar op volle snelheid door een andere boot, ook een stilstaande: geen schok, geen terugspringen. Muren en de vloer houden je wel tegen.
+- [ ] **Auto's van anderen:** je ziet andere racers binnen 10 blokken als boot met een poppetje in teamkleur, hun hoofd en naam; ze bewegen vloeiend en zitten netjes in de boot. In de kwalificatie zie je niemand. Wie gefinisht is ziet de echte race.
+- [ ] **Teruggezet:** 8 s vastzitten of van de baan vallen brengt je bij je laatste checkpoint, met je neus de goede kant op; een checkpoint overslaan geeft "Je miste checkpoint …".
+- [ ] **Wegvallen en terugkomen in een race:** je boot verdwijnt en je krijgt er een nieuwe op je laatste plek. Kom je pas na de race terug, dan ziet iedereen je weer.
+- [ ] **Hindernis** (`/fmc hazard add`, zit in de testbaan): remt je af tot 0,35 blok per tick; met een schild niet.
+- [ ] **Een stap van 1 blok omhoog lukt met je boot, ook op ijs**, zonder snelheid te verliezen; de rand van de baan (ander blok) klim je niet op. Zit in de testbaan.
 - [ ] Boost pad en item box geven echt snelheid; stun en schild werken; `/fmc weather rain`; `/kmcspec` na de finish; punten Ace Race-stijl; baanrecord via `/kmctrack`.
 - [ ] Setup `/fmc`: `create`, `spawn add` (grid), `pos1/pos2` + `line` + `cp add` (checkpoints in vaste volgorde), `reset`, `laps`; `/fmc help` en `/kmcvalidate` kloppen.
 - [ ] Kwalificatie: 180 s (`qualifying.max-seconds`), geen botsingen, de snelste ronde telt, resterende tijd in de chat op 120 / 60 / 30 / 10 s; pole-bonus 10; trage rijders starten achteraan; 5 s countdown naar de race.
@@ -1355,10 +1359,12 @@ Testen met: `/fmc`
 - [ ] Item boxes (`/fmc box add`) geven één power-up per keer (hotbar-slot 5), rechtsklik gebruikt hem; een box komt na 6 s terug (`box-respawn-seconds`); boost pads geven snelheid zonder item.
 
 **Item boxes**
-- [ ] **Turbo:** korte snelheidsboost (zoals de boost, 3 s turbo, snelheid 0,55–1,1 blokken/tick).
+- [ ] **Turbo:** korte snelheidsboost (3 s; tot 1,1 blok/tick, of 1,3× je snelheid als je al harder ging; je gaat er nooit langzamer door).
 - [ ] **Shield:** 10 s beschermd tegen blind en stun.
 - [ ] **Blind:** de geraakte racer ziet 3 s bijna niets (`hit-seconds`).
-- [ ] **Stun:** de geraakte racer kan 3 s niet sturen/rijden; een schild houdt het tegen.
+- [ ] **Stun:** de geraakte racer kruipt 3 s vooruit; een schild houdt het tegen; daarna kan niemand hem 4 s raken.
+- [ ] **Glijbaan (TRAP):** legt een plak slijm achter je boot; de eerste ander die eroverheen vaart wordt 1,5 s geremd; weg na 20 s.
+- [ ] **Slipstream:** 1,5 s vlak achter iemand varen geeft een korte boost met windgeluid.
 
 **Op de baan**
 - [ ] **Boost pad:** `/fmc pad add` of `boost.pad-material`: 1,5 s boost, geen dubbele trigger in een tik.

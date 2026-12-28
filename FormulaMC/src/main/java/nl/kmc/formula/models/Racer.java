@@ -10,6 +10,9 @@ public final class Racer {
     private final UUID uuid;
     private final String name;
     private final String teamId;
+    private final org.bukkit.Color color;
+    private final nl.kmc.formula.boat.BoatMotion motion = new nl.kmc.formula.boat.BoatMotion();
+    private long missedToldMs;
 
     private UUID boatId;
     /** Checkpoints passed in the current lap (0..checkpoints.size()). */
@@ -31,15 +34,22 @@ public final class Racer {
     private long qualiMs = -1;
     private boolean qualiDone;
 
-    public Racer(UUID uuid, String name, String teamId) {
+    public Racer(UUID uuid, String name, String teamId, org.bukkit.Color color) {
         this.uuid = uuid;
         this.name = name;
         this.teamId = teamId;
+        this.color = color;
     }
 
     public UUID getUuid()        { return uuid; }
     public String getName()      { return name; }
     public String getTeamId()    { return teamId; }
+
+    public org.bukkit.Color getColor() { return color; }
+    /** The measured speed of his boat. */
+    public nl.kmc.formula.boat.BoatMotion getMotion() { return motion; }
+    public long getMissedToldMs()        { return missedToldMs; }
+    public void setMissedToldMs(long ms) { this.missedToldMs = ms; }
 
     public UUID getBoatId()      { return boatId; }
     public void setBoatId(UUID id) { this.boatId = id; }

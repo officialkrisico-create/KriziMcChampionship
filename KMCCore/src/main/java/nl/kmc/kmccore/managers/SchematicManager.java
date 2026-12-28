@@ -1,25 +1,9 @@
 package nl.kmc.kmccore.managers;
 
-import com.sk89q.worldedit.EditSession;
-import com.sk89q.worldedit.WorldEdit;
-import com.sk89q.worldedit.bukkit.BukkitAdapter;
-import com.sk89q.worldedit.extent.clipboard.Clipboard;
-import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormat;
-import com.sk89q.worldedit.extent.clipboard.io.ClipboardFormats;
-import com.sk89q.worldedit.extent.clipboard.io.ClipboardReader;
-import com.sk89q.worldedit.function.operation.Operation;
-import com.sk89q.worldedit.function.operation.Operations;
-import com.sk89q.worldedit.math.BlockVector3;
-import com.sk89q.worldedit.session.ClipboardHolder;
-import com.sk89q.worldedit.world.World;
 import nl.kmc.kmccore.KMCCore;
 import org.bukkit.Location;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.logging.Level;
 
 /**
  * Loads, pastes, and clears arena schematics.
@@ -45,10 +29,9 @@ public class SchematicManager {
     private final KMCCore plugin;
     private final File    schematicFolder;
 
-    /** Cached clipboards, keyed by schematic filename. */
-    private final Map<String, Clipboard> cache = new HashMap<>();
-
-    private boolean worldEditAvailable;
+    private final boolean worldEditAvailable;
+    /** Null without WorldEdit. */
+    private WorldEditPaste worldEdit;
 
     // ----------------------------------------------------------------
 
@@ -62,6 +45,7 @@ public class SchematicManager {
                           || plugin.getServer().getPluginManager().getPlugin("FastAsyncWorldEdit") != null;
 
         if (worldEditAvailable) {
+            worldEdit = new WorldEditPaste(plugin, schematicFolder);
             plugin.getLogger().info("SchematicManager ready — WorldEdit detected.");
         } else {
             plugin.getLogger().warning("WorldEdit not found! Arena schematic features disabled.");
@@ -95,32 +79,7 @@ public class SchematicManager {
             return false;
         }
 
-        Clipboard clipboard = loadClipboard(schematicName);
-        if (clipboard == null) return false;
-
-        World weWorld = BukkitAdapter.adapt(origin.getWorld());
-        BlockVector3 pasteLoc = BlockVector3.at(origin.getBlockX(), origin.getBlockY(), origin.getBlockZ());
-
-        try (EditSession editSession = WorldEdit.getInstance().newEditSessionBuilder()
-                .world(weWorld)
-                .maxBlocks(-1)
-                .build()) {
-
-            Operation operation = new ClipboardHolder(clipboard)
-                    .createPaste(editSession)
-                    .to(pasteLoc)
-                    .ignoreAirBlocks(false)
-                    .build();
-
-            Operations.complete(operation);
-            plugin.getLogger().info("Pasted schematic '" + schematicName + "' at "
-                    + origin.getBlockX() + "," + origin.getBlockY() + "," + origin.getBlockZ());
-            return true;
-
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to paste schematic " + schematicName, e);
-            return false;
-        }
+        return worldEdit.paste(schematicName, origin);
     }
 
     /**
@@ -131,11 +90,10 @@ public class SchematicManager {
     public void pasteSchematicAsync(String schematicName, Location origin, java.util.function.Consumer<Boolean> done) {
         if (!worldEditAvailable || origin == null || origin.getWorld() == null) { done.accept(false); return; }
         org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            Clipboard cb = loadClipboard(schematicName);          // cached afterwards
+            int size = worldEdit.size(schematicName);          // cached afterwards
             org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> {
-                if (cb == null) { done.accept(false); return; }
-                BlockVector3 dim = cb.getDimensions();
-                int radius = Math.max(dim.x(), dim.z()) + 16;
+                if (size < 0) { done.accept(false); return; }
+                int radius = size + 16;
                 nl.kmc.kmccore.util.ChunkPreloader.preload(plugin, origin, radius, 4, 20 * 15,
                         () -> done.accept(pasteSchematic(schematicName, origin)));
             });
@@ -155,47 +113,14 @@ public class SchematicManager {
         return pasteSchematic(schematicName, origin);
     }
 
-    // ----------------------------------------------------------------
-    // Schematic loading
-    // ----------------------------------------------------------------
-
-    /**
-     * Loads and caches a schematic clipboard.
-     * Subsequent calls return the cached instance.
-     *
-     * @param schematicName filename within the schematics folder
-     * @return the clipboard, or {@code null} if not found / invalid
-     */
-    public Clipboard loadClipboard(String schematicName) {
-        if (cache.containsKey(schematicName)) return cache.get(schematicName);
-
-        File file = new File(schematicFolder, schematicName);
-        if (!file.exists()) {
-            plugin.getLogger().warning("Schematic file not found: " + file.getAbsolutePath());
-            return null;
-        }
-
-        ClipboardFormat format = ClipboardFormats.findByFile(file);
-        if (format == null) {
-            plugin.getLogger().warning("Unknown schematic format: " + schematicName);
-            return null;
-        }
-
-        try (FileInputStream fis = new FileInputStream(file);
-             ClipboardReader reader = format.getReader(fis)) {
-            Clipboard clipboard = reader.read();
-            cache.put(schematicName, clipboard);
-            plugin.getLogger().info("Loaded schematic: " + schematicName);
-            return clipboard;
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, "Failed to load schematic " + schematicName, e);
-            return null;
-        }
+    /** The schematic as a WorldEdit clipboard (cached), or null when it cannot be read or WorldEdit is missing. */
+    public com.sk89q.worldedit.extent.clipboard.Clipboard loadClipboard(String schematicName) {
+        return worldEdit != null ? worldEdit.load(schematicName) : null;
     }
 
     /** Clears the clipboard cache — call after schematic files change. */
     public void clearCache() {
-        cache.clear();
+        if (worldEdit != null) worldEdit.clearCache();
     }
 
     // ----------------------------------------------------------------
