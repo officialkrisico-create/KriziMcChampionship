@@ -1,0 +1,20 @@
+name: PyroPanic
+version: 1.0.0
+main: nl.kmc.pyropanic.PyroPanicPlugin
+api-version: '1.21'
+authors: [KMC]
+depend: [KMCCore, kmc-game-api]
+softdepend: [PyroEngine]
+description: Pyro Panic - dodge the shells on a shrinking roof
+
+commands:
+  pyropanic:
+    description: Pyro Panic control + setup
+    aliases: [panic]
+    usage: /pyropanic <start|stop|status|validate|world|pos1|pos2|roof|wave|preview>
+    permission: pyropanic.admin
+
+permissions:
+  pyropanic.admin:
+    description: Pyro Panic admin commands
+    default: op

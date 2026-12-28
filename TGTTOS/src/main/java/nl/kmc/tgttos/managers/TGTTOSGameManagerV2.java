@@ -42,6 +42,12 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     private MapPhase mapPhase = MapPhase.RACING;
     private boolean forcedFog;         // an admin asked for Fog of War on the next map (/tgttos chaos fog)
     private nl.kmc.tgttos.models.MapTwist activeTwist;   // this map's other twist (speed, leap, feather, dark, heavy), if it rolled one
+    private nl.kmc.tgttos.models.MapVariant variant;     // another way to play this map, or null
+    private BukkitTask nextMapTask;
+    /** Finishers of this tick with how early in the tick they crossed: the order of the connections does not decide. */
+    private final java.util.Map<UUID, Double> crossed = new LinkedHashMap<>();
+    private final java.util.Map<UUID, Long> shovedAt = new HashMap<>();
+    private final java.util.Map<UUID, Long> hintAt = new HashMap<>();
     private boolean fogOfWarActive;    // this map's random "restricted visibility" twist
 
     // Team-finish-bonus bookkeeping for the current map (see points.team-finish-bonus).
@@ -59,6 +65,10 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     @Override
     protected void onPrepare() {
         runners.clear();
+        crossed.clear();
+        variant = null;
+        activeTwist = null;
+        if (nextMapTask != null) { nextMapTask.cancel(); nextMapTask = null; }
         rotation.clear();
         currentMap = 0;
 
@@ -132,6 +142,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         sceneGen++;
         nl.kmc.game.api.HostArenaScene.cancel(registration.getId());
         if (mapTickTask != null) { mapTickTask.cancel(); mapTickTask = null; }
+        if (nextMapTask != null) { nextMapTask.cancel(); nextMapTask = null; }
+        crossed.clear();
         if (bossBar     != null) { bossBar.removeAll();  bossBar     = null; }
 
         // Final standings after all maps: rank by accumulated map score, tiebreak
@@ -239,14 +251,66 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    public void onPlayerReachFinish(Player player) {
-        if (!getState().isRunning()) return;
+    /** Somebody crossed the finish, {@code at} (0..1) of the way through this tick. The order is decided when everybody of this tick is in. */
+    public void onCrossedFinish(Player player, double at) {
+        if (!getState().isRunning() || mapTickTask == null) return;
+        RunnerState rs = runners.get(player.getUniqueId());
+        if (rs == null || rs.isCurrentRoundFinished() || crossed.containsKey(player.getUniqueId())) return;
+        int missing = missingCheckpoint(rs);
+        if (missing >= 0) {
+            long now = System.currentTimeMillis();
+            if (now - hintAt.getOrDefault(player.getUniqueId(), 0L) < 2000) return;
+            hintAt.put(player.getUniqueId(), now);
+            player.sendTitle("", api.tr(player.getUniqueId(), "tgttos.missing-cp", missing + 1), 0, 30, 8);
+            player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.8f, 0.8f);
+            return;
+        }
+        crossed.put(player.getUniqueId(), at);
+        if (crossed.size() == 1) Bukkit.getScheduler().runTask(plugin, () -> {
+            List<java.util.Map.Entry<UUID, Double>> order = new ArrayList<>(crossed.entrySet());
+            crossed.clear();
+            order.sort(java.util.Map.Entry.comparingByValue());
+            for (var e : order) {
+                Player p = Bukkit.getPlayer(e.getKey());
+                if (p != null) onPlayerReachFinish(p);
+            }
+        });
+    }
+
+    /** The first checkpoint this runner still has to touch, or -1 when he may finish. */
+    private int missingCheckpoint(RunnerState rs) {
+        if (variant != nl.kmc.tgttos.models.MapVariant.STRICT && !plugin.getConfig().getBoolean("game.require-checkpoints", false)) return -1;
+        Map map = getCurrentMap();
+        for (int i = 0; map != null && i < map.getCheckpoints().size(); i++) if (!rs.hasTouched(i)) return i;
+        return -1;
+    }
+
+    /** SHOVE maps: a hit pushes somebody away, at most twice a second, and never in the first seconds of a map. */
+    public void shove(Player by, Player target) {
+        RunnerState a = runners.get(by.getUniqueId()), b = runners.get(target.getUniqueId());
+        if (variant != nl.kmc.tgttos.models.MapVariant.SHOVE || mapTickTask == null || a == null || b == null || a == b) return;
+        if (a.isCurrentRoundFinished() || b.isCurrentRoundFinished() || nl.kmc.core.Ghosts.isOut(by) || mapElapsed < 5) return;
+        long now = System.currentTimeMillis();
+        if (now - shovedAt.getOrDefault(target.getUniqueId(), 0L) < 500) return;
+        shovedAt.put(target.getUniqueId(), now);
+        org.bukkit.util.Vector d = target.getLocation().toVector().subtract(by.getLocation().toVector()).setY(0);
+        if (d.lengthSquared() < 0.01) d = by.getLocation().getDirection().setY(0);
+        if (d.lengthSquared() < 0.01) return;
+        target.setVelocity(d.normalize().multiply(plugin.getConfig().getDouble("game.shove-strength", 0.55)).setY(0.32));
+        target.getWorld().playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.8f, 1.1f);
+    }
+
+    /** Hits are handled here (see {@link #shove}); real damage never happens. */
+    @Override protected boolean handlesPlayerPvp() { return true; }
+
+    private void onPlayerReachFinish(Player player) {
+        if (!getState().isRunning() || mapTickTask == null) return;
         RunnerState rs = runners.get(player.getUniqueId());
         if (rs == null || rs.isCurrentRoundFinished()) return;
 
         // Finishers DURING the countdown still get their placement + map points.
         int placement = ++mapFinishCounter;
-        int pts = mapPoints(placement);
+        int pts = mapPoints(placement) * (variant == nl.kmc.tgttos.models.MapVariant.GOLDEN ? 2 : 1);
         rs.finishRound(currentMap, placement, pts); // internal map score only — KMC points come at game end
         long elapsedMs = rs.getRoundElapsedMillis();
         var curMap = getCurrentMap();
@@ -278,7 +342,15 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     public void onPlayerReachCheckpoint(Player player, int index) {
         if (!getState().isRunning()) return;
         RunnerState rs = runners.get(player.getUniqueId());
-        if (rs == null || rs.isCurrentRoundFinished() || index <= rs.getLastCheckpointIndex()) return;
+        if (rs == null || rs.isCurrentRoundFinished() || mapTickTask == null) return;
+        if (index <= rs.getLastCheckpointIndex() && rs.hasTouched(index)) return;
+        if (index < rs.getLastCheckpointIndex()) {                        // a skipped one: it counts, but the respawn stays further on
+            int last = rs.getLastCheckpointIndex();
+            rs.setLastCheckpointIndex(index);
+            rs.setLastCheckpointIndex(last);
+            player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.2f);
+            return;
+        }
         rs.setLastCheckpointIndex(index);
         player.playSound(player.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 0.8f, 1.6f);
         fireObjective(player, GameObjectiveEvent.Type.CHECKPOINT_HIT);
@@ -291,10 +363,12 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         if (rs == null || rs.isCurrentRoundFinished()) return;
         Map map = getCurrentMap();
         if (map == null) return;
+        if (variant == nl.kmc.tgttos.models.MapVariant.BACKSTEP && mapTickTask != null) rs.setLastCheckpointIndex(Math.max(-1, rs.getLastCheckpointIndex() - 1));
 
         Location dest = map.respawnPointFor(rs.getLastCheckpointIndex(), map.getStartSpawns(),
                 Math.abs(player.getUniqueId().hashCode()));
         if (dest == null) return;
+        dest = lookAhead(map, rs.getLastCheckpointIndex(), dest);
         rs.recordDeath();
         nl.kmc.game.api.GamePlayerUtil.safeTeleport(player, dest);
         player.setHealth(20); player.setFoodLevel(20);
@@ -304,6 +378,16 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
                 rs.getLastCheckpointIndex() >= 0
                         ? api.tr(pid, "tgttos.void-cp", rs.getLastCheckpointIndex() + 1)
                         : api.tr(pid, "tgttos.void-start"))));
+    }
+
+    /** A checkpoint has no direction of its own: look at the next one, or at the finish. */
+    private static Location lookAhead(Map map, int index, Location at) {
+        if (index < 0) return at;
+        Location next = index + 1 < map.getCheckpoints().size() ? map.getCheckpoints().get(index + 1) : map.getFinishPos1();
+        if (next == null) return at;
+        Location out = at.clone();
+        out.setYaw((float) Math.toDegrees(Math.atan2(at.getX() - next.getX(), next.getZ() - at.getZ())));
+        return out;
     }
 
     /** Once every member of a team currently racing this map has finished, the team gets a rank-based bonus. */
@@ -415,8 +499,16 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             }
         }
 
+        crossed.clear();
+        shovedAt.clear();
+        variant = nl.kmc.tgttos.models.MapVariant.pick(plugin.getConfig().getDouble("game.variant-chance", 0.35),
+                map.getVariants() != null ? map.getVariants() : plugin.getConfig().getStringList("game.variants"), map.getCheckpoints().size(), new java.util.Random());
+        if (variant != null) {
+            tellKey("tgttos.variant." + variant.id);
+            for (Player p : online) p.sendTitle("", api.tr(p.getUniqueId(), "tgttos.variant." + variant.id), 5, 60, 12);
+        }
         activeTwist = nl.kmc.tgttos.models.MapTwist.pick(plugin.getConfig().getDouble("game.twist-chance", 0.3),
-                plugin.getConfig().getStringList("game.twists"), new java.util.Random());
+                map.getTwists() != null ? map.getTwists() : plugin.getConfig().getStringList("game.twists"), new java.util.Random());
         if (activeTwist != null) {
             tellKey("tgttos.twist." + activeTwist.id);
             for (Player p : online) {
@@ -468,6 +560,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             countdownRemaining--;
             if (countdownRemaining <= 0) { forceEndMap(); return; }
         }
+        if (activeRacers() == 0) { forceEndMap(); return; }                 // everybody who is still here is done
         updateProgressDisplay();
     }
 
@@ -510,7 +603,9 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         if (mapTickTask != null) { mapTickTask.cancel(); mapTickTask = null; }
         if (currentMap >= mapsPerGame()) { end(); return; }
         tellKey("tgttos.next-map");
-        Bukkit.getScheduler().runTaskLater(plugin, this::beginMap, 100L);
+        variant = null;
+        nextMapTask = Bukkit.getScheduler().runTaskLater(plugin, () -> { nextMapTask = null; if (getState().isRunning()) beginMap(); },
+                20L * Math.max(1, plugin.getConfig().getInt("game.intermission-seconds", 8)));
     }
 
     public Map getCurrentMap() {
@@ -627,7 +722,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
     private int mapsPerGame()      { return Math.max(1, plugin.getConfig().getInt("game.maps-per-game", plugin.getConfig().getInt("game.total-rounds", 5))); }
     private int countdownSeconds() { return Math.max(5, plugin.getConfig().getInt("game.finish-countdown-seconds", 120)); }
-    private long activeRacers()    { return runners.values().stream().filter(r -> !r.isCurrentRoundFinished()).count(); }
+    private long activeRacers()    { return runners.values().stream().filter(r -> !r.isCurrentRoundFinished() && Bukkit.getPlayer(r.getUuid()) != null).count(); }
     private static String minSec(int s) { return (s / 60) + ":" + String.format("%02d", s % 60); }
 
     private void returnToLobby() {

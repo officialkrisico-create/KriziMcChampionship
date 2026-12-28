@@ -21,7 +21,7 @@ public class RoundCommand implements CommandExecutor {
                 try {
                     int r = Integer.parseInt(args[1]);
                     if (!plugin.getTournamentManager().setRound(r))
-                        sender.sendMessage("&cOngeldig rondenummer (1-" + plugin.getTournamentManager().getTotalRounds() + ").");
+                        sender.sendMessage(MessageUtil.color("&cOngeldig rondenummer (1-" + plugin.getTournamentManager().getTotalRounds() + ")."));
                     else
                         sender.sendMessage(MessageUtil.get("round.set").replace("{round}", String.valueOf(r)));
                 } catch (NumberFormatException e) { sender.sendMessage(MessageUtil.get("invalid-number")); }

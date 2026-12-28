@@ -1,7 +1,6 @@
 package nl.kmc.kmccore.module;
 
 import nl.kmc.kmccore.KMCCore;
-import nl.kmc.kmccore.listeners.VoteGuiListener;
 import nl.kmc.kmccore.managers.*;
 import nl.kmc.kmccore.npc.NPCManager;
 import nl.kmc.kmccore.presentation.CinematicManager;
@@ -27,7 +26,6 @@ public class InfraModule implements PluginModule {
     private NPCManager        npcManager;
     private HallOfFameManager hallOfFameManager;
     private AutomationManager automationManager;
-    private VoteGuiListener   voteGuiListener;
 
     public InfraModule(KMCCore plugin) { this.plugin = plugin; }
 
@@ -44,7 +42,6 @@ public class InfraModule implements PluginModule {
         npcManager        = new NPCManager(plugin);
         hallOfFameManager = new HallOfFameManager(plugin);
         automationManager = new AutomationManager(plugin);
-        voteGuiListener   = new VoteGuiListener(plugin);
     }
 
     @Override
@@ -68,5 +65,4 @@ public class InfraModule implements PluginModule {
     public NPCManager        getNpcManager()        { return npcManager; }
     public HallOfFameManager getHallOfFameManager() { return hallOfFameManager; }
     public AutomationManager getAutomationManager() { return automationManager; }
-    public VoteGuiListener   getVoteGuiListener()   { return voteGuiListener; }
 }

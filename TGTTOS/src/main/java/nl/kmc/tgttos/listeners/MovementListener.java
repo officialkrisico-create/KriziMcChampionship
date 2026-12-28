@@ -31,12 +31,8 @@ public class MovementListener implements Listener {
     public void onMove(PlayerMoveEvent event) {
         TGTTOSGameManagerV2 gm = gm(); if (gm == null || !gm.getState().isRunning()) return;
         if (event.getTo() == null) return;
-        // Skip same-block moves
-        if (event.getFrom().getBlockX() == event.getTo().getBlockX()
-            && event.getFrom().getBlockY() == event.getTo().getBlockY()
-            && event.getFrom().getBlockZ() == event.getTo().getBlockZ()) {
-            return;
-        }
+        if (event.getFrom().getX() == event.getTo().getX() && event.getFrom().getY() == event.getTo().getY()
+            && event.getFrom().getZ() == event.getTo().getZ()) return;                  // only looked around
         Player p = event.getPlayer();
         if (gm.getRunnersMap().get(p.getUniqueId()) == null) return;
         if (gm.getRunnersMap().get(p.getUniqueId()).isCurrentRoundFinished()) return;
@@ -45,11 +41,14 @@ public class MovementListener implements Listener {
         if (map == null) return;
         Location to = event.getTo();
 
-        if (map.isInFinishRegion(to)) { gm.onPlayerReachFinish(p); return; }
-        if (map.isBelowVoid(to))      { gm.onPlayerFellInVoid(p); return; }
-
-        int cpIndex = map.checkpointIndexAt(to);
+        // The whole step counts, not only where it ended: a fast player cannot jump over a line.
+        boolean near = event.getFrom().getWorld() == to.getWorld() && event.getFrom().distanceSquared(to) < 64;
+        Location from = near ? event.getFrom() : to;
+        int cpIndex = map.checkpointCrossed(from, to);
         if (cpIndex >= 0) gm.onPlayerReachCheckpoint(p, cpIndex);
+        double at = map.finishCrossed(from, to);
+        if (at >= 0) { gm.onCrossedFinish(p, at); return; }
+        if (map.isBelowVoid(to)) gm.onPlayerFellInVoid(p);
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -57,6 +56,7 @@ public class MovementListener implements Listener {
         TGTTOSGameManagerV2 gm = gm(); if (gm == null || !gm.getState().isRunning()) return;
         if (!(event.getEntity() instanceof Player p)) return;
         if (gm.getRunnersMap().get(p.getUniqueId()) == null) return;
+        if (event instanceof org.bukkit.event.entity.EntityDamageByEntityEvent hit && hit.getDamager() instanceof Player by) gm.shove(by, p);
         // Cancel all damage — only the void check eliminates
         event.setCancelled(true);
     }

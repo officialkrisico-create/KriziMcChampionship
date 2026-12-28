@@ -50,6 +50,12 @@ public interface GameApi {
     default void announceElimination(java.util.UUID victim, java.util.UUID killer, String gameId) {}
 
     /**
+     * Counts a kill in the statistics of the killer (points are separate: {@link PointsApi}). {@link #announceElimination} already does this
+     * when it has a killer; call it for kills that do not put somebody out of the game. The same kill reported twice counts once.
+     */
+    default void recordKill(java.util.UUID killer, java.util.UUID victim, String gameId) {}
+
+    /**
      * A racer finished with this placement. Lets the platform show a finish-cam for the winner.
      * No-op by default.
      */

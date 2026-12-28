@@ -10,7 +10,95 @@ common:
   players-only: "&cAlleen spelers kunnen dit gebruiken."
   no-permission: "&cJe hebt hier geen toestemming voor."
 
+teams:
+  captain: "captain"
+  profile-title: "&6&lTeamprofiel"
+  history: "&b&lEerdere toernooien"
+  history-line: "&7{0}: &f#{1} &7met &e{2} &7punten"
+  status:
+    playing: "speelt"
+    out: "uitgeschakeld"
+    lobby: "in de lobby"
+    offline: "offline"
+    registered: "aangemeld"
+    no-team: "geen team"
+  cmd:
+    usage: "&cGebruik: {0}"
+    no-permission: "&cDaar heb je geen toestemming voor."
+    players-only: "&cAlleen spelers kunnen dit."
+    list-title: "&6═══ Teams ═══"
+    list-line: "&7- {0} &7({1}/{2}) &e{3} punten &8[{4}]"
+    not-found: "&cTeam &e{0} &cbestaat niet. Alle teams: /kmcteam list"
+    unknown-player: "&cEr bestaat geen speler &e{0}&c."
+    not-online: "&e{0} &cis niet online."
+    looking-up: "&7{0} opzoeken bij Mojang..."
+    added: "&a✔ &e{0} &azit nu in team {1}&a."
+    added-you: "&aJe zit nu in team {0}&a!"
+    removed: "&a✔ &e{0} &azit niet meer in team {1}&a."
+    removed-you: "&7Je zit niet meer in team {0}&7."
+    already-in-team: "&e{0} &czit al in een team."
+    not-in-team: "&e{0} &czit in geen team."
+    no-team: "&cJe zit in geen team."
+    full: "&cTeam {0} &cis vol (maximaal {1} spelers)."
+    captain-only: "&cAlleen de captain van het team kan dat."
+    new-captain: "&6♛ &e{0} &7is nu captain van team {1}&7."
+    locked: "&cDe teams liggen nu vast. Vraag een admin."
+    invited: "&a✔ Uitnodiging gestuurd naar &e{0} &7({1} seconden geldig)."
+    invitation: "&6♛ &e{0} &anodigt je uit voor team {1}&a! &b&l[KLIK OM MEE TE DOEN] &7({2}s)"
+    no-invite: "&cJe hebt geen openstaande uitnodiging."
+    joined: "&a{0} doet mee met jullie team!"
+    left: "&7{0} heeft jullie team verlaten."
+    bad-color: "&c{0} is geen kleur. Kies uit: &7{1}"
+    bad-id: "&c{0} kan geen id zijn: 2 tot 32 kleine letters, cijfers, - of _."
+    exists: "&cEr is al een team met id &e{0}&c."
+    created: "&a✔ Team {0} &aaangemaakt (id: {1})."
+    edited: "&a✔ Team aangepast: {0}"
+    delete-confirm: "&c⚠ Team {0} &cheeft {1} leden. Toch weg: &e/kmcteam delete {2} confirm"
+    deleted: "&a✔ Team {0} &averwijderd."
+
+register:
+  usage: "&cGebruik: {0}"
+  no-permission: "&cDaar heb je geen toestemming voor."
+  players-only: "&cAlleen spelers kunnen dit."
+  done: "&a✔ Je bent aangemeld als nummer {0}. &7Toch niet? /kmcregister leave"
+  already: "&7Je was al aangemeld."
+  closed: "&cDe aanmelding is dicht."
+  full: "&cHet toernooi zit vol ({0} aanmeldingen)."
+  left: "&7Je bent afgemeld."
+  not-registered: "&7Je was niet aangemeld."
+  list: "&6Aanmeldingen: &e{0} &7({1})"
+  state-open: "open"
+  state-closed: "dicht"
+  opened: "&6&l[KMC] &eDe aanmelding is open! Doe mee met &b/kmcregister"
+  now-open: "&aDe aanmelding is open ({0} aangemeld)."
+  now-closed: "&aDe aanmelding is dicht ({0} aangemeld). Verdeel ze met /kmcrandomteams registered"
+  clear-confirm: "&c⚠ Dit wist {0} aanmeldingen. Zeker weten: &e/kmcregister clear confirm"
+  cleared: "&aAlle aanmeldingen gewist."
+
 vote:
+  not-active: "&cEr is nu geen stemronde."
+  already-voted: "&cJe hebt al gestemd."
+  changed: "&a✔ Je stem is veranderd in &e{0}&a."
+  same: "&7Je had al op &e{0} &7gestemd."
+  invalid: "&cKies een nummer van 1 tot {0}, of open het menu met /kmcvote."
+  result: "&a✔ &eVolgende game: &6&l{0} &7({1} van de {2} stemmen)"
+  result-tie: "&a✔ &eGelijkspel, het lot koos: &6&l{0} &7({1} van de {2} stemmen)"
+  result-none: "&a✔ &eNiemand stemde, het lot koos: &6&l{0}"
+  prompt:
+    title: "&e&lStem op de volgende game!"
+    click: "&b&l[ KLIK OM TE STEMMEN ]"
+    info: "&7{0} games om uit te kiezen, {1} seconden"
+  menu:
+    title: "&1&lStem op de volgende game"
+    header: "&6&lWelke game wordt het?"
+    votes: "&7Stemmen tot nu toe: &f{0}"
+    not-voted: "&eJe hebt nog niet gestemd."
+    voted: "&7Jouw stem: &a{0}"
+    count: "&f{0} &7({1}%)"
+    click: "&eKlik om te stemmen &8(/kmcvote {0})"
+    yours: "&a✔ Jouw stem"
+    surprise: "??? Verrassingsgame"
+    surprise-lore: "&7Pas bekend als hij gekozen wordt."
   team-picks: "&6[KMC] &eTeam {0} &estaat onderaan en kiest de volgende game!"
   team-picks-you: "&aJouw team kiest! Stem in het menu."
   not-your-turn: "&cNu kiest team {0}; jij hoeft niet te stemmen."
@@ -96,6 +184,9 @@ sb:
     you-finished: "&7Jij: &aGefinisht"
     you-running: "&7Jij: &eOnderweg"
     rounds-done: "&7Rondes af &e{0}"
+  sw:
+    contract: "&6📜 Contract &7({0}s)"
+    contract-done: "&a✔ Contract gehaald"
   hitw:
     round: "&7Ronde &e{0}&7/&e{1}"
     alive: "&7Levend &a{0}"
@@ -180,6 +271,9 @@ commentary:
 
 # ── TNT Tag ───────────────────────────────────────────────────────────────────
 tnt:
+  immune: "&f🛡 Beschermd: nog &e{0}s"
+  immune-other: "&f🛡 {0} is nog {1}s beschermd"
+  hold-first: "&7Even vasthouden: je hebt de bom net..."
   use-powerup-first: "&cGebruik eerst je huidige powerup (rechtsklik)!"
   shield-title: "&e&lSHIELD"
   shield-sub: "&7Blokkeert de volgende TNT-overdracht"
@@ -207,10 +301,10 @@ tnt:
   hold: "&c☢ &lJIJ HEBT DE BOM &r&c☢  &7{0}s"
   shield:
     blocked: "&e&lSCHILD GEBLOKKEERD!"
-  clutch: "&6&l⚡ CLUTCH TAG! &e{0} &7gaf de bom door in de laatste seconde!"
+  clutch: "&6&l⚡ CLUTCH! &e{0} &7gaf de bom door met nog &c{1}s &7op de klok &6(+{2})"
   safe:
     title: "&a&lVEILIG!"
-    sub: "&7Bom doorgegeven!"
+    sub: "&7Bom doorgegeven! Je bent {0}s beschermd."
   transferred:
     title: "&c&lTNT OVERGEDRAGEN"
     sub: "&7Geef hem door!"
@@ -520,6 +614,7 @@ bp:
 hitw:
   boss-title: "&4&lBOSS-MUUR"
   boss-sub: "&c{0} &7- twee muren achter elkaar!"
+  shrink: "&6⚠ De rand valt zo weg!"
   charged: "&b⬆ &lGeladen sprong! &7Spring nu (een blok hoger)"
   orb:
     speed: "&b⚡ Snelheid!"
@@ -698,6 +793,10 @@ speedbuild:
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
+  shovel-cross: "&6&lKruis-schep &7({0}x)"
+  shovel-line: "&e&lLijn-schep &7({0}x)"
+  shovel-square: "&5&l3x3-schep &7({0}x)"
+  shovel-left: "&7Speciale schep: nog &e{0}x"
   exhausted: "&cJe bent uitgeput! Wacht tot je stamina (XP-balk) terugkomt."
   intro-sub: "&bBreek de vloer onder je tegenstanders"
   tut:
@@ -711,6 +810,9 @@ spleef:
   shovel: "&b&lSpleef-schep"
   snowballs: "&b❄ Sneeuwballen! Rechtsklik om te gooien"
   pu:
+    cross_shovel: "&6⛏ Kruis-schep! {0}x graven neemt ook de 4 blokken ernaast mee."
+    line_shovel: "&e⛏ Lijn-schep! {0}x graven neemt 3 blokken op een rij."
+    square_shovel: "&5⛏ 3x3-schep! {0}x graven neemt een heel vlak mee."
     stamina: "&a⚡ Stamina-refill! Je balk is weer vol."
     free_dig: "&6⛏ Gratis graven voor {0} seconden!"
     speed: "&bSpeed voor {0} seconden!"
@@ -722,6 +824,19 @@ spleef:
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
+  contract:
+    new: "&6[Contract] &f{0} &7— &e{1}s&7. Het eerste team krijgt de grote levering!"
+    title: "&6📜 &f{0}"
+    progress: "&7Contract: &e{0}&7/&e{1}"
+    done: "&a✔ Contract gehaald! &e+{0} &7en een levering"
+    first: "&6[Contract] {0} &7heeft het contract als eerste gehaald!"
+    over: "&6[Contract] &7De tijd is om."
+    task:
+      kill: "Schakel {0} speler(s) uit"
+      loot: "Open {0} kisten buiten de team-eilanden"
+      hold: "Houd het midden {0} seconden bezet"
+      visit: "Zet voet op {0} ander(e) eiland(en)"
+      build: "Plaats {0} blokken"
   kit:
     title: "Kies je kit"
     picked: "&aJe koos &f{0}"
@@ -751,6 +866,7 @@ sw:
     "1": "&7Open kisten op je eigen eiland — geen PvP tot de start."
     "2": "&7Verzamel spullen en kruis dan naar andere eilanden."
     "3": "&7Laatste team dat overblijft wint!"
+    "4": "&7Haal &6contracten &7voor een levering. Elk eiland heeft dezelfde spullen in de kisten."
   stocked: "&6[SkyWars] &e{0} kisten gevuld met loot."
   pvp-live: "&c&l[SkyWars] &ePvP is actief! Laatste team wint!"
   restock: "&6[SkyWars] &eDe kisten zijn opnieuw gevuld! &7({0})"
@@ -759,6 +875,12 @@ sw:
 
 # ── TGTTOS ────────────────────────────────────────────────────────────────────
 tgttos:
+  missing-cp: "&cJe mist nog checkpoint {0}!"
+  variant:
+    backstep: "&c↩ Variant: TERUGVAL &7— vallen kost je een checkpoint!"
+    shove: "&d👊 Variant: DUWEN &7— je mag elkaar wegduwen!"
+    golden: "&6★ Variant: GOUD &7— dubbele punten op deze map!"
+    strict: "&b✔ Variant: STRENG &7— raak elk checkpoint aan voor je finisht!"
   intro: "&e&l[TGTTOS] &e{0} maps — verzamel plaatsingen over alle maps!"
   final: "        &e&l🏁 TGTTOS — EINDUITSLAG"
   final-line: "&e{0} pts &8({1} maps gewonnen, {2} DNF)"
@@ -1439,6 +1561,39 @@ killfeed:
   streak-tag: " &6🔥 {0}"
   streak: "&6🔥 &e{0} &6staat op een reeks van &c{1} &6eliminaties!"
 
+pyropanic:
+  intro-sub: "&6De kleur verraadt waar het inslaat"
+  tut:
+    "1": "&6&l» &fShells slaan in op het dak. De tegels die oplichten zijn gevaarlijk: sta er niet op als de shell inslaat."
+    "2": "&6&l» &fElke kleur is een patroon: &crood is een ring&f, &9blauw een waaier&f, &egeel is regen&f. Springen helpt niet."
+    "3": "&6&l» &fNa elke ronde valt de buitenste rand van het dak weg. Let op het knipperen!"
+    "4": "&6&l» &fSoms dooft een shell halverwege, soms komt er meteen een tweede achteraan. De laatste die staat wint."
+  round: "&6Ronde &f{0}"
+  pattern:
+    ring: "&c● Ring"
+    fan: "&9● Waaier"
+    rain: "&e● Regen"
+    crossette: "&f● Kruis"
+    fish: "&b● Vissen"
+    mine: "&a● Mijn"
+    curtain: "&6● Gordijn"
+  special:
+    speed: { title: "&c&lSNELLE RONDE", sub: "&7Minder tijd om weg te komen" }
+    memory: { title: "&d&lGEHEUGENRONDE", sub: "&7De tegels verdwijnen weer: onthoud ze" }
+    gold: { title: "&6&lGOUDEN RONDE", sub: "&7Overleven levert extra punten op" }
+  fake: "&7Vals alarm: {0} &7dooft uit"
+  shrink: "&c⚠ De rand valt weg! Naar het midden!"
+  survived: "&a✔ Ronde {0} overleefd"
+  survived-gold: "&6✔ Gouden ronde {0} overleefd: extra punten!"
+  out: "&c☠ &e{0} &7is geraakt. &8Nog {1} over"
+  results: "&6&l═══ Pyro Panic — uitslag ═══"
+  result: "&7{0}. &f{1} &7— {2} rondes overleefd"
+  sb:
+    round: "&7Ronde &f{0}"
+    alive: "&7Over &a{0}&7/&f{1}"
+    roof: "&7Dak &f{0} x {0}"
+    survived: "&7Jij overleefde &6{0}"
+
 bomberman:
   intro-sub: "&cZet bommen neer, blijf als laatste staan"
   tut:
@@ -1537,3 +1692,12 @@ sx:
 
 hostx:
   reveal-title: "&8VOLGENDE GAME"
+
+fanfavorite:
+  start: "&6&l🌟 Stem op je Fan Favorite van dit toernooi! &7({0}s)"
+  self: "&cJe kunt niet op jezelf stemmen."
+  own-team: "&cJe kunt niet op je eigen team stemmen."
+  voted: "&a✔ Stem genoteerd."
+  none: "&7Geen stemmen voor Fan Favorite, dus er is geen winnaar."
+  winner: "  &e{0} &7— &f{1} stem(men)"
+  chosen: "&7De spelers hebben gekozen!"

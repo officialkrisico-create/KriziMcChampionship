@@ -41,7 +41,7 @@ public class PowerupSpawner {
 
         int intervalSec = plugin.getConfig().getInt("powerups.interval-seconds", 25);
         spawnTask = Bukkit.getScheduler().runTaskTimer(plugin,
-                () -> spawnOne(arena), 100L, intervalSec * 20L);
+                () -> { if (plugin.getSpleefGameManagerV2() == null || !plugin.getSpleefGameManagerV2().isPaused()) spawnOne(arena); }, 100L, intervalSec * 20L);
     }
 
     public void stop() {
@@ -84,13 +84,18 @@ public class PowerupSpawner {
 
         // Pick a random point on the floor — must still have a snow
         // block under it (don't drop into the void)
+        var gm = plugin.getSpleefGameManagerV2();
+        double highest = gm == null ? Double.MAX_VALUE : gm.highestPlayer();
+        double free = plugin.getConfig().getDouble("powerups.min-player-distance", 4);
         int attempts = 0;
-        while (attempts < 20) {
+        while (attempts < 40) {
             var layer = arena.getLayers().get(rng.nextInt(arena.getLayers().size()));   // any floor, so powerups also lie on the lower ones
             int x = layer.getMinX() + rng.nextInt(layer.getMaxX() - layer.getMinX() + 1);
             int z = layer.getMinZ() + rng.nextInt(layer.getMaxZ() - layer.getMinZ() + 1);
             var blockBelow = arena.getWorld().getBlockAt(x, layer.getYLevel(), z);
-            if (!plugin.getFloorManager().isFloorBlock(blockBelow)) {
+            boolean tooHigh = layer.getYLevel() > highest;                                // a floor nobody can get to any more
+            boolean gift = attempts < 10 && blockBelow.getLocation().add(0.5, 1, 0.5).getNearbyPlayers(free).stream().anyMatch(p -> !nl.kmc.core.Ghosts.isOut(p));
+            if (tooHigh || gift || !plugin.getFloorManager().isFloorBlock(blockBelow)) {
                 attempts++;
                 continue;
             }
@@ -100,7 +105,10 @@ public class PowerupSpawner {
             String label;
             switch (kind) {
                 case "stamina"  -> { stack = new ItemStack(Material.COOKED_BEEF);  label = ChatColor.GREEN + "⚡ Stamina Refill"; }
-                case "free_dig" -> { stack = new ItemStack(Material.GOLDEN_SHOVEL); label = ChatColor.GOLD + "⛏ Free Dig"; }
+                case "free_dig" -> { stack = new ItemStack(Material.GLOWSTONE_DUST); label = ChatColor.GOLD + "⛏ Free Dig"; }
+                case "cross_shovel"  -> { stack = new ItemStack(Material.GOLDEN_SHOVEL);    label = ChatColor.GOLD + "⛏ + Shovel"; }
+                case "line_shovel"   -> { stack = new ItemStack(Material.IRON_SHOVEL);    label = ChatColor.YELLOW + "⛏ Line Shovel"; }
+                case "square_shovel" -> { stack = new ItemStack(Material.NETHERITE_SHOVEL); label = ChatColor.DARK_PURPLE + "⛏ 3x3 Shovel"; }
                 case "speed"    -> { stack = new ItemStack(Material.SUGAR);        label = ChatColor.AQUA + "Speed"; }
                 case "jump"     -> { stack = new ItemStack(Material.RABBIT_FOOT);  label = ChatColor.LIGHT_PURPLE + "Leap"; }
                 case "bomb"     -> { stack = new ItemStack(Material.TNT);          label = ChatColor.RED + "\uD83D\uDCA3 Floor Bomb"; }

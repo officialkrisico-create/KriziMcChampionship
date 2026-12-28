@@ -59,6 +59,35 @@ speed-curve:
   - { t: 60, speed: 16 }             # very fast (stays at the last value)
 
 # ----------------------------------------------------------------------
+# The platform gets smaller during a round: the edge blinks orange and then falls.
+# ----------------------------------------------------------------------
+shrink:
+  enabled: true
+  first-after-seconds: 25
+  interval-seconds: 15
+  step-blocks: 2                     # how much smaller the radius gets each time
+  min-radius: 9                      # never smaller than this
+  warning-seconds: 4
+
+# ----------------------------------------------------------------------
+# Difficulty: the min-time of a pattern says how hard it is. Later rounds start further into the list and a bit faster.
+# ----------------------------------------------------------------------
+difficulty:
+  round-head-start-seconds: 8        # round 2 starts as if 8 seconds have passed, round 3 as if 16
+  speed-per-round: 0.5               # blocks per second on top of the speed curve, per round
+  easy-fade-seconds: 60              # this long after its min-time a pattern has become rare...
+  easy-min-weight: 0.25              # ...this share of its weight is left
+
+# ----------------------------------------------------------------------
+# Fairness: before a wall appears the game calculates whether every living player can still survive it from where he
+# stands. If not, the wall comes slower, or another one is chosen.
+# ----------------------------------------------------------------------
+fairness:
+  enabled: true
+  reaction-seconds: 0.5              # time a player needs to see what is coming
+  slowest-pace: 0.25                 # a wall is never slower than this share of its normal speed
+
+# ----------------------------------------------------------------------
 # Wall behaviour
 # ----------------------------------------------------------------------
 walls:
@@ -646,8 +675,8 @@ wall-types:
     display-name: "FLAP FAST"
     materials: [MAGENTA_CONCRETE, PURPLE_CONCRETE]
     material: MAGENTA_CONCRETE
-    period: 5.0
-    open: 0.6
+    period: 6.0
+    open: 0.68
     gap-width: 3.8
     height: 12.0
     height-max: 15.0

@@ -118,13 +118,47 @@ points:
     "default": 0
 
 # ================================================================
+# Supply contracts: every now and then all teams get the same task. The first team to finish it gets the big delivery, the
+# others that finish before the time is up the small one. Everything arrives in the inventory of every living member.
+# ================================================================
+contracts:
+  enabled: true
+  first-after-seconds: 40
+  time-seconds: 75
+  pause-seconds: 45
+  # Task and how much of it (0 = never): kill players, loot chests outside the team islands, hold the middle (seconds),
+  # visit islands of other teams, build (place blocks)
+  tasks: { kill: 1, loot: 3, hold: 15, visit: 1, build: 40 }
+  points: { first: 30, other: 10 }
+  reward:
+    first:
+      - { material: GOLDEN_APPLE, min: 2 }
+      - { material: ENDER_PEARL, min: 1 }
+      - { material: IRON_CHESTPLATE, min: 1 }
+      - { material: ARROW, min: 12 }
+    other:
+      - { material: GOLDEN_APPLE, min: 1 }
+      - { material: COBBLESTONE, min: 32 }
+
+# ================================================================
 # Loot tables
 # ================================================================
 # Each entry: material + min/max amount + chance + optional enchants.
-# When a chest is filled, every entry is rolled independently against
-# its chance, then 3-7 candidates are placed in random slots.
+# fixed: true = one package is rolled per kind of island and dealt over its chests, so EVERY team island holds exactly
+# the same things (also with a different number of chests). false = every island is rolled on its own.
+# seed: 0 = other loot every game (the seed is in the console); any other number = always the same loot.
+# guaranteed = always in the first filling of every island, on top of the rolled loot.
 
 loot:
+  fixed: true
+  seed: 0
+  guaranteed:
+    island:
+      - { material: STONE_SWORD, min: 1 }
+      - { material: COBBLESTONE, min: 32 }
+      - { material: BREAD, min: 4 }
+    mid-ring: []
+    middle: []
   min-items-per-chest: 3
   max-items-per-chest: 7
   

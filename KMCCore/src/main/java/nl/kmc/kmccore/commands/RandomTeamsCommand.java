@@ -60,6 +60,10 @@ public class RandomTeamsCommand implements CommandExecutor {
         String mode = args.length >= 1 ? args[0].toLowerCase() : "new";
         boolean confirmed = args.length >= 2 && args[1].equalsIgnoreCase("confirm");
 
+        if (!List.of("new", "all", "registered").contains(mode)) {
+            sender.sendMessage(MessageUtil.color("&cGebruik: /kmcrandomteams [new|registered|all] [confirm]"));
+            return true;
+        }
         if (mode.equals("all") && !confirmed) {
             sender.sendMessage(MessageUtil.color("&c⚠ Dit wist ALLE team toewijzingen."));
             sender.sendMessage(MessageUtil.color("&7Typ &e/kmcrandomteams all confirm &7om door te gaan."));
@@ -84,50 +88,35 @@ public class RandomTeamsCommand implements CommandExecutor {
             sender.sendMessage(MessageUtil.color("&7Alle teams gewist."));
         }
 
-        // Collect online players without a team
-        List<Player> toAssign = new ArrayList<>();
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p == null || !p.isOnline()) continue;
-            if (plugin.getTeamManager().getTeamByPlayer(p.getUniqueId()) == null) {
-                plugin.getPlayerDataManager().getOrCreate(p.getUniqueId(), p.getName());
-                toAssign.add(p);
-            }
-        }
-
-        if (toAssign.isEmpty()) {
-            sender.sendMessage(MessageUtil.color(
-                    "&eGeen spelers om toe te wijzen (iedereen zit al in een team)."));
+        // Who gets a team: the players who signed up (also when they are offline now), or everybody who is online
+        java.util.Map<UUID, String> names = new java.util.LinkedHashMap<>();
+        if (mode.equals("registered")) names.putAll(plugin.getRegistrations().all());
+        else for (Player p : Bukkit.getOnlinePlayers()) names.put(p.getUniqueId(), p.getName());
+        names.keySet().removeIf(id -> plugin.getTeamManager().getTeamByPlayer(id) != null);
+        if (names.isEmpty()) {
+            sender.sendMessage(MessageUtil.color("&eGeen spelers om toe te wijzen (" + (mode.equals("registered")
+                    ? "niemand aangemeld, of iedereen zit al in een team" : "iedereen zit al in een team") + ")."));
             return true;
         }
 
-        Collections.shuffle(toAssign, random);
-
-        int maxPerTeam    = plugin.getTeamManager().getMaxPlayersPerTeam();
+        List<UUID> players = new ArrayList<>(names.keySet());
+        Collections.shuffle(players, random);
+        java.util.Map<String, Integer> sizes = new java.util.LinkedHashMap<>();
+        for (KMCTeam t : teams) sizes.put(t.getId(), t.getMembers().size());
+        var division = nl.kmc.kmccore.teams.TeamDivider.divide(players, sizes, plugin.getTeamManager().getMaxPlayersPerTeam());
         int assignedCount = 0;
-        int skippedFull   = 0;
-
-        for (Player p : toAssign) {
-            KMCTeam target = findSmallestTeamWithRoom(maxPerTeam);
-            if (target == null) { skippedFull++; continue; }
-
-            TeamManager.AddResult r = plugin.getTeamManager()
-                    .addPlayerToTeam(p.getUniqueId(), target.getId());
-
-            if (r == TeamManager.AddResult.OK) {
-                assignedCount++;
-                p.sendMessage(MessageUtil.get("team.join-message")
-                        .replace("{team}", target.getDisplayName()));
-                // Teleport the player to lobby in adventure mode
-                plugin.getTeamManager().sendPlayerToLobby(p);
-            }
+        for (var e : division.team().entrySet()) {
+            plugin.getPlayerDataManager().getOrCreate(e.getKey(), names.get(e.getKey()));
+            if (plugin.getTeamManager().addPlayerToTeam(e.getKey(), e.getValue()) != TeamManager.AddResult.OK) continue;
+            assignedCount++;
+            Player p = Bukkit.getPlayer(e.getKey());
+            KMCTeam team = plugin.getTeamManager().getTeam(e.getValue());
+            if (p != null) plugin.getLanguageManager().send(p, "teams.cmd.added-you", team.getColor() + team.getDisplayName());
         }
-
-        sender.sendMessage(MessageUtil.color(
-                "&a✔ " + assignedCount + " spelers verdeeld over teams."));
-        if (skippedFull > 0) {
-            sender.sendMessage(MessageUtil.color(
-                    "&c" + skippedFull + " spelers konden niet geplaatst worden (alle teams vol)."));
-        }
+        sender.sendMessage(MessageUtil.color("&a✔ " + assignedCount + " spelers verdeeld over teams."));
+        if (!division.left().isEmpty())
+            sender.sendMessage(MessageUtil.color("&c" + division.left().size() + " spelers konden niet geplaatst worden (alle teams vol): "
+                    + String.join(", ", division.left().stream().map(names::get).toList())));
 
         // Refresh UI after bulk changes
         try {
@@ -138,19 +127,5 @@ public class RandomTeamsCommand implements CommandExecutor {
             plugin.getLogger().log(Level.WARNING, "UI refresh after RandomTeams failed", e);
         }
         return true;
-    }
-
-    private KMCTeam findSmallestTeamWithRoom(int maxPerTeam) {
-        KMCTeam smallest = null;
-        int smallestSize = Integer.MAX_VALUE;
-        for (KMCTeam t : plugin.getTeamManager().getAllTeams()) {
-            if (t == null) continue;
-            int size = t.getMembers().size();
-            if (size < maxPerTeam && size < smallestSize) {
-                smallest = t;
-                smallestSize = size;
-            }
-        }
-        return smallest;
     }
 }

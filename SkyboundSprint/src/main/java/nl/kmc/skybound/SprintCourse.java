@@ -34,6 +34,7 @@ final class SprintCourse {
     final Map<Long, Pad> padAt = new HashMap<>();
     final List<Pad> pads = new ArrayList<>();
     Region finish;
+    ObstacleField obstacles = new ObstacleField();
     List<Location> spawns = List.of();
     World world;
     double voidY = Double.NEGATIVE_INFINITY;
@@ -91,6 +92,16 @@ final class SprintCourse {
                 c.pads.add(p);
                 c.padAt.put(key(b.getBlockX(), b.getBlockY(), b.getBlockZ()), p);
             }
+        }
+
+        c.obstacles = ObstacleField.load(cfg.getConfigurationSection("arena.obstacles"), c.world, c.problems);
+        for (Checkpoint cp : c.checkpoints) {
+            String o = c.obstacles.touching(cp.respawn());
+            if (o != null) c.problems.add("obstakel " + o + " raakt het respawn-punt van checkpoint " + cp.index());
+        }
+        for (Location s : c.spawns) {
+            String o = c.obstacles.touching(s);
+            if (o != null) { c.problems.add("obstakel " + o + " raakt een startpunt"); break; }
         }
 
         // the void level: configured, else well below everything of the course

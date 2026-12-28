@@ -95,11 +95,10 @@ public class SpleefListener implements Listener {
         // Allow the break — clear the block ourselves so we don't drop
         // a snow block item, then untrack it
         event.setDropItems(false);
+        gm.undermined(p, event.getBlock());                 // who stands on it falls because of this player
         plugin.getFloorManager().unregisterBlock(event.getBlock());
         gm.onBlockBroken(p.getUniqueId());
-
-        // Track this break for kill-credit attribution
-        gm.recordBreak(p.getUniqueId(), p.getUniqueId()); // self-track; victim determined on eliminate
+        gm.specialDig(p, event.getBlock());
 
         // Subtle visual at the broken block
         event.getBlock().getWorld().spawnParticle(Particle.SNOWFLAKE,
@@ -201,6 +200,12 @@ public class SpleefListener implements Listener {
                 p.getInventory().addItem(it);
                 p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.bomb")));
             }
+            case "cross_shovel", "line_shovel", "square_shovel" -> {
+                var shape = nl.kmc.spleef.managers.ShovelShape.parse(kind.replace("_shovel", ""));
+                int uses = Math.max(1, cfg.getInt("powerups.shovel-uses." + shape.name().toLowerCase(java.util.Locale.ROOT), 5));
+                gm.giveSpecialShovel(p, shape, uses);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu." + kind, uses)));
+            }
             case "jump" -> {
                 int s = cfg.getInt("powerups.jump-seconds", 8);
                 effect(p, "jump_boost", s, 2);
@@ -235,18 +240,16 @@ public class SpleefListener implements Listener {
         }
         item.setAmount(item.getAmount() - 1);
         double safe = cfg.getDouble("powerups.bomb-safe-distance", 1.3);
-        int removed = 0;
+        var cells = new java.util.ArrayList<org.bukkit.block.Block>();
         var world = target.getWorld();
         for (int[] c : nl.kmc.spleef.managers.FloorBomb.cells(target.getX(), target.getZ(), cfg.getInt("powerups.bomb-radius", 1))) {
             var b = world.getBlockAt(c[0], target.getY(), c[1]);
             if (!plugin.getFloorManager().isFloorBlock(b)) continue;
             if (nl.kmc.spleef.managers.FloorBomb.spares(c[0], c[1], p.getLocation().getX(), p.getLocation().getZ(), safe)
                     && Math.abs(p.getLocation().getY() - (target.getY() + 1)) < 2.5) continue;
-            plugin.getFloorManager().unregisterBlock(b);
-            b.setType(Material.AIR, false);
-            removed++;
+            cells.add(b);
         }
-        if (removed > 0) gm.recordBreak(p.getUniqueId(), p.getUniqueId());          // the same kill credit as digging
+        gm.breakCells(p, cells);                                                      // the same kill credit as digging
         var at = target.getLocation().add(0.5, 1.0, 0.5);
         world.spawnParticle(Particle.EXPLOSION, at, 2, 0.6, 0.1, 0.6, 0);
         world.playSound(at, Sound.ENTITY_GENERIC_EXPLODE, 1f, 1.3f);

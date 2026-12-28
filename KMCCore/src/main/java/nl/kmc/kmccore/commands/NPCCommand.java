@@ -56,7 +56,6 @@ public class NPCCommand implements CommandExecutor {
                 }
             }
             case "rank" -> handleRank(sender, args);
-            case "presenter" -> handlePresenter(sender, args);
             default -> usage(sender);
         }
         return true;
@@ -120,37 +119,12 @@ public class NPCCommand implements CommandExecutor {
         }
     }
 
-    /** /kmcnpc presenter set | remove | skin <speler> | say <tekst> */
-    private void handlePresenter(CommandSender sender, String[] args) {
-        var pm = plugin.getPresenter();
-        String sub = args.length >= 2 ? args[1].toLowerCase() : "";
-        switch (sub) {
-            case "set" -> {
-                if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return; }
-                pm.setSpot(p.getLocation());
-                sender.sendMessage(MessageUtil.color("&a[KMC] Presentator staat nu op jouw positie. &7Skin: /kmcnpc presenter skin <speler>"));
-            }
-            case "remove" -> sender.sendMessage(MessageUtil.color(pm.remove() ? "&a[KMC] Presentator verwijderd." : "&7Er is geen presentator."));
-            case "skin" -> {
-                if (args.length < 3) { sender.sendMessage(MessageUtil.color("&cGebruik: /kmcnpc presenter skin <speler>")); return; }
-                pm.setSkin(args[2]);
-                sender.sendMessage(MessageUtil.color("&a[KMC] Skin van de presentator: &e" + args[2]));
-            }
-            case "say" -> {
-                if (args.length < 3) { sender.sendMessage(MessageUtil.color("&cGebruik: /kmcnpc presenter say <tekst>")); return; }
-                plugin.getHost().announce(String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length)));
-            }
-            default -> sender.sendMessage(MessageUtil.color("&7/kmcnpc presenter set | remove | skin <speler> | say <tekst> &8(geplaatst: "
-                    + (pm.isPlaced() ? "ja" : "nee") + ")"));
-        }
-    }
-
     private static int parse(String s) {
         try { return Integer.parseInt(s); } catch (NumberFormatException e) { return -1; }
     }
 
     private void usage(CommandSender s) {
         s.sendMessage(MessageUtil.get("invalid-usage").replace("{usage}",
-                "/kmcnpc <create|remove|list> [top_teams|top_players|current_game|multiplier] [fancyNpcId]"));
+                "/kmcnpc <create|remove|list|rank> [top_teams|top_players|current_game|multiplier] [fancyNpcId]"));
     }
 }

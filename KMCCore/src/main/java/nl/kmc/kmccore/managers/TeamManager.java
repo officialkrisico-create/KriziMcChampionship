@@ -85,6 +85,8 @@ public class TeamManager {
             }
         }
 
+        plugin.getDatabaseManager().loadCaptains().forEach((id, who) -> { if (teams.containsKey(id)) teams.get(id).setCaptain(who); });
+
         plugin.getLogger().info("Loaded " + teams.size() + " teams.");
     }
 
@@ -119,6 +121,48 @@ public class TeamManager {
         if (online != null) sendPlayerToLobby(online);
 
         return AddResult.OK;
+    }
+
+    /** Makes a member the captain. @return false when he is not in this team */
+    public boolean setCaptain(KMCTeam team, UUID uuid) {
+        if (team == null || !team.setCaptain(uuid)) return false;
+        plugin.getDatabaseManager().saveTeam(team);
+        return true;
+    }
+
+    /** Changes the name and/or colour of a team everywhere (null = leave as it is), also in config.yml. */
+    public void editTeam(KMCTeam team, String name, ChatColor color) {
+        team.setDisplayName(name);
+        team.setColor(color);
+        plugin.getDatabaseManager().saveTeam(team);
+        String path = "teams.list." + team.getId();
+        plugin.getConfig().set(path + ".display-name", team.getDisplayName());
+        plugin.getConfig().set(path + ".color", team.getColor().name());
+        plugin.getConfig().set(path + ".tag-color", team.getTagColor().name());
+        plugin.saveConfig();
+        safeRefreshAllUi();
+    }
+
+    // ── Invitations: the captain asks somebody without a team ─────────────────
+
+    private record Invite(String team, long until) { }
+    private final Map<UUID, Invite> invites = new HashMap<>();
+
+    public void invite(UUID player, KMCTeam team, int seconds) {
+        invites.put(player, new Invite(team.getId(), System.currentTimeMillis() + seconds * 1000L));
+    }
+
+    /** Takes the open invitation of this player: the team id, or null when there is none (any more). */
+    public String takeInvite(UUID player) {
+        Invite i = invites.remove(player);
+        return i != null && i.until() > System.currentTimeMillis() ? i.team() : null;
+    }
+
+    /** What this player is doing right now. */
+    public nl.kmc.kmccore.teams.PlayerStatus statusOf(UUID uuid) {
+        Player p = Bukkit.getPlayer(uuid);
+        return nl.kmc.kmccore.teams.PlayerStatus.of(p != null, getTeamByPlayer(uuid) != null, plugin.getRegistrations().has(uuid),
+                plugin.getGameManager().isGameActive() || nl.kmc.core.RunningGames.anyRunning(), p != null && nl.kmc.core.Ghosts.isOut(p));
     }
 
     public boolean removePlayerFromTeam(UUID uuid) {
@@ -216,7 +260,7 @@ public class TeamManager {
             String path = "teams.list." + key;
             plugin.getConfig().set(path + ".display-name", displayName);
             plugin.getConfig().set(path + ".color", color.name());
-            plugin.getConfig().set(path + ".tag-color", tagColor);
+            plugin.getConfig().set(path + ".tag-color", tagColor.name());
             plugin.saveConfig();
         } catch (Exception e) {
             plugin.getLogger().log(Level.WARNING, "Couldn't persist new team to config", e);

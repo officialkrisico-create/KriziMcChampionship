@@ -37,6 +37,8 @@ public record WallShape(String typeId, String displayName, String material, List
     /** The solids when the wall is at distance {@code s}. */
     public List<Rect> solidsAt(double s) { return motion == null ? solids : motion.solids(s); }
 
+    public List<Rect> solidsForSolver(double s) { return motion == null ? solids : motion.solidsForSolver(s); }
+
     /** Speed multiplier of the shape itself at distance {@code s}. */
     public double speedAt(double s) { return motion == null ? 1.0 : motion.speed(s); }
 

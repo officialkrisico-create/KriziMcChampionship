@@ -14,8 +14,14 @@ softdepend:
 commands:
   kmcteam:
     description: Manage KMC teams
-    usage: /kmcteam <add|remove|list|info|chat> [player] [team]
+    usage: /kmcteam <list|info|invite|accept|leave|captain|add|remove|move|create|edit|delete> [args]
     permission: kmc.team
+
+  kmcregister:
+    description: Sign up for the next tournament
+    usage: /kmcregister [leave|list|open|close|clear]
+    permission: kmc.team
+    aliases: [aanmelden, register]
 
   kmcstats:
     description: View player statistics
@@ -24,7 +30,7 @@ commands:
 
   kmctournament:
     description: Manage the KMC tournament
-    usage: /kmctournament <start|stop|end|status|reset|hardreset>
+    usage: /kmctournament <start|stop|end|status|reset|hardreset confirm>
     permission: kmc.tournament.admin
 
   kmcgame:
@@ -39,7 +45,7 @@ commands:
 
   kmcnpc:
     description: Manage leaderboard NPCs
-    usage: /kmcnpc <create|remove|list> [type] [fancyNpcId]
+    usage: /kmcnpc <create|remove|list|rank> [type] [fancyNpcId]
     permission: kmc.npc.admin
 
   kmchost:
@@ -177,12 +183,12 @@ commands:
 
   kmcrandomteams:
     description: Randomly distribute online players across teams
-    usage: /kmcrandomteams [all|new] [confirm]
+    usage: /kmcrandomteams [new|registered|all] [confirm]
     permission: kmc.team.admin
 
   kmchof:
     description: View the KMC Hall of Fame (all-time best players)
-    usage: /kmchof [page]
+    usage: /kmchof [list|slots|setnpc|refresh]
     permission: kmc.hof
 
   kmcprefs:
@@ -377,6 +383,14 @@ permissions:
       kmc.lobbynpc.admin: true
       kmc.event.admin: true
       kmc.admin: true
+      kmc.lobby.build: true
+      kmc.audit: true
+      kmc.api.admin: true
+      kmc.hof.admin: true
+      kmc.clip.admin: true
+      kmc.language: true
+      kmc.medals: true
+      kmc.camera.admin: true
 
   kmc.team:             { description: Basic team commands,    default: true }
   kmc.team.admin:       { description: Manage team assignments, default: op }
@@ -398,6 +412,8 @@ permissions:
   kmc.arena.admin:      { description: Manage arenas,           default: op }
   kmc.lobby.admin:      { description: Set/move lobby,          default: op }
   kmc.hof:              { description: View Hall of Fame,        default: true }
+  kmc.hof.admin:        { description: Bind the Hall of Fame NPCs, default: op }
+  kmc.clip.admin:       { description: Mark clips by hand,       default: op }
   kmc.prefs:            { description: Manage own preferences,   default: true }
   kmc.language:         { description: Choose your language,     default: true }
   kmc.medals:           { description: View medals,              default: true }

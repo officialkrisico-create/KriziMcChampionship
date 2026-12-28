@@ -1,20 +1,17 @@
 package nl.kmc.kmccore.commands;
 
 import nl.kmc.kmccore.KMCCore;
-import nl.kmc.kmccore.util.MessageUtil;
-import org.bukkit.command.*;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
-/**
- * /kmcvote [open|<number>]
- *
- * <ul>
- *   <li>{@code /kmcvote}          — opens the GUI if a vote is active</li>
- *   <li>{@code /kmcvote open}     — same (triggered by the clickable chat prompt)</li>
- *   <li>{@code /kmcvote <number>} — casts a vote for option N directly</li>
- * </ul>
- */
-public class VoteCommand implements CommandExecutor {
+import java.util.List;
+import java.util.stream.IntStream;
+
+/** {@code /kmcvote}: opens the voting menu; {@code /kmcvote <number>} votes right away (handy without a menu). Starting a vote is {@code /kmcgame vote}. */
+public class VoteCommand implements CommandExecutor, TabCompleter {
 
     private final KMCCore plugin;
 
@@ -22,31 +19,19 @@ public class VoteCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
-        if (!(sender instanceof Player player)) {
-            sender.sendMessage("Only players can vote.");
-            return true;
-        }
-
-        if (!plugin.getGameManager().isVotingActive()) {
-            player.sendMessage(MessageUtil.get("vote.not-active"));
-            return true;
-        }
-
-        // No arg OR "open" → open the GUI
-        if (args.length == 0 || args[0].equalsIgnoreCase("open")) {
-            plugin.getVoteGuiListener().openVoteGui(player);
-            return true;
-        }
-
-        // Numeric → direct vote
-        int option;
-        try {
-            option = Integer.parseInt(args[0]);
-        } catch (NumberFormatException e) {
-            player.sendMessage(MessageUtil.get("invalid-number"));
-            return true;
-        }
-        plugin.getGameManager().castVote(player, option);
+        var lm = plugin.getLanguageManager();
+        if (!(sender instanceof Player player)) { lm.send(sender, "register.players-only"); return true; }
+        var games = plugin.getGameManager();
+        if (!games.isVotingActive()) { lm.send(player, "vote.not-active"); return true; }
+        if (args.length == 0 || args[0].equalsIgnoreCase("open")) { games.openVoteGui(player); return true; }
+        try { games.castVote(player, Integer.parseInt(args[0])); }
+        catch (NumberFormatException e) { lm.send(player, "vote.invalid", games.getVote().options().size()); }
         return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
+        if (args.length != 1 || !plugin.getGameManager().isVotingActive()) return List.of();
+        return Completions.match(args[0], IntStream.rangeClosed(1, plugin.getGameManager().getVote().options().size()).mapToObj(String::valueOf).toList());
     }
 }

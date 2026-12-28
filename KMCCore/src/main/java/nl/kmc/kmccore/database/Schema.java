@@ -20,7 +20,8 @@ final class Schema {
 
     static final List<Database.Migration> MIGRATIONS = List.of(
             new Database.Migration(1, "base tables", Schema::baseTables),
-            new Database.Migration(2, "kmc-stats achievements in the same database", Schema::statsAchievements));
+            new Database.Migration(2, "kmc-stats achievements in the same database", Schema::statsAchievements),
+            new Database.Migration(3, "team captains, registrations and results per team", Schema::teams));
 
     /** Written with IF NOT EXISTS, because databases from before the version number already have (most of) these tables. */
     private static void baseTables(Connection c) throws SQLException {
@@ -138,6 +139,25 @@ final class Schema {
                     PRIMARY KEY (player_uuid, counter_id)
                 )""");
             st.execute("CREATE TABLE kmc_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+        }
+    }
+
+    private static void teams(Connection c) throws SQLException {
+        try (Statement st = c.createStatement()) {
+            st.execute("ALTER TABLE teams ADD COLUMN captain TEXT");
+            st.execute("CREATE TABLE registrations (uuid TEXT PRIMARY KEY, name TEXT NOT NULL, registered_at INTEGER NOT NULL)");
+            st.execute("""
+                CREATE TABLE tournament_team_results (
+                    tournament_id INTEGER NOT NULL,
+                    team_id       TEXT    NOT NULL,
+                    name          TEXT    NOT NULL,
+                    rank          INTEGER NOT NULL,
+                    points        INTEGER NOT NULL,
+                    wins          INTEGER NOT NULL,
+                    members       TEXT    NOT NULL,
+                    PRIMARY KEY (tournament_id, team_id)
+                )""");
+            st.execute("CREATE INDEX idx_team_results ON tournament_team_results(team_id)");
         }
     }
 

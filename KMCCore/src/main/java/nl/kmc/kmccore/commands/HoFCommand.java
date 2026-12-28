@@ -28,6 +28,7 @@ public class HofCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (args.length == 0 && sender instanceof org.bukkit.entity.Player p) { new nl.kmc.kmccore.gui.HallOfFameGui(plugin).open(p); return true; }
         if (!sender.hasPermission("kmc.hof.admin") && !sender.hasPermission("kmc.tournament.admin")) {
             sender.sendMessage(ChatColor.RED + "Geen toestemming.");
             return true;

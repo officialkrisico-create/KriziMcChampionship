@@ -366,10 +366,17 @@ powerups:
 # Powerup spawning
 # ================================================================
 
+# Every location gets ONE turn per interval, spread over the time and over the arena. The strong ones (by rarity) are divided so
+# that every location gets about as much over the whole game. A column of light in the colour of the rarity shows where something is
+# about to appear: white = common, aqua = rare, purple = epic, orange = legendary.
 powerup-spawning:
   enabled: true
   interval-seconds: 30
   despawn-seconds: 60
+  first-after-seconds: 5        # nothing appears before this
+  strong-after-seconds: 40      # epic and legendary only appear after this
+  warning-seconds: 3            # how long the light shows before the powerup is there
+  min-player-distance: 3        # it waits (at most 10 s) while somebody stands this close: no camping. 0 = off
   weights:
     sniper: 20
     grenade: 5

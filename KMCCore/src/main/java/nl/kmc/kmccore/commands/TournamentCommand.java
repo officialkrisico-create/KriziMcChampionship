@@ -45,6 +45,10 @@ public class TournamentCommand implements CommandExecutor {
                 sender.sendMessage(MessageUtil.color("&aSoft reset gedaan: tournament stats gewist, lifetime stats behouden."));
             }
             case "hardreset" -> {
+                if (args.length < 2 || !args[1].equalsIgnoreCase("confirm")) {
+                    sender.sendMessage(MessageUtil.color("&c⚠ Dit wist ALLES, ook de statistieken van eerdere toernooien. Zeker weten: &e/kmctournament hardreset confirm"));
+                    return true;
+                }
                 stopAutomationIfRunning();
                 plugin.getTournamentManager().hardReset();
                 sender.sendMessage(MessageUtil.color("&c⚠ HARD RESET: alle data gewist inclusief lifetime stats."));

@@ -26,7 +26,9 @@ public class PointsCommand implements CommandExecutor, TabCompleter {
         int amount;
         try { amount = Integer.parseInt(args[3]); } catch (NumberFormatException e) { sender.sendMessage(MessageUtil.get("invalid-number")); return true; }
 
+        if (amount < 0 || !List.of("set", "add", "remove").contains(action) || !List.of("team", "player").contains(mode)) { usage(sender); return true; }
         if (mode.equals("team")) {
+            if (plugin.getTeamManager().getTeam(name) == null) { plugin.getLanguageManager().send(sender, "teams.cmd.not-found", name); return true; }
             switch (action) {
                 case "set"    -> { plugin.getPointsManager().setTeamPoints(name, amount); sender.sendMessage(MessageUtil.get("points.team-set").replace("{team}", name).replace("{amount}", String.valueOf(amount))); }
                 case "add"    -> { plugin.getPointsManager().addTeamPoints(name, amount); sender.sendMessage(MessageUtil.get("points.team-add").replace("{team}", name).replace("{amount}", String.valueOf(amount))); }
@@ -34,8 +36,9 @@ public class PointsCommand implements CommandExecutor, TabCompleter {
                 default       -> usage(sender);
             }
         } else {
-            Player target = Bukkit.getPlayer(name);
-            if (target == null) { sender.sendMessage(MessageUtil.get("player-not-found").replace("{player}", name)); return true; }
+            Player online = Bukkit.getPlayerExact(name);
+            org.bukkit.OfflinePlayer target = online != null ? online : Bukkit.getOfflinePlayerIfCached(name);   // a correction for somebody who left works too
+            if (target == null || plugin.getPlayerDataManager().peek(target.getUniqueId()) == null) { sender.sendMessage(MessageUtil.get("player-not-found").replace("{player}", name)); return true; }
             switch (action) {
                 case "set"    -> { plugin.getPointsManager().setPlayerPoints(target.getUniqueId(), amount); sender.sendMessage(MessageUtil.get("points.player-set").replace("{player}", name).replace("{amount}", String.valueOf(amount))); }
                 case "add"    -> { plugin.getPointsManager().addPlayerPoints(target.getUniqueId(), amount); sender.sendMessage(MessageUtil.get("points.player-add").replace("{player}", name).replace("{amount}", String.valueOf(amount))); }

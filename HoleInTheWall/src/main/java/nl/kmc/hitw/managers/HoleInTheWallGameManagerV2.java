@@ -17,6 +17,8 @@ import nl.kmc.hitw.models.Arena;
 import nl.kmc.hitw.models.PlayerState;
 import nl.kmc.hitw.wall.Wall;
 import nl.kmc.hitw.wall.WallCollision;
+import nl.kmc.hitw.wall.WallShape;
+import nl.kmc.hitw.wall.WallSolver;
 import nl.kmc.hitw.wall.WallSpec;
 import nl.kmc.hitw.wall.WallTypeDef;
 import nl.kmc.kmccore.presentation.ChatLayout;
@@ -84,6 +86,10 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
     private long roundTicks, nextSpawnTick;
     /** Players who are beside the platform (not over it) since this round tick: standing on a wall must not keep you alive. */
     private final Map<UUID, Long> offSince = new LinkedHashMap<>();
+    private ShrinkPlan shrink;
+    private WallSolver solver;
+    private int unfairTries;
+    private final Set<String> unfairTypes = new HashSet<>();
     private int startedAlive;
     private double currentSpeed;
     private String nextWallLabel = "-";
@@ -162,15 +168,24 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         cfg.load(plugin.getConfig());
         rnd = newRandom();
         plugin.getLogger().info("[HITW] seed van deze ronde: " + lastSeed + (forcedSeed != null ? " (vast ingesteld)" : ""));
-        planner = new PatternPlanner(cfg.patterns, cfg.directionsDeg, rnd);
+        if (arena.getLiveRadius() != arena.getRadius()) arena.buildPlatform();
+        shrink = ShrinkPlan.of(cfg.shrinkEnabled, arena.getRadius(), cfg.shrinkMinRadius, cfg.shrinkStep,
+                cfg.shrinkFirst, cfg.shrinkInterval, cfg.shrinkWarning);
+        var pc = plugin.getConfig();
+        solver = new WallSolver(new WallSolver.Skill(cfg.sprintSpeed * 0.9, (int) Math.round(cfg.reactionSeconds * 20),
+                Math.max(0.1, cfg.playerRadius - cfg.tolerance), cfg.standHeight, cfg.sneakHeight,
+                pc.getBoolean("charged-jump.enabled", true) ? (int) Math.max(5, Math.round(pc.getDouble("charged-jump.charge-seconds", 1.2) * 20)) : 0,
+                0.1 * (1 + Math.max(0, pc.getInt("charged-jump.amplifier", 1)))));
+        unfairTries = 0;
+        planner = new PatternPlanner(cfg.patterns, cfg.directionsDeg, rnd, cfg.easyFadeSeconds, cfg.easyMinWeight);
         events  = new EventScheduler(cfg.events, cfg.eventsEnabled, cfg.eventsStartAfter,
                 cfg.eventsMinGap, cfg.eventsMaxGap, rnd);
         nextSpawnTick = Math.round(cfg.firstWallDelaySeconds * 20);
         if (orbs == null) orbs = new PowerupOrbs(plugin, arena);
         orbs.reset();
-        currentSpeed = cfg.speedCurve.speedAt(0);
+        currentSpeed = cfg.speedCurve.speedAt(headStart()) + cfg.speedPerRound * (round - 1);
         eventLabel = "";
-        refreshNextWallLabel(0, Modifiers.NONE);
+        refreshNextWallLabel(headStart(), Modifiers.NONE);
 
         List<PlayerState> list = new ArrayList<>(players.values());
         List<Location> spots = arena.spawnPositions(Math.max(1, list.size()), rnd);
@@ -250,15 +265,16 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         Modifiers mods = events.modifiers();
         eventLabel = events.hasActive() ? events.activeEvents().get(0).title() : "";
 
-        currentSpeed = (cfg.speedCurve.speedAt(t) + mods.speedBonus()) * mods.speedMult();
+        currentSpeed = (cfg.speedCurve.speedAt(t + headStart()) + cfg.speedPerRound * (round - 1) + mods.speedBonus()) * mods.speedMult();
         if (orbs != null) currentSpeed *= orbs.wallSpeedFactor(roundTicks);        // slow-motion orb
 
+        tickShrink(t);
         trySpawnWall(t, mods);
         walls.advance(DT, currentSpeed);
         tickPlatesAndOrbs();
         creditClearedWalls();
         resolvePlayers();
-        refreshNextWallLabel(t, mods);
+        refreshNextWallLabel(t + headStart(), mods);
         if (roundTicks % 10 == 0) updateBossBar();
         checkRoundEnd();
     }
@@ -349,12 +365,13 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
 
     private void trySpawnWall(double t, Modifiers mods) {
         if (roundTicks < nextSpawnTick) return;
-        WallSpec spec = planner.peek(t, mods.patternWeights());
+        double level = t + headStart();                          // later rounds start further into the list of patterns
+        WallSpec spec = planner.peek(level, mods.patternWeights());
         if (spec == null) return;
         WallTypeDef def = cfg.wallTypes.get(spec.typeId());
-        if (def == null) { planner.poll(t, mods.patternWeights()); return; }   // unknown type in a pattern: skip it
+        if (def == null) { planner.poll(level, mods.patternWeights()); return; }   // unknown type in a pattern: skip it
 
-        double radius = arena.getRadius();
+        double radius = arena.getLiveRadius();
         double spawnS = walls.spawnDistance();
         double factor = def.speedMult() * spec.speedMult();
         double newV = Math.max(0.01, currentSpeed * factor);
@@ -376,23 +393,95 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             }
         }
 
-        planner.poll(t, mods.patternWeights());
         double anchor = anchorFor(spec);
         double secondsToPlatform = Math.max(0.3, (spawnS - radius) / newV);
         double reach = Math.max(cfg.minReach, cfg.sprintSpeed * cfg.reachFactor * secondsToPlatform);
         int alive = aliveCount();
         double gapScale = Math.min(cfg.gapMaxScale,
                 1 + cfg.gapExtraPerPlayer * Math.max(0, alive - cfg.gapPlayersForBase)) * mods.gapScale();
+        int radiusThen = shrink.radiusAt(t + (spawnS + radius) / newV * 1.4 + 1);     // the edge may fall while the wall is on its way
 
-        Wall wall = walls.spawn(spec, walls.context(anchor, reach, gapScale, rnd, teamOrderFor(spec), teamMaterials()));
+        WallShape shape = cfg.wallTypes.build(spec.typeId(), walls.context(anchor, reach, gapScale * (1 + 0.25 * unfairTries), rnd,
+                radiusThen, teamOrderFor(spec), teamMaterials()));
+        double pace = cfg.fairness ? fairPace(spec, shape, radiusThen) : 1.0;
+        if (pace <= 0) {                                         // somebody could not survive this one: try another, then drop it
+            nextSpawnTick = roundTicks + 4;
+            if (++unfairTries < 4) return;
+            unfairTries = 0;
+            planner.poll(level, mods.patternWeights());
+            if (unfairTypes.add(spec.typeId()))
+                plugin.getLogger().warning("[HITW] muur " + spec.typeId() + " overgeslagen: niet voor iedereen haalbaar.");
+            return;
+        }
+        unfairTries = 0;
+        planner.poll(level, mods.patternWeights());
+
+        Wall wall = walls.spawn(spec, shape, pace);
         double spacing = cfg.spacingBlocks * mods.spacingMult();
         nextSpawnTick = roundTicks + Math.max(10, Math.round(spacing / Math.max(1, currentSpeed * factor) * 20));
         announceWall(wall);
     }
 
     /**
+     * How fast this wall may come: 1 = full speed, lower when somebody needs more time to reach an opening, 0 when a
+     * living player could not survive it at all. Whoever is already lost because of an earlier wall does not count.
+     */
+    private double fairPace(WallSpec spec, WallShape shape, int radiusThen) {
+        double cos = Math.cos(spec.angleRad()), sin = Math.sin(spec.angleRad());
+        List<WallSolver.Incoming> now = new ArrayList<>();
+        for (Wall w : walls.walls()) if (!spec.differentSide(w.spec)) now.add(new WallSolver.Incoming(w.shape, w.s, w.speedFactor));
+
+        // Players at about the same depth and in the same team share one calculation.
+        record Row(int s, String team) { }
+        Map<Row, List<Double>> rows = new LinkedHashMap<>();
+        for (PlayerState ps : players.values()) {
+            Player p = ps.isAlive() ? Bukkit.getPlayer(ps.getUuid()) : null;
+            if (p == null) continue;
+            double dx = p.getLocation().getX() - arena.centerX(), dz = p.getLocation().getZ() - arena.centerZ();
+            int s = (int) Math.round(Math.max(-radiusThen + 2, Math.min(radiusThen - 2, dx * cos + dz * sin)) / 2) * 2;
+            rows.computeIfAbsent(new Row(s, teamOf(ps.getUuid())), k -> new ArrayList<>()).add(-dx * sin + dz * cos);
+        }
+        Map<Row, WallSolver.Answer> before = new LinkedHashMap<>();
+        if (!now.isEmpty()) rows.keySet().forEach(r -> before.put(r, solver.solve(now, currentSpeed, r.s(), WallSolver.edge(radiusThen, r.s()), r.team())));
+
+        double factor = shape.speedMult() * spec.speedMult();
+        for (double pace = 1.0; ; pace = Math.max(cfg.slowestPace, pace * 0.82)) {
+            List<WallSolver.Incoming> then = new ArrayList<>(now);
+            then.add(new WallSolver.Incoming(shape, walls.spawnDistance(), factor * pace));
+            boolean fair = true;
+            rows:
+            for (var e : rows.entrySet()) {
+                Row r = e.getKey();
+                WallSolver.Answer a = solver.solve(then, currentSpeed, r.s(), WallSolver.edge(radiusThen, r.s()), r.team()), b = before.get(r);
+                for (double u : e.getValue()) if (!a.from(u) && (b == null || b.from(u))
+                        && !solver.survives(then, currentSpeed, r.s(), u, radiusThen, r.team())) { fair = false; break rows; }
+            }
+            if (fair) return pace;
+            if (pace <= cfg.slowestPace) return 0;
+        }
+    }
+
+    private double headStart() { return cfg.roundHeadStart * Math.max(0, round - 1); }
+
+    /** The edge blinks for a while and then falls. */
+    private void tickShrink(double t) {
+        int now = shrink.radiusAt(t);
+        if (now < arena.getLiveRadius()) {
+            arena.shrinkTo(now);
+            arena.getWorld().playSound(arena.centerLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.2f, 0.7f);
+        } else if (shrink.warns(t)) {
+            boolean first = !shrink.warns(t - DT);
+            if (first || roundTicks % 8 == 0) arena.warnEdge(shrink.radiusAt(t + shrink.warning()), first || roundTicks / 8 % 2 == 0);
+            if (first) for (Player p : arena.getWorld().getPlayers()) {
+                p.sendTitle("", api.tr(p.getUniqueId(), "hitw.shrink"), 3, 40, 10);
+                p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 0.7f);
+            }
+        }
+    }
+
+    /**
      * Where the next gap should sit, sideways, in the new wall's frame: where the previous wall (same side)
-     * left its gap, else the middle of where the living players currently stand — so every wall is reachable.
+     * left its gap, else halfway between the two outermost living players. {@link #fairPace} then checks every player.
      */
     private double anchorFor(WallSpec spec) {
         for (int i = walls.walls().size() - 1; i >= 0; i--) {
@@ -409,8 +498,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             us.add(-dx * sin + dz * cos);
         }
         if (us.isEmpty()) return 0;
-        Collections.sort(us);
-        return us.get(us.size() / 2);
+        return (Collections.min(us) + Collections.max(us)) / 2;      // nobody has to run further than needed
     }
 
     /** The ids of the teams that still have a living player, ordered from left to right (in the wall's frame) by where they stand: team gates. */
@@ -525,7 +613,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             }
 
             // Beside the platform (e.g. glitched onto a wall) for too long: eliminated, same as falling off
-            if (cfg.offPlatformSeconds > 0 && Math.hypot(x - cx, z - cz) > arena.getRadius() + cfg.offPlatformMargin) {
+            if (cfg.offPlatformSeconds > 0 && Math.hypot(x - cx, z - cz) > arena.getLiveRadius() + cfg.offPlatformMargin) {
                 long since = offSince.computeIfAbsent(ps.getUuid(), k -> roundTicks);
                 if ((roundTicks - since) * DT >= cfg.offPlatformSeconds) {
                     victims.add(ps); causes.put(ps.getUuid(), Cause.FELL); continue;
@@ -540,7 +628,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             double px = ps.hasPrev() ? ps.getPrevX() : x, py = ps.hasPrev() ? ps.getPrevY() : y, pz = ps.hasPrev() ? ps.getPrevZ() : z;
             for (Wall w : walls.walls()) {
                 double minS = Math.min(w.prevS, w.s) - w.shape.thickness(), maxS = Math.max(w.prevS, w.s) + w.shape.thickness();
-                if (minS > arena.getRadius() + 2 || maxS < -arena.getRadius() - 2) continue;   // not over the platform
+                if (minS > arena.getLiveRadius() + 2 || maxS < -arena.getLiveRadius() - 2) continue;   // not over the platform
                 if (WallCollision.sweepHits(w.shape, cx, cz, floor, w.prevS, w.prevAlpha, w.s, w.alpha,
                         px, py, pz, x, y, z, height, radius, team)) {
                     pushByWall(p, ps, w);       // a wall doesn't eliminate — it shoves you toward the edge
@@ -637,6 +725,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         cancelPending();
         stopLoop();
         walls.clear();
+        if (arena.isReady() && arena.getLiveRadius() != arena.getRadius()) arena.buildPlatform();
         if (orbs != null) orbs.clear();
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         if (startFlow != null) { startFlow.cancel(); startFlow = null; }

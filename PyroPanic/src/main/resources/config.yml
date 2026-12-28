@@ -1,0 +1,99 @@
+# ================================================================
+# Pyro Panic - configuration
+# ================================================================
+# Setup:
+#   /pyropanic world                  the world of the arena
+#   /pyropanic pos1 + pos2, then /pyropanic roof
+#                                     two opposite corners of the roof, standing on it (25x25 is meant for 16-32 players)
+#   /pyropanic validate | start [dry] | stop
+#   /pyropanic wave <name> [round]    fires one wave of the list below at the empty roof, nobody dies
+#   /pyropanic preview [rounds]       tells which waves a game would have and checks that all are fair
+# Or just: /kmctest pyro_panic   builds a complete test arena.
+# Which tiles are dangerous is decided by this plugin alone. PyroEngine only draws; without it the game still works.
+
+game:
+  # easy, normal, hard or expert (see difficulties)
+  difficulty: normal
+  # The game always stops after this; who is still alive then shares the win
+  max-seconds: 210
+  end-when-one-team-left: true
+
+roof:
+  # Every round this many outer rings disappear, until this size is left
+  rings-per-round: 1
+  min-size: 5
+  # So long the ring blinks before it falls (ticks)
+  shrink-warning: 50
+  blocks: [GRAY_CONCRETE, LIGHT_GRAY_CONCRETE]
+  shrink-block: BLACK_STAINED_GLASS
+
+timing:
+  # Ticks between seeing the tiles and the impact, in round 1; it gets shorter by a part every round
+  warning: 60
+  warning-per-round: 0.94
+  # Never shorter than this, whatever happens
+  min-warning: 26
+  # Quiet ticks after an impact
+  rest: 16
+  # The number of waves in a round goes up by one in these rounds
+  extra-wave-at: [4, 8]
+
+fairness:
+  # A wave is only used when somebody on ANY tile can still reach a safe tile: reaction (ticks), then this many blocks per tick
+  # (walking = 0.216, sprinting = 0.28). Safe tiles there must be: at least this share of the roof, and one for every two players.
+  reaction-ticks: 10
+  blocks-per-tick: 0.2
+  min-safe-share: 0.15
+  # A wave that hits less than this share is boring and is not used
+  min-danger-share: 0.25
+
+difficulties:
+  easy:   { warning: 1.25, density: 0.8 }
+  normal: { warning: 1.0,  density: 1.0 }
+  hard:   { warning: 0.88, density: 1.15 }
+  expert: { warning: 0.78, density: 1.3 }
+
+# The colour tells the pattern. block = the dangerous tiles, color + effect = the shell (any effect of /pyro list that opens in the air).
+patterns:
+  ring:      { block: RED_CONCRETE,        color: red,     effect: ring }
+  fan:       { block: BLUE_CONCRETE,       color: blue,    effect: peony }
+  rain:      { block: YELLOW_CONCRETE,     color: yellow,  effect: willow }
+  crossette: { block: WHITE_CONCRETE,      color: white,   effect: crossette }
+  fish:      { block: CYAN_CONCRETE,       color: aqua,    effect: flying-fish }
+  mine:      { block: LIME_CONCRETE,       color: lime,    effect: crackling }
+  curtain:   { block: ORANGE_CONCRETE,     color: orange,  effect: brocade }
+
+# The waves. type:
+#   single          one pattern
+#   double          two different patterns at once, from two sides (Double Shell)
+#   crossfire       two fans at once, crossing each other
+#   delayed         two patterns shown together; the second hits 'gap' ticks after the first (Delayed Impact)
+#   fake            two patterns shown; one of them fizzles out halfway (Fake Launch)
+#   chain           'hits' patterns after each other, each shown when the one before it hits (Chain Reaction)
+#   barrage         a chain of 'hits' with a shorter warning (Final Barrage)
+# from/to = rounds, weight = how often, rare = at most once every 5 rounds. The same wave never comes twice in a row.
+waves:
+  shell:         { type: single,    patterns: [ring, fan, rain], from: 1, to: 6, weight: 10 }
+  strange-shell: { type: single,    patterns: [crossette, fish, mine, curtain], from: 2, to: 9, weight: 8 }
+  double-shell:  { type: double,    patterns: [ring, fan, rain, crossette, fish], from: 3, weight: 8 }
+  crossfire:     { type: crossfire, patterns: [fan], from: 4, weight: 6 }
+  fake-launch:   { type: fake,      patterns: [ring, fan, rain, curtain, mine], from: 3, weight: 5 }
+  delayed:       { type: delayed,   patterns: [ring, rain, curtain, mine, crossette], from: 5, gap: 24, weight: 6 }
+  chain:         { type: chain,     patterns: [ring, rain, curtain, mine, crossette], from: 5, hits: 2, weight: 7 }
+  school:        { type: chain,     patterns: [fish], from: 6, hits: 3, weight: 3, rare: true }
+  colour-storm:  { type: chain,     patterns: [ring, fan, rain], from: 7, hits: 3, weight: 3, rare: true }
+  final-barrage: { type: barrage,   patterns: [ring, rain, curtain, mine, crossette], from: 9, hits: 4, weight: 12 }
+
+# Every so many rounds a special one: speed (20% less warning), memory (the tiles disappear after 60% of the warning) or
+# gold (surviving pays extra). 0 = never.
+special-rounds:
+  every: 4
+  kinds: [gold, memory, speed]
+
+points:
+  round: 6                            # for everybody who survives a round
+  gold-round: 15                      # extra in a gold round
+  survivor: 30                        # still alive at the end
+  placement-first: 320
+  placement-step: 10
+  team-placement: true

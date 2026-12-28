@@ -10,6 +10,11 @@
 #   /sprint shortcut add <id> [points]     optional zone on a risky route (pays once per runner)
 #   /sprint bonus add <id> [points]        optional collectible zone (pays once per runner)
 #   /sprint pad add [h] [v] [cooldown]     stand on a block: it becomes a launch pad in the direction you look
+#   /sprint obstacle add sweeper           an arm that turns round the place where you stand
+#   /sprint obstacle add slider            a block that goes from pos1 to pos2 and back
+#   /sprint obstacle add blink             the blocks between pos1 and pos2 disappear and come back (red glass = almost gone)
+#   /sprint obstacle set <nr> <key> <value>    period (seconds; negative = other way round), phase (0-1), length, arms (1 or 2),
+#                                          width, height, depth, strength (of the push), material, on / off / warn (blink, seconds)
 #   /sprint voidy [y]                      falling below this height = a fall (default: 12 below the course)
 #   /sprint validate | start [dry] | stop
 # ================================================================

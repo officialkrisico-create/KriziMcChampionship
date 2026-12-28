@@ -42,8 +42,14 @@ game:
   progressive-shrink-percent: 0.08
   progressive-shrink-min-radius: 12
 
-  # Tag-pass cooldown (ms) — prevents instant bomb flicker.
-  tag-cooldown-ms: 1200
+  # Whoever GETS the bomb keeps it at least this long (ms).
+  tag-cooldown-ms: 1000
+  # Whoever passed the bomb on cannot get one for this many seconds (3 to 5 is good), but never longer than half of what is
+  # left of the round, so the new holder always has a fair chance.
+  immunity-seconds: 4
+  # Passing the bomb in the last seconds of the round is a clutch: points.clutch, or points.clutch-last-second in the final second.
+  # At most once per player per round.
+  clutch-seconds: 3
 
   # Range (blocks) within which "it" players auto-tag others (also melee hit).
   tag-range: 1.6
@@ -68,6 +74,10 @@ points:
 
   # Per tag (when you pass the bomb to someone else)
   per-tag: 10
+
+  # Late pass (see game.clutch-seconds)
+  clutch: 10
+  clutch-last-second: 25
 
   # Bonus for the LAST player still alive in the entire game
   last-alive-bonus: 50

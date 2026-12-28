@@ -28,6 +28,9 @@ public final class PlateMotion implements WallMotion {
 
     @Override public List<Rect> solids(double distance) { return rects.apply(pressed); }
 
+    /** Somebody steps on the plate in time. */
+    @Override public List<Rect> solidsForSolver(double distance) { return rects.apply(true); }
+
     public boolean pressed() { return pressed; }
 
     public void press() { pressed = true; }

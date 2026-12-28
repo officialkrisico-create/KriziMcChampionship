@@ -48,6 +48,14 @@ public class PlayerState {
 
     public void setCurrentLayer(int layer) { this.currentLayer = layer; }
 
+    private nl.kmc.spleef.managers.ShovelShape specialShovel;   // powerup: digs more blocks at once
+    private int specialUses;
+
+    public nl.kmc.spleef.managers.ShovelShape getSpecialShovel() { return specialShovel; }
+    public void setSpecialShovel(nl.kmc.spleef.managers.ShovelShape shape, int uses) { this.specialShovel = shape; this.specialUses = uses; }
+    /** One dig used; returns how many are left. */
+    public int useSpecialShovel() { return --specialUses; }
+
     public double getStamina()                { return stamina; }
     public void   setStamina(double stamina)  { this.stamina = stamina; }
     public long   getFreeDigUntil()           { return freeDigUntilMs; }

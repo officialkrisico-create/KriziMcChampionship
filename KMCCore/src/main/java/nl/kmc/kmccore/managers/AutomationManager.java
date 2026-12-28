@@ -1138,6 +1138,9 @@ public class AutomationManager {
             setBossBarProgress(progress);
             bossBar.setTitle(MessageUtil.color("&bStemmen sluiten over: &e" + countdownSeconds + "s"));
             playTickSound(countdownSeconds);
+            // everybody chose: a few seconds to change your mind, then on
+            if (countdownSeconds > 5 && plugin.getConfig().getBoolean("games.voting-end-early", true) && plugin.getGameManager().everybodyVoted())
+                countdownSeconds = 5;
 
             if (countdownSeconds <= 0) {
                 cancelTick();

@@ -53,6 +53,9 @@ public class TournamentHistoryManager {
         List<Row> rows = playersByPoints.stream()
                 .map(pd -> new Row(pd.getUuid().toString(), pd.getName(), pd.getPoints(), pd.getKills(), pd.getWins())).toList();
 
+        record TeamRow(String id, String name, int points, int wins, String members) { }
+        List<TeamRow> teamRows = teamsByPoints.stream().filter(t -> !t.getMembers().isEmpty()).map(t -> new TeamRow(t.getId(), t.getDisplayName(),
+                t.getPoints(), t.getWins(), String.join(", ", t.getMembers().stream().map(nl.kmc.kmccore.util.PlayerNames::orShort).toList()))).toList();
         plugin.getDatabaseManager().write("the tournament result", c -> {
             long historyId;
             try (PreparedStatement ps = c.prepareStatement("""
@@ -88,6 +91,21 @@ public class TournamentHistoryManager {
                     ps.setInt(5, r.points());
                     ps.setInt(6, r.kills());
                     ps.setInt(7, r.wins());
+                    ps.addBatch();
+                }
+                ps.executeBatch();
+            }
+            try (PreparedStatement ps = c.prepareStatement("INSERT INTO tournament_team_results (tournament_id, team_id, name, rank, points, wins, members) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?)")) {
+                for (int i = 0; i < teamRows.size(); i++) {
+                    TeamRow r = teamRows.get(i);
+                    ps.setLong(1, historyId);
+                    ps.setString(2, r.id());
+                    ps.setString(3, r.name());
+                    ps.setInt(4, i + 1);
+                    ps.setInt(5, r.points());
+                    ps.setInt(6, r.wins());
+                    ps.setString(7, r.members());
                     ps.addBatch();
                 }
                 ps.executeBatch();
@@ -169,6 +187,26 @@ public class TournamentHistoryManager {
             return null;
         }, null);
         return out;
+    }
+
+    /** One tournament of a team. */
+    public record TeamResult(long tournamentId, String name, int rank, int points, int wins, String members, long endedAtMs) { }
+
+    /** What a team did in earlier tournaments, most recent first. */
+    public List<TeamResult> getTeamHistory(String teamId, int limit) {
+        return plugin.getDatabaseManager().read("a team history", c -> {
+            List<TeamResult> out = new ArrayList<>();
+            try (PreparedStatement ps = c.prepareStatement("SELECT r.*, h.ended_at FROM tournament_team_results r "
+                    + "JOIN tournament_history h ON r.tournament_id = h.id WHERE r.team_id = ? ORDER BY h.ended_at DESC LIMIT ?")) {
+                ps.setString(1, teamId);
+                ps.setInt(2, limit);
+                try (ResultSet rs = ps.executeQuery()) {
+                    while (rs.next()) out.add(new TeamResult(rs.getLong("tournament_id"), rs.getString("name"), rs.getInt("rank"),
+                            rs.getInt("points"), rs.getInt("wins"), rs.getString("members"), rs.getLong("ended_at")));
+                }
+            }
+            return out;
+        }, List.of());
     }
 
     // ----------------------------------------------------------------

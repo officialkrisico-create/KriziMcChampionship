@@ -50,7 +50,10 @@ public class RunnerState {
     public int     getCurrentRoundDeaths()  { return currentRoundDeaths; }
 
     public int  getLastCheckpointIndex()          { return lastCheckpointIndex; }
-    public void setLastCheckpointIndex(int index) { this.lastCheckpointIndex = index; }
+    public void setLastCheckpointIndex(int index) { this.lastCheckpointIndex = index; if (index >= 0) touched.add(index); }
+    /** Which checkpoints were touched this round (for maps where all of them count). */
+    public boolean hasTouched(int index) { return touched.contains(index); }
+    private final java.util.Set<Integer> touched = new java.util.HashSet<>();
 
     /** Elapsed race time in ms: frozen once finished, live otherwise. Survives void falls/respawns. */
     public long getRoundElapsedMillis() {
@@ -101,6 +104,7 @@ public class RunnerState {
         currentRoundFinished = false;
         currentRoundDeaths   = 0;
         lastCheckpointIndex  = -1;
+        touched.clear();
         roundStartMillis     = System.currentTimeMillis();
         roundFinishMillis    = 0;
     }

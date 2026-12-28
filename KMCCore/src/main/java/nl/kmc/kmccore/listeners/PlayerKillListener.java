@@ -46,6 +46,6 @@ public class PlayerKillListener implements Listener {
             }
         }
 
-        plugin.getPointsManager().awardKill(killer.getUniqueId());
+        plugin.getPointsManager().awardKill(killer.getUniqueId(), event.getEntity().getUniqueId());
     }
 }

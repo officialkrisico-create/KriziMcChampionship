@@ -1,0 +1,19 @@
+name: PyroEngine
+version: 1.0.0
+main: nl.kmc.pyro.plugin.PyroEngine
+api-version: '1.21'
+authors: [KMC]
+depend: [KMCCore]
+description: Particle fireworks for KMC - effect library, test arena and show editor
+
+commands:
+  pyro:
+    description: Fireworks effects, test arena and shows
+    aliases: [pyroengine]
+    usage: /pyro help
+    permission: pyro.admin
+
+permissions:
+  pyro.admin:
+    description: Test effects, play and edit shows
+    default: op

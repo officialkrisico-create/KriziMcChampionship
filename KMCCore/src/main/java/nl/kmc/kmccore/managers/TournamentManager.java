@@ -92,6 +92,7 @@ public class TournamentManager {
         active       = true;
         currentRound = 1;
         if (plugin.getPointsLedger() != null) plugin.getPointsLedger().clear();   // a fresh book for a new event
+        plugin.getPointsManager().forgetPaid();
         if (plugin.getStatsHub() != null) plugin.getStatsHub().onTournamentStart();   // personal goals start over
         startedAtMs = System.currentTimeMillis();
         nl.kmc.kmccore.tournament.EventEndSequence.closeFeedback();
@@ -107,6 +108,7 @@ public class TournamentManager {
         plugin.getScoreboardManager().refreshAll();
         plugin.getTabListManager().refreshAll();
         plugin.getApi().fireTournamentStart();
+        new nl.kmc.core.event.TournamentStartEvent(getEventNumber(), "KMC #" + getEventNumber()).callEvent();
         try { plugin.getDiscordHook().postTournamentStart(); } catch (Throwable ignored) { }
         return true;
     }
@@ -163,6 +165,8 @@ public class TournamentManager {
         save();
 
         int eventNumber = getEventNumber();
+        var standings = getFinalStandings();                    // before the reset, so the listeners still see the scores
+        new nl.kmc.core.event.TournamentEndEvent(eventNumber, standings.isEmpty() ? null : standings.get(0)).callEvent();
         nl.kmc.kmccore.tournament.EventEndSequence.run(plugin, eventNumber, () -> {
             plugin.getDatabaseManager().resetAll(false);
             plugin.getTeamManager().resetScores();
@@ -204,6 +208,7 @@ public class TournamentManager {
                 .replace("{multiplier}", String.valueOf(mul)));
         plugin.getScoreboardManager().refreshAll();
         plugin.getApi().fireRoundStart(currentRound);
+        new nl.kmc.core.event.RoundStartEvent(currentRound, mul).callEvent();
         try { plugin.getDiscordHook().postRoundStart(currentRound, totalRounds); } catch (Throwable ignored) { }
         return true;
     }

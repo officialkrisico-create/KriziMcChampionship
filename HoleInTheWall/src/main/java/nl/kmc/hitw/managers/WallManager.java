@@ -59,20 +59,24 @@ public final class WallManager {
 
     /** Build context for a wall created now. */
     public WallBuildContext context(double anchorU, double reach, double gapScale, Random rnd) {
-        return context(anchorU, reach, gapScale, rnd, java.util.List.of(), java.util.Map.of());
+        return context(anchorU, reach, gapScale, rnd, arena.getLiveRadius(), java.util.List.of(), java.util.Map.of());
     }
 
-    /** As above, with the teams that play (left to right as they stand) and the concrete block of each team's colour (team gates). */
-    public WallBuildContext context(double anchorU, double reach, double gapScale, Random rnd,
+    /** As above, for the radius the platform has when the wall crosses it, with the teams that play (left to right as they stand) and the concrete block of each team's colour (team gates). */
+    public WallBuildContext context(double anchorU, double reach, double gapScale, Random rnd, int platformRadius,
                                     java.util.List<String> teams, java.util.Map<String, String> teamMaterials) {
         double half = arena.getRadius() + 4;
-        return new WallBuildContext(half, anchorU, reach, arena.getRadius() * 0.88, gapScale, rnd,
-                spawnDistance(), arena.getRadius(), teams, teamMaterials);
+        return new WallBuildContext(half, anchorU, reach, platformRadius * 0.88, gapScale, rnd,
+                spawnDistance(), platformRadius, teams, teamMaterials);
     }
 
     public Wall spawn(WallSpec spec, WallBuildContext ctx) {
-        WallShape shape = cfg.wallTypes.build(spec.typeId(), ctx);
-        Wall wall = new Wall(nextId++, shape, spec, spawnDistance());
+        return spawn(spec, cfg.wallTypes.build(spec.typeId(), ctx), 1.0);
+    }
+
+    /** Puts a wall that was built before on its way; {@code pace} slows it down (1 = as fast as the round says). */
+    public Wall spawn(WallSpec spec, WallShape shape, double pace) {
+        Wall wall = new Wall(nextId++, shape, spec, spawnDistance(), pace);
         createDisplays(wall);
         if (shape.motion() instanceof PlateMotion pm) createPlate(wall, pm);
         walls.add(wall);
@@ -96,7 +100,7 @@ public final class WallManager {
             w.s -= v * dtSeconds;
             w.alpha += w.omega * dtSeconds;
 
-            if (!w.clearedPlatform && w.s + w.shape.thickness() / 2 < -arena.getRadius()) w.clearedPlatform = true;
+            if (!w.clearedPlatform && w.s + w.shape.thickness() / 2 < -arena.getLiveRadius()) w.clearedPlatform = true;
 
             if (w.s < exitDistance()) { gone.add(w); continue; }
             if (redraw) updateDisplays(w, w.s - v * lookAhead, w.alpha + w.omega * lookAhead);

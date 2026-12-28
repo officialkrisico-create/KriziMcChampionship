@@ -14,6 +14,8 @@
       <module fileurl="file://$PROJECT_DIR$/KMCCore/KMCCore.iml" filepath="$PROJECT_DIR$/KMCCore/KMCCore.iml" />
       <module fileurl="file://$PROJECT_DIR$/KnockoutKings/KnockoutKings.iml" filepath="$PROJECT_DIR$/KnockoutKings/KnockoutKings.iml" />
       <module fileurl="file://$PROJECT_DIR$/LaserLogic/LaserLogic.iml" filepath="$PROJECT_DIR$/LaserLogic/LaserLogic.iml" />
+      <module fileurl="file://$PROJECT_DIR$/PyroEngine/PyroEngine.iml" filepath="$PROJECT_DIR$/PyroEngine/PyroEngine.iml" />
+      <module fileurl="file://$PROJECT_DIR$/PyroPanic/PyroPanic.iml" filepath="$PROJECT_DIR$/PyroPanic/PyroPanic.iml" />
       <module fileurl="file://$PROJECT_DIR$/QuakeCraft/QuakeCraft.iml" filepath="$PROJECT_DIR$/QuakeCraft/QuakeCraft.iml" />
       <module fileurl="file://$PROJECT_DIR$/SkyWars/SkyWars.iml" filepath="$PROJECT_DIR$/SkyWars/SkyWars.iml" />
       <module fileurl="file://$PROJECT_DIR$/SkyboundSprint/SkyboundSprint.iml" filepath="$PROJECT_DIR$/SkyboundSprint/SkyboundSprint.iml" />
@@ -25,6 +27,7 @@
       <module fileurl="file://$PROJECT_DIR$/kmc-core/kmc-core.iml" filepath="$PROJECT_DIR$/kmc-core/kmc-core.iml" />
       <module fileurl="file://$PROJECT_DIR$/kmc-game-api/kmc-game-api.iml" filepath="$PROJECT_DIR$/kmc-game-api/kmc-game-api.iml" />
       <module fileurl="file://$PROJECT_DIR$/kmc-stats/kmc-stats.iml" filepath="$PROJECT_DIR$/kmc-stats/kmc-stats.iml" />
+      <module fileurl="file://$PROJECT_DIR$/nms-stubs/nms-stubs.iml" filepath="$PROJECT_DIR$/nms-stubs/nms-stubs.iml" />
     </modules>
   </component>
 </project>

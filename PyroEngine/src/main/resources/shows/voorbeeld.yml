@@ -1,0 +1,40 @@
+# Voorbeeldshow van de Pyro Engine. Kopieer hem met /pyro show copy voorbeeld mijnshow.
+#
+# TIJDEN: 40 = 40 ticks (20 ticks = 1 seconde), 2s = 2 seconden, 1:30 = anderhalve minuut, 16b = tel 16 van de muziek.
+# Voor tellen is bpm nodig: tel n valt op offset + n * 60 / bpm seconden. Zet offset op het moment van de eerste tel.
+# De tijd is het moment van AFVUREN; een bom van 30 blokken hoog opent ongeveer 1,8 seconde later.
+#
+# Een regel heeft 'at' en een van: effect (met parameters), part (een deel van hieronder) of choreo (een patroon over
+# meerdere launchers). Extra: launcher(s), lean (graden opzij), repeat + every, mirror: true (links en rechts omgekeerd).
+bpm: 120
+offset: 0
+# music: finale          # pack/sounds/finale.ogg uit de resourcepack van KMCCore
+# music-at: 0s
+
+launchers:               # x = naar rechts, y = omhoog, z = naar het publiek toe
+  links:   { x: -16, y: 0, z: 0, lean: -5 }
+  midlinks: { x: -8, y: 0, z: 0 }
+  midden:  { x: 0, y: 0, z: 0 }
+  midrechts: { x: 8, y: 0, z: 0 }
+  rechts:  { x: 16, y: 0, z: 0, lean: 5 }
+
+parts:
+  opening:
+    - { at: 0, effect: comet, launchers: [links, rechts], colors: gold }
+    - { at: 0.5s, effect: comet, launchers: [midlinks, midrechts], colors: gold }
+    - { at: 1s, effect: comet, launcher: midden, height: 32, colors: silver }
+
+timeline:
+  # kometen, dan een korte stilte
+  - { at: 0, part: opening }
+  - { at: 3s, part: opening }
+  # ringen na elkaar
+  - { at: 8s, choreo: double-ring-sequence }
+  # chrysanten met kleurverloop
+  - { at: 13s, effect: chrysanthemum, launchers: [midlinks, midrechts], colors: "yellow>red>purple", size: 11 }
+  - { at: 15s, effect: chrysanthemum, launcher: midden, colors: "white>cyan>blue", size: 13, height: 36 }
+  - { at: 18s, effect: multi-break, launchers: [links, midden, rechts] }
+  - { at: 22s, choreo: golden-waterfall }
+  - { at: 31s, choreo: crossfire }
+  - { at: 34s, choreo: finale-barrage }
+  - { at: 43s, choreo: multi-color-finale }

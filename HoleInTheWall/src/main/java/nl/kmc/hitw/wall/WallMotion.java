@@ -11,6 +11,9 @@ public interface WallMotion {
 
     List<Rect> solids(double s);
 
+    /** The solids as a player who does everything right will meet them (see {@link WallSolver}). */
+    default List<Rect> solidsForSolver(double s) { return solids(s); }
+
     /** Multiplier on the wall's speed at distance {@code s} (a wall that creeps and then rushes). */
     default double speed(double s) { return 1.0; }
 }

@@ -1,0 +1,439 @@
+package nl.kmc.pyropanic;
+
+import nl.kmc.core.domain.PointAward;
+import nl.kmc.core.domain.GameRegistration;
+import nl.kmc.game.api.arcade.*;
+import nl.kmc.pyropanic.Director.*;
+import nl.kmc.stats.service.StatisticsService;
+import org.bukkit.*;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.boss.BarColor;
+import org.bukkit.entity.Player;
+
+import java.util.*;
+
+/**
+ * Pyro Panic: shells hit a roof that gets smaller every round; the colour of the shell tells which tiles are hit. The
+ * waves come from {@link Director} and are checked by {@link Fairness}; this class shows them on the roof, decides at
+ * the moment of impact who stands on a dangerous tile, and lets {@link Visuals} draw. Particles never decide anything.
+ */
+public final class PyroPanicManager extends ArcadeGameManager {
+
+    private static final int HIGHEST_JUMP = 3;
+
+    private final PyroPanicPlugin plugin;
+    private PanicConfig cfg;
+    private Director director;
+    private Visuals visuals;
+    private World world;
+    private int cx, cz, floorY, fullHalf, half;
+    private BlockData[] base;
+
+    private Round round;
+    private int waveNr;                       // index in the round; −1 = nothing yet
+    private long waveStart, nextWaveAt, shrinkAt = -1;
+    private Wave wave;
+    private final Set<Impact> shown = new HashSet<>(), done = new HashSet<>();
+    private final Set<UUID> alive = new LinkedHashSet<>();
+    /** Who went out together, the first group first. */
+    private final List<List<UUID>> out = new ArrayList<>();
+    private final Map<UUID, Integer> survived = new HashMap<>();
+    private long lastOut = -1;
+    /** Set for /pyropanic wave: shows one wave on the empty roof. */
+    private org.bukkit.scheduler.BukkitTask demo;
+
+    public PyroPanicManager(PyroPanicPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
+        super(plugin, reg, stats, arena);
+        this.plugin = plugin;
+    }
+
+    @Override protected String titleColored() { return "§6§lPYRO PANIC"; }
+    @Override protected String introSubKey() { return "@pyropanic.intro-sub"; }
+    @Override protected List<String> tutorialKeys() { return List.of("@pyropanic.tut.1", "@pyropanic.tut.2", "@pyropanic.tut.3", "@pyropanic.tut.4"); }
+    @Override protected Combat combat() { return Combat.NONE; }
+    @Override protected List<String> arenaProblems() { return plugin.problems(); }
+
+    // ── The arena ─────────────────────────────────────────────────────────────
+
+    /** Reads where the roof is; false when there is none. */
+    private boolean locate() {
+        var r = arena.region("roof");
+        world = arena.world();
+        if (r == null || world == null) return false;
+        fullHalf = halfOf((int) Math.round(Math.min(r.sizeX(), r.sizeZ())));
+        cx = (int) Math.floor(r.minX()) + (int) Math.round(r.sizeX()) / 2;
+        cz = (int) Math.floor(r.minZ()) + (int) Math.round(r.sizeZ()) / 2;
+        floorY = (int) Math.floor(r.minY()) - 1;
+        return true;
+    }
+
+    /** Tiles on each side of the middle; an even size loses one row. */
+    static int halfOf(int size) { return Math.min(15, (size - 1) / 2); }
+
+    private void load() {
+        cfg = new PanicConfig(gamePlugin.getConfig());
+        for (String p : cfg.problems) plugin.getLogger().warning("config: " + p);
+        cfg.looks.replaceAll((p, l) -> {                                          // you must be able to stand on it
+            if (l.block().isSolid()) return l;
+            plugin.getLogger().warning("config: patterns." + name(p) + ".block is geen vast blok");
+            return new PanicConfig.Look(Material.RED_CONCRETE, l.color(), l.effect());
+        });
+        List<String> names = gamePlugin.getConfig().getStringList("roof.blocks");
+        List<BlockData> b = new ArrayList<>();
+        for (String n : names) { Material m = Material.matchMaterial(n); if (m != null && m.isSolid()) b.add(m.createBlockData()); }
+        if (b.isEmpty()) b.add(Material.GRAY_CONCRETE.createBlockData());
+        base = b.toArray(BlockData[]::new);
+        if (visuals == null && Bukkit.getPluginManager().isPluginEnabled("PyroEngine")) visuals = new Visuals();
+    }
+
+    private Location tile(double x, double y, double z) { return new Location(world, cx + x + 0.5, floorY + 1 + y, cz + z + 0.5); }
+    private void set(int index, BlockData d) { world.getBlockAt(cx + Roof.x(index), floorY, cz + Roof.z(index)).setBlockData(d, false); }
+    private void set(BitSet tiles, BlockData d) { for (int i = tiles.nextSetBit(0); i >= 0; i = tiles.nextSetBit(i + 1)) set(i, d); }
+    private void plain(BitSet tiles) { for (int i = tiles.nextSetBit(0); i >= 0; i = tiles.nextSetBit(i + 1)) set(i, base[Math.floorMod(Roof.x(i) + Roof.z(i), base.length)]); }
+
+    private void wholeRoof() {
+        for (int x = -fullHalf; x <= fullHalf; x++) for (int z = -fullHalf; z <= fullHalf; z++) for (int y = 1; y <= 3; y++) {
+            var b = world.getBlockAt(cx + x, floorY + y, cz + z);
+            if (!b.isEmpty()) b.setType(Material.AIR, false);
+        }
+        plain(Roof.all(fullHalf));
+    }
+
+    /** The launchers stand around the roof as it was at the start: the shells keep coming from the same places. */
+    private Location launcher(int side) {
+        double a = Math.PI / 2 * side, far = fullHalf + 6;
+        Location l = tile(-Math.sin(a) * far, 1, Math.cos(a) * far);
+        l.setYaw(side * 90f + 180f);
+        return l;
+    }
+
+    @Override protected List<Location> spawnPoints() {
+        if (!locate()) return List.of();
+        List<Location> l = new ArrayList<>();
+        int n = 32;
+        for (int i = 0; i < n; i++) {
+            double a = 2 * Math.PI * i / n, r = Math.max(1, fullHalf - 2) * (i % 2 == 0 ? 1 : 0.6);
+            Location at = tile(Math.round(Math.cos(a) * r), 0, Math.round(Math.sin(a) * r));
+            at.setYaw((float) Math.toDegrees(Math.atan2(Math.cos(a), -Math.sin(a))));
+            l.add(at);
+        }
+        return l;
+    }
+
+    @Override protected Location flyoverCenter() { return locate() ? tile(0, 5, 0) : null; }
+
+    @Override protected void prepareGame() {
+        stopDemo();
+        load();
+        locate();
+        half = fullHalf;
+        director = new Director(cfg.settings, cfg.waves, new Random().nextLong());
+        alive.clear();
+        alive.addAll(players);
+        out.clear();
+        survived.clear();
+        lastOut = -1;
+        round = null;
+        wave = null;
+        shrinkAt = -1;
+        wholeRoof();
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) nl.kmc.game.api.GamePlayerUtil.safeTeleport(p, spawnLocationFor(id));
+        }
+    }
+
+    @Override protected void beginPlay() {
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) { eliminate(id, false); continue; }
+            p.getInventory().clear();
+            giveTeamHelmet(p);
+            p.setGameMode(GameMode.ADVENTURE);
+        }
+        for (int s = 0; s < 4 && visuals != null; s++) visuals.fire("chrysanthemum", Map.of("colors", s % 2 == 0 ? "gold" : "cyan", "height", 22), launcher(s), 0);
+        newRound(1);
+        nextWaveAt = ticks + 40;
+    }
+
+    // ── Rounds and waves ──────────────────────────────────────────────────────
+
+    private void newRound(int nr) {
+        round = director.plan(nr, half, alive.size());
+        waveNr = -1;
+        wave = null;
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(v.getUniqueId())) continue;
+            UUID id = v.getUniqueId();
+            if (round.special() != null) v.showTitle(net.kyori.adventure.title.Title.title(
+                    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(tr(id, "pyropanic.special." + name(round.special()) + ".title")),
+                    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(tr(id, "pyropanic.special." + name(round.special()) + ".sub")),
+                    net.kyori.adventure.title.Title.Times.times(java.time.Duration.ofMillis(100), java.time.Duration.ofMillis(1200), java.time.Duration.ofMillis(200))));
+            else actionBar(v, tr(id, "pyropanic.round", nr));
+        }
+    }
+
+    private static String name(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
+
+    @Override protected void playTick() {
+        for (UUID id : List.copyOf(alive)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && p.getWorld().equals(world) && p.getLocation().getY() < floorY - 3) eliminate(id, true);
+        }
+        if (shrinkAt >= 0) shrink();
+        else if (wave != null) { if (wave(ticks - waveStart)) { wave = null; nextWaveAt = ticks + cfg.settings.rest(); } }
+        else if (ticks >= nextWaveAt) {
+            if (++waveNr < round.waves().size()) { wave = round.waves().get(waveNr); waveStart = ticks; shown.clear(); done.clear(); wave(0); }
+            else endRound();
+        }
+        long max = gamePlugin.getConfig().getInt("game.max-seconds", 210) * 20L;
+        bar("§6§lPYRO PANIC §8| §f" + round.number() + " §8| §a" + alive.size(), Math.max(0, 1 - ticks / (double) max), BarColor.YELLOW);
+        if (over() || ticks >= max) end();
+    }
+
+    private boolean over() {
+        if (alive.isEmpty()) return true;
+        if (players.size() == 1) return false;                                  // practising alone: until you are hit
+        if (alive.size() == 1) return true;
+        if (!gamePlugin.getConfig().getBoolean("game.end-when-one-team-left", true)) return false;
+        Set<String> teams = new HashSet<>(), atStart = new HashSet<>();
+        for (UUID id : alive) teams.add(teamId(id));
+        for (UUID id : players) atStart.add(teamId(id));
+        return teams.size() == 1 && atStart.size() > 1;
+    }
+
+    /** One tick of a wave; true when it is over. The tiles of a later attack never cover those of an earlier one. */
+    private boolean wave(long t) {
+        boolean memory = round != null && round.special() == Special.MEMORY, change = false;
+        for (Impact i : wave.impacts()) {
+            if (t >= i.show() && shown.add(i)) { change = true; announce(i); }
+            int fizzle = i.show() + (int) ((i.hit() - i.show()) * 0.55);
+            if (i.fake() && t >= fizzle && done.add(i)) { change = true; fizzle(i); }
+            if (memory && t >= i.show() + (i.hit() - i.show()) * 0.6 || t >= i.hit() - 10) change = true;
+        }
+        BitSet hitNow = new BitSet();
+        for (Impact i : wave.impacts()) if (!i.fake() && t >= i.hit() && done.add(i)) {
+            hitNow.or(i.tiles());
+            if (visuals != null) visuals.hit(i, cfg.looks.get(i.pattern()), tile(i.shape().cx, 0, i.shape().cz));
+            change = true;
+        }
+        if (!hitNow.isEmpty()) strike(hitNow);
+        if (change) paint(t, memory);
+        return t >= wave.length() && done.size() == wave.impacts().size();
+    }
+
+    private void paint(long t, boolean memory) {
+        Map<Integer, Material> want = new HashMap<>();
+        List<Impact> order = new ArrayList<>(wave.impacts());
+        order.sort(Comparator.comparingInt(Impact::hit).reversed());             // the first to hit is painted last: on top
+        for (Impact i : order) {
+            if (!shown.contains(i) || done.contains(i) || memory && t >= i.show() + (i.hit() - i.show()) * 0.6) continue;
+            Material m = i.hit() - t <= 10 && (i.hit() - t) / 2 % 2 == 0 ? Material.MAGMA_BLOCK : cfg.looks.get(i.pattern()).block();
+            for (int k = i.tiles().nextSetBit(0); k >= 0; k = i.tiles().nextSetBit(k + 1)) want.put(k, m);
+        }
+        BitSet roof = Roof.all(half);
+        for (int k = roof.nextSetBit(0); k >= 0; k = roof.nextSetBit(k + 1)) {
+            Material m = want.get(k);
+            BlockData d = m == null ? base[Math.floorMod(Roof.x(k) + Roof.z(k), base.length)] : m.createBlockData();
+            var b = world.getBlockAt(cx + Roof.x(k), floorY, cz + Roof.z(k));
+            if (b.getType() != d.getMaterial()) b.setBlockData(d, false);
+        }
+    }
+
+    private void announce(Impact i) {
+        PanicConfig.Look look = cfg.looks.get(i.pattern());
+        if (visuals != null) visuals.attack(i, look, launcher(i.shape().side), tile(i.shape().cx, 0, i.shape().cz), i.fake() ? (int) ((i.hit() - i.show()) * 0.55) : i.hit() - i.show());
+        world.playSound(tile(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_BIT, 1.5f, 0.6f + 0.2f * i.pattern().ordinal());
+        StringBuilder names = new StringBuilder();
+        Set<Pattern> seen = EnumSet.noneOf(Pattern.class);
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(v.getUniqueId())) continue;
+            names.setLength(0);
+            seen.clear();
+            for (Impact k : wave.impacts()) if (k.show() == i.show() && seen.add(k.pattern())) names.append(names.isEmpty() ? "" : " §8+ ").append(tr(v.getUniqueId(), "pyropanic.pattern." + name(k.pattern())));
+            actionBar(v, names.toString());
+        }
+    }
+
+    private void fizzle(Impact i) {
+        world.playSound(tile(i.shape().cx, 1, i.shape().cz), Sound.BLOCK_FIRE_EXTINGUISH, 1.2f, 1.2f);
+        world.spawnParticle(Particle.LARGE_SMOKE, tile(i.shape().cx, 3, i.shape().cz), 30, 1.5, 0.5, 1.5, 0.02);
+        for (Player v : Bukkit.getOnlinePlayers()) if (isParticipant(v.getUniqueId())) actionBar(v, tr(v.getUniqueId(), "pyropanic.fake", tr(v.getUniqueId(), "pyropanic.pattern." + name(i.pattern()))));
+    }
+
+    /** The impact: whoever stands above a tile of the pattern is out. Jumping does not help. */
+    private void strike(BitSet tiles) {
+        world.playSound(tile(0, 1, 0), Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 1.1f);
+        int n = tiles.cardinality(), every = Math.max(1, n / 60), k = 0;
+        for (int i = tiles.nextSetBit(0); i >= 0; i = tiles.nextSetBit(i + 1)) if (k++ % every == 0) world.spawnParticle(Particle.LAVA, tile(Roof.x(i), 0.2, Roof.z(i)), 2, 0.3, 0.1, 0.3, 0);
+        for (UUID id : List.copyOf(alive)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null || !p.getWorld().equals(world)) continue;
+            Location l = p.getLocation();
+            int x = l.getBlockX() - cx, z = l.getBlockZ() - cz;
+            if (Math.abs(x) <= fullHalf && Math.abs(z) <= fullHalf && l.getY() <= floorY + 1 + HIGHEST_JUMP && tiles.get(Roof.index(x, z))) eliminate(id, true);
+        }
+    }
+
+    private void endRound() {
+        var c = gamePlugin.getConfig();
+        boolean gold = round.special() == Special.GOLD;
+        for (UUID id : alive) {
+            survived.merge(id, 1, Integer::sum);
+            award("round:" + round.number() + ":" + id, id, c.getInt("points.round", 6), PointAward.Reason.SURVIVAL_BONUS, "round");
+            if (gold) award("gold:" + round.number() + ":" + id, id, c.getInt("points.gold-round", 15), PointAward.Reason.SURVIVAL_BONUS, "gold");
+            Player p = Bukkit.getPlayer(id);
+            if (p != null) { actionBar(p, tr(id, gold ? "pyropanic.survived-gold" : "pyropanic.survived", round.number())); p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f); }
+        }
+        if (smaller() < half) shrinkAt = ticks + Math.max(20, c.getInt("roof.shrink-warning", 50));
+        else { newRound(round.number() + 1); nextWaveAt = ticks + cfg.settings.rest(); }
+    }
+
+    private int smaller() { return Math.max(Math.min(half, halfOf(Math.max(3, gamePlugin.getConfig().getInt("roof.min-size", 5)))), half - Math.max(0, gamePlugin.getConfig().getInt("roof.rings-per-round", 1))); }
+
+    private void shrink() {
+        BitSet ring = Roof.between(half, smaller());
+        if (ticks < shrinkAt) {
+            Material m = Material.matchMaterial(gamePlugin.getConfig().getString("roof.shrink-block", "BLACK_STAINED_GLASS"));
+            if ((shrinkAt - ticks) / 6 % 2 == 0) set(ring, (m == null || !m.isSolid() ? Material.BLACK_STAINED_GLASS : m).createBlockData()); else plain(ring);
+            if ((shrinkAt - ticks) % 20 < STEP) {
+                world.playSound(tile(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_HAT, 1.5f, 0.8f);
+                for (UUID id : alive) { Player p = Bukkit.getPlayer(id); if (p != null) actionBar(p, tr(id, "pyropanic.shrink")); }
+            }
+            return;
+        }
+        for (int i = ring.nextSetBit(0); i >= 0; i = ring.nextSetBit(i + 1)) if (i % 5 == 0) world.spawnParticle(Particle.BLOCK, tile(Roof.x(i), -0.5, Roof.z(i)), 6, 0.3, 0.3, 0.3, base[0]);
+        set(ring, Material.AIR.createBlockData());
+        world.playSound(tile(0, 1, 0), Sound.BLOCK_DECORATED_POT_SHATTER, 1.5f, 0.6f);
+        half = smaller();
+        shrinkAt = -1;
+        newRound(round.number() + 1);
+        nextWaveAt = ticks + cfg.settings.rest();
+    }
+
+    // ── Players ───────────────────────────────────────────────────────────────
+
+    /** Everybody who goes out on the same tick shares the place. */
+    private void eliminate(UUID id, boolean tell) {
+        if (!alive.remove(id)) return;
+        if (lastOut != ticks || out.isEmpty()) out.add(new ArrayList<>());
+        lastOut = ticks;
+        out.get(out.size() - 1).add(id);
+        Player p = Bukkit.getPlayer(id);
+        if (tell) for (Player v : Bukkit.getOnlinePlayers()) if (isParticipant(v.getUniqueId())) v.sendMessage(tr(v.getUniqueId(), "pyropanic.out", nameOf(id), alive.size()));
+        if (p == null) return;
+        world.spawnParticle(Particle.EXPLOSION, p.getLocation().add(0, 1, 0), 2);
+        if (p.getLocation().getY() < floorY) p.teleport(tile(0, 6, 0));
+        nl.kmc.core.Ghosts.apply(p);
+        try { api.games().announceElimination(id, null, registration.getId()); } catch (Throwable ignored) { }
+    }
+
+    @Override protected void onPlayerLeft(UUID id) { eliminate(id, true); }
+
+    @Override protected Result finishGame() {
+        var c = gamePlugin.getConfig();
+        int first = c.getInt("points.placement-first", 320), step = c.getInt("points.placement-step", 10);
+        List<List<UUID>> groups = new ArrayList<>();
+        if (!alive.isEmpty()) groups.add(new ArrayList<>(alive));
+        for (int i = out.size() - 1; i >= 0; i--) groups.add(out.get(i));
+        List<UUID> order = new ArrayList<>();
+        Map<UUID, Integer> places = new LinkedHashMap<>();
+        for (List<UUID> g : groups) {
+            int place = order.size() + 1;
+            for (UUID id : g) {
+                places.put(id, place);
+                award("place:" + id, id, RaceLogic.placementPoints(place, first, step), PointAward.Reason.PLACEMENT, "placement");
+                if (alive.contains(id)) award("survive:" + id, id, c.getInt("points.survivor", 30), PointAward.Reason.SURVIVAL_BONUS, "survival");
+            }
+            order.addAll(g);
+        }
+        awardTeamPlacements(book.rankTeams(activeTeams()));
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            UUID vid = v.getUniqueId();
+            v.sendMessage(tr(vid, "pyropanic.results"));
+            for (UUID id : order.subList(0, Math.min(8, order.size()))) v.sendMessage(tr(vid, "pyropanic.result", places.get(id), nameOf(id), survived.getOrDefault(id, 0)));
+        }
+        if (visuals != null && !order.isEmpty()) for (int s = 0; s < 4; s++) visuals.fire("salvo", Map.of("shots", 5, "over", 50, "final-shots", s == 0 ? 3 : 0, "height", 24), launcher(s), 0);
+        UUID best = order.isEmpty() ? null : order.get(0);
+        return new Result(best == null ? "-" : nameOf(best), best, best == null ? null : nameOf(best), order);
+    }
+
+    @Override protected void cleanupGame() {
+        if (visuals != null && !getClosingShow()) visuals.stop();
+        if (world != null && base != null) wholeRoof();
+        wave = null;
+        round = null;
+    }
+
+    /** The closing salvo may play on when the game ended normally; on a forced stop everything goes out. */
+    private boolean getClosingShow() { return plugin.isEnabled() && over(); }
+
+    void shutDown() {
+        stopDemo();
+        if (visuals != null) visuals.stop();
+    }
+
+    @Override protected List<String> sidebar(Player viewer) {
+        UUID id = viewer.getUniqueId();
+        List<String> l = new ArrayList<>();
+        l.add(tr(id, "pyropanic.sb.round", round == null ? 1 : round.number()));
+        l.add(tr(id, "pyropanic.sb.alive", alive.size(), players.size()));
+        l.add(tr(id, "pyropanic.sb.roof", 2 * half + 1));
+        l.add(tr(id, "pyropanic.sb.survived", survived.getOrDefault(id, 0)));
+        l.add("");
+        for (Pattern p : List.of(Pattern.RING, Pattern.FAN, Pattern.RAIN)) l.add(tr(id, "pyropanic.pattern." + name(p)));
+        return l;
+    }
+
+    // ── Trying out ────────────────────────────────────────────────────────────
+
+    /** What a whole game would be, without playing it. */
+    List<Round> preview(int rounds, int people, long seed) {
+        load();
+        if (!locate() || !cfg.problems.isEmpty() && cfg.waves.isEmpty()) return List.of();
+        Director d = new Director(cfg.settings, cfg.waves, seed);
+        half = fullHalf;
+        List<Round> l = new ArrayList<>();
+        for (int i = 1; i <= rounds; i++) { l.add(d.plan(i, half, people)); half = smaller(); }
+        half = fullHalf;
+        return l;
+    }
+
+    boolean fair(Round r, int people) { return r.waves().stream().allMatch(w -> Fairness.fair(w.impacts(), r.half(), people, cfg.settings.fairness())); }
+    List<String> waveNames() { return new PanicConfig(gamePlugin.getConfig()).waves.stream().map(Template::name).toList(); }
+
+    /** Fires one wave at the roof while no game is running. @return what went wrong, or null */
+    String demo(String waveName, int nr) {
+        if (isRunning()) return "Er loopt een game.";
+        load();
+        if (!locate()) return "Er is geen dak.";
+        Template t = cfg.waves.stream().filter(w -> w.name().equals(waveName)).findFirst().orElse(null);
+        if (t == null) return "Golf '" + waveName + "' bestaat niet.";
+        stopDemo();
+        half = fullHalf;
+        for (int i = 1; i < nr; i++) half = smaller();
+        Director d = new Director(cfg.settings, cfg.waves, System.nanoTime());
+        Wave w = d.make(t, half, 16, d.warning(nr, null));
+        if (w == null) { half = fullHalf; return "Deze golf past niet eerlijk op een dak van " + (2 * smallerFor(nr) + 1) + "."; }
+        wholeRoof();
+        set(Roof.between(fullHalf, half), Material.AIR.createBlockData());
+        wave = w;
+        shown.clear();
+        done.clear();
+        alive.clear();
+        long[] now = {0};
+        demo = Bukkit.getScheduler().runTaskTimer(plugin, () -> { if (wave(now[0])) stopDemo(); now[0] += STEP; }, 1, STEP);
+        return null;
+    }
+
+    private int smallerFor(int nr) { int h = half; half = fullHalf; for (int i = 1; i < nr; i++) half = smaller(); int r = half; half = h; return r; }
+
+    void stopDemo() {
+        if (demo == null) return;
+        demo.cancel();
+        demo = null;
+        wave = null;
+        half = fullHalf;
+        wholeRoof();
+    }
+}

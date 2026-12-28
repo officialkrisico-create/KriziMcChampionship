@@ -20,6 +20,8 @@ public final class Arena {
     private World world;
     private int cx, cy, cz;
     private int radius = 18;
+    /** Radius of what is left of the platform right now. */
+    private int liveRadius = 18;
     private Location spectator;
     private Material platformMaterial = Material.SMOOTH_QUARTZ;
     private Material borderMaterial   = Material.RED_CONCRETE;
@@ -28,7 +30,8 @@ public final class Arena {
     public World getWorld()            { return world; }
     public void  setWorld(World w)     { this.world = w; }
     public int   getRadius()           { return radius; }
-    public void  setRadius(int r)      { this.radius = Math.max(6, r); }
+    public void  setRadius(int r)      { this.radius = Math.max(6, r); this.liveRadius = radius; }
+    public int   getLiveRadius()       { return liveRadius; }
     public void  setCenter(int x, int y, int z) { this.cx = x; this.cy = y; this.cz = z; this.centerSet = true; }
     public boolean isCenterSet()       { return centerSet; }
     public int   getCx() { return cx; }
@@ -65,7 +68,7 @@ public final class Arena {
         double golden = Math.PI * (3 - Math.sqrt(5));
         double offset = rnd.nextDouble() * Math.PI * 2;
         for (int i = 0; i < count; i++) {
-            double r = 0.7 * radius * Math.sqrt((i + 0.5) / Math.max(1, count));
+            double r = 0.7 * liveRadius * Math.sqrt((i + 0.5) / Math.max(1, count));
             double a = offset + i * golden;
             double x = centerX() + Math.cos(a) * r, z = centerZ() + Math.sin(a) * r;
             float yaw = (float) Math.toDegrees(Math.atan2(-(centerX() - x), centerZ() - z));
@@ -82,6 +85,7 @@ public final class Arena {
     /** Builds (or rebuilds) the disc: platform material with a clearly visible border ring. */
     public void buildPlatform() {
         if (!isReady()) return;
+        liveRadius = radius;
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {
                 double d = Math.sqrt(dx * dx + dz * dz);
@@ -90,5 +94,28 @@ public final class Arena {
                 world.getBlockAt(cx + dx, cy, cz + dz).setType(border ? borderMaterial : platformMaterial, false);
             }
         }
+    }
+
+    /** The edge that is about to fall (everything outside {@code to}) blinks. */
+    public void warnEdge(int to, boolean lit) {
+        ring(to, liveRadius, lit ? Material.ORANGE_CONCRETE : borderMaterial);
+    }
+
+    /** The edge falls: only a disc of {@code to} blocks is left, with a new border. */
+    public void shrinkTo(int to) {
+        if (to >= liveRadius) return;
+        ring(to, liveRadius, Material.AIR);
+        liveRadius = to;
+        ring(to - 1.3, to, borderMaterial);
+    }
+
+    /** Sets the blocks further than {@code inner} and at most {@code outer} from the middle. */
+    private void ring(double inner, int outer, Material m) {
+        if (!isReady()) return;
+        for (int dx = -outer; dx <= outer; dx++)
+            for (int dz = -outer; dz <= outer; dz++) {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (d > inner + 0.3 && d <= outer + 0.3) world.getBlockAt(cx + dx, cy, cz + dz).setType(m, false);
+            }
     }
 }

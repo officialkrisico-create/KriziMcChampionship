@@ -91,7 +91,13 @@ powerups:
   #   speed          SPEED: Speed II for speed-seconds
   #   jump           LEAP: Jump Boost for jump-seconds
   #   bomb           FLOOR BOMB: a TNT item; right-click while looking at the floor to blow a patch of it away (not right under you)
-  weights: { snowballs: 40, stamina: 25, free_dig: 15, speed: 12, jump: 8, bomb: 10 }
+  #   cross_shovel   special shovel: also digs the 4 blocks beside the one you dig
+  #   line_shovel    special shovel: digs 3 blocks in a row, away from you
+  #   square_shovel  special shovel: digs a 3x3 patch
+  weights: { snowballs: 40, stamina: 25, free_dig: 15, speed: 12, jump: 8, bomb: 10, cross_shovel: 12, line_shovel: 12, square_shovel: 6 }
+  shovel-uses: { cross: 6, line: 8, square: 4 }     # digs before the normal shovel is back; one dig costs the stamina of one block
+  shovel-safe-distance: 0.95 # a special shovel never takes an EXTRA block whose middle is this close to you
+  min-player-distance: 4     # powerups do not drop this close to a player (no free gifts)
   bomb-radius: 1             # 1 = a 3x3 patch
   bomb-range: 14             # how far away you can aim
   bomb-safe-distance: 1.3    # blocks this close to you are never taken (the bomb never drops the thrower)

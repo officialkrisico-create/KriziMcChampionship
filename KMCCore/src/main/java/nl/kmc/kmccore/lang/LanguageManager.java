@@ -64,6 +64,7 @@ public final class LanguageManager {
                 catch (Exception e) { plugin.getLogger().warning("Bad language file: " + f.getName()); }
             }
         }
+        Texts.load(plugin);
         plugin.getLogger().info("Languages loaded: " + bundles.keySet());
     }
 

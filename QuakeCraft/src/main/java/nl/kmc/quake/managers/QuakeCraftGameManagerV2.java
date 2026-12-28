@@ -78,6 +78,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     public MatchPhase getPhase()        { return phase; }
     /** True only once the match is live — gates every weapon, gadget and the hit handler. */
+    /** Combat is on and the tournament is not paused. */
+    public boolean    isPlaying() { return isCombatEnabled() && !tournamentPaused(); }
     public boolean    isCombatEnabled() { return phase == MatchPhase.RUNNING && getState().isRunning(); }
 
     public QuakeCraftGameManagerV2(QuakeCraftPlugin plugin, GameRegistration reg, StatisticsService stats) {
@@ -559,6 +561,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         int headPts  = plugin.getConfig().getInt("points.headshot", 12);
         int award    = headshot ? headPts : perKill;
         api.points().givePoints(shooter.getUniqueId(), award, PointAward.Reason.KILL, registration.getId());
+        api.games().recordKill(shooter.getUniqueId(), target.getUniqueId(), registration.getId());
 
         // Hit/kill feed: "<shooter> heeft <target> geraakt met een <weapon>".
         if (plugin.getConfig().getBoolean("game.hit-messages", true)) {

@@ -40,6 +40,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     private final Map<String, Team>      teams = new LinkedHashMap<>();
     private int eliminationCounter;
 
+    private final SupplyContracts contracts;
     private BukkitTask gameTimerTask;
     private BukkitTask voidCheckTask;
     private BukkitTask deathmatchRingTask;
@@ -65,6 +66,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     public SkyWarsGameManagerV2(SkyWarsPlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
         this.plugin = plugin;
+        this.contracts = new SupplyContracts(plugin, this);
     }
 
     // ── BaseGameManager abstract methods ──────────────────────────────────────
@@ -115,7 +117,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
                     @Override public String introTitle() { return "§e§lSKYWARS"; }
                     @Override public String introSubtitle() { return "@sw.intro-sub"; }
                     @Override public List<String> defaultTutorialMessages() {
-                        return List.of("@sw.tut.1", "@sw.tut.2", "@sw.tut.3");
+                        return List.of("@sw.tut.1", "@sw.tut.2", "@sw.tut.4", "@sw.tut.3");
                     }
                     @Override public Location flyoverCenter() { return plugin.getArenaManager().getMiddleSpawn(); }
                     @Override public void onFinished() { beginCombat(); }
@@ -157,6 +159,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             if (tournamentPaused()) return;
             remainingSeconds--;
             updateBossBar();
+            contracts.second();
             // Other plugins (Multiverse world settings) may switch PvP off again — keep it on while we fight.
             var w = plugin.getArenaManager().getWorld();
             if (w != null && !w.getPVP()) w.setPVP(true);
@@ -168,12 +171,13 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
         voidCheckTask = Bukkit.getScheduler().runTaskTimer(plugin, this::checkVoidFalls, 5L, 5L);
         startBorderRing();
+        contracts.start(teams, plugin.getChestStocker().seed());
 
         // Optional periodic chest restock (0 = off). Pauses during deathmatch.
         int restockSec = plugin.getConfig().getInt("game.chest-restock-seconds", 0);
         if (restockSec > 0) {
             restockTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-                if (!getState().isRunning() || deathmatchActive) return;
+                if (!getState().isRunning() || deathmatchActive || tournamentPaused()) return;
                 int n = plugin.getChestStocker().restockKnown();
                 tellKey("sw.restock", n);
             }, restockSec * 20L, restockSec * 20L);
@@ -183,6 +187,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     @Override
     protected void onGameEnd() {
         combatLive = false;
+        contracts.stop();
         cancelTasks();
 
         var world = plugin.getArenaManager().getWorld();
@@ -310,6 +315,13 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             l.add(me.isAlive() ? api.tr(id, "sb.common.alive") : api.tr(id, "sb.common.eliminated"));
             l.add(api.tr(id, "sb.common.kills", me.getKills()));
         }
+        var c = contracts.current();
+        if (c != null && me != null) {
+            l.add("");
+            l.add(api.tr(id, "sb.sw.contract", c.secondsLeft()));
+            l.add(api.tr(id, "sw.contract.task." + c.type().name().toLowerCase(java.util.Locale.ROOT), c.target()));
+            l.add(c.finished(me.getTeamId()) ? api.tr(id, "sb.sw.contract-done") : api.tr(id, "sw.contract.progress", c.progress(me.getTeamId()), c.target()));
+        }
         if (deathmatchActive) { l.add(""); l.add(api.tr(id, "sb.common.deathmatch")); }
         return l;
     }
@@ -359,6 +371,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             api.games().announceElimination(victim.getUniqueId(), killer.getUniqueId(), registration.getId());
             PlayerStats ks = stats.get(killer.getUniqueId());
             if (ks != null) ks.incrementKills();
+            contracts.onKill(killer);
             int killPts = plugin.getConfig().getInt("points.per-kill", 50);
 
             UUID assistId = assistTracker.getAssist(victim.getUniqueId());
@@ -398,6 +411,12 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         checkWinCondition();
         updateBossBar();
     }
+
+    void announce(String key, Object... args) { tellKey(key, args); }
+
+    public SupplyContracts contracts() { return contracts; }
+
+    void givePoints(UUID id, int points, PointAward.Reason why) { api.points().givePoints(id, points, why, registration.getId()); }
 
     public boolean isPvpAllowed() { return getState() == GameState.ACTIVE || deathmatchActive; }
 
@@ -498,7 +517,11 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
                 beginDeathmatch();
                 return "§aHet deathmatch begint nu.";
             }
-            default -> { return "§cKies uit: restock, deathmatch"; }
+            case "contract" -> {
+                if (!combatLive) return "§cDe ronde is nog niet begonnen.";
+                return contracts.next(null) ? "§aEr is een nieuw contract." : "§cEr zijn geen contracten ingesteld (contracts.tasks).";
+            }
+            default -> { return "§cKies uit: restock, deathmatch, contract"; }
         }
     }
 

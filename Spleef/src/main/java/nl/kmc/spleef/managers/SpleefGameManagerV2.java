@@ -299,9 +299,78 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    public void recordBreak(UUID victim, UUID breaker) {
-        lastBreaker.put(victim, breaker);
-        lastBreakerMs.put(victim, System.currentTimeMillis());
+    /**
+     * Takes floor blocks away for {@code by}: whoever stands on one of them gets the credit of a possible fall to
+     * {@code by}. Blocks that need more hits only take one. Returns how many are gone.
+     */
+    public int breakCells(Player by, java.util.Collection<org.bukkit.block.Block> blocks) {
+        int gone = 0;
+        for (org.bukkit.block.Block b : blocks) {
+            if (!plugin.getFloorManager().isFloorBlock(b) || !plugin.getFloorManager().hitBlock(b)) continue;
+            undermined(by, b);
+            plugin.getFloorManager().unregisterBlock(b);
+            b.getWorld().spawnParticle(Particle.SNOWFLAKE, b.getLocation().add(0.5, 0.5, 0.5), 6, 0.3, 0.3, 0.3, 0.02);
+            b.setType(Material.AIR, false);
+
+            gone++;
+        }
+        return gone;
+    }
+
+    /** Remembers who dug the block away under somebody. */
+    public void undermined(Player by, org.bukkit.block.Block b) {
+        for (PlayerState ps : players.values()) {
+            if (!ps.isAlive() || ps.getUuid().equals(by.getUniqueId())) continue;
+            Player v = Bukkit.getPlayer(ps.getUuid());
+            if (v == null || v.getWorld() != b.getWorld()) continue;
+            Location l = v.getLocation();
+            double up = l.getY() - (b.getY() + 1);
+            if (up < -0.1 || up > 1.6 || Math.abs(l.getX() - b.getX() - 0.5) > 0.8 || Math.abs(l.getZ() - b.getZ() - 0.5) > 0.8) continue;
+            lastBreaker.put(ps.getUuid(), by.getUniqueId());
+            lastBreakerMs.put(ps.getUuid(), System.currentTimeMillis());
+        }
+    }
+
+    // ── Special shovels ───────────────────────────────────────────────────────
+
+    /** A powerup: the next {@code uses} digs take more blocks at once. */
+    public void giveSpecialShovel(Player p, nl.kmc.spleef.managers.ShovelShape shape, int uses) {
+        PlayerState ps = players.get(p.getUniqueId());
+        if (ps == null) return;
+        ps.setSpecialShovel(shape, uses);
+        ItemStack shovel = shovelItem(shape == ShovelShape.LINE ? Material.IRON_SHOVEL : shape == ShovelShape.CROSS ? Material.GOLDEN_SHOVEL : Material.NETHERITE_SHOVEL,
+                api.tr(p.getUniqueId(), "spleef.shovel-" + shape.name().toLowerCase(java.util.Locale.ROOT), uses));
+        p.getInventory().setItem(0, shovel);
+        p.getInventory().setHeldItemSlot(0);
+    }
+
+    /** After a dig with a special shovel: the blocks that go with it, never the one the digger stands on. */
+    public void specialDig(Player p, org.bukkit.block.Block dug) {
+        PlayerState ps = players.get(p.getUniqueId());
+        if (ps == null || ps.getSpecialShovel() == null) return;
+        double safe = plugin.getConfig().getDouble("powerups.shovel-safe-distance", 0.95);
+        List<org.bukkit.block.Block> more = new ArrayList<>();
+        for (int[] c : ps.getSpecialShovel().extra(dug.getX(), dug.getZ(), p.getLocation().getYaw())) {
+            if (FloorBomb.spares(c[0], c[1], p.getLocation().getX(), p.getLocation().getZ(), safe) && Math.abs(p.getLocation().getY() - (dug.getY() + 1)) < 2.5) continue;
+            more.add(dug.getWorld().getBlockAt(c[0], dug.getY(), c[1]));
+        }
+        breakCells(p, more);
+        int left = ps.useSpecialShovel();
+        p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "spleef.shovel-left", left)));
+        if (left <= 0) {
+            giveShovel(p);
+            p.playSound(p.getLocation(), Sound.ENTITY_ITEM_BREAK, 0.8f, 1f);
+        }
+    }
+
+    /** The layers somebody can still reach: powerups on a floor above everybody are useless. */
+    public double highestPlayer() {
+        double y = Double.NEGATIVE_INFINITY;
+        for (PlayerState ps : players.values()) {
+            Player p = ps.isAlive() ? Bukkit.getPlayer(ps.getUuid()) : null;
+            if (p != null) y = Math.max(y, p.getLocation().getY());
+        }
+        return y;
     }
 
     public void onBlockBroken(UUID breaker) {
@@ -330,13 +399,14 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
         UUID killerUuid = lastBreaker.get(p.getUniqueId());
         Long breakMs    = lastBreakerMs.get(p.getUniqueId());
         if (killerUuid != null && breakMs != null
-                && System.currentTimeMillis() - breakMs < 2000
+                && System.currentTimeMillis() - breakMs < 3000
                 && !killerUuid.equals(p.getUniqueId())) {
             PlayerState ks = players.get(killerUuid);
             if (ks != null) ks.incrementKills();
             api.points().givePoints(killerUuid,
                     plugin.getConfig().getInt("points.per-elimination", 35),
                     PointAward.Reason.KILL, registration.getId());
+            api.games().recordKill(killerUuid, p.getUniqueId(), registration.getId());
         }
 
         // Survival bonus
@@ -352,6 +422,7 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
         updateBossBar();
     }
 
+    public boolean isPaused() { return tournamentPaused(); }
     public boolean isRunningGame() { return getState().isRunning(); }
     /** True only once the floor is live (ACTIVE/DEATHMATCH) — gates digging. */
     public boolean isActivePhase() { return floorLive && getState().isPvPActive(); }
@@ -393,14 +464,20 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
     }
 
     private void giveShovel(Player p) {
-        ItemStack shovel = new ItemStack(Material.DIAMOND_SHOVEL);
+        PlayerState ps = players.get(p.getUniqueId());
+        if (ps != null) ps.setSpecialShovel(null, 0);
+        p.getInventory().setItem(0, shovelItem(Material.DIAMOND_SHOVEL, api.tr(p.getUniqueId(), "spleef.shovel")));
+    }
+
+    private static ItemStack shovelItem(Material m, String name) {
+        ItemStack shovel = new ItemStack(m);
         ItemMeta meta = shovel.getItemMeta();
         if (meta != null) {
             meta.setUnbreakable(true);
-            meta.displayName(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "spleef.shovel")));
+            meta.displayName(net.kyori.adventure.text.Component.text(name));
             shovel.setItemMeta(meta);
         }
         shovel.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.EFFICIENCY, 5);
-        p.getInventory().setItem(0, shovel);
+        return shovel;
     }
 }

@@ -10,7 +10,95 @@ common:
   players-only: "&cOnly players can use this."
   no-permission: "&cYou don't have permission for this."
 
+teams:
+  captain: "captain"
+  profile-title: "&6&lTeam profile"
+  history: "&b&lEarlier tournaments"
+  history-line: "&7{0}: &f#{1} &7with &e{2} &7points"
+  status:
+    playing: "playing"
+    out: "out"
+    lobby: "in the lobby"
+    offline: "offline"
+    registered: "signed up"
+    no-team: "no team"
+  cmd:
+    usage: "&cUsage: {0}"
+    no-permission: "&cYou are not allowed to do that."
+    players-only: "&cOnly players can do this."
+    list-title: "&6═══ Teams ═══"
+    list-line: "&7- {0} &7({1}/{2}) &e{3} points &8[{4}]"
+    not-found: "&cTeam &e{0} &cdoes not exist. All teams: /kmcteam list"
+    unknown-player: "&cThere is no player &e{0}&c."
+    not-online: "&e{0} &cis not online."
+    looking-up: "&7Looking up {0} at Mojang..."
+    added: "&a✔ &e{0} &ais now in team {1}&a."
+    added-you: "&aYou are now in team {0}&a!"
+    removed: "&a✔ &e{0} &ais no longer in team {1}&a."
+    removed-you: "&7You are no longer in team {0}&7."
+    already-in-team: "&e{0} &calready has a team."
+    not-in-team: "&e{0} &chas no team."
+    no-team: "&cYou have no team."
+    full: "&cTeam {0} &cis full (at most {1} players)."
+    captain-only: "&cOnly the captain of the team can do that."
+    new-captain: "&6♛ &e{0} &7is now captain of team {1}&7."
+    locked: "&cThe teams are fixed right now. Ask an admin."
+    invited: "&a✔ Invitation sent to &e{0} &7(valid for {1} seconds)."
+    invitation: "&6♛ &e{0} &ainvites you to team {1}&a! &b&l[CLICK TO JOIN] &7({2}s)"
+    no-invite: "&cYou have no open invitation."
+    joined: "&a{0} joined your team!"
+    left: "&7{0} left your team."
+    bad-color: "&c{0} is not a colour. Choose from: &7{1}"
+    bad-id: "&c{0} can not be an id: 2 to 32 lower case letters, digits, - or _."
+    exists: "&cThere already is a team with id &e{0}&c."
+    created: "&a✔ Team {0} &acreated (id: {1})."
+    edited: "&a✔ Team changed: {0}"
+    delete-confirm: "&c⚠ Team {0} &chas {1} members. Delete it anyway: &e/kmcteam delete {2} confirm"
+    deleted: "&a✔ Team {0} &adeleted."
+
+register:
+  usage: "&cUsage: {0}"
+  no-permission: "&cYou are not allowed to do that."
+  players-only: "&cOnly players can do this."
+  done: "&a✔ You are signed up as number {0}. &7Changed your mind? /kmcregister leave"
+  already: "&7You were already signed up."
+  closed: "&cSigning up is closed."
+  full: "&cThe tournament is full ({0} players signed up)."
+  left: "&7You are signed off."
+  not-registered: "&7You were not signed up."
+  list: "&6Signed up: &e{0} &7({1})"
+  state-open: "open"
+  state-closed: "closed"
+  opened: "&6&l[KMC] &eSigning up is open! Join with &b/kmcregister"
+  now-open: "&aSigning up is open ({0} players)."
+  now-closed: "&aSigning up is closed ({0} players). Divide them with /kmcrandomteams registered"
+  clear-confirm: "&c⚠ This removes {0} sign-ups. Are you sure: &e/kmcregister clear confirm"
+  cleared: "&aAll sign-ups removed."
+
 vote:
+  not-active: "&cThere is no vote right now."
+  already-voted: "&cYou already voted."
+  changed: "&a✔ Your vote is now for &e{0}&a."
+  same: "&7You already voted for &e{0}&7."
+  invalid: "&cChoose a number from 1 to {0}, or open the menu with /kmcvote."
+  result: "&a✔ &eNext game: &6&l{0} &7({1} of {2} votes)"
+  result-tie: "&a✔ &eA tie, chance decided: &6&l{0} &7({1} of {2} votes)"
+  result-none: "&a✔ &eNobody voted, chance decided: &6&l{0}"
+  prompt:
+    title: "&e&lVote for the next game!"
+    click: "&b&l[ CLICK TO VOTE ]"
+    info: "&7{0} games to choose from, {1} seconds"
+  menu:
+    title: "&1&lVote for the next game"
+    header: "&6&lWhich game will it be?"
+    votes: "&7Votes so far: &f{0}"
+    not-voted: "&eYou have not voted yet."
+    voted: "&7Your vote: &a{0}"
+    count: "&f{0} &7({1}%)"
+    click: "&eClick to vote &8(/kmcvote {0})"
+    yours: "&a✔ Your vote"
+    surprise: "??? Surprise game"
+    surprise-lore: "&7Nobody knows until it is chosen."
   team-picks: "&6[KMC] &eTeam {0} &eis at the bottom and picks the next game!"
   team-picks-you: "&aYour team picks! Vote in the menu."
   not-your-turn: "&cTeam {0} is picking now; you do not have to vote."
@@ -96,6 +184,9 @@ sb:
     you-finished: "&7You: &aFinished"
     you-running: "&7You: &eRacing"
     rounds-done: "&7Rounds done &e{0}"
+  sw:
+    contract: "&6📜 Contract &7({0}s)"
+    contract-done: "&a✔ Contract done"
   hitw:
     round: "&7Round &e{0}&7/&e{1}"
     alive: "&7Alive &a{0}"
@@ -180,6 +271,9 @@ commentary:
 
 # ── TNT Tag ───────────────────────────────────────────────────────────────────
 tnt:
+  immune: "&f🛡 Protected for &e{0}s"
+  immune-other: "&f🛡 {0} is protected for {1}s"
+  hold-first: "&7Hold it for a moment: you only just got the bomb..."
   use-powerup-first: "&cUse your current powerup first (right-click)!"
   shield-title: "&e&lSHIELD"
   shield-sub: "&7Blocks the next TNT handover"
@@ -207,10 +301,10 @@ tnt:
   hold: "&c☢ &lYOU HAVE THE BOMB &r&c☢  &7{0}s"
   shield:
     blocked: "&e&lSHIELD BLOCKED!"
-  clutch: "&6&l⚡ CLUTCH TAG! &e{0} &7passed in the final second!"
+  clutch: "&6&l⚡ CLUTCH! &e{0} &7passed the bomb with &c{1}s &7on the clock &6(+{2})"
   safe:
     title: "&a&lSAFE!"
-    sub: "&7Bomb passed on!"
+    sub: "&7Bomb passed on! Protected for {0}s."
   transferred:
     title: "&c&lTNT TRANSFERRED"
     sub: "&7Pass it on!"
@@ -518,6 +612,7 @@ bp:
 
 # ── Hole in the Wall ──────────────────────────────────────────────────────────
 hitw:
+  shrink: "&6⚠ The edge is about to fall!"
   boss-title: "&4&lBOSS WALL"
   boss-sub: "&c{0} &7- two walls in a row!"
   charged: "&b⬆ &lCharged jump! &7Jump now (one block higher)"
@@ -698,6 +793,10 @@ speedbuild:
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
+  shovel-cross: "&6&lCross shovel &7({0}x)"
+  shovel-line: "&e&lLine shovel &7({0}x)"
+  shovel-square: "&5&l3x3 shovel &7({0}x)"
+  shovel-left: "&7Special shovel: &e{0} &7left"
   exhausted: "&cYou are exhausted! Wait for your stamina (XP bar) to come back."
   intro-sub: "&bBreak the floor beneath your opponents"
   tut:
@@ -711,6 +810,9 @@ spleef:
   shovel: "&b&lSpleef Shovel"
   snowballs: "&b❄ Snowballs! Right-click to throw"
   pu:
+    cross_shovel: "&6⛏ Cross shovel! {0} digs also take the 4 blocks beside it."
+    line_shovel: "&e⛏ Line shovel! {0} digs take 3 blocks in a row."
+    square_shovel: "&5⛏ 3x3 shovel! {0} digs take a whole patch."
     stamina: "&a⚡ Stamina refill! Your bar is full again."
     free_dig: "&6⛏ Free digging for {0} seconds!"
     speed: "&bSpeed for {0} seconds!"
@@ -722,6 +824,19 @@ spleef:
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
+  contract:
+    new: "&6[Contract] &f{0} &7— &e{1}s&7. The first team gets the big delivery!"
+    title: "&6📜 &f{0}"
+    progress: "&7Contract: &e{0}&7/&e{1}"
+    done: "&a✔ Contract done! &e+{0} &7and a delivery"
+    first: "&6[Contract] {0} &7was the first to finish the contract!"
+    over: "&6[Contract] &7Time is up."
+    task:
+      kill: "Eliminate {0} player(s)"
+      loot: "Open {0} chests outside the team islands"
+      hold: "Hold the middle for {0} seconds"
+      visit: "Set foot on {0} other island(s)"
+      build: "Place {0} blocks"
   kit:
     title: "Pick your kit"
     picked: "&aYou picked &f{0}"
@@ -751,6 +866,7 @@ sw:
     "1": "&7Open chests on your own island — no PvP until the start."
     "2": "&7Gather gear, then cross over to other islands."
     "3": "&7Last team standing wins!"
+    "4": "&7Finish &6contracts &7for a delivery. Every island has the same things in its chests."
   stocked: "&6[SkyWars] &e{0} chests stocked with loot."
   pvp-live: "&c&l[SkyWars] &ePvP is live! Last team standing wins!"
   restock: "&6[SkyWars] &eThe chests have been refilled! &7({0})"
@@ -759,6 +875,12 @@ sw:
 
 # ── TGTTOS ────────────────────────────────────────────────────────────────────
 tgttos:
+  missing-cp: "&cYou still need checkpoint {0}!"
+  variant:
+    backstep: "&c↩ Variant: BACKSTEP &7— a fall costs you a checkpoint!"
+    shove: "&d👊 Variant: SHOVE &7— you can push each other!"
+    golden: "&6★ Variant: GOLDEN &7— double points on this map!"
+    strict: "&b✔ Variant: STRICT &7— touch every checkpoint before you finish!"
   intro: "&e&l[TGTTOS] &e{0} maps — collect placements across all maps!"
   final: "        &e&l🏁 TGTTOS — FINAL RESULTS"
   final-line: "&e{0} pts &8({1} maps won, {2} DNF)"
@@ -1439,6 +1561,39 @@ killfeed:
   streak-tag: " &6🔥 {0}"
   streak: "&6🔥 &e{0} &6is on a &c{1}&6-kill streak!"
 
+pyropanic:
+  intro-sub: "&6The colour tells where it will hit"
+  tut:
+    "1": "&6&l» &fShells hit the roof. The tiles that light up are dangerous: do not stand on them when the shell lands."
+    "2": "&6&l» &fEvery colour is a pattern: &cred is a ring&f, &9blue a fan&f, &eyellow is rain&f. Jumping does not help."
+    "3": "&6&l» &fAfter every round the outer edge of the roof falls away. Watch for the blinking!"
+    "4": "&6&l» &fSometimes a shell dies halfway, sometimes a second one follows at once. The last one standing wins."
+  round: "&6Round &f{0}"
+  pattern:
+    ring: "&c● Ring"
+    fan: "&9● Fan"
+    rain: "&e● Rain"
+    crossette: "&f● Cross"
+    fish: "&b● Fish"
+    mine: "&a● Mine"
+    curtain: "&6● Curtain"
+  special:
+    speed: { title: "&c&lFAST ROUND", sub: "&7Less time to get away" }
+    memory: { title: "&d&lMEMORY ROUND", sub: "&7The tiles disappear again: remember them" }
+    gold: { title: "&6&lGOLDEN ROUND", sub: "&7Surviving pays extra points" }
+  fake: "&7False alarm: {0} &7dies out"
+  shrink: "&c⚠ The edge is falling! To the middle!"
+  survived: "&a✔ Survived round {0}"
+  survived-gold: "&6✔ Survived golden round {0}: extra points!"
+  out: "&c☠ &e{0} &7was hit. &8{1} left"
+  results: "&6&l═══ Pyro Panic — results ═══"
+  result: "&7{0}. &f{1} &7— survived {2} rounds"
+  sb:
+    round: "&7Round &f{0}"
+    alive: "&7Left &a{0}&7/&f{1}"
+    roof: "&7Roof &f{0} x {0}"
+    survived: "&7You survived &6{0}"
+
 bomberman:
   intro-sub: "&cDrop bombs, be the last one standing"
   tut:
@@ -1537,3 +1692,12 @@ sx:
 
 hostx:
   reveal-title: "&8NEXT GAME"
+
+fanfavorite:
+  start: "&6&l🌟 Vote for your Fan Favorite of this tournament! &7({0}s)"
+  self: "&cYou cannot vote for yourself."
+  own-team: "&cYou cannot vote for your own team."
+  voted: "&a✔ Vote saved."
+  none: "&7No votes for Fan Favorite, so there is no winner."
+  winner: "  &e{0} &7— &f{1} vote(s)"
+  chosen: "&7The players have chosen!"

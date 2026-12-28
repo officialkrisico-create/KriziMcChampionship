@@ -7,6 +7,7 @@ import nl.kmc.game.api.*;
 import nl.kmc.stats.service.StatisticsService;
 import nl.kmc.tnttag.TNTTagPlugin;
 import nl.kmc.tnttag.models.PlayerState;
+import nl.kmc.tnttag.models.TagRules;
 import org.bukkit.*;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
@@ -35,6 +36,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     private int  eliminationCounter;
     private int  currentRound;
     private int  remainingRoundSeconds;
+    private long clock;                    // game ticks played; stands still while the tournament is paused
     private int  tickCounter;              // drives the accelerating beep
     private int  nextRoundTntBonus;        // set by the Double Trouble chaos event
     private boolean showdown;              // Final Showdown (2 players)
@@ -59,6 +61,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         players.clear();
         eliminationCounter = 0;
         currentRound = 0;
+        clock = 0;
         nextRoundTntBonus = 0;
         showdown = false;
         activeChaos = null;
@@ -229,15 +232,15 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         long alive = aliveCount();
         if (alive <= 1) { end(); return; }
 
-        players.values().forEach(ps -> ps.setIt(false));
+        players.values().forEach(PlayerState::newRound);
         int count = tntCountFor(alive) + nextRoundTntBonus;
         nextRoundTntBonus = 0;
 
         List<PlayerState> pool = new ArrayList<>(players.values().stream().filter(PlayerState::isAlive).toList());
         Collections.shuffle(pool);
         for (int i = 0; i < Math.min(count, pool.size()); i++) {
-            pool.get(i).setIt(true);
-            pool.get(i).recordTagPass();
+            pool.get(i).receiveBomb(clock);
+            pool.get(i).markReceivedTnt();
         }
 
         remainingRoundSeconds = roundDuration();
@@ -288,15 +291,15 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
 
         if (aliveCount() <= 1) { end(); return; }
         long gap = Math.max(20L, plugin.getConfig().getInt("game.intermission-seconds", 4) * 20L);
-        Bukkit.getScheduler().runTaskLater(plugin, this::beginRound, gap);
+        schedule(gap, this::beginRound);
     }
 
     // ── Per-tick: proximity transfer + beeping + visuals ──────────────────────
     private void tick() {
         if (tournamentPaused()) return;
         if (!isLive()) return;
+        clock += 2;
         double range = plugin.getConfig().getDouble("game.tag-range", 1.6);
-        double rangeSq = range * range;
         var holders = players.values().stream().filter(ps -> ps.isAlive() && ps.isIt()).toList();
 
         for (PlayerState itPs : holders) {
@@ -307,14 +310,18 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             itP.getWorld().spawnParticle(Particle.DUST, itP.getLocation().add(0, 1.2, 0), 3,
                     0.3, 0.3, 0.3, new Particle.DustOptions(Color.RED, 1.4f));
 
-            // Proximity transfer.
-            for (PlayerState other : players.values()) {
-                if (!other.isAlive() || other.isIt()) continue;
-                Player o = Bukkit.getPlayer(other.getUuid());
-                if (o == null || !o.getWorld().equals(itP.getWorld())) continue;
-                if (itP.getLocation().distanceSquared(o.getLocation()) <= rangeSq)
-                    attemptTransfer(itPs.getUuid(), other.getUuid());
-            }
+            // Touching: the closest one who can take it now, and never through a wall.
+            PlayerState other = TagRules.nearest(players.values().stream()
+                    .filter(o -> TagRules.check(itPs, o, clock, holdTicks()) == TagRules.Result.OK || TagRules.check(itPs, o, clock, holdTicks()) == TagRules.Result.SHIELD).toList(),
+                    o -> { Player op = Bukkit.getPlayer(o.getUuid());
+                        return op == null || op.getWorld() != itP.getWorld() ? Double.MAX_VALUE : op.getLocation().distance(itP.getLocation()); }, range);
+            Player o = other == null ? null : Bukkit.getPlayer(other.getUuid());
+            if (o != null && itP.hasLineOfSight(o)) attemptTransfer(itPs.getUuid(), other.getUuid());
+        }
+        for (PlayerState ps : players.values()) {                 // protected: a white ring at the feet
+            Player p = ps.isAlive() && ps.isImmune(clock) && tickCounter % 3 == 0 ? Bukkit.getPlayer(ps.getUuid()) : null;
+            if (p != null) for (int i = 0; i < 6; i++)
+                p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(Math.cos(i * Math.PI / 3) * 0.6, 0.1, Math.sin(i * Math.PI / 3) * 0.6), 1, 0, 0, 0, 0);
         }
 
         // Accelerating beep + actionbar warning for current holders.
@@ -335,38 +342,51 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         return 8;
     }
 
+    private int holdTicks() { return (int) (plugin.getConfig().getLong("game.tag-cooldown-ms", 1000) / 50); }
+
     // ── Transfer ──────────────────────────────────────────────────────────────
     public void attemptTransfer(UUID from, UUID to) {
         if (!isLive()) return;
         PlayerState fromPs = players.get(from), toPs = players.get(to);
-        if (fromPs == null || !fromPs.isIt() || !fromPs.isAlive()) return;
-        if (toPs == null || toPs.isIt() || !toPs.isAlive()) return;
-        long cd = plugin.getConfig().getLong("game.tag-cooldown-ms", 1200);
-        if (System.currentTimeMillis() - fromPs.getLastTagMs() < cd) return;
+        TagRules.Result can = TagRules.check(fromPs, toPs, clock, holdTicks());
+        if (can == TagRules.Result.INVALID) return;
+        if (can == TagRules.Result.HOLD || can == TagRules.Result.IMMUNE) {      // tell why the hit does nothing
+            Player f = Bukkit.getPlayer(from);
+            if (f != null) {
+                f.sendActionBar(Component.text(can == TagRules.Result.IMMUNE
+                        ? api.tr(from, "tnt.immune-other", toPs.getName(), String.format(java.util.Locale.ROOT, "%.1f", (toPs.getImmuneUntil() - clock) / 20.0))
+                        : api.tr(from, "tnt.hold-first")));
+                f.playSound(f.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASS, 0.6f, 0.7f);
+            }
+            return;
+        }
 
         // Shield blocks one transfer.
         if (toPs.isShielded()) {
             toPs.setShielded(false);
+            toPs.protect(clock + 20);                              // one touch takes one shield, not the bomb right after it
             Player tp = Bukkit.getPlayer(to);
             if (tp != null) { tp.sendTitle(api.tr(tp.getUniqueId(), "tnt.shield.blocked"), "", 0, 25, 5);
                 tp.playSound(tp.getLocation(), Sound.ITEM_SHIELD_BLOCK, 1f, 1.2f); }
             return;
         }
 
-        fromPs.setIt(false);
-        toPs.setIt(true);
-        toPs.recordTagPass();
+        int immune = TagRules.immunityTicks(plugin.getConfig().getDouble("game.immunity-seconds", 4), remainingRoundSeconds);
+        fromPs.passBomb(clock, immune);
+        toPs.receiveBomb(clock);
         fromPs.incrementTags();
         toPs.markReceivedTnt();
 
         statsService.recordObjective(from); // counts as a "tag" objective for stats
 
-        boolean clutch = remainingRoundSeconds <= 1;
-        if (clutch) {
+        int late = TagRules.clutchBonus(remainingRoundSeconds, plugin.getConfig().getInt("game.clutch-seconds", 3),
+                plugin.getConfig().getInt("points.clutch", 10), plugin.getConfig().getInt("points.clutch-last-second", 25));
+        if (late > 0 && fromPs.payClutch()) {
             fromPs.incrementClutch();
-            tellAll("tnt.clutch", fromPs.getName());
+            api.points().givePoints(from, late, PointAward.Reason.BONUS, registration.getId());
+            tellAll("tnt.clutch", fromPs.getName(), remainingRoundSeconds, late);
             Player fc = Bukkit.getPlayer(from);
-            if (fc != null) fireClutch(fc, nl.kmc.core.event.ClutchMomentEvent.ClutchType.LAST_SECOND_TAG,
+            if (fc != null && remainingRoundSeconds <= 1) fireClutch(fc, nl.kmc.core.event.ClutchMomentEvent.ClutchType.LAST_SECOND_TAG,
                     fromPs.getName() + " passed the bomb in the final second!");
         }
 
@@ -375,7 +395,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
 
         updateVisuals();
         Player fp = Bukkit.getPlayer(from), tp = Bukkit.getPlayer(to);
-        if (fp != null) { fp.sendTitle(api.tr(from, "tnt.safe.title"), api.tr(from, "tnt.safe.sub"), 4, 18, 4); fp.playSound(fp.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.6f); }
+        if (fp != null) { fp.sendTitle(api.tr(from, "tnt.safe.title"), api.tr(from, "tnt.safe.sub", String.format(java.util.Locale.ROOT, "%.0f", Math.ceil(immune / 20.0))), 4, 25, 4); fp.playSound(fp.getLocation(), Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 1.6f); }
         if (tp != null) { tp.sendTitle(api.tr(to, "tnt.transferred.title"), api.tr(to, "tnt.transferred.sub"), 4, 26, 4); tp.playSound(tp.getLocation(), Sound.ENTITY_TNT_PRIMED, 1f, 1f); }
     }
 
@@ -471,7 +491,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             case "TELEPORT_MADNESS" -> teleportMadness(15);
             case "SHRINKING_ARENA" -> chaosShrink();
         }
-        Bukkit.getScheduler().runTaskLater(plugin, () -> activeChaos = null, 20 * 20L);
+        schedule(20 * 20L, () -> activeChaos = null);
     }
 
     /**
@@ -486,8 +506,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         int extra = Math.min(Math.max(2, holders.size()), Math.max(0, free.size() - 1));
         for (int i = 0; i < extra; i++) {
             PlayerState ps = free.get(i);
-            ps.setIt(true);
-            ps.recordTagPass();
+            ps.receiveBomb(clock);
             ps.markReceivedTnt();
             Player p = Bukkit.getPlayer(ps.getUuid());
             if (p != null) p.playSound(p.getLocation(), Sound.ENTITY_TNT_PRIMED, 1f, 0.8f);
@@ -542,7 +561,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             if (glow != null) p.removePotionEffect(glow);
             clearTnt(p);
         });
-        Bukkit.getScheduler().runTaskLater(plugin, this::updateVisuals, seconds * 20L);
+        schedule(seconds * 20L, this::updateVisuals);
     }
 
     private void teleportMadness(int seconds) {
@@ -603,7 +622,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     // ── Spectator / global HUD ────────────────────────────────────────────────
     private void startHud() {
         hudTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            if (!isLive()) return;
+            if (!isLive() || tournamentPaused()) return;
             long alive = aliveCount();
             long tnt   = players.values().stream().filter(ps -> ps.isAlive() && ps.isIt()).count();
             String chaosKey = activeChaos;
@@ -612,6 +631,10 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 PlayerState ps = players.get(p.getUniqueId());
                 if (ps != null && ps.isAlive() && ps.isIt()) continue; // holders have the bomb warning
+                if (ps != null && ps.isAlive() && ps.isImmune(clock)) {
+                    p.sendActionBar(Component.text(api.tr(p.getUniqueId(), "tnt.immune", String.format(java.util.Locale.ROOT, "%.1f", (ps.getImmuneUntil() - clock) / 20.0))));
+                    continue;
+                }
                 String chaos = chaosKey != null
                         ? " §8| §5" + api.tr(p.getUniqueId(), "tnt.chaos." + chaosKey.toLowerCase()) : "";
                 p.sendActionBar(Component.text(api.tr(p.getUniqueId(), hudKey, alive, tnt, currentRound) + chaos));

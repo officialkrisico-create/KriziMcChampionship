@@ -45,11 +45,11 @@ final class HostFlair {
             Map.entry("tgttos", Material.LEATHER_BOOTS),
             Map.entry("adventure_escape", Material.ELYTRA),
             Map.entry("knockout_kings", Material.STICK), Map.entry("zone_zero", Material.RECOVERY_COMPASS),
-            Map.entry("bomberman", Material.TNT));
+            Map.entry("bomberman", Material.TNT), Map.entry("pyro_panic", Material.FIREWORK_ROCKET));
 
     /** The gesture while he presents a game (a first guess; override with {@code games.<id>.act}). */
     private static final Map<String, String> ACTS = Map.of(
-            "tnt_tag", "jump", "bomberman", "hop", "block_party", "hop", "quake_craft", "swing", "team_skywars", "swing",
+            "tnt_tag", "jump", "bomberman", "hop", "pyro_panic", "jump", "block_party", "hop", "quake_craft", "swing", "team_skywars", "swing",
             "spleef_teams", "swing", "knockout_kings", "swing");
 
     private final KMCCore plugin;

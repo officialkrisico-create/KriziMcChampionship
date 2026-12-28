@@ -1,8 +1,11 @@
 package nl.kmc.kmccore.managers;
 
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.scoring.AwardGuard;
+import nl.kmc.kmccore.scoring.PointRules;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.models.PlayerData;
+import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -32,6 +35,10 @@ public class PointsManager {
 
     // Golden Hour: one surprise round per tournament with a boosted multiplier,
     // overriding whatever the round's own configured multiplier would be.
+    /** The same placement or kill never pays twice. */
+    private final AwardGuard guard = new AwardGuard(System::currentTimeMillis);
+    private static final long PLACEMENT_WINDOW_MS = 15_000, KILL_WINDOW_MS = 1_000;
+
     private boolean goldenHourActive;
     private double  goldenHourMultiplier = 2.0;
 
@@ -131,48 +138,56 @@ public class PointsManager {
         return creditTeam(teamId, scaled, new Ctx(reason.name(), gameId, baseAmount, mul));
     }
 
+    /** Everything that is not a manual correction gets the factors of the moment. */
+    private PointRules.Sum sum(int multiplied, Ctx ctx, KMCTeam team) {
+        if (ctx != null && "MANUAL".equals(ctx.reason())) return new PointRules.Sum(multiplied, multiplied);   // an admin means the number they type
+        return PointRules.award(multiplied, 1.0, nl.kmc.core.PointScale.factor(), scaleOf(ctx != null ? ctx.gameId() : null), comebackOf(team));
+    }
+
     private int credit(UUID uuid, int amount, Ctx ctx) {
         if (amount <= 0) return 0;
         if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }   // dry-run: no points
-        amount = nl.kmc.core.PointScale.apply(amount);                                   // a round of a series pays a share
-        amount = gameScale(ctx != null ? ctx.gameId() : null, amount);                                         // the per-game balance knob
-
         PlayerData pd = plugin.getPlayerDataManager().get(uuid);
         if (pd == null) return 0;
-
-        // Comeback bonus: boost BEFORE crediting, so player and team totals
-        // stay in sync (the same boosted amount goes to both).
         KMCTeam team = plugin.getTeamManager().getTeamByPlayer(uuid);
-        int before = amount;
-        amount = applyComebackBonus(amount, team);
 
-        // Player gets the points
-        pd.addPoints(amount);
+        // The comeback bonus is in the sum, so player and team get the same amount and stay in sync.
+        PointRules.Sum sum = sum(amount, ctx, team);
+        int points = announce(uuid, pd.getName(), team, ctx, sum.credited());
+        if (points <= 0) return 0;
+
+        pd.addPoints(points);
         plugin.getDatabaseManager().savePlayer(pd);
-
-        // Team ALSO gets the same amount (auto-sync)
         if (team != null) {
-            team.addPoints(amount);
+            team.addPoints(points);
             plugin.getDatabaseManager().saveTeam(team);
         }
-
-        book(ctx, before, amount, uuid, pd.getName(), team != null ? team.getId() : null, false);
-        return amount;
+        book(ctx, sum.scaled(), points, uuid, pd.getName(), team != null ? team.getId() : null, false);
+        return points;
     }
 
     private int creditTeam(String teamId, int amount, Ctx ctx) {
         if (amount <= 0) return 0;
         if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }
-        amount = nl.kmc.core.PointScale.apply(amount);
-        amount = gameScale(ctx != null ? ctx.gameId() : null, amount);
         KMCTeam t = plugin.getTeamManager().getTeam(teamId);
         if (t == null) return 0;
-        int before = amount;
-        amount = applyComebackBonus(amount, t);
-        t.addPoints(amount);
+        PointRules.Sum sum = sum(amount, ctx, t);
+        int points = announce(null, null, t, ctx, sum.credited());
+        if (points <= 0) return 0;
+        t.addPoints(points);
         plugin.getDatabaseManager().saveTeam(t);
-        book(ctx, before, amount, null, null, teamId, true);
-        return amount;
+        book(ctx, sum.scaled(), points, null, null, t.getId(), true);
+        return points;
+    }
+
+    /** Tells the other parts about the award before it is booked: they may change the amount or cancel it. @return the points that are left */
+    private int announce(UUID player, String name, KMCTeam team, Ctx ctx, int points) {
+        if (points <= 0 || Bukkit.getServer() == null) return points;                    // no server: a unit test
+        var reason = nl.kmc.core.domain.PointAward.Reason.BONUS;
+        if (ctx != null) try { reason = nl.kmc.core.domain.PointAward.Reason.valueOf(ctx.reason()); } catch (IllegalArgumentException ignored) { }
+        var award = new nl.kmc.core.domain.PointAward(player, name, team != null ? team.getId() : null, ctx != null ? ctx.gameId() : null,
+                reason, points, plugin.getTournamentManager().getCurrentRound(), false);
+        return new nl.kmc.core.event.PointsAwardedEvent(award).callEvent() ? award.getAmount() : 0;
     }
 
     /** Writes one line in the ledger for the award that was just credited. */
@@ -207,27 +222,41 @@ public class PointsManager {
     }
 
     /**
-     * Awards a kill to the killer. Kill stat increments on the player;
-     * points flow through the central award method so the team is
-     * credited automatically.
+     * Counts a kill in the statistics and tells the other parts. Every kill comes through here once, whoever reports it first: the game
+     * itself or the general kill listener.
      *
-     * @return points awarded
+     * @return false when this kill was already counted
      */
-    public int awardKill(UUID killerUuid) {
-        int base   = getPerKill();
-        double mul = killsUseMultiplier() ? getCurrentMultiplier() : 1.0;
-        int award  = (int) Math.round(base * mul);
-
-        if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }   // dry-run: no kill stat
-        PlayerData pd = plugin.getPlayerDataManager().get(killerUuid);
+    public boolean recordKill(UUID killer, UUID victim, String gameId) {
+        if (killer == null || killer.equals(victim)) return false;
+        if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return false; }
+        if (victim != null && !guard.first(PointRules.killKey(killer, victim), KILL_WINDOW_MS)) return false;
+        PlayerData pd = plugin.getPlayerDataManager().get(killer);
         if (pd != null) {
             pd.addKill();
             plugin.getDatabaseManager().savePlayer(pd);
         }
-
-        // Route through the booking point — team auto-credited
-        return credit(killerUuid, award, new Ctx("KILL", null, base, mul));
+        PlayerData vd = victim != null ? plugin.getPlayerDataManager().get(victim) : null;
+        if (pd != null && vd != null && Bukkit.getServer() != null) {
+            new nl.kmc.core.event.KMCKillEvent(Bukkit.getPlayer(killer), Bukkit.getPlayer(victim),
+                    nl.kmc.kmccore.api.V1KMCApi.toKMCPlayer(pd), nl.kmc.kmccore.api.V1KMCApi.toKMCPlayer(vd), gameId).callEvent();
+        }
+        return true;
     }
+
+    /**
+     * A kill in a game that does not pay kills itself: counts it and pays the standard kill points.
+     *
+     * @return points awarded, 0 when the game already reported this kill
+     */
+    public int awardKill(UUID killer, UUID victim) {
+        if (!recordKill(killer, victim, null)) return 0;
+        int base   = getPerKill();
+        double mul = killsUseMultiplier() ? getCurrentMultiplier() : 1.0;
+        return credit(killer, (int) Math.round(base * mul), new Ctx("KILL", null, base, mul));
+    }
+
+    public int awardKill(UUID killer) { return awardKill(killer, null); }
 
     // ----------------------------------------------------------------
     // Placement rewards (individual)
@@ -280,10 +309,20 @@ public class PointsManager {
         return (int) Math.max(last, Math.round(first - (position - 1) * decrement));
     }
 
+    private boolean firstPlacement(String key) {
+        if (guard.first(key, PLACEMENT_WINDOW_MS)) return true;
+        plugin.getLogger().warning("[KMC] Same placement paid twice, second one ignored: " + key);
+        return false;
+    }
+
+    /** A rerun or a new tournament: everything may be paid again. */
+    public void forgetPaid() { guard.clear(); }
+
     /** Awards placement points (routes through central method → team auto-credited). */
     public int awardPlayerPlacement(UUID uuid, int position) { return awardPlayerPlacement(uuid, position, null); }
 
     public int awardPlayerPlacement(UUID uuid, int position, String gameId) {
+        if (gameId != null && !firstPlacement(PointRules.placementKey(gameId, nl.kmc.core.Series.round(gameId), uuid))) return 0;
         int base   = getBasePointsForPlacement(position);
         double mul = placementUsesMultiplier() ? getCurrentMultiplier() : 1.0;
         int award  = (int) Math.round(base * mul);
@@ -291,24 +330,19 @@ public class PointsManager {
     }
 
     /**
-     * The balance knob per game: `game-scale.<gameId>` in points.yml multiplies everything that game pays (kills, objectives,
+     * The balance knob per game: {@code game-scale.<gameId>} in points.yml multiplies everything that game pays (kills, objectives,
      * placements, team bonuses), so a game that pays too much or too little can be tuned without touching its own config.
      */
-    /** The multiplier of a game from game-scale in points.yml (1.0 when it has none). */
     public double getGameScale(String gameId) {
         return gameId == null ? 1.0 : pointsCfg.getDouble("game-scale." + gameId, 1.0);
     }
 
-    private int gameScale(String gameId, int amount) {
-        if (amount <= 0) return amount;
+    private double scaleOf(String gameId) {
         if (gameId == null) {                                  // e.g. a kill: the game that is being played now
             var active = plugin.getGameManager() != null ? plugin.getGameManager().getActiveGame() : null;
             if (active != null) gameId = active.getId();
         }
-        if (gameId == null) return amount;
-        double f = pointsCfg.getDouble("game-scale." + gameId, 1.0);
-        if (f <= 0 || f == 1.0) return amount;
-        return Math.max(1, (int) Math.round(amount * f));
+        return getGameScale(gameId);
     }
 
     // ----------------------------------------------------------------
@@ -317,23 +351,14 @@ public class PointsManager {
     // point award, once a meaningful gap has actually formed.
     // ----------------------------------------------------------------
 
-    /** Boosts {@code amount} if {@code team} is the current last-place team; otherwise returns it unchanged. */
-    private int applyComebackBonus(int amount, KMCTeam team) {
-        if (team == null) return amount;
-        if (!plugin.getConfig().getBoolean("comeback-bonus.enabled", true)) return amount;
-
+    /** The bonus factor of {@code team} right now: only the last team gets one, see {@link PointRules#comeback}. */
+    private double comebackOf(KMCTeam team) {
+        if (team == null || !plugin.getConfig().getBoolean("comeback-bonus.enabled", true)) return 1.0;
         var standings = plugin.getTeamManager().getTeamsSortedByPoints();
-        if (standings.size() < 2) return amount;
-
-        KMCTeam last = standings.get(standings.size() - 1);
-        if (!last.getId().equals(team.getId())) return amount;
-
-        KMCTeam leader = standings.get(0);
-        int minGap = plugin.getConfig().getInt("comeback-bonus.min-gap", 100);
-        if (leader.getPoints() - last.getPoints() < minGap) return amount;
-
-        double multiplier = plugin.getConfig().getDouble("comeback-bonus.multiplier", 1.25);
-        return (int) Math.round(amount * multiplier);
+        if (standings.size() < 2) return 1.0;
+        return PointRules.comeback(team.getId(), standings.stream().map(KMCTeam::getId).toList(), standings.get(0).getPoints(),
+                standings.get(standings.size() - 1).getPoints(), plugin.getConfig().getInt("comeback-bonus.min-gap", 100),
+                plugin.getConfig().getDouble("comeback-bonus.multiplier", 1.25));
     }
 
     // ----------------------------------------------------------------
@@ -349,15 +374,9 @@ public class PointsManager {
         KMCTeam team = plugin.getTeamManager().getTeam(teamId);
         if (team == null) return 0;
         if (nl.kmc.core.DryRun.active()) { nl.kmc.core.DryRun.suppressed(); return 0; }   // dry-run: no team bonus
-        String path = switch (position) {
-            case 1 -> "team-placement.first-place";
-            case 2 -> "team-placement.second-place";
-            case 3 -> "team-placement.third-place";
-            case 4 -> "team-placement.fourth-place";
-            default -> null;
-        };
-        int base = path != null ? pointsCfg.getInt(path, 0) : 0;
+        int base = getTeamPlacementBase(position);
         if (base == 0) return 0;
+        if (gameId != null && !firstPlacement(PointRules.teamPlacementKey(gameId, nl.kmc.core.Series.round(gameId), team.getId()))) return 0;
         double mul = pointsCfg.getBoolean("team-placement.apply-multiplier", true)
                 ? getCurrentMultiplier() : 1.0;
         int award = (int) Math.round(base * mul);
@@ -387,15 +406,16 @@ public class PointsManager {
     public void addTeamPoints(String teamId, int amount) {
         KMCTeam t = plugin.getTeamManager().getTeam(teamId);
         if (t == null) return;
-        t.addPoints(amount);
-        plugin.getDatabaseManager().saveTeam(t);
-        book(new Ctx("MANUAL", null, amount, 1.0), amount, amount, null, null, teamId, true);
+        if (amount < 0) { removeTeamPoints(teamId, -amount); return; }
+        creditTeam(teamId, amount, new Ctx("MANUAL", null, amount, 1.0));
     }
     public void removeTeamPoints(String teamId, int amount) {
         KMCTeam t = plugin.getTeamManager().getTeam(teamId);
         if (t == null) return;
-        t.setPoints(t.getPoints() - amount);
+        int off = PointRules.removable(t.getPoints(), amount);
+        t.setPoints(t.getPoints() - off);
         plugin.getDatabaseManager().saveTeam(t);
+        if (off > 0) book(new Ctx("MANUAL", null, -off, 1.0), -off, -off, null, null, t.getId(), true);
     }
 
     public void setPlayerPoints(UUID uuid, int amount) {
@@ -406,19 +426,22 @@ public class PointsManager {
     }
     /** Admin add — ALSO credits the team, staying consistent with in-game awards. */
     public void addPlayerPoints(UUID uuid, int amount) {
+        if (amount < 0) { removePlayerPoints(uuid, -amount); return; }
         credit(uuid, amount, new Ctx("MANUAL", null, amount, 1.0));
     }
     public void removePlayerPoints(UUID uuid, int amount) {
         PlayerData pd = plugin.getPlayerDataManager().get(uuid);
         if (pd == null) return;
-        pd.removePoints(amount);
+        int off = PointRules.removable(pd.getPoints(), amount);                          // the team loses no more than the player had
+        pd.removePoints(off);
         plugin.getDatabaseManager().savePlayer(pd);
 
         // Also remove from team
         KMCTeam team = plugin.getTeamManager().getTeamByPlayer(uuid);
         if (team != null) {
-            team.setPoints(team.getPoints() - amount);
+            team.setPoints(team.getPoints() - off);
             plugin.getDatabaseManager().saveTeam(team);
         }
+        if (off > 0) book(new Ctx("MANUAL", null, -off, 1.0), -off, -off, uuid, pd.getName(), team != null ? team.getId() : null, false);
     }
 }

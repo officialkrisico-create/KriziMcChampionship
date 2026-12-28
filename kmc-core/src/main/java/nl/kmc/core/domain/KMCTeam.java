@@ -8,10 +8,12 @@ import java.util.*;
 public final class KMCTeam {
 
     private final String id;
-    private final String displayName;
-    private final ChatColor color;
-    private final ChatColor tagColor;
+    private String displayName;
+    private ChatColor color;
+    private ChatColor tagColor;
     private final List<UUID> members = new ArrayList<>();
+
+    private UUID captain;
 
     private int points;
     private int wins;
@@ -35,7 +37,24 @@ public final class KMCTeam {
     public List<UUID> getMembers() { return Collections.unmodifiableList(members); }
 
     public void addMember(UUID uuid)    { if (!members.contains(uuid)) members.add(uuid); }
-    public void removeMember(UUID uuid) { members.remove(uuid); }
+    public void removeMember(UUID uuid) { members.remove(uuid); if (uuid.equals(captain)) captain = null; }
+
+    /** The captain: the member that was chosen, else whoever is in the team longest; null for an empty team. */
+    public UUID getCaptain() {
+        if (captain != null && members.contains(captain)) return captain;
+        return members.isEmpty() ? null : members.get(0);
+    }
+    public boolean isCaptain(UUID uuid) { return uuid != null && uuid.equals(getCaptain()); }
+    /** @return false when this player is not in the team */
+    public boolean setCaptain(UUID uuid) {
+        if (uuid != null && !members.contains(uuid)) return false;
+        captain = uuid;
+        return true;
+    }
+
+    public void setDisplayName(String name) { if (name != null && !name.isBlank()) displayName = name; }
+    public void setColor(ChatColor c)       { if (c != null && c.isColor()) { color = c; tagColor = c; } }
+
     public boolean hasMember(UUID uuid) { return members.contains(uuid); }
 
     public void addPoints(int amount)   { this.points = Math.max(0, this.points + amount); }

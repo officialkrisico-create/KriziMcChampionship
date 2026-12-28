@@ -20,13 +20,19 @@ public final class PatternPlanner {
     private final List<PatternDef> patterns;
     private final List<Double> directionsDeg;
     private final Random rnd;
+    /** Patterns that have been possible for this long become rare, down to this share of their weight. */
+    private final double fadeSeconds, fadeTo;
     private final Deque<WallSpec> queue = new ArrayDeque<>();
 
     private String lastPattern = "";
     private String currentPattern = "";
     private double lastAngleDeg = Double.NaN;
 
-    public PatternPlanner(List<PatternDef> patterns, List<Double> directionsDeg, Random rnd) {
+    public PatternPlanner(List<PatternDef> patterns, List<Double> directionsDeg, Random rnd) { this(patterns, directionsDeg, rnd, 1, 1); }
+
+    public PatternPlanner(List<PatternDef> patterns, List<Double> directionsDeg, Random rnd, double fadeSeconds, double fadeTo) {
+        this.fadeSeconds = fadeSeconds;
+        this.fadeTo = fadeTo;
         this.patterns = patterns.isEmpty()
                 ? List.of(new PatternDef("fallback", 1, 0, 1e9, 0, 1, List.of(new PatternDef.Step("NORMAL", 3))))
                 : patterns;
@@ -62,7 +68,7 @@ public final class PatternPlanner {
         double total = 0;
         double[] weights = new double[pool.size()];
         for (int i = 0; i < pool.size(); i++) {
-            weights[i] = Math.max(0, pool.get(i).weight()) * mods.getOrDefault(pool.get(i).name(), 1.0);
+            weights[i] = Math.max(0, pool.get(i).weight()) * mods.getOrDefault(pool.get(i).name(), 1.0) * fade(pool.get(i), t);
             total += weights[i];
         }
         PatternDef chosen = pool.get(0);
@@ -83,6 +89,11 @@ public final class PatternPlanner {
         }
         lastPattern = currentPattern = chosen.name();
         lastAngleDeg = angleDeg;
+    }
+
+    /** The min-time of a pattern is its difficulty: the longer ago it became possible, the more it makes room for harder ones. */
+    private double fade(PatternDef p, double t) {
+        return Math.max(fadeTo, 1 - Math.max(0, t - p.minTime()) / fadeSeconds * (1 - fadeTo));
     }
 
     private double pickDirection() {

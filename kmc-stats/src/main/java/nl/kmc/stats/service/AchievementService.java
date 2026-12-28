@@ -242,55 +242,26 @@ public final class AchievementService implements AchievementApi, Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
-    public void onGameEnd(GameEndEvent event) {
-        UUID mvpUuid = event.getMvpUuid();
+    /** One player finished a game (called for every participant, just before the game is closed). */
+    public void onGamePlayed(UUID uuid, String gameId, boolean won) {
+        Player p = Bukkit.getPlayer(uuid);
+        int played = incrementProgress(uuid, "games_played", 1);
+        for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAMES_PLAYED))
+            if (played >= def.getProgressTarget()) tryUnlock(p, uuid, def);
+        if (!won) { winStreak.remove(uuid); return; }
 
-        // Track GAMES_PLAYED for all online players (not just killers).
-        // Note: ideally a participant list from GameEndEvent would be used here;
-        // using getOnlinePlayers() is safe but may count spectators/staff.
-        for (UUID uuid : gameKills.keySet()) {
-            Player p = Bukkit.getPlayer(uuid);
-
-            // Lifetime games-played progress
-            int gamesPlayed = incrementProgress(uuid, "games_played", 1);
-            for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAMES_PLAYED)) {
-                if (gamesPlayed >= def.getProgressTarget()) tryUnlock(p, uuid, def);
-            }
-        }
-
-        // MVP check
-        if (mvpUuid != null) {
-            Player mvp = Bukkit.getPlayer(mvpUuid);
-            String gameId = event.getGame().getId();
-
-            // GAME_WIN: player was MVP for this game
-            for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN)) {
-                tryUnlock(mvp, mvpUuid, def);
-            }
-            for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN_SPECIFIC)) {
-                if (gameId.equals(def.getScopeGameId())) tryUnlock(mvp, mvpUuid, def);
-            }
-
-            // Win streak
-            int streak = winStreak.merge(mvpUuid, 1, Integer::sum);
-            for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN_STREAK)) {
-                if (streak >= def.getProgressTarget()) tryUnlock(mvp, mvpUuid, def);
-            }
-
-            // No-death win
-            if (!diedThisGame.contains(mvpUuid)) {
-                for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN_NO_DEATH)) {
-                    tryUnlock(mvp, mvpUuid, def);
-                }
-            }
-        }
+        for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN)) tryUnlock(p, uuid, def);
+        for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN_SPECIFIC))
+            if (gameId.equals(def.getScopeGameId())) tryUnlock(p, uuid, def);
+        int streak = winStreak.merge(uuid, 1, Integer::sum);
+        for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN_STREAK))
+            if (streak >= def.getProgressTarget()) tryUnlock(p, uuid, def);
+        if (!diedThisGame.contains(uuid))
+            for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.GAME_WIN_NO_DEATH)) tryUnlock(p, uuid, def);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onTournamentEnd(TournamentEndEvent event) {
-        String winTeamId = event.getWinningTeam() != null ? event.getWinningTeam().getId() : null;
-
         for (Player p : Bukkit.getOnlinePlayers()) {
             UUID uuid = p.getUniqueId();
 
@@ -299,11 +270,14 @@ public final class AchievementService implements AchievementApi, Listener {
             for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.TOURNAMENT_PLAYED)) {
                 if (played >= def.getProgressTarget()) tryUnlock(p, uuid, def);
             }
+        }
 
-            // Tournament win — team member check
-            // (KMCPlayer.teamId is checked via API if available; fallback: skip)
-            // This is deliberately lightweight — the detailed check can be wired
-            // from the tournament engine which has full team context.
+        if (event.getWinningTeam() != null) {
+            var best = nl.kmc.core.api.KMCApiProvider.isAvailable()
+                    ? nl.kmc.core.api.KMCApiProvider.get().stats().getPlayerLeaderboard(1) : List.<nl.kmc.core.domain.KMCPlayer>of();
+            UUID mvp = best.isEmpty() ? null : best.get(0).getUuid();
+            for (UUID member : event.getWinningTeam().getMembers()) onTournamentWin(member, false);
+            if (mvp != null) for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.TOURNAMENT_MVP)) tryUnlock(Bukkit.getPlayer(mvp), mvp, def);
         }
 
         // Reset tournament-scoped state
@@ -315,6 +289,7 @@ public final class AchievementService implements AchievementApi, Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPoints(PointsAwardedEvent event) {
         UUID uuid = event.getAward().getPlayerUuid();
+        if (uuid == null) return;                               // a bonus for the whole team
         int pts = tournamentPoints.merge(uuid, event.getAward().getAmount(), Integer::sum);
 
         for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.POINTS_IN_TOURNAMENT)) {

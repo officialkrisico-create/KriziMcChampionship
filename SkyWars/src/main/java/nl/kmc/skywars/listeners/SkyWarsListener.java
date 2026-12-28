@@ -200,6 +200,20 @@ public class SkyWarsListener implements Listener {
         if (event.getEntity() instanceof TNTPrimed) event.blockList().clear();
     }
 
+    /** Supply contracts: opened chests and placed blocks count. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChestOpened(org.bukkit.event.inventory.InventoryOpenEvent e) {
+        SkyWarsGameManagerV2 gm = gm();
+        if (gm == null || !gm.isCombatLive() || !(e.getPlayer() instanceof Player p)) return;
+        if (e.getInventory().getLocation() != null) gm.contracts().onChest(p, e.getInventory().getLocation().getBlock());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onBlockPlaced(BlockPlaceEvent e) {
+        SkyWarsGameManagerV2 gm = gm();
+        if (gm != null && gm.isCombatLive()) gm.contracts().onBuild(e.getPlayer(), e.getBlock());
+    }
+
     /** When a chest is looted empty during the match, break it so players can see it's done. */
     @EventHandler
     public void onChestEmptied(org.bukkit.event.inventory.InventoryCloseEvent e) {

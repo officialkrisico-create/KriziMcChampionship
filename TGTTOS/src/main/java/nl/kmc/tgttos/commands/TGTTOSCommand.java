@@ -127,10 +127,10 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    /** /tgttos editmap <id> <world|addspawn|clearspawns|finishpos1|finishpos2|voidy|name> [val] */
+    /** /tgttos editmap <id> <world|addspawn|clearspawns|finishpos1|finishpos2|voidy|name|twists|variants> [val] */
     private void handleEditMap(CommandSender sender, String[] args) {
         if (args.length < 3) {
-            sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name> [val]");
+            sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name|twists|variants> [val]");
             return;
         }
         String id = args[1];
@@ -191,12 +191,26 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
                 catch (NumberFormatException e) { sender.sendMessage(ChatColor.RED + "Ongeldig getal."); return; }
                 sender.sendMessage(ChatColor.GREEN + "Void Y ingesteld op " + partial.voidY);
             }
+            case "twists", "variants" -> {
+                boolean twists = field.equals("twists");
+                List<String> known = twists ? Arrays.stream(nl.kmc.tgttos.models.MapTwist.values()).map(t -> t.id).toList()
+                        : Arrays.stream(nl.kmc.tgttos.models.MapVariant.values()).map(v -> v.id).toList();
+                if (args.length < 4) { sender.sendMessage(ChatColor.RED + "Geef een of meer van " + String.join(", ", known) + ", of none."); return; }
+                List<String> list = new java.util.ArrayList<>();
+                for (int i = 3; i < args.length; i++) for (String one : args[i].toLowerCase().split(",")) {
+                    if (one.isBlank() || one.equals("none")) continue;
+                    if (!known.contains(one)) { sender.sendMessage(ChatColor.RED + "'" + one + "' bestaat niet. Kies uit " + String.join(", ", known) + "."); return; }
+                    if (!list.contains(one)) list.add(one);
+                }
+                if (twists) partial.twists = list; else partial.variants = list;
+                sender.sendMessage(ChatColor.GREEN + "Deze map kan krijgen: " + (list.isEmpty() ? "niets" : String.join(", ", list)));
+            }
             case "name" -> {
                 if (args.length < 4) { sender.sendMessage(ChatColor.RED + "Geef naam op."); return; }
                 partial.displayName = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
                 sender.sendMessage(ChatColor.GREEN + "Naam: " + partial.displayName);
             }
-            default -> sender.sendMessage(ChatColor.RED + "Onbekend veld. Gebruik: world, addspawn, clearspawns, addcheckpoint, clearcheckpoints, finishpos1, finishpos2, voidy, name");
+            default -> sender.sendMessage(ChatColor.RED + "Onbekend veld. Gebruik: world, addspawn, clearspawns, addcheckpoint, clearcheckpoints, finishpos1, finishpos2, voidy, name, twists, variants");
         }
 
         if (partial.isComplete()) {
@@ -211,7 +225,7 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
         s.sendMessage(ChatColor.YELLOW + "/tgttos start | stop | status | reload");
         s.sendMessage(ChatColor.YELLOW + "/tgttos edit <id> " + ChatColor.GRAY + "- map-editor met gereedschappen in je hotbar (spawns, checkpoints, finish, void, opslaan)");
         s.sendMessage(ChatColor.YELLOW + "/tgttos createmap <id> <display name>");
-        s.sendMessage(ChatColor.YELLOW + "/tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name> [val]");
+        s.sendMessage(ChatColor.YELLOW + "/tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name|twists|variants> [val]");
         s.sendMessage(ChatColor.YELLOW + "/tgttos commit <id> | deletemap <id> | listmaps");
     }
 
@@ -230,8 +244,12 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
                     .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))
                     .collect(Collectors.toList());
         }
+        if (args.length >= 4 && args[0].equalsIgnoreCase("editmap") && args[2].equalsIgnoreCase("twists"))
+            return java.util.stream.Stream.concat(Arrays.stream(nl.kmc.tgttos.models.MapTwist.values()).map(t -> t.id), java.util.stream.Stream.of("none")).toList();
+        if (args.length >= 4 && args[0].equalsIgnoreCase("editmap") && args[2].equalsIgnoreCase("variants"))
+            return java.util.stream.Stream.concat(Arrays.stream(nl.kmc.tgttos.models.MapVariant.values()).map(v -> v.id), java.util.stream.Stream.of("none")).toList();
         if (args.length == 3 && args[0].equalsIgnoreCase("editmap")) {
-            return List.of("world", "addspawn", "clearspawns", "addcheckpoint", "clearcheckpoints", "finishpos1", "finishpos2", "voidy", "name").stream()
+            return List.of("world", "addspawn", "clearspawns", "addcheckpoint", "clearcheckpoints", "finishpos1", "finishpos2", "voidy", "name", "twists", "variants").stream()
                     .filter(o -> o.startsWith(args[2].toLowerCase()))
                     .collect(Collectors.toList());
         }

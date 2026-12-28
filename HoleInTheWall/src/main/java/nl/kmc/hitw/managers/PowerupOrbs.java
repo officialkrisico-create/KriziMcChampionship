@@ -104,7 +104,7 @@ public final class PowerupOrbs {
         Kind kind = Kind.pick(plugin.getConfig().getStringList("orbs.effects"), rnd);
         if (kind == null) return;
         World w = arena.getWorld();
-        double a = rnd.nextDouble() * Math.PI * 2, r = Math.sqrt(rnd.nextDouble()) * arena.getRadius() * 0.7;
+        double a = rnd.nextDouble() * Math.PI * 2, r = Math.sqrt(rnd.nextDouble()) * arena.getLiveRadius() * 0.7;
         Location at = new Location(w, arena.centerX() + Math.cos(a) * r, arena.floorY() + 1.0, arena.centerZ() + Math.sin(a) * r);
         Material icon = switch (kind) { case SPEED -> Material.SUGAR; case LEAP -> Material.RABBIT_FOOT; case SLOWMO -> Material.CLOCK; };
         ItemDisplay d = w.spawn(at, ItemDisplay.class, e -> {

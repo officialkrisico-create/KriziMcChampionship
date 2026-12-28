@@ -130,6 +130,10 @@ comeback-bonus:
 # -----------------------------------------------------------------------
 teams:
   max-players-per-team: 4
+  # A captain may invite players without a team (/kmcteam invite); the invitation is valid this many seconds. 0 = only admins fill the teams.
+  invite-seconds: 60
+  # The most players that can sign up with /kmcregister. 0 = no limit.
+  max-registrations: 0
   # Team chat prefix visible in chat
   chat-prefix-format: "&8[&r{team_color}{team_name}&8] &r{player_name}&7: {message}"
 
@@ -200,6 +204,10 @@ games:
   # Number of games offered at every choice moment (drawn at random from the games not played yet, new ones every time).
   # The very last choice of the tournament offers every game that is left.
   voting-options: 5
+  # A second click moves your vote to another game (false = the first click is final). You never have more than one vote.
+  voting-allow-change: true
+  # When everybody in a team has voted the countdown jumps to 5 seconds.
+  voting-end-early: true
   # In these tournament rounds only the team at the bottom of the standings picks the next game (the others do not vote). [] = never.
   weakest-team-picks-rounds: [3, 4]
 
@@ -297,6 +305,12 @@ games:
     zone_zero:
       display-name: "Zone Zero"
       icon: BEACON
+      min-players: 2
+      repetitions: 1
+
+    pyro_panic:
+      display-name: "Pyro Panic"
+      icon: FIREWORK_ROCKET
       min-players: 2
       repetitions: 1
 

@@ -54,15 +54,6 @@ public final class GuiCommands {
         }
     }
 
-    /** /kmchof — Hall of Fame GUI */
-    public record HofCommand(KMCCore plugin) implements CommandExecutor {
-        @Override public boolean onCommand(CommandSender s, Command c, String l, String[] a) {
-            if (!requirePlayer(s)) return true;
-            new HallOfFameGui(plugin).open((Player) s);
-            return true;
-        }
-    }
-
     /** /kmcsettings */
     public record SettingsCommand(KMCCore plugin) implements CommandExecutor {
         @Override public boolean onCommand(CommandSender s, Command c, String l, String[] a) {

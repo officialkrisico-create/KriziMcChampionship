@@ -92,7 +92,8 @@ public class MapManager {
                 plugin.getLogger().warning("Map " + id + " is incomplete, skipping.");
                 continue;
             }
-            maps.put(id, new Map(id, displayName, world, spawns, checkpoints, finishPos1, finishPos2, voidY));
+            maps.put(id, new Map(id, displayName, world, spawns, checkpoints, finishPos1, finishPos2, voidY)
+                    .withRules(m.isSet("twists") ? m.getStringList("twists") : null, m.isSet("variants") ? m.getStringList("variants") : null));
         }
 
         plugin.getLogger().info("Loaded " + maps.size() + " TGTTOS maps.");
@@ -133,6 +134,8 @@ public class MapManager {
             cfg.set(path + ".finish-pos2.x", m.getFinishPos2().getX());
             cfg.set(path + ".finish-pos2.y", m.getFinishPos2().getY());
             cfg.set(path + ".finish-pos2.z", m.getFinishPos2().getZ());
+            cfg.set(path + ".twists", m.getTwists());
+            cfg.set(path + ".variants", m.getVariants());
             if (m.hasVoidFloor()) cfg.set(path + ".void-y", m.getVoidYLevel());
         }
         plugin.saveConfig();
@@ -203,6 +206,9 @@ public class MapManager {
         if (p == null || !p.isComplete()) return;
         Map m = new Map(id, p.displayName, p.world, p.startSpawns, p.checkpoints,
                 p.finishPos1, p.finishPos2, p.voidY != null ? p.voidY : Map.NO_VOID);
+        Map old = maps.get(id);
+        m.withRules(p.twists != null ? p.twists : old == null ? null : old.getTwists(),
+                p.variants != null ? p.variants : old == null ? null : old.getVariants());
         maps.put(id, m);
         partials.remove(id);
         save();
@@ -222,6 +228,7 @@ public class MapManager {
         public List<Location> checkpoints = new ArrayList<>();
         public Location finishPos1, finishPos2;
         public Integer  voidY;
+        public List<String> twists, variants;
 
         public PartialMap(String id) { this.id = id; }
 

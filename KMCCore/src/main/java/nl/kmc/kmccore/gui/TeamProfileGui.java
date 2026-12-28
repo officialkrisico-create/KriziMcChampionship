@@ -20,7 +20,7 @@ public final class TeamProfileGui extends Gui {
     private final KMCCore plugin;
 
     public TeamProfileGui(KMCCore plugin, Player viewer, KMCTeam team) {
-        super("&6&lTeamprofiel &8— " + team.getColor() + team.getDisplayName(), 5);
+        super(plugin.getLanguageManager().tr(viewer, "teams.profile-title") + " &8— " + team.getColor() + team.getDisplayName(), 5);
         this.plugin = plugin;
         render(viewer, team);
     }
@@ -67,6 +67,11 @@ public final class TeamProfileGui extends Gui {
                 bestPlayer != null ? "&f" + names.getOrDefault(bestPlayer.getKey(), "?") + " &7(" + bestPlayer.getValue() + ")"
                         : "&8" + lm.tr(viewer, "teaminfo.none")));
 
+        List<String> past = new java.util.ArrayList<>();
+        for (var h : plugin.getTournamentHistoryManager().getTeamHistory(team.getId(), 5))
+            past.add(lm.tr(viewer, "teams.history-line", new java.text.SimpleDateFormat("dd-MM-yyyy").format(new java.util.Date(h.endedAtMs())), h.rank(), h.points()));
+        if (past.isEmpty()) past.add("&8" + lm.tr(viewer, "teaminfo.none"));
+        set(16, item(Material.WRITTEN_BOOK, lm.tr(viewer, "teams.history"), past.toArray(String[]::new)));
         // Members: heads on row 3
         int slot = 19;
         for (UUID id : team.getMembers()) {
@@ -74,9 +79,11 @@ public final class TeamProfileGui extends Gui {
             var op = Bukkit.getOfflinePlayer(id);
             String name = nl.kmc.kmccore.util.PlayerNames.orShort(id);
             int pts = byPlayer.getOrDefault(id, 0);
+            var status = plugin.getTeamManager().statusOf(id);
             set(slot++, head(op, team.getColor() + name,
                     "&7" + lm.tr(viewer, "teaminfo.event-points") + ": &f" + pts,
-                    op.isOnline() ? "&a● online" : "&8● offline"));
+                    status.color() + "● " + lm.tr(viewer, status.key()),
+                    team.isCaptain(id) ? "&6♛ " + lm.tr(viewer, "teams.captain") : ""));
         }
 
         // Other teams strip

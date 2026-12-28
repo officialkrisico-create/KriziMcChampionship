@@ -25,7 +25,9 @@ public class PlayerState {
     private int  totalPoints;
     private int  eliminatedAtRound = -1;
 
-    private long lastTagMs;               // pass cooldown
+    private long bombSince;               // game tick on which the bomb came
+    private long immuneUntil;             // game tick until which nobody can pass a bomb to this player
+    private boolean clutchPaid;           // the late-pass bonus pays once per round
     private long survivalStartMs;         // when the match started for this player
     private long survivalMs;              // frozen at elimination
 
@@ -48,7 +50,9 @@ public class PlayerState {
     public int     getRoundsSurvived()    { return roundsSurvived; }
     public int     getTotalPoints()       { return totalPoints; }
     public int     getEliminatedAtRound() { return eliminatedAtRound; }
-    public long    getLastTagMs()         { return lastTagMs; }
+    public long    getBombSince()         { return bombSince; }
+    public boolean isImmune(long now)     { return now < immuneUntil; }
+    public long    getImmuneUntil()       { return immuneUntil; }
     public long    getSurvivalMs()        { return survivalMs; }
 
     public void setIt(boolean it)              { this.isIt = it; }
@@ -60,7 +64,12 @@ public class PlayerState {
     public void incrementPowerups()            { this.powerupsCollected++; }
     public void incrementRoundsSurvived()      { this.roundsSurvived++; }
     public void addPoints(int amount)          { this.totalPoints += amount; }
-    public void recordTagPass()                { this.lastTagMs = System.currentTimeMillis(); }
+    public void receiveBomb(long now)          { this.isIt = true; this.bombSince = now; this.immuneUntil = 0; }
+    public void passBomb(long now, int immune) { this.isIt = false; this.immuneUntil = now + immune; }
+    public void protect(long until)            { this.immuneUntil = Math.max(immuneUntil, until); }
+    public void newRound()                     { this.isIt = false; this.immuneUntil = 0; this.clutchPaid = false; }
+    /** True the first time in a round. */
+    public boolean payClutch()                 { boolean first = !clutchPaid; clutchPaid = true; return first; }
     public void startSurvivalTimer()           { this.survivalStartMs = System.currentTimeMillis(); }
     public long liveSurvivalMs()               { return alive ? System.currentTimeMillis() - survivalStartMs : survivalMs; }
 

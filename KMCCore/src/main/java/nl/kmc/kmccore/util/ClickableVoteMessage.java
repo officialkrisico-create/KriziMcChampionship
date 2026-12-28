@@ -1,79 +1,34 @@
 package nl.kmc.kmccore.util;
 
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.KMCGame;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-/**
- * Builds the chat prompt that opens the vote GUI.
- * (The old per-option buttons are gone — too many games to fit in chat.)
- */
+/** The chat messages around a vote, in everybody's own language: the clickable invitation and the result. */
 public final class ClickableVoteMessage {
 
-    private ClickableVoteMessage() {}
+    private static final String LINE = "§6━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
 
-    /**
-     * Sends a clickable chat banner that opens the vote GUI when clicked.
-     */
-    public static void sendGuiPrompt(int totalOptions, int seconds) {
-        String line = "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━";
+    private ClickableVoteMessage() { }
 
-        Component msg = Component.text()
-                .append(Component.text(line + "\n", NamedTextColor.GOLD))
-                .append(Component.text("  🗳  ", NamedTextColor.WHITE))
-                .append(Component.text("Stem op de volgende game!\n",
-                        NamedTextColor.YELLOW, TextDecoration.BOLD))
-                .append(Component.text(line + "\n", NamedTextColor.GOLD))
-                .append(Component.text("  ", NamedTextColor.WHITE))
-                .append(Component.text("[ KLIK OM TE STEMMEN ]",
-                        NamedTextColor.AQUA, TextDecoration.BOLD)
-                        .clickEvent(ClickEvent.runCommand("/kmcvote open"))
-                        .hoverEvent(HoverEvent.showText(Component.text(
-                                "Klik om het stem-menu te openen",
-                                NamedTextColor.YELLOW))))
-                .append(Component.text("\n  " + totalOptions + " games beschikbaar  •  "
-                                + seconds + " seconden",
-                        NamedTextColor.GRAY))
-                .append(Component.text("\n" + line, NamedTextColor.GOLD))
-                .build();
-
+    public static void sendGuiPrompt(KMCCore plugin, int options, int seconds) {
+        var lm = plugin.getLanguageManager();
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendMessage(Component.empty());
-            p.sendMessage(msg);
-            p.sendMessage(Component.empty());
+            String text = "\n" + LINE + "\n  " + lm.tr(p, "vote.prompt.title") + "\n  " + lm.tr(p, "vote.prompt.click")
+                    + "\n  " + lm.tr(p, "vote.prompt.info", options, seconds) + "\n" + LINE;
+            p.sendMessage(LegacyComponentSerializer.legacySection().deserialize(text).clickEvent(ClickEvent.runCommand("/kmcvote open")));
         }
     }
 
-    /** Vote result — shown after voting closes. A hidden surprise game is announced as "???". */
-    public static void sendResult(KMCGame game, int voteCount, boolean hidden) {
-        if (hidden) {
-            Component msg = Component.text()
-                    .append(Component.text("✔ ", NamedTextColor.GREEN, TextDecoration.BOLD))
-                    .append(Component.text("Volgende game: ", NamedTextColor.YELLOW))
-                    .append(Component.text("??? VERRASSINGSGAME", NamedTextColor.LIGHT_PURPLE, TextDecoration.BOLD))
-                    .append(Component.text(" (" + voteCount + " stemmen)", NamedTextColor.GRAY))
-                    .build();
-            for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(msg);
-            return;
+    /** @param hidden a surprise game is announced as "???" */
+    public static void sendResult(KMCCore plugin, KMCGame game, int votes, int total, boolean tie, boolean hidden) {
+        var lm = plugin.getLanguageManager();
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            String name = hidden ? lm.tr(p, "vote.menu.surprise") : game.getDisplayName();
+            p.sendMessage(lm.tr(p, total == 0 ? "vote.result-none" : tie ? "vote.result-tie" : "vote.result", name, votes, total));
         }
-        sendResult(game, voteCount);
-    }
-
-    /** Vote result — shown after voting closes. */
-    public static void sendResult(KMCGame game, int voteCount) {
-        Component msg = Component.text()
-                .append(Component.text("✔ ", NamedTextColor.GREEN, TextDecoration.BOLD))
-                .append(Component.text("Volgende game: ", NamedTextColor.YELLOW))
-                .append(Component.text(game.getDisplayName(),
-                        NamedTextColor.GOLD, TextDecoration.BOLD))
-                .append(Component.text(" (" + voteCount + " stemmen)", NamedTextColor.GRAY))
-                .build();
-
-        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(msg);
     }
 }

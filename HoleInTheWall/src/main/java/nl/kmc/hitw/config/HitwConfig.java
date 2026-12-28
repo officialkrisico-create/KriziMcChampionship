@@ -40,6 +40,16 @@ public final class HitwConfig {
     /** Names of the 8 sides a wall can come from (see WallSideNames: index 0 = east, 45° steps clockwise). */
     public List<String> sideNames = new ArrayList<>();
 
+    // shrinking platform
+    public boolean shrinkEnabled;
+    public int shrinkStep, shrinkMinRadius;
+    public double shrinkFirst, shrinkInterval, shrinkWarning;
+
+    // difficulty over the rounds, and the fairness check
+    public double roundHeadStart, speedPerRound, easyFadeSeconds, easyMinWeight;
+    public boolean fairness;
+    public double reactionSeconds, slowestPace;
+
     // collision
     public double playerRadius;
     public double tolerance;
@@ -96,6 +106,21 @@ public final class HitwConfig {
             sideNames.clear();
             sideNames.addAll(nl.kmc.hitw.wall.WallSideNames.DEFAULT);
         }
+
+        shrinkEnabled   = cfg.getBoolean("shrink.enabled", true);
+        shrinkStep      = Math.max(1, cfg.getInt("shrink.step-blocks", 2));
+        shrinkMinRadius = cfg.getInt("shrink.min-radius", 9);
+        shrinkFirst     = cfg.getDouble("shrink.first-after-seconds", 25);
+        shrinkInterval  = cfg.getDouble("shrink.interval-seconds", 15);
+        shrinkWarning   = cfg.getDouble("shrink.warning-seconds", 4);
+
+        roundHeadStart  = Math.max(0, cfg.getDouble("difficulty.round-head-start-seconds", 8));
+        speedPerRound   = Math.max(0, cfg.getDouble("difficulty.speed-per-round", 0.5));
+        easyFadeSeconds = Math.max(1, cfg.getDouble("difficulty.easy-fade-seconds", 60));
+        easyMinWeight   = Math.max(0, Math.min(1, cfg.getDouble("difficulty.easy-min-weight", 0.25)));
+        fairness        = cfg.getBoolean("fairness.enabled", true);
+        reactionSeconds = Math.max(0, cfg.getDouble("fairness.reaction-seconds", 0.5));
+        slowestPace     = Math.max(0.1, Math.min(1, cfg.getDouble("fairness.slowest-pace", 0.25)));
 
         playerRadius = cfg.getDouble("collision.player-radius", 0.3);
         tolerance    = cfg.getDouble("collision.tolerance", 0.05);

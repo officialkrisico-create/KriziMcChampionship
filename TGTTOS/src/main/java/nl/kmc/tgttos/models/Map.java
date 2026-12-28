@@ -31,6 +31,8 @@ public class Map {
     private final Location finishPos1;
     private final Location finishPos2;
     private final int      voidYLevel;
+    private List<String>   twists;      // null = the ones of config.yml
+    private List<String>   variants;
 
     public Map(String id, String displayName, World world,
                List<Location> startSpawns,
@@ -63,6 +65,11 @@ public class Map {
     public int      getVoidYLevel()  { return voidYLevel; }
     public boolean  hasVoidFloor()   { return voidYLevel != NO_VOID; }
 
+    /** The twists / variants this map may roll; null = the general list in config.yml, empty = never one. */
+    public List<String> getTwists()   { return twists; }
+    public List<String> getVariants() { return variants; }
+    public Map withRules(List<String> twists, List<String> variants) { this.twists = twists; this.variants = variants; return this; }
+
     /** True once the player has fallen below this map's configured void floor. */
     public boolean isBelowVoid(Location loc) {
         return hasVoidFloor() && loc != null && loc.getY() < voidYLevel;
@@ -83,6 +90,24 @@ public class Map {
             }
         }
         return -1;
+    }
+
+    /** The furthest checkpoint touched on the way from one place to the other, or -1. */
+    public int checkpointCrossed(Location from, Location to) {
+        double[] a = {from.getX(), from.getY(), from.getZ()}, b = {to.getX(), to.getY(), to.getZ()};
+        for (int i = checkpoints.size() - 1; i >= 0; i--) {
+            Location cp = checkpoints.get(i);
+            if (cp.getWorld() == to.getWorld() && Crossing.distance(a, b, new double[]{cp.getX(), cp.getY(), cp.getZ()}) <= CHECKPOINT_RADIUS) return i;
+        }
+        return -1;
+    }
+
+    /** Where on the way from one place to the other the finish is entered (0..1), or -1. */
+    public double finishCrossed(Location from, Location to) {
+        if (finishPos1 == null || finishPos2 == null || to.getWorld() != finishPos1.getWorld()) return -1;
+        double[] min = {Math.min(finishPos1.getX(), finishPos2.getX()), Math.min(finishPos1.getY(), finishPos2.getY()), Math.min(finishPos1.getZ(), finishPos2.getZ())};
+        double[] max = {Math.max(finishPos1.getX(), finishPos2.getX()) + 1, Math.max(finishPos1.getY(), finishPos2.getY()) + 1, Math.max(finishPos1.getZ(), finishPos2.getZ()) + 1};
+        return Crossing.enters(new double[]{from.getX(), from.getY(), from.getZ()}, new double[]{to.getX(), to.getY(), to.getZ()}, min, max);
     }
 
     /** Best known respawn point for a runner currently at checkpoint index (-1 = none reached). */

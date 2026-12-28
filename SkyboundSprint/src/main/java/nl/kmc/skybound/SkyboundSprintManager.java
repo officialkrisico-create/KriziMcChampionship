@@ -42,6 +42,10 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
     private List<Progress> ranking = List.of();
     private long durationTicks;
     private NamespacedKey backKey;
+    static final int TICKS = STEP;
+    /** Where everybody was one step ago, and until when an obstacle leaves somebody alone. */
+    private final Map<UUID, double[]> lastAt = new HashMap<>();
+    private final Map<UUID, Long> safeUntil = new HashMap<>();
 
     public SkyboundSprintManager(SkyboundSprintPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
         super(plugin, reg, stats, arena);
@@ -82,7 +86,10 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         hintAt.clear();
         returnReady.clear();
         splitStart.clear();
+        lastAt.clear();
+        safeUntil.clear();
         ranking = List.of();
+        if (course.world != null && !course.obstacles.all().isEmpty()) { course.obstacles.show(course.world); course.obstacles.tick(0); }
         for (UUID id : players) progress.put(id, new Progress(id));
         durationTicks = gamePlugin.getConfig().getInt("game.max-seconds", 600) * 20L;
     }
@@ -109,13 +116,16 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
     @Override
     protected void playTick() {
         int total = course.checkpoints.size();
+        course.obstacles.tick(ticks);
         for (UUID id : players) {
             Progress pr = progress.get(id);
-            if (pr == null || pr.finished() || !isActive(id)) continue;
+            if (pr == null || pr.finished() || !isActive(id)) { lastAt.remove(id); continue; }
             Player p = Bukkit.getPlayer(id);
             Location l = p.getLocation();
 
             if (l.getY() < course.voidY) { fall(p, pr); continue; }
+
+            obstacles(p, l);
 
             // launch pads: the block under the feet
             if (!course.padAt.isEmpty()) {
@@ -153,10 +163,27 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         if (allDone || ticks >= durationTicks) end();
     }
 
+    /** Pushes a runner who was touched by an obstacle since the last step; both movements are followed all the way. */
+    private void obstacles(Player p, Location l) {
+        UUID id = p.getUniqueId();
+        double[] now = {l.getX(), l.getY(), l.getZ()}, was = lastAt.put(id, now);
+        if (course.obstacles.all().isEmpty() || safeUntil.getOrDefault(id, 0L) > ticks) return;
+        if (was == null || Math.abs(was[0] - now[0]) + Math.abs(was[1] - now[1]) + Math.abs(was[2] - now[2]) > 8) was = now;      // just teleported
+        for (Obstacle o : course.obstacles.all()) {
+            Obstacle.Push push = o.hit(ticks - STEP, ticks, was, now);
+            if (push == null) continue;
+            safeUntil.put(id, ticks + 12);
+            p.setVelocity(new Vector(push.x(), push.y(), push.z()));
+            p.playSound(l, Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 1f, 0.8f);
+            p.getWorld().spawnParticle(Particle.CRIT, l.clone().add(0, 1, 0), 12, 0.3, 0.4, 0.3, 0.1);
+            return;
+        }
+    }
+
     private void refreshRanking() { ranking = RaceLogic.rank(new ArrayList<>(progress.values())); }
 
     private int placeOf(UUID id) {
-        for (int i = 0; i < ranking.size(); i++) if (ranking.get(i).id.equals(id)) return i + 1;
+        for (int i = 0; i < ranking.size(); i++) if (ranking.get(i).id.equals(id)) return RaceLogic.place(ranking, i);
         return ranking.size() + 1;
     }
 
@@ -271,6 +298,8 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         p.setVelocity(new Vector(0, 0, 0));
         GamePlayerUtil.safeTeleport(p, to);
         int respawnDelay = gamePlugin.getConfig().getInt("penalty.respawn-freeze-ticks", 30);
+        lastAt.remove(p.getUniqueId());
+        safeUntil.put(p.getUniqueId(), ticks + respawnDelay + 20);
         if (respawnDelay > 0) GamePlayerUtil.freezePlayer(p, respawnDelay);
     }
 
@@ -361,7 +390,7 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
             place++;
             order.add(pr.id);
             if (!pr.finished()) continue;              // no placement points without a finish
-            award("place:" + pr.id, pr.id, RaceLogic.placementPoints(place, first, step), PointAward.Reason.PLACEMENT, "placement");
+            award("place:" + pr.id, pr.id, RaceLogic.placementPoints(RaceLogic.place(ranking, place - 1), first, step), PointAward.Reason.PLACEMENT, "placement");
         }
         awardTeamPlacements(book.rankTeams(activeTeams()));
 
@@ -383,6 +412,9 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
 
     @Override
     protected void cleanupGame() {
+        if (course != null) course.obstacles.clear();
+        lastAt.clear();
+        safeUntil.clear();
         progress.clear();
         padReady.clear();
         hintAt.clear();

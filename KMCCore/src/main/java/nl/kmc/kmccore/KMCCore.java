@@ -266,7 +266,7 @@ public final class KMCCore extends JavaPlugin {
 
     /** Opens the camera setup menu of one game ({@code /<game> cam}). */
     public void openGameCamera(org.bukkit.entity.Player admin, String gameId, String gameName) {
-        new nl.kmc.kmccore.gui.GameCameraGui(this, gameId, gameName, admin).open(admin);
+        nl.kmc.kmccore.lang.Texts.as(admin, () -> new nl.kmc.kmccore.gui.GameCameraGui(this, gameId, gameName, admin).open(admin));
     }
 
     @Override
@@ -299,6 +299,7 @@ public final class KMCCore extends JavaPlugin {
 
     private void registerCommands() {
         setCmd("kmcteam",        new TeamCommand(this));
+        setCmd("kmcregister",    new nl.kmc.kmccore.commands.RegisterCommand(this));
         setCmd("kmcstats",       new StatsCommand(this));
         var tournamentCommand = new TournamentCommand(this);
         var automationCommand = new AutomationCommand(this);
@@ -333,7 +334,7 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmcarena",       new ArenaCommand(this));
         setCmd("kmclobby",       new LobbyCommand(this));
         setCmd("kmcrandomteams", new RandomTeamsCommand(this));
-        setCmd("kmchof",         new GuiCommands.HofCommand(this));
+        setCmd("kmchof",         new nl.kmc.kmccore.commands.HofCommand(this));
 
         setCmd("kmcprefs",    new AdminCommands.PreferencesCommand(this));
         setCmd("kmchealth",   new AdminCommands.HealthCommand(this));
@@ -371,9 +372,13 @@ public final class KMCCore extends JavaPlugin {
             getLogger().warning("Command '" + name + "' not found in plugin.yml!");
             return;
         }
-        cmd.setExecutor((org.bukkit.command.CommandExecutor) executor);
-        if (executor instanceof org.bukkit.command.TabCompleter tc)
-            cmd.setTabCompleter(tc);
+        var run = (org.bukkit.command.CommandExecutor) executor;
+        cmd.setExecutor((sender, c, label, args) -> {                    // the menus it opens speak the language of the sender
+            boolean[] ok = {true};
+            nl.kmc.kmccore.lang.Texts.as(sender, () -> ok[0] = run.onCommand(sender, c, label, args));
+            return ok[0];
+        });
+        cmd.setTabCompleter(nl.kmc.kmccore.commands.Completions.of(this, name, executor));
     }
 
     // ====================================================================
@@ -385,8 +390,6 @@ public final class KMCCore extends JavaPlugin {
         pm.registerEvents(new PlayerJoinQuitListener(this),  this);
         pm.registerEvents(new ChatListener(this),            this);
         pm.registerEvents(new PlayerKillListener(this),      this);
-        pm.registerEvents(new VoteListener(this),            this);
-        pm.registerEvents(infraModule.getVoteGuiListener(),  this);
         pm.registerEvents(new LobbyProtectionListener(this), this);
         pm.registerEvents(new DeathListener(this),           this);
         pm.registerEvents(new GlobalPvPListener(this),       this);
@@ -426,6 +429,7 @@ public final class KMCCore extends JavaPlugin {
     // ====================================================================
 
     // Core
+    public nl.kmc.kmccore.teams.Registrations getRegistrations() { return coreModule.getRegistrations(); }
     public DatabaseManager   getDatabaseManager()   { return coreModule.getDatabaseManager(); }
     public TeamManager       getTeamManager()       { return coreModule.getTeamManager(); }
     public PlayerDataManager getPlayerDataManager() { return coreModule.getPlayerDataManager(); }
@@ -444,7 +448,6 @@ public final class KMCCore extends JavaPlugin {
     public NPCManager        getNpcManager()        { return infraModule.getNpcManager(); }
     public HallOfFameManager getHallOfFameManager() { return infraModule.getHallOfFameManager(); }
     public AutomationManager getAutomationManager() { return infraModule.getAutomationManager(); }
-    public VoteGuiListener   getVoteGuiListener()   { return infraModule.getVoteGuiListener(); }
 
     // Megapatch
     public DiscordWebhook            getDiscordHook()        { return megapatchModule.getDiscordHook(); }

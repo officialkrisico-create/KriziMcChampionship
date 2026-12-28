@@ -32,9 +32,7 @@ public class GameManager {
     private final Set<String> playedGamesThisTournament = new LinkedHashSet<>();
 
     // Vote state
-    private boolean          votingActive;
-    private List<KMCGame>    voteOptions;
-    private Map<UUID, String> votes;
+    private nl.kmc.kmccore.voting.VoteBox vote;
 
     private final Random random = new Random();
 
@@ -116,6 +114,7 @@ public class GameManager {
         nextGame   = null;
         playedGamesThisTournament.add(gameId);
         save();
+        plugin.getPointsManager().forgetPaid();                 // also for a rerun of the same game
         try {
             plugin.getPointsLedger().beginGame(gameId, plugin.getTournamentManager().getCurrentRound());
         } catch (Throwable t) { plugin.getLogger().warning("[KMC] ledger.beginGame failed: " + t); }
@@ -329,11 +328,6 @@ public class GameManager {
     // VOTING — a handful of random games per choice moment, every game for the last one
     // ----------------------------------------------------------------
 
-    /** The team that picks in this vote (the others do not vote), or null when everybody votes. */
-    private String votePickerTeam;
-
-    public String getVotePickerTeam() { return votePickerTeam; }
-
     public void startVote() { startVote(false); }
 
     /**
@@ -342,23 +336,21 @@ public class GameManager {
      * {@code games.weakest-team-picks-rounds} only the team at the bottom of the standings votes.
      */
     public void startVote(boolean lastChoice) {
-        if (votingActive) return;
+        if (isVotingActive()) return;
 
         int durationSecs = plugin.getConfig().getInt("games.voting-duration", 30);
 
         List<KMCGame> pool = new ArrayList<>(getAvailableGames());
         if (pool.isEmpty()) pool = getEnabledGames();
-        voteOptions = VotePlan.options(pool, plugin.getConfig().getInt("games.voting-options", 5), lastChoice, random);
+        List<KMCGame> offered = VotePlan.options(pool, plugin.getConfig().getInt("games.voting-options", 5), lastChoice, random);
+        String votePickerTeam = pickerTeam();
+        vote = new nl.kmc.kmccore.voting.VoteBox(offered.stream().map(KMCGame::getId).toList(), votePickerTeam,
+                plugin.getConfig().getBoolean("games.voting-allow-change", true));
 
-        votes        = new HashMap<>();
-        votingActive = true;
-
-        votePickerTeam = pickerTeam();
         if (votePickerTeam == null) {
             // Send clickable chat prompt — clicking opens the GUI via /kmcvote
-            ClickableVoteMessage.sendGuiPrompt(voteOptions.size(), durationSecs);
-            // Auto-open the GUI for everyone online
-            for (Player p : Bukkit.getOnlinePlayers()) plugin.getVoteGuiListener().openVoteGui(p);
+            ClickableVoteMessage.sendGuiPrompt(plugin, offered.size(), durationSecs);
+            for (Player p : Bukkit.getOnlinePlayers()) openVoteGui(p);
             return;
         }
         var picker = plugin.getTeamManager().getTeam(votePickerTeam);
@@ -370,7 +362,7 @@ public class GameManager {
             p.sendMessage(lm.tr(p, "vote.team-picks", name));
             if (picks) {
                 p.sendMessage(lm.tr(p, "vote.team-picks-you"));
-                plugin.getVoteGuiListener().openVoteGui(p);
+                openVoteGui(p);
             }
         }
     }
@@ -390,56 +382,69 @@ public class GameManager {
         return VotePlan.weakestOnlineTeam(standings, online);
     }
 
-    public boolean castVote(Player player, int option) {
-        if (!votingActive) { player.sendMessage(MessageUtil.get("vote.not-active")); return false; }
-        if (votePickerTeam != null) {
-            var mine = plugin.getTeamManager().getTeamByPlayer(player.getUniqueId());
-            if (mine == null || !mine.getId().equals(votePickerTeam)) {
-                var picker = plugin.getTeamManager().getTeam(votePickerTeam);
-                player.sendMessage(plugin.getLanguageManager().tr(player, "vote.not-your-turn",
-                        picker != null ? picker.getColor() + picker.getDisplayName() : votePickerTeam));
-                return false;
+    /** The running vote, or null when there never was one. */
+    public nl.kmc.kmccore.voting.VoteBox getVote() { return vote; }
+
+    public void openVoteGui(Player p) {
+        if (isVotingActive()) new nl.kmc.kmccore.voting.VoteGui(plugin, p, vote.options().size()).open(p);
+    }
+
+    /** Votes for the option with this number (1 = the first in the menu). */
+    public boolean castVote(Player player, int option) { return castVote(player, vote != null ? vote.option(option) : null); }
+
+    /** The one place a vote comes in, from the menu or the command. @return true when the vote stands */
+    public boolean castVote(Player player, String gameId) {
+        var lm = plugin.getLanguageManager();
+        if (!isVotingActive()) { player.sendMessage(lm.tr(player, "vote.not-active")); return false; }
+        var team = plugin.getTeamManager().getTeamByPlayer(player.getUniqueId());
+        var result = vote.cast(player.getUniqueId(), team != null ? team.getId() : null, gameId);
+        String name = gameId == null ? "" : isSurpriseHidden(gameId) ? "§d???" : games.containsKey(gameId) ? games.get(gameId).getDisplayName() : gameId;
+        switch (result) {
+            case OK, CHANGED -> {
+                player.sendMessage(lm.tr(player, result == nl.kmc.kmccore.voting.VoteBox.Result.OK ? "vote.confirm" : "vote.changed", name));
+                player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
+                nl.kmc.kmccore.voting.VoteGui.refreshAll();
+                return true;
             }
+            case SAME -> { player.sendMessage(lm.tr(player, "vote.same", name)); return true; }
+            case ALREADY -> player.sendMessage(lm.tr(player, "vote.already-voted"));
+            case NOT_YOUR_TURN -> {
+                var picker = plugin.getTeamManager().getTeam(vote.pickerTeam());
+                player.sendMessage(lm.tr(player, "vote.not-your-turn", picker != null ? picker.getColor() + picker.getDisplayName() : vote.pickerTeam()));
+            }
+            case INVALID -> player.sendMessage(lm.tr(player, "vote.invalid", vote.options().size()));
+            case CLOSED -> player.sendMessage(lm.tr(player, "vote.not-active"));
         }
-        if (option < 1 || option > voteOptions.size()) {
-            player.sendMessage(MessageUtil.color("&cOngeldige optie.")); return false;
+        return false;
+    }
+
+    /** True when everybody who may vote has done so: the countdown does not have to run out. */
+    public boolean everybodyVoted() {
+        if (!isVotingActive()) return false;
+        int may = 0;
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            var team = plugin.getTeamManager().getTeamByPlayer(p.getUniqueId());
+            if (team == null || !vote.mayVote(team.getId())) continue;             // somebody who only watches does not hold up the vote
+            if (vote.voteOf(p.getUniqueId()) == null) return false;
+            may++;
         }
-        if (votes.containsKey(player.getUniqueId())) {
-            player.sendMessage(MessageUtil.get("vote.already-voted")); return false;
-        }
-        String gameId = voteOptions.get(option - 1).getId();
-        votes.put(player.getUniqueId(), gameId);
-        // Per-player language: confirmation is shown in the voter's chosen language.
-        player.sendMessage(plugin.getLanguageManager().tr(player, "vote.confirm",
-                isSurpriseHidden(gameId) ? "§d???" : voteOptions.get(option - 1).getDisplayName()));
-        return true;
+        return may > 0;
     }
 
     public void endVote() {
-        if (!votingActive) return;
-        votingActive = false;
-        votePickerTeam = null;
-
-        Map<String, Integer> tally = new HashMap<>();
-        for (String gameId : votes.values()) tally.merge(gameId, 1, Integer::sum);
-
-        String winnerId = tally.entrySet().stream()
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey).orElse(null);
+        if (!isVotingActive()) return;
+        boolean tie = vote.leaders().size() > 1;
+        String winnerId = vote.close(random);
         if (winnerId == null) {
             KMCGame rng = randomNextGame();
             if (rng != null) winnerId = rng.getId();
         }
-        if (winnerId != null) {
+        if (winnerId != null && games.containsKey(winnerId)) {
             KMCGame winner = games.get(winnerId);
             nextGame = winner;
-            ClickableVoteMessage.sendResult(winner, tally.getOrDefault(winnerId, 0), isSurpriseHidden(winner.getId()));
+            ClickableVoteMessage.sendResult(plugin, winner, vote.count(winnerId), vote.total(), tie, isSurpriseHidden(winnerId));
         }
-
-        // Close any open vote GUIs
-        for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getOpenInventory().getTitle().contains("Stem")) p.closeInventory();
-        }
+        nl.kmc.kmccore.voting.VoteGui.closeAll();
     }
 
     public void resetPlayedGames() {
@@ -462,17 +467,10 @@ public class GameManager {
         save();
     }
 
-    /** Current number of votes cast for a game (0 if no vote active). */
-    public int getVoteCount(String gameId) {
-        if (votes == null || gameId == null) return 0;
-        return (int) votes.values().stream().filter(gameId::equals).count();
-    }
-
     // ---- Getters ---------------------------------------------------
     public KMCGame getActiveGame()                      { return activeGame; }
     public KMCGame getNextGame()                        { return nextGame; }
-    public boolean isVotingActive()                     { return votingActive; }
-    public List<KMCGame> getVoteOptions()               { return voteOptions != null ? voteOptions : new ArrayList<>(); }
+    public boolean isVotingActive()                     { return vote != null && vote.isOpen(); }
     /** Every game the server can play (listed in config.yml and with its plugin loaded). */
     public List<KMCGame> getAllGames() {
         return installedOnly(games.values(), id -> nl.kmc.kmccore.host.HostValues.registration(id).isPresent());

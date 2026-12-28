@@ -15,7 +15,7 @@ public final class Wall {
     public final int id;
     public final WallShape shape;
     public final WallSpec spec;
-    /** Wall type multiplier × pattern multiplier. */
+    /** Wall type multiplier × pattern multiplier × pace (below 1 when somebody needs more time to reach the opening). */
     public final double speedFactor;
     /** Swing around the arena centre, radians per second. */
     public final double omega;
@@ -31,11 +31,11 @@ public final class Wall {
     /** The entities drawing this wall (one per solid rectangle, same order as {@link WallShape#solids()}). */
     public List<BlockDisplay> displaysMutable() { return displays; }
 
-    public Wall(int id, WallShape shape, WallSpec spec, double startS) {
+    public Wall(int id, WallShape shape, WallSpec spec, double startS, double pace) {
         this.id = id;
         this.shape = shape;
         this.spec = spec;
-        this.speedFactor = shape.speedMult() * spec.speedMult();
+        this.speedFactor = shape.speedMult() * spec.speedMult() * pace;
         this.omega = spec.rotationRadPerSec();
         this.s = this.prevS = startS;
         this.alpha = this.prevAlpha = spec.angleRad();

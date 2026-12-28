@@ -145,13 +145,15 @@ public class DatabaseManager {
     public void saveTeam(KMCTeam team) {
         String id = team.getId(), name = team.getDisplayName(), color = team.getColor().name(), tag = team.getTagColor().name();
         int points = team.getPoints(), wins = team.getWins();
+        String captain = team.getCaptain() != null ? team.getCaptain().toString() : null;
         db.write("team " + id, c -> {
             try (PreparedStatement ps = c.prepareStatement("""
-                    INSERT INTO teams (id, display_name, color, tag_color, points, wins)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO teams (id, display_name, color, tag_color, points, wins, captain)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(id) DO UPDATE SET
                         display_name=excluded.display_name, color=excluded.color,
-                        tag_color=excluded.tag_color, points=excluded.points, wins=excluded.wins""")) {
+                        tag_color=excluded.tag_color, points=excluded.points, wins=excluded.wins, captain=excluded.captain""")) {
+                ps.setString(7, captain);
                 ps.setString(1, id);
                 ps.setString(2, name);
                 ps.setString(3, color);
@@ -170,6 +172,51 @@ public class DatabaseManager {
             update(c, "DELETE FROM teams WHERE id = ?", teamId);
             update(c, "UPDATE players SET team_id = NULL WHERE team_id = ?", teamId);
         });
+    }
+
+    // ----------------------------------------------------------------
+    // Registrations
+    // ----------------------------------------------------------------
+
+    public Map<UUID, String> loadRegistrations() {
+        return db.read("the registrations", c -> {
+            Map<UUID, String> map = new LinkedHashMap<>();
+            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT uuid, name FROM registrations ORDER BY registered_at, rowid")) {
+                while (rs.next()) map.put(UUID.fromString(rs.getString(1)), rs.getString(2));
+            }
+            return map;
+        }, new LinkedHashMap<>());
+    }
+
+    public void saveRegistration(UUID id, String name) {
+        long now = System.currentTimeMillis();
+        db.write("the registration of " + name, c -> {
+            try (PreparedStatement ps = c.prepareStatement("INSERT OR IGNORE INTO registrations (uuid, name, registered_at) VALUES (?, ?, ?)")) {
+                ps.setString(1, id.toString());
+                ps.setString(2, name);
+                ps.setLong(3, now);
+                ps.executeUpdate();
+            }
+        });
+    }
+
+    /** @param id null = all of them */
+    public void deleteRegistration(UUID id) {
+        db.write("the registrations", c -> {
+            if (id == null) update(c, "DELETE FROM registrations");
+            else update(c, "DELETE FROM registrations WHERE uuid = ?", id.toString());
+        });
+    }
+
+    /** Who was made captain, per team id: set on the teams once their members are known. */
+    public Map<String, UUID> loadCaptains() {
+        return db.read("the team captains", c -> {
+            Map<String, UUID> map = new LinkedHashMap<>();
+            try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT id, captain FROM teams WHERE captain IS NOT NULL")) {
+                while (rs.next()) map.put(rs.getString(1), UUID.fromString(rs.getString(2)));
+            }
+            return map;
+        }, new LinkedHashMap<>());
     }
 
     public Map<String, KMCTeam> loadAllTeams() {

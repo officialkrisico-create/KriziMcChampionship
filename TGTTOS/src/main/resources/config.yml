@@ -46,6 +46,19 @@ game:
   twist-chance: 0.3
   twists: [speed, leap, feather, dark, heavy]
 
+  # Variants: another way to play a map. With this chance one from the list:
+  #   backstep  a fall takes you back to the checkpoint BEFORE your last one (maps with 2 or more checkpoints)
+  #   shove     racers can push each other (not in the first 5 seconds)
+  #   golden    double map points
+  #   strict    every checkpoint has to be touched before the finish counts
+  # A map can have its own lists: /tgttos editmap <id> variants shove,golden  and  /tgttos editmap <id> twists none
+  variant-chance: 0.35
+  variants: [backstep, shove, golden, strict]
+  shove-strength: 0.55
+
+  # true = on EVERY map all checkpoints have to be touched before the finish counts.
+  require-checkpoints: false
+
   # Whoever is currently furthest from the finish gets a brief Speed II,
   # recalculated every second (never sticks to someone who caught up).
   # Only kicks in with 3+ players still racing. Set to false to disable.

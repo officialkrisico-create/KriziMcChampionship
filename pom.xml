@@ -50,6 +50,8 @@
         <module>DungeonDraft</module>
         <module>ZoneZero</module>
         <module>Bomberman</module>
+        <module>PyroEngine</module>
+        <module>PyroPanic</module>
     </modules>
 
     <!-- ================================================== -->

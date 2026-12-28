@@ -203,6 +203,7 @@ public class KMCApi {
         pd.incrementGamesPlayed();
         if (won) pd.addWin(gameId);
         else     pd.resetStreak();
+        plugin.getDatabaseManager().savePlayer(pd);           // a restart right after the game keeps it
     }
 
     // ----------------------------------------------------------------

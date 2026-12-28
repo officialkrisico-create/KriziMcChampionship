@@ -150,6 +150,8 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
 
     private final class V1GameApi implements GameApi {
         private String scoreboardOwner;
+        private record Mvp(String gameId, UUID player, String name) { }
+        private Mvp lastMvp;                                   // reported just before the end of the game
 
         @Override public boolean acquireScoreboard(String gameId) {
             // Delegate to the lobby KMCApi so the lobby scoreboard + leaderboard
@@ -165,6 +167,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         }
         @Override public void recordGameMvp(java.util.UUID mvp, String name, String gameId) {
             if (mvp == null) return;
+            lastMvp = new Mvp(gameId, mvp, name);
             if (!nl.kmc.core.DryRun.active()) plugin.getTournamentDataStore().recordGameMvp(mvp, name);
             var team = plugin.getTeamManager().getTeamByPlayer(mvp);
             String teamPart = team != null ? " §7(" + team.getColor() + team.getDisplayName() + "§7)" : "";
@@ -198,7 +201,15 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         }
 
         @Override
+        public void recordKill(UUID killer, UUID victim, String gameId) { plugin.getPointsManager().recordKill(killer, victim, gameId); }
+
+        @Override
         public void announceElimination(UUID victim, UUID killer, String gameId) {
+            if (killer != null) recordKill(killer, victim, gameId);
+            org.bukkit.entity.Player out = org.bukkit.Bukkit.getPlayer(victim);
+            if (out != null && !nl.kmc.core.DryRun.active())
+                new nl.kmc.core.event.PlayerEliminatedEvent(out, toKMCPlayer(plugin.getPlayerDataManager().getOrCreate(victim, out.getName())),
+                        gameId, 0, 0).callEvent();
             try { plugin.getCamService().killCam(victim, killer, gameId); } catch (Throwable ignored) { }
             try { plugin.getKillFeed().onElimination(victim, killer, gameId); } catch (Throwable ignored) { }
         }
@@ -259,6 +270,11 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
 
         @Override public void signalGameEnd(String gameId, String winnerDescription) {
             releaseScoreboard(gameId);
+            Mvp mvp = lastMvp != null && lastMvp.gameId().equals(gameId) ? lastMvp : null;
+            lastMvp = null;
+            plugin.getServices().get(nl.kmc.core.service.GameRegistryService.class).get(gameId).ifPresent(reg ->
+                    new nl.kmc.core.event.GameEndEvent(reg, mvp != null ? mvp.player() : null, mvp != null ? mvp.name() : null,
+                            winnerDescription, plugin.getTournamentManager().getCurrentRound()).callEvent());
             try { if (plugin.getDirector() != null) plugin.getDirector().onGameSignalEnd(gameId, winnerDescription); }
             catch (Throwable t) { plugin.getLogger().warning("[KMC] director end-hook failed: " + t); }
         }
@@ -267,6 +283,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         public void recordGameParticipation(UUID playerUuid, String playerName, String gameId, boolean won) {
             if (nl.kmc.core.DryRun.active()) return;
             plugin.getApi().recordGameParticipation(playerUuid, playerName, gameId, won);
+            if (plugin.getAchievementServiceV2() != null) plugin.getAchievementServiceV2().onGamePlayed(playerUuid, gameId, won);
         }
 
         @Override public Optional<GameRegistration> getActiveGame() { return Optional.empty(); }

@@ -71,7 +71,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
         }
 
         @Override protected List<String> problems() { return SkyboundSprintPlugin.this.problems(); }
-        @Override protected List<String> extraSubs() { return List.of("finish", "checkpoint", "shortcut", "bonus", "pad", "voidy", "info"); }
+        @Override protected List<String> extraSubs() { return List.of("finish", "checkpoint", "shortcut", "bonus", "pad", "obstacle", "voidy", "info"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
@@ -80,9 +80,15 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                     case "checkpoint": return List.of("add", "remove", "respawn", "list");
                     case "shortcut", "bonus": return List.of("add", "remove", "list");
                     case "pad": return List.of("add", "remove", "list");
+                    case "obstacle": return List.of("add", "set", "remove", "list");
                     case "voidy": return List.of("clear");
                     default: return List.of();
                 }
+            }
+            if (sub.equals("obstacle")) {
+                if (a.length == 3) return a[1].equalsIgnoreCase("add") ? List.of("sweeper", "slider", "blink") : obstacleIds();
+                if (a.length == 4 && a[1].equalsIgnoreCase("set")) return ObstacleField.KEYS;
+                return List.of();
             }
             if (a.length == 3 && a[1].equalsIgnoreCase("remove")) {
                 return switch (sub) {
@@ -94,6 +100,11 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                 };
             }
             return List.of();
+        }
+
+        private List<String> obstacleIds() {
+            ConfigurationSection s = getConfig().getConfigurationSection("arena.obstacles");
+            return s == null ? List.of() : new ArrayList<>(s.getKeys(false));
         }
 
         private List<String> padIds() {
@@ -116,6 +127,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                 case "shortcut" -> zone(s, "shortcuts", act, a, label);
                 case "bonus" -> zone(s, "bonuses", act, a, label);
                 case "pad" -> pad(s, act, a, label);
+                case "obstacle" -> obstacle(s, act, a, label);
                 case "voidy" -> {
                     if (act.equals("clear")) { getConfig().set("arena.void-y", null); saveConfig(); ok(s, "Void-niveau wordt automatisch bepaald."); return true; }
                     double y;
@@ -130,7 +142,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                 case "info" -> {
                     SprintCourse c = SprintCourse.load(arena, getConfig());
                     s.sendMessage("§6Skybound Sprint §7— checkpoints: §f" + c.checkpoints.size() + " §7| shortcuts: §f" + c.shortcuts.size()
-                            + " §7| bonussen: §f" + c.bonuses.size() + " §7| launch pads: §f" + c.pads.size() + " §7| void-Y: §f" + c.voidY);
+                            + " §7| bonussen: §f" + c.bonuses.size() + " §7| launch pads: §f" + c.pads.size() + " §7| obstakels: §f" + c.obstacles.all().size() + " §7| void-Y: §f" + c.voidY);
                 }
                 default -> { return false; }
             }
@@ -203,6 +215,55 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                     var zs = arena.regions(path);
                     if (zs.isEmpty()) s.sendMessage("§7Geen zones.");
                     zs.forEach((id, r) -> s.sendMessage("§7- §f" + id + " §8(" + getConfig().getInt("arena." + path + "." + id + ".points", 10) + " ptn)"));
+                }
+            }
+        }
+
+        private void obstacle(CommandSender s, String act, String[] a, String label) {
+            switch (act) {
+                case "add" -> {
+                    Obstacle.Type type = a.length > 2 ? Obstacle.Type.parse(a[2]) : null;
+                    if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return; }
+                    if (type == null) { err(s, "Gebruik: /" + label + " obstacle add <sweeper|slider|blink>. Een sweeper draait om jouw plek; een slider gaat van pos1 naar pos2; blink laat de blokken tussen pos1 en pos2 verdwijnen."); return; }
+                    Location[] sel = arena.selection(p);
+                    if (type != Obstacle.Type.SWEEPER && sel == null) { err(s, "Zet eerst /" + label + " pos1 en pos2."); return; }
+                    int id = 1;
+                    while (getConfig().isSet("arena.obstacles." + id)) id++;
+                    String base = "arena.obstacles." + id + ".";
+                    getConfig().set(base + "type", type.name().toLowerCase(Locale.ROOT));
+                    Location from = type == Obstacle.Type.SWEEPER ? p.getLocation() : sel[0];
+                    double half = type == Obstacle.Type.SLIDER ? 0.5 : 0;
+                    getConfig().set(base + "x", from.getX() + half); getConfig().set(base + "y", from.getY()); getConfig().set(base + "z", from.getZ() + half);
+                    if (type != Obstacle.Type.SWEEPER) {
+                        getConfig().set(base + "x2", sel[1].getX() + half); getConfig().set(base + "y2", sel[1].getY()); getConfig().set(base + "z2", sel[1].getZ() + half);
+                    }
+                    saveConfig();
+                    ok(s, "Obstakel " + id + " gemaakt. Stel het bij met /" + label + " obstacle set " + id + " <" + String.join("|", ObstacleField.KEYS) + "> <waarde>.");
+                    problems().stream().filter(t -> t.startsWith("obstakel ")).forEach(t -> err(s, t));
+                }
+                case "set" -> {
+                    if (a.length < 5 || !obstacleIds().contains(a[2]) || !ObstacleField.KEYS.contains(a[3].toLowerCase(Locale.ROOT))) {
+                        err(s, "Gebruik: /" + label + " obstacle set <nummer> <" + String.join("|", ObstacleField.KEYS) + "> <waarde>"); return; }
+                    String key = a[3].toLowerCase(Locale.ROOT);
+                    Object v = ObstacleField.value(key, a[4]);
+                    if (v == null) { err(s, "'" + a[4] + "' is geen goede waarde voor " + key + "."); return; }
+                    getConfig().set("arena.obstacles." + a[2] + "." + key, v);
+                    saveConfig();
+                    ok(s, "Obstakel " + a[2] + ": " + key + " = " + v);
+                    problems().stream().filter(t -> t.startsWith("obstakel ")).forEach(t -> err(s, t));
+                }
+                case "remove" -> {
+                    if (a.length < 3 || !obstacleIds().contains(a[2])) { err(s, "Geef het nummer van een obstakel."); return; }
+                    getConfig().set("arena.obstacles." + a[2], null);
+                    saveConfig();
+                    ok(s, "Obstakel " + a[2] + " verwijderd.");
+                }
+                default -> {
+                    if (obstacleIds().isEmpty()) s.sendMessage("§7Geen obstakels.");
+                    for (String id : obstacleIds()) {
+                        ConfigurationSection o = getConfig().getConfigurationSection("arena.obstacles." + id);
+                        if (o != null) s.sendMessage("§7- §f" + id + " §7" + o.getString("type") + " §8(" + Math.round(o.getDouble("x")) + ", " + Math.round(o.getDouble("y")) + ", " + Math.round(o.getDouble("z")) + ")");
+                    }
                 }
             }
         }
@@ -292,7 +353,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
 
         // ── configuration ──
         arena.setWorld(w);
-        for (String path : new String[]{"checkpoints", "cpspawn", "finish", "shortcuts", "bonuses", "pads", "void-y"}) arena.remove(path);
+        for (String path : new String[]{"checkpoints", "cpspawn", "finish", "shortcuts", "bonuses", "pads", "obstacles", "void-y"}) arena.remove(path);
         arena.clearLocs("spawns");
         for (int dz : new int[]{-2, 2}) for (int dx : new int[]{2, 4}) arena.addLoc("spawns", TestArenaKit.stand(w, x0 + dx + 0.5, y + 1, cz + dz + 0.5, -90));
 
@@ -311,6 +372,11 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
         String pad = "arena.pads.1";
         getConfig().set(pad + ".x", x0 + 61); getConfig().set(pad + ".y", y3); getConfig().set(pad + ".z", cz);
         getConfig().set(pad + ".yaw", -90.0); getConfig().set(pad + ".h", 1.4); getConfig().set(pad + ".v", 1.0); getConfig().set(pad + ".cooldown", 20);
+        // moving obstacles: an arm on the safe detour, a block across the bridge and a bridge tile that comes and goes
+        Object[][] obs = {{"1", "type", "sweeper", "x", x0 + 25.5, "y", y + 1.0, "z", cz - 7.5, "length", 1.6, "period", 3.0, "height", 0.5, "material", "red_concrete"},
+                {"2", "type", "slider", "x", x0 + 82.5, "y", y3 + 1.0, "z", cz - 2.5, "x2", x0 + 82.5, "y2", y3 + 1.0, "z2", cz + 3.5, "width", 1.0, "depth", 1.0, "height", 1.5, "period", 4.0, "material", "orange_concrete"},
+                {"3", "type", "blink", "x", x0 + 88.0, "y", (double) y3, "z", (double) cz, "x2", x0 + 88.0, "y2", (double) y3, "z2", (double) cz, "on", 3.0, "off", 1.0, "warn", 1.0}};
+        for (Object[] o : obs) for (int i = 1; i < o.length; i += 2) getConfig().set("arena.obstacles." + o[0] + "." + o[i], o[i + 1]);
         getConfig().set("arena.void-y", (double) (y - 12));
         saveConfig();
         return TestArenaKit.stand(w, x0 + 3.5, y + 1, cz + 0.5, -90);

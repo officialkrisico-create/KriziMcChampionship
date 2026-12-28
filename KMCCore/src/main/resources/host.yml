@@ -1400,6 +1400,21 @@ games:
       - "Staan twee teams in dezelfde zone, dan gebeurt er niets."
     duration: "ongeveer 5 minuten"
     closing: "Verover, verdedig en verover opnieuw!"
+  pyro_panic:
+    description: "Ontwijk inslaande shells op een dak dat steeds kleiner wordt."
+    objective: "Blijf als laatste op het dak staan."
+    lore: "Een dak, vier lanceerders, en een vuurwerkmaker met heel slechte manieren."
+    rules:
+      - "De kleur van een shell verraadt het patroon: rood is een ring, blauw een waaier en geel is regen."
+      - "De tegels die oplichten zijn gevaarlijk. Wie daar staat bij de inslag, ligt eruit. Springen helpt niet."
+      - "Na elke ronde valt de buitenste rand van het dak weg."
+      - "De laatste die staat wint."
+    controls:
+      - "Lopen en rennen. Meer heb je niet, en meer heb je niet nodig."
+    warnings:
+      - "Soms is een shell nep, en soms volgt er meteen een tweede op de plek die net nog veilig was."
+    duration: "ongeveer 2 tot 3 minuten"
+    closing: "Kijk naar de kleur, niet naar de lucht!"
   bomberman:
     description: "Zet bommen neer, blaas kratten op en blijf als laatste staan."
     objective: "Blijf als laatste speler of team over."

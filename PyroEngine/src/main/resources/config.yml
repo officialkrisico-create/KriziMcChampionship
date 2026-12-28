@@ -1,0 +1,47 @@
+# ── Pyro Engine ──────────────────────────────────────────────────────────────
+# Prestatieprofiel: low, balanced of high. Een profiel bepaalt hoeveel stippen er per tick getekend mogen worden,
+# welk deel van de sterren een effect maakt en hoeveel sterren er tegelijk mogen leven.
+profile: balanced
+profiles:
+  low:      { per-tick: 180, quality: 0.5,  max-stars: 900 }
+  balanced: { per-tick: 420, quality: 1.0,  max-stars: 2500 }
+  high:     { per-tick: 900, quality: 1.25, max-stars: 5000 }
+
+# Elke stip is een pakketje per kijker. Met meer kijkers daalt het aantal stippen vanzelf, zodat het totaal per tick
+# hier onder blijft (12000 = 420 stippen voor 28 kijkers).
+max-packets-per-tick: 12000
+
+# Duurt een servertick gemiddeld langer dan dit (ms), dan wordt er nog maar de helft getekend tot het weer goed gaat.
+slow-server-ms: 42
+
+# Zo ver (blokken) ziet en hoort een speler het vuurwerk.
+view-distance: 160
+sound-distance: 110
+max-sounds-per-tick: 10
+
+# Geluid per soort. Een eigen geluid uit de resourcepack mag ook: "kmc:pyro.whistle".
+# [geluid, volume, toonhoogte]
+sounds:
+  LIFT:      [entity.firework_rocket.launch, 1.0, 1.0]
+  BURST:     [entity.firework_rocket.large_blast, 1.0, 1.0]
+  BURST_BIG: [entity.generic.explode, 0.8, 1.1]
+  REPORT:    [entity.lightning_bolt.impact, 1.0, 1.0]
+  CRACKLE:   [entity.firework_rocket.twinkle, 1.0, 1.2]
+  WHISTLE:   [block.note_block.flute, 1.0, 1.2]
+  HUM:       [entity.bee.loop_aggressive, 1.0, 0.9]
+  SIZZLE:    [block.fire.extinguish, 0.5, 1.4]
+  MINE:      [entity.firework_rocket.blast, 1.0, 0.7]
+  JET:       [block.fire.ambient, 1.0, 1.5]
+
+# Eigen paletten; overal te gebruiken waar een kleur mag. Komma = verdelen over de sterren, > = verloop in de tijd.
+palettes:
+  kmc: "gold,red,white"
+  zonsondergang: "yellow>orange>magenta>purple"
+
+# De plek van de testarena (gezet door /pyro arena create of /pyro arena here).
+arena: {}
+
+# Parameters die je met /pyro preset save bewaart.
+presets:
+  gouden-wilg: { effect: willow, size: 13, stars: 44, life: 130, detail: glitter }
+  regenboog-ring: { effect: ring, colors: rainbow, size: 12, stars: 56 }
