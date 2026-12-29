@@ -1,5 +1,9 @@
 package nl.kmc.kmccore.tournament;
 
+import static nl.kmc.kmccore.lang.Texts.both;
+import static nl.kmc.kmccore.lang.Texts.say;
+import static nl.kmc.kmccore.lang.Texts.t;
+
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -166,11 +170,11 @@ public final class EventEndSequence {
         String winnerName = winner != null ? winner.getColor() + winner.getDisplayName() : "?";
 
         Bukkit.broadcastMessage(MessageUtil.color("&6&l═══════════════════════════"));
-        Bukkit.broadcastMessage(MessageUtil.color("&6&l   KMC #" + edition + " AFGELOPEN!"));
-        Bukkit.broadcastMessage(MessageUtil.color("&eWinnaar: " + winnerName));
+        say("&6&l   KMC #{0} AFGELOPEN!", edition);
+        say("&eWinnaar: {0}", winnerName);
         Bukkit.broadcastMessage(MessageUtil.color("&6&l═══════════════════════════"));
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendTitle(MessageUtil.color("&6&l🏆 KMC #" + edition), MessageUtil.color("Winnaar: " + winnerName), 10, 80, 20);
+            p.sendTitle(MessageUtil.color("&6&l🏆 KMC #" + edition), MessageUtil.color(both(() -> t("&eWinnaar: {0}", winnerName)).of(p)), 10, 80, 20);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
         // the host looks back on three highlights of the tournament before the podium is revealed
@@ -180,11 +184,10 @@ public final class EventEndSequence {
         List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard();
         if (!top.isEmpty()) {
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                Bukkit.broadcastMessage(MessageUtil.color("&6&l═══ Top Spelers ═══"));
+                say("&6&l═══ Top spelers ═══");
                 String[] medals = {"&6🥇", "&7🥈", "&c🥉"};
                 for (int i = 0; i < Math.min(3, top.size()); i++) {
-                    Bukkit.broadcastMessage(MessageUtil.color(medals[i] + " &f" + top.get(i).getName()
-                            + " &8- &e" + top.get(i).getPoints() + " punten"));
+                    say("{0} &f{1} &8- &e{2} punten", medals[i], top.get(i).getName(), top.get(i).getPoints());
                 }
             }, 80L);
         }

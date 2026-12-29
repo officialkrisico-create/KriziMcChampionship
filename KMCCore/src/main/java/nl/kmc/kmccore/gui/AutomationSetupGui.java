@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.KMCGame;
 import org.bukkit.Material;
@@ -32,7 +33,8 @@ public final class AutomationSetupGui extends Gui {
     private final Consumer<Player> onStartNow;
 
     public AutomationSetupGui(KMCCore plugin, Consumer<Player> onStartNow) {
-        super("&1&lToernooi — Setup", 6);
+        super(t("&1&lToernooi — Setup"), 6);
+        ownNavigation();
         this.plugin     = plugin;
         this.onStartNow = onStartNow;
         render();
@@ -47,9 +49,9 @@ public final class AutomationSetupGui extends Gui {
         games.sort((a, b) -> a.getDisplayName().compareToIgnoreCase(b.getDisplayName()));
         long enabledCount = games.stream().filter(g -> isEnabled(g.getId())).count();
 
-        set(4, item(Material.NETHER_STAR, "&6&lKMC Automatisering — Setup",
-                "&7Pas hieronder aan wat je wilt vóór je start.",
-                "&7Games in rotatie: &e" + enabledCount + "&7/&e" + games.size()));
+        set(4, item(Material.NETHER_STAR, t("&6&lKMC Automatisering — Setup"),
+                t("&7Pas hieronder aan wat je wilt vóór je start."),
+                t("&7Games in rotatie: &e{0}&7/&e{1}", enabledCount, games.size())));
 
         // Game toggle grid — 7-wide, rows 1-3 (same layout as GameRepetitionsGui).
         int idx = 0;
@@ -77,22 +79,21 @@ public final class AutomationSetupGui extends Gui {
         var est = nl.kmc.kmccore.director.TimeBudget.forCurrent(plugin, games);
         long enabled = plugin.getGameManager().getEnabledGames().size();
 
-        set(SLOT_GAMES, item(Material.PAPER, "&f&lAantal games dit toernooi: &e" + games,
-                "&7Rondes: &e" + nl.kmc.kmccore.director.PresetManager.roundsFor(games, gpr)
-                        + " &7(" + gpr + " games per ronde)",
-                "&7In de rotatie: &e" + enabled + " &7games" + (games > enabled ? " &c(te weinig!)" : ""),
-                "&7Geschatte duur: &e" + est.format(),
+        set(SLOT_GAMES, item(Material.PAPER, t("&f&lAantal games dit toernooi: &e{0}", games),
+                t("&7Rondes: &e{0} &7({1} games per ronde)", nl.kmc.kmccore.director.PresetManager.roundsFor(games, gpr), gpr),
+                t("&7In de rotatie: &e{0} &7games{1}", enabled, (games > enabled ? t(" &c(te weinig!)") : "")),
+                t("&7Geschatte duur: &e{0}", est.format()),
                 "",
-                "&aLinks&7: +1   &cRechts&7: -1"));
+                t("&aLinks&7: +1   &cRechts&7: -1")));
 
         // Surprise games: how many of the games in the rotation are drawn at random and kept secret.
         int surprises = Math.max(0, cfg.getInt("games.surprise-count", 0));
         button(SLOT_SURPRISE, item(surprises > 0 ? Material.ENDER_CHEST : Material.GRAY_DYE,
-                        "&d&lVerrassingsgames: " + (surprises > 0 ? "&e" + surprises : "&7uit"),
-                        "&7Bij de start van het toernooi worden er zoveel",
-                        "&7games willekeurig uit de rotatie gekozen",
-                        "&7en geheim gehouden tot ze aan de beurt zijn.",
-                        "&eKlik om te wisselen (0 - 3)"),
+                        t("&d&lVerrassingsgames: {0}", (surprises > 0 ? "&e" + surprises : t("&7uit"))),
+                        t("&7Bij de start van het toernooi worden er zoveel"),
+                        t("&7games willekeurig uit de rotatie gekozen"),
+                        t("&7en geheim gehouden tot ze aan de beurt zijn."),
+                        t("&eKlik om te wisselen (0 - 3)")),
                 p -> {
                     cfg.set("games.surprise-count", (surprises + 1) % 4);
                     plugin.saveConfig();
@@ -102,9 +103,9 @@ public final class AutomationSetupGui extends Gui {
 
         boolean mid = cfg.getBoolean("automation.mid-break.enabled", true);
         button(SLOT_MIDBREAK, item(mid ? Material.CLOCK : Material.GRAY_DYE,
-                        "&6&lHalverwege-pauze: " + (mid ? "&a" + cfg.getInt("automation.mid-break.seconds", 300) + "s" : "&7uit"),
-                        "&7Eén lange pauze halverwege het toernooi.",
-                        "&eKlik om te wisselen"),
+                        t("&6&lHalverwege-pauze: {0}", (mid ? "&a" + cfg.getInt("automation.mid-break.seconds", 300) + "s" : t("&7uit"))),
+                        t("&7Eén lange pauze halverwege het toernooi."),
+                        t("&eKlik om te wisselen")),
                 p -> {
                     cfg.set("automation.mid-break.enabled", !mid);
                     plugin.saveConfig();
@@ -114,11 +115,11 @@ public final class AutomationSetupGui extends Gui {
 
         String mode = cfg.getString("automation.ready-check.mode", "mid-break").toLowerCase();
         button(SLOT_READY, item(mode.equals("off") ? Material.GRAY_DYE : Material.LIME_CONCRETE,
-                        "&6&lReady-check: &e" + mode,
-                        "&7Na een pauze moet elk team bevestigen",
-                        "&7dat het klaar is (klikbaar bericht).",
-                        "&8off → mid-break → every-break",
-                        "&eKlik om te wisselen"),
+                        t("&6&lReady-check: &e{0}", mode),
+                        t("&7Na een pauze moet elk team bevestigen"),
+                        t("&7dat het klaar is (klikbaar bericht)."),
+                        t("&8off → mid-break → every-break"),
+                        t("&eKlik om te wisselen")),
                 p -> {
                     String next = switch (mode) {
                         case "off" -> "mid-break";
@@ -131,10 +132,10 @@ public final class AutomationSetupGui extends Gui {
                     p.updateInventory();
                 });
 
-        button(SLOT_PRESETS, item(Material.BOOK, "&b&lPresets",
-                        "&7Je eigen presets: zet alles in één keer.",
-                        "&7Of maak een nieuwe van je huidige instellingen.",
-                        "&eKlik om te kiezen of te maken"),
+        button(SLOT_PRESETS, item(Material.BOOK, t("&b&lPresets"),
+                        t("&7Je eigen presets: zet alles in één keer."),
+                        t("&7Of maak een nieuwe van je huidige instellingen."),
+                        t("&eKlik om te kiezen of te maken")),
                 p -> new PresetPickerGui(plugin, onStartNow).open(p));
     }
 
@@ -150,9 +151,9 @@ public final class AutomationSetupGui extends Gui {
         Material icon = on ? (game.getIcon() != null ? game.getIcon() : Material.PAPER) : Material.GRAY_DYE;
         button(slot, item(icon,
                         (on ? "&a&l✓ " : "&7&m") + game.getDisplayName(),
-                        on ? "&7Zit in de rotatie dit toernooi." : "&7Overgeslagen dit toernooi.",
+                        on ? t("&7Zit in de rotatie dit toernooi.") : t("&7Overgeslagen dit toernooi."),
                         "",
-                        "&eKlik: &7aan/uit"),
+                        t("&eKlik: &7aan/uit")),
                 p -> {
                     plugin.getConfig().set("games.list." + game.getId() + ".enabled", !on);
                     plugin.saveConfig();
@@ -165,18 +166,18 @@ public final class AutomationSetupGui extends Gui {
 
     private void renderTimers() {
         int intermission = plugin.getConfig().getInt("automation.intermission-seconds", 30);
-        set(SLOT_INTERMISSION, item(Material.CLOCK, "&f&lTussenpauze",
-                "&7Tijd tussen games, voor het stemmen begint.",
-                "&7Nu: &e" + intermission + "s",
+        set(SLOT_INTERMISSION, item(Material.CLOCK, t("&f&lTussenpauze"),
+                t("&7Tijd tussen games, voor het stemmen begint."),
+                t("&7Nu: &e{0}s", intermission),
                 "",
-                "&aLinks&7: +5s   &cRechts&7: -5s"));
+                t("&aLinks&7: +5s   &cRechts&7: -5s")));
 
         boolean votingOn = plugin.getConfig().getBoolean("games.voting-enabled", true);
         button(41, item(votingOn ? Material.LIME_DYE : Material.GRAY_DYE,
-                        "&f&lStemmen op volgende game",
-                        votingOn ? "&aAAN &7— spelers stemmen elke ronde." : "&7UIT &7— willekeurige game, geen stemvenster.",
+                        t("&f&lStemmen op volgende game"),
+                        votingOn ? t("&aAAN &7— spelers stemmen elke ronde.") : t("&7UIT &7— willekeurige game, geen stemvenster."),
                         "",
-                        "&eKlik om te wisselen"),
+                        t("&eKlik om te wisselen")),
                 p -> {
                     plugin.getConfig().set("games.voting-enabled", !votingOn);
                     plugin.saveConfig();
@@ -185,11 +186,11 @@ public final class AutomationSetupGui extends Gui {
                 });
 
         int voteDuration = plugin.getConfig().getInt("games.voting-duration", 30);
-        set(SLOT_VOTE_DURATION, item(Material.CLOCK, "&f&lStemduur",
-                "&7Hoe lang de stem-GUI open staat.",
-                "&7Nu: &e" + voteDuration + "s",
+        set(SLOT_VOTE_DURATION, item(Material.CLOCK, t("&f&lStemduur"),
+                t("&7Hoe lang de stem-GUI open staat."),
+                t("&7Nu: &e{0}s", voteDuration),
                 "",
-                "&aLinks&7: +5s   &cRechts&7: -5s"));
+                t("&aLinks&7: +5s   &cRechts&7: -5s")));
     }
 
     private void adjustIntermission(int delta) {
@@ -211,23 +212,23 @@ public final class AutomationSetupGui extends Gui {
     private void renderScheduleAndStart() {
         boolean scheduled = plugin.getAutomationManager().hasScheduledStart();
         String scheduleLore = scheduled
-                ? "&7Gepland over &e" + formatMs(plugin.getAutomationManager().scheduledStartInMs())
-                : "&7Nog niet gepland — start meteen als je op start klikt.";
+                ? t("&7Gepland over &e{0}", formatMs(plugin.getAutomationManager().scheduledStartInMs()))
+                : t("&7Nog niet gepland — start meteen als je op start klikt.");
 
-        button(47, item(Material.RECOVERY_COMPASS, "&f&lStart inplannen",
+        button(47, item(Material.RECOVERY_COMPASS, t("&f&lStart inplannen"),
                         scheduleLore,
                         "",
-                        "&eKlik: typ '20:00' of 'in 15' (minuten), of 'cancel'"),
+                        t("&eKlik: typ '20:00' of 'in 15' (minuten), of 'cancel'")),
                 p -> plugin.getChatInput().await(p,
-                        "Typ een kloktijd (bv. 20:00), 'in <minuten>' (bv. 'in 15'), of 'cancel':",
+                        t("Typ een kloktijd (bv. 20:00), 'in <minuten>' (bv. 'in 15'), of 'cancel':"),
                         in -> { applySchedule(p, in); new AutomationSetupGui(plugin, onStartNow).open(p); }));
 
-        button(49, item(Material.LIME_CONCRETE, "&a&l▶ START TOERNOOI NU",
-                        "&7Begint direct met de instellingen hierboven."),
+        button(49, item(Material.LIME_CONCRETE, t("&a&l▶ START TOERNOOI NU"),
+                        t("&7Begint direct met de instellingen hierboven.")),
                 p -> { p.closeInventory(); onStartNow.accept(p); });
 
-        button(51, item(Material.BARRIER, "&c&lSluiten",
-                        "&7Start niks — instellingen zijn al opgeslagen."),
+        button(51, item(Material.BARRIER, t("&c&lSluiten"),
+                        t("&7Start niks — instellingen zijn al opgeslagen.")),
                 Player::closeInventory);
     }
 
@@ -235,17 +236,17 @@ public final class AutomationSetupGui extends Gui {
         input = input.trim();
         if (input.equalsIgnoreCase("cancel")) {
             plugin.getAutomationManager().cancelScheduledStart();
-            p.sendMessage("§a[KMC] Geplande start geannuleerd.");
+            p.sendMessage(t("§a[KMC] Geplande start geannuleerd."));
             return;
         }
         if (input.toLowerCase().startsWith("in ")) {
             try {
                 double minutes = Double.parseDouble(input.substring(3).trim());
-                if (minutes <= 0) { p.sendMessage("§cMoet groter dan 0 zijn."); return; }
+                if (minutes <= 0) { p.sendMessage(t("§cMoet groter dan 0 zijn.")); return; }
                 plugin.getAutomationManager().scheduleStart((long) (minutes * 60 * 20));
-                p.sendMessage("§a[KMC] Toernooi gepland over §e" + minutes + " minuten§a.");
+                p.sendMessage(t("§a[KMC] Toernooi gepland over §e{0} minuten§a.", minutes));
             } catch (NumberFormatException e) {
-                p.sendMessage("§cOngeldig getal.");
+                p.sendMessage(t("§cOngeldig getal."));
             }
             return;
         }
@@ -257,9 +258,9 @@ public final class AutomationSetupGui extends Gui {
             if (!when.isAfter(now)) when = when.plusDays(1); // already passed today -> tomorrow
             long delayMs = java.time.Duration.between(now, when).toMillis();
             plugin.getAutomationManager().scheduleStart(delayMs / 50L);
-            p.sendMessage("§a[KMC] Toernooi gepland om §e" + when.toLocalTime() + "§a.");
+            p.sendMessage(t("§a[KMC] Toernooi gepland om §e{0}§a.", when.toLocalTime()));
         } catch (Exception e) {
-            p.sendMessage("§cOngeldige invoer. Gebruik '20:00' of 'in 15'.");
+            p.sendMessage(t("§cOngeldige invoer. Gebruik '20:00' of 'in 15'."));
         }
     }
 

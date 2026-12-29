@@ -17,6 +17,12 @@ public final class Series {
 
     public static void end(String gameId) { if (gameId != null) RUNNING.remove(gameId); }
 
+    /** Another game that is in a series right now (also in the break between two rounds), or null. */
+    public static String other(String gameId) {
+        for (String id : RUNNING.keySet()) if (!id.equals(gameId)) return id;
+        return null;
+    }
+
     /** The round (1-based) of the series this game is in, or 1. */
     public static int round(String gameId) {
         int[] r = gameId == null ? null : RUNNING.get(gameId);

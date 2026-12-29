@@ -46,22 +46,23 @@ public final class AnnouncementUtil {
         String rawSubtitle = plugin.getConfig().getString(configPath + ".subtitle", "");
         String soundName   = plugin.getConfig().getString(configPath + ".sound",    "");
 
-        if (placeholders != null && values != null) {
-            for (int i = 0; i < placeholders.length && i < values.length; i++) {
-                rawTitle    = rawTitle.replace(placeholders[i], values[i]);
-                rawSubtitle = rawSubtitle.replace(placeholders[i], values[i]);
-            }
-        }
-
-        String title    = MessageUtil.color(rawTitle);
-        String subtitle = MessageUtil.color(rawSubtitle);
+        var title    = nl.kmc.kmccore.lang.Texts.both(() -> fill(rawTitle, placeholders, values));
+        var subtitle = nl.kmc.kmccore.lang.Texts.both(() -> fill(rawSubtitle, placeholders, values));
 
         Sound sound = lookupSound(plugin, soundName);
 
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendTitle(title, subtitle, 10, 70, 20);
+            p.sendTitle(title.of(p), subtitle.of(p), 10, 70, 20);
             if (sound != null) p.playSound(p.getLocation(), sound, 1.0f, 1.0f);
         }
+    }
+
+    /** The line of the config in the language that is busy now, with its values filled in. */
+    private static String fill(String raw, String[] placeholders, String[] values) {
+        String s = nl.kmc.kmccore.lang.Texts.known(raw);
+        if (placeholders != null && values != null)
+            for (int i = 0; i < placeholders.length && i < values.length; i++) s = s.replace(placeholders[i], values[i]);
+        return MessageUtil.color(s);
     }
 
     /**

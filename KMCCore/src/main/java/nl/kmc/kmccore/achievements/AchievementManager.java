@@ -1,6 +1,7 @@
 package nl.kmc.kmccore.achievements;
 
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.lang.Texts;
 import nl.kmc.kmccore.models.PlayerData;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -195,12 +196,9 @@ public class AchievementManager {
             String prefix = a.getRarity() == Achievement.Rarity.LEGENDARY
                     ? ChatColor.GOLD + "" + ChatColor.BOLD + "★ LEGENDARY"
                     : ChatColor.AQUA + "" + ChatColor.BOLD + "✦ RARE";
-            String name = (p != null ? p.getName() : "Een speler");
-            Bukkit.broadcastMessage(ChatColor.YELLOW + "" + ChatColor.BOLD + "ACHIEVEMENT! "
-                    + ChatColor.GRAY + name + " heeft "
-                    + a.getRarity().getChatColor() + a.getName()
-                    + ChatColor.GRAY + " behaald — "
-                    + ChatColor.WHITE + a.getDescription() + " " + prefix);
+            String name = (p != null ? p.getName() : "?");
+            Texts.broadcast(Texts.both(() -> List.of(Texts.t("§e§lACHIEVEMENT! §7{0} heeft {1}§7 behaald — §f{2} {3}", name,
+                    a.getRarity().getChatColor() + a.getName(), Texts.known(a.getDescription()), prefix))));
 
             // Big satisfying sound for everyone
             for (Player listener : Bukkit.getOnlinePlayers()) {
@@ -217,7 +215,7 @@ public class AchievementManager {
         if (p != null && (!toast || a.getRarity() == Achievement.Rarity.LEGENDARY)) {
             p.sendTitle(
                     a.getRarity().getChatColor() + "" + ChatColor.BOLD + "🏆 " + a.getName(),
-                    ChatColor.GRAY + a.getDescription(),
+                    ChatColor.GRAY + Texts.both(() -> Texts.known(a.getDescription())).of(p),
                     10, 80, 30);
             p.playSound(p.getLocation(),
                     a.getRarity() == Achievement.Rarity.LEGENDARY

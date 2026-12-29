@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.KMCGame;
 import nl.kmc.kmccore.presentation.camera.CameraRoute;
@@ -25,7 +26,7 @@ public final class FlyoverDashboardGui extends Gui {
     private final KMCCore plugin;
 
     public FlyoverDashboardGui(KMCCore plugin) {
-        super("&1&lFlyovers", 6);
+        super(t("&1&lFlyovers"), 6);
         this.plugin = plugin;
         render();
     }
@@ -34,12 +35,12 @@ public final class FlyoverDashboardGui extends Gui {
         inventory.clear();
         clearActions();
 
-        set(4, item(Material.ELYTRA, "&b&lFlyover-editor",
-                "&7Cinematische camerasweep vóór elke game.",
+        set(4, item(Material.ELYTRA, t("&b&lFlyover-editor"),
+                t("&7Cinematische camerasweep vóór elke game."),
                 "",
-                "&aLinks&7: voeg camerapunt toe (jouw positie)",
-                "&eRechts&7: preview de flyover",
-                "&7Voor fijn bewerken: &e/kmccamera"));
+                t("&aLinks&7: voeg camerapunt toe (jouw positie)"),
+                t("&eRechts&7: preview de flyover"),
+                t("&7Voor fijn bewerken: &e/kmccamera")));
 
         List<KMCGame> games = new ArrayList<>(plugin.getGameManager().getAllGames());
         games.sort((a, b) -> a.getDisplayName().compareToIgnoreCase(b.getDisplayName()));
@@ -53,15 +54,15 @@ public final class FlyoverDashboardGui extends Gui {
             boolean ok = points >= min;
             set(slot, item(game.getIcon() != null ? game.getIcon() : Material.PAPER,
                     (ok ? "&a&l" : "&e&l") + game.getDisplayName(),
-                    ok ? "&aFlyover klaar ✓ &7(" + points + " punten)"
-                       : "&7Camerapunten: &e" + points + "&7/&e" + min,
+                    ok ? t("&aFlyover klaar ✓ &7({0} punten)", points)
+                       : t("&7Camerapunten: &e{0}&7/&e{1}", points, min),
                     "",
-                    "&aLinks&7: camerapunt toevoegen",
-                    "&eRechts&7: preview"));
+                    t("&aLinks&7: camerapunt toevoegen"),
+                    t("&eRechts&7: preview")));
             idx++;
         }
 
-        button(49, item(Material.BARRIER, "&c&lSluiten"), Player::closeInventory);
+        button(49, item(Material.BARRIER, t("&c&lSluiten")), Player::closeInventory);
         fillEmpty();
     }
 
@@ -80,11 +81,11 @@ public final class FlyoverDashboardGui extends Gui {
         if (rightClick) {
             Optional<CameraRoute> route = plugin.getCinematicManager().getRoute(routeId);
             if (route.isEmpty() || route.get().isEmpty()) {
-                p.sendMessage("§c[Flyover] Nog geen camerapunten voor " + game.getDisplayName() + ".");
+                p.sendMessage(t("§c[Flyover] Nog geen camerapunten voor {0}.", game.getDisplayName()));
                 return;
             }
             p.closeInventory();
-            p.sendMessage("§a[Flyover] Preview van " + game.getDisplayName() + "...");
+            p.sendMessage(t("§a[Flyover] Preview van {0}...", game.getDisplayName()));
             plugin.getCinematicManager().previewRoute(route.get(), p, null);
             return;
         }
@@ -92,8 +93,8 @@ public final class FlyoverDashboardGui extends Gui {
         // Add a camera point at the admin's current position/orientation.
         int dur = plugin.getConfig().getInt("flyover.point-duration-ticks", 60);
         CameraWaypoint wp = new CameraWaypoint(p.getLocation(), dur, InterpolationType.SMOOTH, "", "", "");
-        int total = plugin.getCinematicManager().appendWaypoint(routeId, "Flyover — " + game.getDisplayName(), wp);
-        p.sendMessage("§a[Flyover] Camerapunt #" + total + " toegevoegd aan " + game.getDisplayName() + ".");
+        int total = plugin.getCinematicManager().appendWaypoint(routeId, t("Flyover — {0}", game.getDisplayName()), wp);
+        p.sendMessage(t("§a[Flyover] Camerapunt #{0} toegevoegd aan {1}.", total, game.getDisplayName()));
         p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.6f);
         render();
         p.updateInventory();

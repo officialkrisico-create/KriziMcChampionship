@@ -337,6 +337,29 @@ dialogues:
         fx: burst
         tension: 5
 
+  # De laatste woorden voor het aftellen; daarna gaat de show kmc-start van tien naar nul.
+  official-start:
+    staged: true
+    priority: HIGH
+    max-wait-seconds: 40
+    lines:
+      - text: "Op het strand staan de laatste noodvuurpijlen. Genoeg voor één groot signaal."
+        sound: cue:waves
+        shot: wide
+        walk: forward:2
+        tension: 5
+      - text: "Als die lucht straks oplicht, is er geen weg terug. Dan is het ieder team voor zich."
+        sound: cue:rumble
+        shot: push
+        act: nod
+        tension: 7
+      - text: "Tel met mij mee. Van tien naar nul!"
+        sound: cue:drumroll
+        shot: low
+        act: jump
+        walk: home
+        tension: 9
+
   # ── Pauze en voortgang ──────────────────────────────────────────────────────
   next-game:
     priority: HIGH
@@ -371,7 +394,7 @@ dialogues:
         act: nod
         tension: 5
         delay: 1.5
-      - text: "&7&oNog {rounds} rondes te gaan en {leaderboard_leader} staat nu bovenaan met {leader_points} punten."
+      - text: "&7&oDit toernooi telt {rounds} rondes, en {leaderboard_leader} staat nu bovenaan met {leader_points} punten."
         requires: [rounds, leaderboard_leader, leader_points]
         shot: crane
         tension: 4
@@ -1058,22 +1081,22 @@ dialogues:
     priority: LOW
     max-wait-seconds: 30
     lines:
-      - "&7&oEen oud verhaal zegt dat KMC begon als een gewone vriendengroep en een lege wereld."
-      - "&7&oEn een vraag die niemand liet rusten: wie is de beste van allemaal?"
+      - "&7&oHet begon met één vlucht, een storm en een eiland dat op geen enkele kaart staat."
+      - "&7&oEn met een vraag die niemand liet rusten: wie van ons mag er naar huis?"
   lore-championship:
     audience: PLAYER
     priority: LOW
     max-wait-seconds: 30
     lines:
-      - "&7&oSindsdien wordt er gestreden, ronde na ronde, game na game."
-      - "&7&oNiet om geld, maar om een naam die in de lobby blijft hangen."
+      - "&7&oHet eiland geeft zijn stoelen niet weg. Het stelt proeven, ronde na ronde, game na game."
+      - "&7&oNiet om geld, maar om een plek in het enige vliegtuig dat terugkomt."
   lore-trophy:
     audience: PLAYER
     priority: LOW
     max-wait-seconds: 30
     lines:
-      - "&7&oDe trofee? Men fluistert dat hij glimt zodra een team echt samenwerkt."
-      - "&7&oEn dat hij zwaarder is dan hij lijkt."
+      - "&7&oDe trofee? Gegoten uit een stuk van de vleugel. Hij glimt zodra een team echt samenwerkt."
+      - "&7&oEn hij is zwaarder dan hij lijkt."
   lore-teams:
     audience: PLAYER
     priority: LOW

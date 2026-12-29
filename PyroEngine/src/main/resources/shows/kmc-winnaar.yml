@@ -1,0 +1,12 @@
+# Voor de winnaars, in hun eigen kleur (palet "teams" is hier alleen het winnende team).
+launchers:
+  links: { x: -14, y: 0, z: 0 }
+  midden: { x: 0, y: 0, z: 0 }
+  rechts: { x: 14, y: 0, z: 0 }
+timeline:
+  - { at: 0, effect: mine, launchers: all, colors: teams }
+  - { at: 0.5s, choreo: symmetrical-volley, colors: teams, shots: 2 }
+  - { at: 3s, effect: chrysanthemum, launchers: [links, rechts], colors: "teams,white", height: 30 }
+  - { at: 4s, effect: crown, launcher: midden, colors: gold, height: 36, size: 13 }
+  - { at: 6s, choreo: alternating-volley, effect: peony, colors: "teams,gold", shots: 3 }
+  - { at: 8.5s, effect: brocade, launchers: all, height: 36, size: 12 }

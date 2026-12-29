@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -23,6 +24,7 @@ public final class TutorialTopicGui extends Gui {
 
     public TutorialTopicGui(KMCCore plugin, String title, List<ItemStack> cards, List<Link> links) {
         super(title, 6);
+        ownNavigation();
         this.plugin = plugin;
         render(cards, links);
     }
@@ -41,7 +43,7 @@ public final class TutorialTopicGui extends Gui {
             button(linkSlots[lstart + i], link.icon(), link.onClick());
         }
 
-        button(49, item(Material.ARROW, "&e&lTerug naar /tutorial"),
+        button(49, item(Material.ARROW, t("&e&lTerug naar /tutorial")),
                 p -> new TutorialGui(plugin).open(p));
         fillEmpty();
     }

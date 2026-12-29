@@ -3,125 +3,79 @@ package nl.kmc.kmccore.gui;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.presentation.CeremonyFireworks;
 import nl.kmc.kmccore.presentation.CeremonyFireworks.Moment;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/**
- * {@code /kmcopeningsceremony}: pick a moment of the opening ceremony and set up its fireworks —
- * on/off, spots (where you stand), shape, colours and number of salvos, with a Test button.
- */
+import static nl.kmc.kmccore.lang.Texts.known;
+import static nl.kmc.kmccore.lang.Texts.t;
+
+/** {@code /kmcopeningsceremony}: which Pyro show plays at which moment, where the launchers stand, and the podium of the team showcase. */
 public final class OpeningCeremonyGui extends Gui {
 
     private final KMCCore plugin;
 
     public OpeningCeremonyGui(KMCCore plugin) {
-        super("&5&lOpeningsceremonie — vuurwerk", 4);
+        super(t("&5&lOpeningsceremonie — vuurwerk"), 5);
         this.plugin = plugin;
         render();
     }
 
+    private void refresh(Player p) { render(); p.updateInventory(); }
+
     private void render() {
         inventory.clear();
         clearActions();
-        var fw = plugin.getCeremonyFireworks();
+        CeremonyFireworks fw = plugin.getCeremonyFireworks();
 
-        set(4, item(Material.FIREWORK_STAR, "&6&lVuurwerk per moment",
-                "&7Kies een moment om het vuurwerk in te stellen.",
-                "&7Zonder spots schiet het boven de spelers af."));
+        set(4, item(Material.FIREWORK_STAR, t("&6&lVuurwerk per moment"),
+                t("&7Elk moment speelt een show van de Pyro Engine."),
+                t("&7Shows maak en verander je met &f/pyro edit <naam>&7.")));
 
-        Moment[] moments = Moment.values();
-        int[] slots = {10, 11, 12, 13, 14, 15, 16};
-        for (int i = 0; i < moments.length && i < slots.length; i++) {
-            Moment m = moments[i];
+        int slot = 10;
+        for (Moment m : Moment.values()) {
             var s = fw.get(m);
-            button(slots[i], item(s.enabled ? Material.FIREWORK_ROCKET : Material.GRAY_DYE,
-                    (s.enabled ? "&a&l" : "&7&l") + m.label,
-                    "&7" + m.description,
-                    "&8Status: " + (s.enabled ? "&aaan" : "&cuit"),
-                    "&8Spots: &f" + (s.spots.isEmpty() ? "boven spelers" : s.spots.size() + " ingesteld"),
-                    "&8Vorm: &f" + s.type.name() + " &8• Kleuren: &f" + s.colors + " &8• Salvo's: &f" + s.salvos,
-                    "", "&eKlik om in te stellen"),
-                    p -> new MomentGui(m).open(p));
+            button(slot, item(s.enabled ? Material.FIREWORK_ROCKET : Material.GRAY_DYE, (s.enabled ? "&a&l" : "&7&l") + known(m.label),
+                    "&7" + known(m.description),
+                    t("&8Status: {0}", s.enabled ? t("&aaan") : t("&cuit")),
+                    t("&8Show: &f{0}", s.show),
+                    "", t("&eKlik: aan of uit")), p -> { fw.toggle(m); refresh(p); });
+            button(slot + 9, item(Material.PAPER, t("&e&lAndere show"), t("&7Nu: &f{0}", s.show), t("&eKlik voor de volgende show")),
+                    p -> { fw.nextShow(m); refresh(p); });
+            button(slot + 18, item(Material.REDSTONE_TORCH, t("&a&lTest nu"), t("&7Speelt &f{0}&7 meteen af.", s.show)),
+                    p -> { p.closeInventory(); if (!fw.play(m, true)) p.sendMessage(t("§c[Ceremonie] Er speelt niets: kijk in de console waarom.")); });
+            slot++;
         }
+
+        Location at = fw.getPlace();
+        button(36, item(Material.COMPASS, t("&b&lPlek van het vuurwerk"),
+                at == null ? t("&7Nu: automatisch, achter het podium") : t("&7Nu: &f{0}, {1}, {2}", at.getBlockX(), at.getBlockY(), at.getBlockZ()),
+                t("&7Ga staan waar het midden van de show moet komen"), t("&7en kijk naar het publiek."), t("&eKlik om hier te zetten")),
+                p -> { fw.setPlace(p.getLocation()); p.sendMessage(t("§a[Ceremonie] Plek van het vuurwerk gezet.")); refresh(p); });
+        button(37, item(Material.TNT, t("&c&lPlek wissen"), t("&7Terug naar automatisch.")), p -> { fw.setPlace(null); refresh(p); });
 
         // Team-showcase podium: stand where a player should stand, face the way they should look.
         int pod = fw.getPodium().size();
-        set(27, item(Material.ARMOR_STAND, "&b&lPodium (team-showcase)",
-                "&7Spots: &f" + pod + (pod == 0 ? " &8(automatisch in de lobby)" : ""),
-                "&7Elke teamspeler staat op een spot, kijkrichting = jouw kijkrichting."));
-        button(28, item(Material.LIME_DYE, "&a&lPodium-spot toevoegen hier",
-                "&7Staat op jouw positie en kijkt jouw kant op."),
-                p -> { fw.addPodiumSpot(p.getLocation());
-                       p.sendMessage("§a[Ceremonie] Podium-spot #" + fw.getPodium().size() + " gezet."); render(); p.updateInventory(); });
-        button(29, item(Material.TNT, "&c&lPodium wissen"), p -> { fw.clearPodium(); render(); p.updateInventory(); });
-
-        button(31, item(Material.BARRIER, "&c&lSluiten"), Player::closeInventory);
+        set(42, item(Material.ARMOR_STAND, t("&b&lPodium (team-showcase)"),
+                pod == 0 ? t("&7Spots: &f0 &8(automatisch)") : t("&7Spots: &f{0}", pod),
+                t("&7Elke teamspeler staat op een spot, kijkrichting = jouw kijkrichting.")));
+        button(43, item(Material.LIME_DYE, t("&a&lPodium-spot toevoegen hier"), t("&7Staat op jouw positie en kijkt jouw kant op.")),
+                p -> { fw.addPodiumSpot(p.getLocation()); p.sendMessage(t("§a[Ceremonie] Podium-spot #{0} gezet.", fw.getPodium().size())); refresh(p); });
+        button(44, item(Material.TNT, t("&c&lPodium wissen")), p -> { fw.clearPodium(); refresh(p); });
         fillEmpty();
     }
 
-    /** Detail screen for one moment. */
-    private final class MomentGui extends Gui {
-        private final Moment moment;
-
-        MomentGui(Moment moment) {
-            super("&5&l" + moment.label + " — vuurwerk", 4);
-            this.moment = moment;
-            render();
-        }
-
-        private void render() {
-            inventory.clear();
-            clearActions();
-            var fw = plugin.getCeremonyFireworks();
-            var s = fw.get(moment);
-
-            set(4, item(Material.FIREWORK_ROCKET, "&6&l" + moment.label, "&7" + moment.description));
-
-            button(10, item(s.enabled ? Material.LIME_DYE : Material.GRAY_DYE,
-                    s.enabled ? "&a&lAan" : "&c&lUit", "&7Klik om te wisselen."),
-                    p -> { fw.toggle(moment); refresh(p); });
-
-            button(11, item(Material.COMPASS, "&b&lSpot toevoegen hier",
-                    "&7Voegt jouw huidige positie toe als vuurwerk-punt.",
-                    "&8Nu: &f" + s.spots.size() + " spot(s)"),
-                    p -> { fw.addSpot(moment, p.getLocation());
-                           p.sendMessage("§a[Ceremonie] Spot #" + fw.get(moment).spots.size() + " toegevoegd voor §e" + moment.label + "§a.");
-                           refresh(p); });
-
-            button(12, item(Material.TNT, "&c&lSpots wissen", "&7Terug naar vuurwerk boven de spelers."),
-                    p -> { fw.clearSpots(moment); refresh(p); });
-
-            button(13, item(Material.FIREWORK_STAR, "&e&lVorm: &f" + s.type.name(), "&7Klik om te wisselen."),
-                    p -> { fw.cycleType(moment); refresh(p); });
-
-            button(14, item(Material.PAINTING, "&d&lKleuren: &f" + s.colors,
-                    "&7TEAM = teamkleuren, GOLD, RAINBOW."), p -> { fw.cycleColors(moment); refresh(p); });
-
-            button(15, item(Material.CLOCK, "&6&lSalvo's: &f" + s.salvos,
-                    "&7Aantal keer dat het vuurwerk afgaat."), p -> { fw.cycleSalvos(moment); refresh(p); });
-
-            button(16, item(Material.GLOWSTONE_DUST, "&f&lSpoor: " + (s.trail ? "&aaan" : "&cuit"),
-                    "&7Vonkenspoor achter elke raket."), p -> { fw.toggleTrail(moment); refresh(p); });
-
-            button(22, item(Material.REDSTONE_TORCH, "&a&lTest nu", "&7Schiet dit vuurwerk meteen af."),
-                    p -> { p.closeInventory(); fw.play(moment, true); });
-
-            button(30, item(Material.ARROW, "&7« Terug"), p -> { OpeningCeremonyGui.this.render(); OpeningCeremonyGui.this.open(p); });
-            fillEmpty();
-        }
-
-        private void refresh(Player p) { render(); p.updateInventory(); }
-    }
-
     /** Lists the settings in chat (console-friendly). */
-    public static void describe(KMCCore plugin, org.bukkit.command.CommandSender to) {
+    public static void describe(KMCCore plugin, CommandSender to) {
         CeremonyFireworks fw = plugin.getCeremonyFireworks();
-        to.sendMessage("§6§lOpeningsceremonie — vuurwerk");
+        to.sendMessage(t("§6§lOpeningsceremonie — vuurwerk"));
         for (Moment m : Moment.values()) {
             var s = fw.get(m);
-            to.sendMessage("  " + (s.enabled ? "§a●" : "§c○") + " §e" + m.id + " §7(" + m.label + ") §8— spots: §f"
-                    + (s.spots.isEmpty() ? "boven spelers" : s.spots.size()) + " §8vorm: §f" + s.type.name()
-                    + " §8kleur: §f" + s.colors + " §8salvo's: §f" + s.salvos);
+            to.sendMessage(t("  {0} §e{1} §7({2}) §8— show: §f{3}", s.enabled ? "§a●" : "§c○", m.id, known(m.label), s.show));
         }
+        Location l = fw.middle();
+        to.sendMessage(l == null ? t("  §cGeen plek: zet een podium, de host of de lobby-spawn.")
+                : t("  §7Plek: §f{0} {1} {2} {3}", l.getWorld().getName(), l.getBlockX(), l.getBlockY(), l.getBlockZ()));
     }
 }

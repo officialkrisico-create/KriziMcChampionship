@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import nl.kmc.kmccore.KMCCore;
@@ -49,7 +50,7 @@ public final class LanguageGui extends Gui {
             String code = codes.get(i);
             boolean active = code.equals(current);
             button(start + i, flagItem(code, lang.displayName(code), active,
-                    active ? "&a✔ Actief" : "&7Klik om te kiezen"),
+                    active ? t("&a✔ Actief") : t("&7Klik om te kiezen")),
                     p -> {
                         lang.setLanguage(p.getUniqueId(), code);
                         p.sendMessage(lang.tr(code, "language.set", lang.displayName(code)));

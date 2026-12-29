@@ -125,7 +125,7 @@ final class PyroCommand implements TabExecutor {
 
     private void help(CommandSender s) {
         s.sendMessage("§6§lPyro Engine");
-        for (String l : new String[]{"menu|alles via menu's", "arena create|here|tp|leave|testarena maken, hier neerzetten, erheen, terug", "test <effect> [naam=waarde]|één effect", "sequence <effect> <effect> [gap=50]|na elkaar",
+        for (String l : new String[]{"menu|alles via menu's", "arena create|here|tp|fly|leave|testarena maken, hier neerzetten, erheen, cameravlucht, terug", "test <effect> [naam=waarde]|één effect", "sequence <effect> <effect> [gap=50]|na elkaar",
                 "compare <effect> [..] <effect> [..]|naast elkaar", "sound <geluid of effect>|alleen het geluid", "choreo <naam> [..]|een choreografie op vijf launchers", "again|laatste test opnieuw", "stop|alles meteen uit",
                 "info <effect>|uitleg en parameters", "preset save|delete|list|eigen instellingen bewaren", "show list|new|copy|delete|check|play|replay|shows", "edit <show> [..]|show bewerken", "rate <effect> <status> [notitie]|je oordeel", "results [aantal]|laatste metingen",
                 "profile [low|balanced|high]|prestaties", "status|wat er nu speelt", "reload|config opnieuw lezen"}) {
@@ -139,8 +139,9 @@ final class PyroCommand implements TabExecutor {
             case "create" -> { plugin.arena().create(); info(s, "Testarena gemaakt in een eigen wereld."); if (s instanceof Player p) plugin.arena().enter(p); }
             case "here" -> { Location l = player(s).getLocation(); l.setYaw(Math.round(l.getYaw() / 45f) * 45f); plugin.arena().set(l); info(s, "Het vuurwerk komt hier vandaan, met het publiek waar je nu heen kijkt."); }
             case "tp" -> { if (!plugin.arena().enter(player(s))) err(s, "Er is nog geen testarena: /pyro arena create"); }
+            case "fly" -> { if (!plugin.arena().fly(player(s))) err(s, "Er is nog geen testarena: /pyro arena create"); }
             case "leave" -> { if (!plugin.arena().leave(player(s))) err(s, "Ik weet niet waar je vandaan kwam."); }
-            default -> throw new IllegalArgumentException("Gebruik: /pyro arena <create|here|tp|leave>");
+            default -> throw new IllegalArgumentException("Gebruik: /pyro arena <create|here|tp|fly|leave>");
         }
     }
 
@@ -371,7 +372,7 @@ final class PyroCommand implements TabExecutor {
             }
             case "info" -> a.length == 2 ? effects : Stream.empty();
             case "rate" -> a.length == 2 ? effects : a.length == 3 ? Arrays.stream(Results.Status.values()).map(x -> x.name().toLowerCase(Locale.ROOT)) : Stream.empty();
-            case "arena" -> a.length == 2 ? Stream.of("create", "here", "tp", "leave") : Stream.empty();
+            case "arena" -> a.length == 2 ? Stream.of("create", "here", "tp", "fly", "leave") : Stream.empty();
             case "sound" -> a.length == 2 ? Arrays.stream(Canvas.Cue.values()).map(x -> x.name().toLowerCase(Locale.ROOT)) : Stream.empty();
             case "choreo" -> a.length == 2 ? Choreography.all().keySet().stream() : choreoParams(last);
             case "profile" -> Stream.of("low", "balanced", "high");

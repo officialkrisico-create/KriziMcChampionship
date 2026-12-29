@@ -85,6 +85,14 @@ public final class HostDialogues {
             this(text, delayTicks, holdTicks, sound, requires, Stage.NONE);
         }
 
+        /** The English text of the line itself, else the translation in lang/host.en.txt. */
+        public String english(String lang) {
+            String own = text.get("en");
+            String[] out = {own};
+            if (own == null) nl.kmc.kmccore.lang.Texts.inEnglish(() -> out[0] = nl.kmc.kmccore.lang.Texts.known(text(lang)));
+            return out[0];
+        }
+
         public String text(String lang) {
             if (text.isEmpty()) return "";
             String t = text.get(lang);

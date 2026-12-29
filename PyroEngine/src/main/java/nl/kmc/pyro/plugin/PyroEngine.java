@@ -1,5 +1,6 @@
 package nl.kmc.pyro.plugin;
 
+import nl.kmc.core.Fireworks;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.pyro.effects.Make;
 import nl.kmc.pyro.engine.*;
@@ -55,14 +56,17 @@ public final class PyroEngine extends JavaPlugin {
     private TestArena arena;
     private final ShowEditor editor = new ShowEditor(this);
     private int warned;
+    /** The palette that stands for the teams that play: a ceremony show is coloured in with it when it starts. */
+    private static final String TEAMS = "teams", TEAM_COLORS = "red,orange,yellow,green,cyan,blue,purple,pink";
+    private final Map<String, String> palettes = new LinkedHashMap<>();
 
     /** Null when the plugin is not there or is switched off. */
     public static PyroEngine get() { return instance; }
 
     @Override public void onEnable() {
         saveDefaultConfig();
-        File example = new File(getDataFolder(), "shows/voorbeeld.yml");
-        if (!example.exists()) saveResource("shows/voorbeeld.yml", false);
+        for (String s : List.of("voorbeeld", "kmc-opening", "kmc-teams", "kmc-games", "kmc-kaart", "kmc-start", "kmc-winnaar"))
+            if (!new File(getDataFolder(), "shows/" + s + ".yml").exists()) saveResource("shows/" + s + ".yml", false);
         for (String p : load()) getLogger().warning(p);
         shows = new ShowFiles(this);
         results = new Results(this);
@@ -71,10 +75,23 @@ public final class PyroEngine extends JavaPlugin {
         Objects.requireNonNull(getCommand("pyro")).setExecutor(cmd);
         getCommand("pyro").setTabCompleter(cmd);
         instance = this;
+        Fireworks.use(new Fireworks.Engine() {
+            @Override public List<String> shows() { return shows.names(); }
+            @Override public Runnable show(String name, Location middle, String colors) {
+                palettes.put(TEAMS, colors.isBlank() ? getConfig().getString("palettes.teams", TEAM_COLORS) : colors);
+                Palette.setCustom(palettes);
+                Run r = play(name, middle, null);
+                return r == null ? null : () -> stop(r);
+            }
+            @Override public void shell(String effect, Location from, double height, double size, String colors) {
+                fire(effect, Map.of("height", height, "size", size, "colors", colors), from, 0);
+            }
+        });
         getLogger().info(library.all().size() + " effecten geladen, profiel " + getConfig().getString("profile"));
     }
 
     @Override public void onDisable() {
+        Fireworks.use(null);
         stopAll();
         if (results != null) results.save();
         instance = null;
@@ -84,7 +101,8 @@ public final class PyroEngine extends JavaPlugin {
     List<String> load() {
         reloadConfig();
         List<String> problems = new ArrayList<>();
-        Map<String, String> palettes = new LinkedHashMap<>();
+        palettes.clear();
+        palettes.put(TEAMS, TEAM_COLORS);
         var p = getConfig().getConfigurationSection("palettes");
         if (p != null) for (String k : p.getKeys(false)) palettes.put(k, String.valueOf(p.get(k)));
         problems.addAll(Palette.setCustom(palettes));

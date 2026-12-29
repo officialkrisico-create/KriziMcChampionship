@@ -399,7 +399,7 @@ final class HostDirector {
     private void title(Stage st, int holdTicks) {
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (viewers != null && !viewers.test(p)) continue;
-            p.sendTitle(HostText.color(st.title()), HostText.color(st.subtitle()), 8, Math.max(20, holdTicks - 18), 10);
+            nl.kmc.kmccore.lang.Texts.as(p, () -> p.sendTitle(HostText.color(nl.kmc.kmccore.lang.Texts.known(st.title())), HostText.color(nl.kmc.kmccore.lang.Texts.known(st.subtitle())), 8, Math.max(20, holdTicks - 18), 10));
         }
     }
 }

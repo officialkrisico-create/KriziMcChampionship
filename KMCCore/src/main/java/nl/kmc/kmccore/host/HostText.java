@@ -272,4 +272,13 @@ public final class HostText {
         }
         return new Expanded(out.toString(), unknown, empty);
     }
+
+    /** Exactly {@code n} pages, so a translation turns its pages together with the original: what is too much goes on the last page, what is missing repeats it. */
+    static List<String> same(int n, List<String> pages) {
+        List<String> out = new ArrayList<>(pages.subList(0, Math.min(n, pages.size())));
+        if (out.isEmpty()) out.add("");
+        for (int i = n; i < pages.size(); i++) out.set(n - 1, out.get(n - 1) + "\n" + pages.get(i));
+        while (out.size() < n) out.add(out.get(out.size() - 1));
+        return out;
+    }
 }

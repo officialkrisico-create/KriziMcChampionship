@@ -39,7 +39,7 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 | `/kmcemblem` | `/kmcemblem [give\|wear\|<team>]` | Get or wear your team banner | iedereen |
 | `/teamprofile` (/kmcteaminfo, /teaminfo) | `/teamprofile [team]` | Team profile: emblem, rank, best game, members | iedereen |
 | `/kmcfeedback` | `/kmcfeedback <1-5> [comment]` | Rate the tournament (1-5 stars) with an optional comment | iedereen |
-| `/kmcarena` | `/kmcarena <list\|info\|validate\|world\|tp\|create\|use\|remove\|setspawn\|save\|load\|bounds\|autorestore\|sync \| setorigin\|setteamspawn\|addsolospawn\|status\|paste\|reset>` | Manage game arenas — the overview of every game's arena and void world, plus the schematic tools | kmc.arena.admin |
+| `/kmcarena` | `/kmcarena <list\|info\|validate\|world\|tp\|fly\|create\|use\|remove\|setspawn\|save\|load\|bounds\|autorestore\|sync \| setorigin\|setteamspawn\|addsolospawn\|status\|paste\|reset>` | Manage game arenas — the overview of every game's arena and void world, plus the schematic tools | kmc.arena.admin |
 | `/kmclobby` | `/kmclobby [set\|tp\|tpall]` | Lobby teleport and setup | kmc.lobby |
 | `/kmcrandomteams` | `/kmcrandomteams [new\|registered\|all] [confirm]` | Randomly distribute online players across teams | kmc.team.admin |
 | `/kmchof` | `/kmchof [list\|slots\|setnpc\|refresh]` | View the KMC Hall of Fame (all-time best players) | kmc.hof |
@@ -70,7 +70,7 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 | `/kmcmomentum` (/momentum) | `/kmcmomentum` | View team momentum (biggest rise/fall, hot streaks) | kmc.medals |
 | `/kmcwinner` | `/kmcwinner [test\|skip]` | Preview or skip the Winner Ceremony 2.0 (admin) | kmc.tournament.admin |
 | `/kmcvalidate` (/kmcreadycheck, /kmceventcheck, /kmcdiagnostics) | `/kmcvalidate [test\|export]` | Open the Event Validation Center (readiness checks) | kmc.tournament.admin |
-| `/kmcopeningsceremony` (/kmcopening, /kmcceremonyfx) | `/kmcopeningsceremony [gui\|list\|test [moment]\|addspot <moment>\|clear <moment>]` | Set up the opening ceremony fireworks per moment | kmc.admin |
+| `/kmcopeningsceremony` (/kmcopening, /kmcceremonyfx) | `/kmcopeningsceremony [gui\|list\|test <moment>\|toggle <moment>\|show <moment> <show>\|place [auto]\|podium add\|clear]` | Set up the opening ceremony fireworks per moment | kmc.admin |
 | `/kmccamera` (/kmc-cam, /cam) | `/kmccamera <list\|info\|create\|addpoint\|removepoint\|save\|discard\|preview\|delete\|reload\|stop> [args]` | Record and manage cinematic camera routes | kmc.camera.admin |
 | `/kmcpresentation` (/kmc-pres) | `/kmcpresentation <start\|skip\|stop\|status\|routes\|reload> [routeId] [player\|all]` | Control active cinematic presentations | kmc.admin |
 

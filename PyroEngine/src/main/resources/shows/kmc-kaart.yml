@@ -1,0 +1,6 @@
+# Een klein accent, bijvoorbeeld bij elke game die langskomt.
+launchers:
+  links: { x: -10, y: 0, z: 0, lean: -8 }
+  rechts: { x: 10, y: 0, z: 0, lean: 8 }
+timeline:
+  - { at: 0, effect: comet, launchers: [links, rechts], height: 20, colors: gold }

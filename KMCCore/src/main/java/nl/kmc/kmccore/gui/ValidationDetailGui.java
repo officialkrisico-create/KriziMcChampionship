@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.core.validation.ValidationReport;
 import nl.kmc.core.validation.ValidationReport.Status;
 import nl.kmc.core.validation.Validator;
@@ -10,21 +11,22 @@ import org.bukkit.Material;
 public final class ValidationDetailGui extends Gui {
 
     public ValidationDetailGui(KMCCore plugin, Validator v) {
-        super("&1Validatie: &9" + v.displayName(), 6);
+        super(t("&1Validatie: &9{0}", v.displayName()), 6);
+        ownNavigation();
         render(plugin, v);
     }
 
     private void render(KMCCore plugin, Validator v) {
         ValidationReport rep;
         try { rep = v.validate(); }
-        catch (Throwable t) { rep = new ValidationReport(); rep.error("Validator", "crashte: " + t, null); }
+        catch (Throwable t) { rep = new ValidationReport(); rep.error("Validator", t("crashte: {0}", t), null); }
 
         Status st = rep.overall();
         set(4, item(st == Status.NOT_READY ? Material.RED_CONCRETE
                         : st == Status.PLAYABLE ? Material.YELLOW_CONCRETE : Material.LIME_CONCRETE,
                 "&f&l" + v.displayName(),
-                "&7Score: &e" + rep.scorePercent() + "%",
-                "&7Status: " + (st == Status.NOT_READY ? "&cNOT READY" : st == Status.PLAYABLE ? "&ePLAYABLE" : "&aREADY")));
+                t("&7Score: &e{0}%", rep.scorePercent()),
+                t("&7Status: {0}", (st == Status.NOT_READY ? t("&cNOT READY") : st == Status.PLAYABLE ? t("&ePLAYABLE") : t("&aREADY")))));
 
         int slot = 18;
         for (ValidationReport.Check c : rep.getChecks()) {
@@ -37,17 +39,17 @@ public final class ValidationDetailGui extends Gui {
             String col = c.status() == Status.NOT_READY ? "&c" : c.status() == Status.PLAYABLE ? "&e" : "&a";
             String icon = c.status() == Status.NOT_READY ? "✗" : c.status() == Status.PLAYABLE ? "⚠" : "✓";
             String[] lore = (c.fixHint() != null && !c.fixHint().isBlank())
-                    ? new String[]{"&7" + c.message(), "&7", "&eFix: &f" + c.fixHint()}
+                    ? new String[]{"&7" + c.message(), "&7", t("&eFix: &f{0}", c.fixHint())}
                     : new String[]{"&7" + c.message()};
             set(slot, item(glass, col + icon + " " + c.name(), lore));
             slot++;
             if (slot % 9 == 8) slot += 1;
         }
 
-        button(48, item(Material.ANVIL, "&a&lFix Problem",
-                "&7Open de Setup Dashboard om dit op te lossen."),
+        button(48, item(Material.ANVIL, t("&a&lFix Problem"),
+                t("&7Open de Setup Dashboard om dit op te lossen.")),
                 p -> new SetupDashboardGui(plugin).open(p));
-        button(49, item(Material.ARROW, "&7« Terug"),
+        button(49, item(Material.ARROW, t("&7« Terug")),
                 p -> new ValidationCenterGui(plugin).open(p));
 
         fillEmpty();

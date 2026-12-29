@@ -129,10 +129,9 @@ public class GameManager {
                         String.valueOf(plugin.getTournamentManager().getCurrentRound()),
                         String.valueOf(plugin.getTournamentManager().getMultiplier())});
 
-        Bukkit.broadcastMessage(MessageUtil.get("broadcast.game-start")
-                .replace("{game_name}", game.getDisplayName())
-                .replace("{round}", String.valueOf(plugin.getTournamentManager().getCurrentRound()))
-                .replace("{multiplier}", String.valueOf(plugin.getTournamentManager().getMultiplier())));
+        MessageUtil.broadcast("broadcast.game-start", "{game_name}", game.getDisplayName(),
+                "{round}", String.valueOf(plugin.getTournamentManager().getCurrentRound()),
+                "{multiplier}", String.valueOf(plugin.getTournamentManager().getMultiplier()));
 
         plugin.getScoreboardManager().refreshAll();
 
@@ -178,8 +177,7 @@ public class GameManager {
         AnnouncementUtil.broadcastTitle(plugin, "announcements.game-end",
                 new String[]{"{winner}"},
                 new String[]{winnerName != null ? winnerName : "?"});
-        Bukkit.broadcastMessage(MessageUtil.get("broadcast.game-end")
-                .replace("{winner}", winnerName != null ? winnerName : "?"));
+        MessageUtil.broadcast("broadcast.game-end", "{winner}", winnerName != null ? winnerName : "?");
 
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             plugin.getArenaManager().resetArenaForGame(gameId);
@@ -219,8 +217,7 @@ public class GameManager {
         save();
 
         Bukkit.getPluginManager().callEvent(new nl.kmc.core.event.GameStopRequestEvent(gameId));
-        Bukkit.broadcastMessage(MessageUtil.color(
-                "&6[KMC] &cGame &e" + skipped + " &cis overgeslagen door een admin!"));
+        nl.kmc.kmccore.lang.Texts.say("&6[KMC] &cGame &e{0} &cis overgeslagen door een admin!", skipped);
         plugin.getArenaManager().resetArenaForGame(gameId);
         plugin.getArenaManager().teleportAllToLobby();
         plugin.getScoreboardManager().refreshAll();

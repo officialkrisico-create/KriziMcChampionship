@@ -13,12 +13,27 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 | 1 | Beheer: validatie, checklist, teams, menu's, bots | 30 min |
 | 2 | Host, lore, teamshowcase, podium, awards | 40 min |
 | 3 | Toernooiverloop van start tot einde | 45 min |
-| 4 | Alle games (19): per game alles uitgeschreven (voorbereiding, start, scoreboard, tablist, spelverloop, wereldregels, game-specifiek) | 15-20 uur, verdeeld over meerdere sessies |
+| 4 | Alle games (20): per game alles uitgeschreven (voorbereiding, start, scoreboard, tablist, spelverloop, wereldregels, game-specifiek) | 15-20 uur, verdeeld over meerdere sessies |
 | 4B | Alle powerups, items, events en modifiers, elk apart | 2-3 uur |
 | 5 | Lobby, data, platform, stream | 30 min |
 | 6 | Randgevallen: pauze, stoppen, uitval, veel spelers | 30 min |
 
 > Een **ronde** is `automation.games-per-round` games (standaard 1). "1/8 na één game" is dus geen fout.
+
+---
+
+## Laatste teststatus (29 december 2026)
+
+| Soort | Hoe | Resultaat |
+|---|---|---|
+| Automatische tests | `mvn package` | 759 geslaagd, 0 mislukt |
+| Opening, van lore tot start | Paper-server, 16 nagebootste spelers, half Nederlands en half Engels | geslaagd: 9,5 minuut speltijd, vuurwerk opent op nul, geen fouten, niets blijft achter |
+| Opening overslaan (tijdens de lore en tijdens het aftellen) en zonder Pyro Engine | zelfde server | geslaagd |
+| Slotceremonie | zelfde server | geslaagd: geen fouten, teksten in twee talen |
+| Alle 20 games | zelfde server, spelers die rondlopen | 19 geslaagd: starten, 1 minuut spelen, stoppen, geen fouten, niets blijft achter. **Speed Build is niet getest**: die heeft tien schematics en WorldEdit nodig |
+| Met echte clients, op het oog en op het gehoor | alleen jij kunt dit | **nog niet gedaan**: alles met `[ ]` hieronder |
+
+Nagebootste spelers lopen, springen en slaan, maar zien niets. Of iets mooi, duidelijk, eerlijk of soepel is, zegt deze tabel dus niet.
 
 ---
 
@@ -120,6 +135,24 @@ Regels met `[V]` staan niet meer in dit bestand maar in `TESTEN-GESLAAGD.md` (ze
 - [ ] **Export (`/kmcexport [speler]`):** schrijft `plugins/KMCCore/exports/<naam>-<datum>.pdf` en `<naam>.pdf`; het PDF opent in een gewone viewer en bevat team, punten, medailles, records per game en doelen; admins kunnen een andere speler opgeven; met de Live API aan staat `/export/<naam>.pdf` klaar (token nodig als ingesteld).
 - [ ] **Taalcontrole (`LangKeysUsedTest`):** `mvn verify` faalt als de code een taalsleutel gebruikt die niet in nl.yml én en.yml staat; probeer dat met een bewust verkeerde sleutel in een `tr(...)`-aanroep.
 
+### 1.6 Teams, stemmen en menu's (herbouw stap 5)
+- [ ] **Aanmelden:** `/kmcregister open`, twee spelers doen `/kmcregister`, daarna `/kmcrandomteams registered`: alleen zij worden verdeeld; na een herstart van de server staan aanmeldingen er nog.
+- [ ] **Aanvoerder en uitnodigen:** `/kmcteam captain <speler>`; de aanvoerder doet `/kmcteam invite <speler>`, die speler `/kmcteam accept`; een ander teamlid kan niet uitnodigen en na 60 s is de uitnodiging verlopen.
+- [ ] **Teammenu:** `/kmcteam info` toont de aanvoerder, de status van elk lid (online, speelt, uitgeschakeld, offline) en de geschiedenis; de status klopt ook tijdens een game.
+- [ ] **Stemmenu:** `/kmcvote` opent een duidelijk menu met de stand; je stem veranderen kan tot het sluit, twee keer stemmen telt niet; heeft iedereen gestemd, dan springt de klok naar 5 s; bij gelijkspel wint een van de gelijke games.
+- [ ] **Menu's in het Engels:** zet je taal op English en loop de menu's langs (profiel, stand, tutorial, help, seizoen, instellingen, regie): nergens Nederlands, geen afgekapte tekst.
+- [ ] **Terug en sluiten:** elk menu heeft onderaan een pijl terug (als je uit een ander menu komt) of een sluitknop, en die doet wat hij zegt.
+- [ ] **Punten niet dubbel:** speel een game en vergelijk `/kmcstandings` met `ledger.csv`: elke plaats en elke kill staat er één keer in; punten van `/kmcpoints add` worden niet vermenigvuldigd.
+- [ ] **Kills in statistieken:** een kill in QuakeCraft, SkyWars, Spleef, Knockout Kings en Bomberman telt één keer mee in `/kmcstats`.
+- [ ] **Bestaande database:** start met je oude `kmccore.db`: er komt een kopie in `backups/` en teams, punten en records zijn er nog.
+
+### 1.7 Pyro Engine (`/pyro`)
+- [ ] **Testarena:** `/pyro arena create`, `tp` en `leave`: je komt terug waar je was.
+- [ ] **Alle 65 effecten bekijken:** `/pyro` → effecten; geef elk een oordeel met `/pyro rate`. De computer kan alleen zeggen dat ze technisch werken, niet of ze mooi zijn.
+- [ ] **Geluid:** knal, fluit, knetter en sis passen bij het beeld en komen niet te vroeg.
+- [ ] **Show:** `/pyro show play voorbeeld` (48 s) van begin tot eind; `/pyro show copy` en daarna een regel wijzigen in `/pyro edit`; `undo` werkt.
+- [ ] **Prestaties:** met zoveel mogelijk echte spelers: FPS bij `/pyro profile balanced` en `high` tijdens de finale.
+
 ## 2. Host, lore, teamshowcase, podium, awards
 
 ### 2.1 De host zelf
@@ -165,12 +198,18 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 - [ ] `replace-tutorial: false` laat de tutorial-tips na de host-scène ook zien.
 
 ### 2.3 Lore en opening (`/kmcauto start`)
-- [ ] De lore speelt eerst: titel NEERGESTORT, fly-over, lopende en springende host, hartslag, bliksem bij "HET TOERNOOI BEGINT!".
+- [ ] De lore speelt eerst: titel NEERGESTORT, fly-over, lopende en springende host, hartslag, bliksem bij "DE OVERLEVINGSSTRIJD BEGINT!".
 - [ ] Zet de teamgrootte op 3: "drie stoelen"; een regel met `{editions}`/`{last_champion}` valt weg zonder edities.
 - [ ] Daarna direct de teamshowcase, dan opening, spelregels, rondes & punten en de game-lineup (kaarten zonder ondertitel, juiste aantallen).
 - [ ] Taalbericht na de lore: nette kaart, twee klikbare regels, geen actionbar eroverheen.
 - [ ] `/kmcauto skip` slaat lore/opening over en gaat naar de tussenpauze; `/kmcauto stop` ruimt alles op (geen camera die blijft hangen).
 - [ ] Een tweede `/kmcauto start` tijdens de sessie doet niets extra.
+- [ ] **Vuurwerk per onderdeel (Pyro Engine):** bij de teams, de opening, de game-lineup en de start speelt een eigen show achter het podium; `/kmcopeningsceremony` toont ze, zet ze aan of uit, kiest een andere show en test ze. Zonder PyroEngine gaat alles door en meldt de console de reden.
+- [ ] **De start:** na "Tel met mij mee" telt iedereen van 10 naar 0 terwijl het vuurwerk opbouwt; de lucht gaat precies op 0 open, met grote titel, hoorn en de camera omhoog. Los testen: `/kmchost start`.
+- [ ] **Camera zonder eigen route:** bij de opening duikt de camera in een bocht van hoog naar het podium, zonder schokken en niet door een heuvel of dak. Een eigen route `opening` of `official-start` gaat voor; `cinematic.auto-opening: false` zet de automatische uit.
+- [ ] **Twee talen tegelijk:** één speler op Nederlands en één op Engels: titels, chat, bossbar, gamekaarten en de tekstballon van de host zijn voor ieder in de eigen taal, en je ziet nooit twee ballonnen door elkaar.
+- [ ] **Cameravlucht per arena:** `/kmcarena fly <game> [arena]` toont alleen jou de arena en zet je daarna terug; `/pyro arena fly` doet dat voor de testarena.
+- [ ] **Stoppen terwijl de host praat:** typ `stop` tijdens een speech; geen fout van KMCCore in de console, en na het opstarten kloppen de punten.
 - [ ] De afteltijd naar het stemmen begint pas als de host is uitgesproken.
 
 ### 2.4 Teamshowcase en podium
@@ -182,7 +221,7 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 
 ### 2.5 Uitslag en awards
 - [ ] 3e, 2e en kampioen staan echt op het podium op het moment dat de host ze noemt; de rest kijkt via de camera van de host.
-- [ ] Slotceremonie toont de echte winnaar, MVP en records.
+- [ ] Slotceremonie toont de echte winnaar, MVP en records, voor Engelse spelers in het Engels; bij de kampioen speelt de show `kmc-winnaar` in de teamkleur.
 - [ ] Awards (echt): de host-show met camera per prijs, onthulling precies als de host de naam noemt, vuurwerk boven het podium, echte data. Zonder host of podium valt het terug op de oude timer-ceremonie.
 - [ ] Fan Favorite-GUI past voor 32+ spelers; credits, feedback en reset lopen netjes door.
 - [ ] Na het einde staat de host weer op zijn eigen plek (`/kmchost info`).
@@ -206,6 +245,9 @@ testdata waar echte data ontbreekt. Ze weigeren als er een echte sessie of eindc
 
 - [ ] **Stemmen met 5 opties (`games.voting-options`):** bij elk stemmoment zie je 5 willekeurige games (bij elk kiesmoment nieuwe), bij de laatste keuze (laatste game van het toernooi) staan ALLE games in het menu; met minder games in de pool zie je er minder dan 5.
 - [ ] **Zwakste team kiest (`games.weakest-team-picks-rounds: [3, 4]`):** in ronde 3 en 4 mag alleen het team dat op dat moment laatste staat stemmen (alleen zij krijgen het menu, de rest krijgt een melding wie kiest); een speler van een ander team die toch `/kmcvote` typt krijgt "niet jouw beurt"; ronde 1, 2 en 5+ stemt iedereen.
+
+- [ ] **Eén game tegelijk (nieuw):** start tijdens een game, en in de pauze tussen twee rondes, een andere game: die weigert met de naam van de game die bezig is.
+- [ ] **Stoppen in de pauze tussen rondes (fix):** `/spleef stop` tussen ronde 1 en 2: de uitslag komt één keer en er begint geen nieuwe ronde; `/kmcauto skip` in die pauze slaat de game over zonder punten.
 
 ## 4. Games
 
@@ -307,6 +349,8 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
 
 **Game-specifiek**
+- [ ] **Varianten (nieuw):** backstep, shove, golden en strict komen langs met duidelijke uitleg; `/tgttos editmap <id> variants shove` beperkt een map.
+- [ ] **Finish controleren (nieuw):** bij `strict` of `require-checkpoints: true` telt de finish pas als je alle checkpoints hebt geraakt, met een melding welke ontbreekt.
 - [ ] Setup via `/kmcsetup`, minstens 1 map; start met ≥4 spelers → "5 maps".
 - [ ] Iedereen start naast elkaar op de eerste map (ook bij meer spelers dan startpunten). ↻ Wat bedoelde je met "met alle spelers tegelijk"? Noteer wat je ziet.
 - [ ] Eerste finishers krijgen medailles; KMC-punten pas aan het einde; 50% klaar → aftelling van 2 minuten; DNF zonder punten.
@@ -374,6 +418,8 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
 
 **Game-specifiek**
+- [ ] **Bom terugtikken (nieuw):** wie de bom doorgeeft is 4 s immuun (minder vlak voor het einde) en de nieuwe drager houdt hem minstens 1 s.
+- [ ] **Clutch (nieuw):** doorgeven in de laatste 3 s geeft 10 punten, in de laatste seconde 25, hoogstens één keer per ronde.
 - [ ] Setup via `/kmcsetup`; bom doorgeven door te raken; nieuwe game start met volle border.
 - [ ] Chaos-events: Low Gravity, Speed Frenzy, Darkness, Tracker Failure, Teleport Madness, Shrinking Arena; **Double Trouble geeft meteen minstens 2 extra bommen**.
 - [ ] Powerups; de **decoy** rent binnen een vierkant van 3×3 rond en laat een klap verloren gaan.
@@ -417,6 +463,8 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 **Wereldregels**
 
 **Game-specifiek**
+- [ ] **Gelijke loot (nieuw):** alle teameilanden hebben samen precies dezelfde spullen; met `loot.seed` ingevuld elke game hetzelfde.
+- [ ] **Opdrachten (nieuw):** na 40 s krijgen alle teams dezelfde opdracht (kill, kisten, midden, eiland bezoeken of bouwen); het eerste team krijgt de grote levering, de anderen de kleine. Forceren: `/skywars chaos contract`.
 
 **Wereldregels van deze game**
 
@@ -465,6 +513,8 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
 
 **Game-specifiek**
+- [ ] **Speciale scheppen (nieuw):** kruis, lijn en vierkant graven meer blokken, nooit het blok onder jezelf, en zijn na een paar keer op.
+- [ ] **Eliminatie voor de juiste speler (fix):** wie het blok weghaalde waar iemand door valt krijgt de punten.
 - [ ] Vloer breken geeft punten, vallen = eruit met plek `(n)`; laatste overlevende wint; arena wordt hersteld.
 - [ ] Vloer van `game.floor-material` (sneeuwblokken) wordt in batches geplaatst (`placement-batch-size` 50) zonder merkbare lag; meerdere lagen (`arena.layers`) en na de game staat de vloer er weer.
 - [ ] Schep: diamant met Efficiency V (blokken breken meteen); alleen de vloer is breekbaar.
@@ -513,6 +563,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 **Wereldregels**
 
 **Game-specifiek**
+- [ ] **Eerlijke powerups (nieuw):** een lichtzuil in de kleur van de zeldzaamheid kondigt 3 s vooraf aan waar iets komt; sterke pas na 40 s; er komt niets zolang iemand er bovenop staat (hoogstens 10 s).
 - [ ] **Jumppads per pad**: `/qc setjumppad laag|middel|hoog|mega` (of een getal, optioneel + forward) zet een pad met eigen hoogte; `/qc editjumppad <hoogte|preset>` past de pad waar je op staat aan; `/qc jumppadpresets` en `/qc listjumppads` tonen de hoogtes. Mix een pad van 3 en een van 10 en kijk of ze echt zo hoog gaan (de hoogte is nu de echte piek, dus bestaande pads blijven zoals ze waren).
 - [ ] Setup: `/qc setworld`, `setspawn` (meerdere), `setpowerup <naam>`, `setjumppad`; `/qc status` toont de gereedheid.
 - [ ] **3 rondes:** een match is `game.rounds` (3) rondes van `game.round-duration-seconds` (180 s) of tot iemand `game.kill-target` (12) kills in die ronde heeft; tussen de rondes 8 s pauze met titel, de beste van de ronde krijgt `points.round-win` (30), iedereen start de nieuwe ronde met een schone loadout op een veilige plek; de eindstand telt alle kills van alle rondes (sidebar toont "Ronde x/3"). Daarnaast de oude regels: eerste tot `game.kill-target` (25) kills of de meeste na 600 s; respawn na `game.respawn-delay-seconds` op een veilige plek ver van vijanden, 2 s spawn-bescherming; de railgun heeft een cooldown van 1500 ms (actiebalk bij te vroeg schieten).
@@ -682,6 +733,9 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
 
 **Game-specifiek**
+- [ ] **Krimpende arena (nieuw):** na 25 s knippert de rand oranje en valt na 4 s weg, daarna elke 15 s, tot straal 9; wie op de rand blijft staan valt; volgende ronde is het platform weer heel.
+- [ ] **Eerlijke patronen (nieuw):** speel minstens drie rondes: er is nooit een muur waar je met normaal rennen niet doorheen kunt, ook niet op het kleinste platform.
+- [ ] **Oplopende moeilijkheid (nieuw):** ronde 1 begint met makkelijke muren; ronde 3 begint merkbaar moeilijker en sneller.
 - [ ] `/kmctest hole_in_the_wall`: muren met gaten, vallen = eruit, plaatspunten per ronde; legenda met Rood=West, Blauw=Zuid, Geel=Oost, Groen=Noord.
 - [ ] `/hitw testwall`, events (tempo), wanden vanuit de goede kant.
 - [ ] Setup: `/hitw setcenter`, `setradius`, `build` bouwt het platform (kwarts met rode rand, `arena.platform-material` / `border-material`).
@@ -752,6 +806,7 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 - [ ] **Interactie met de wereld:** Deuren, knoppen, hendels, kisten, vaten, bedden, ambossen, enchanting/crafting/smithing tables, itemframes, armor stands, boten en minecarts doen alleen wat de game bedoelt; niets kan klem raken of de game blokkeren.
 
 **Game-specifiek**
+- [ ] **Bewegende obstakels (nieuw):** `/sprint obstacle add sweeper|slider|blink`, `list`, `set` en `remove`; een zwaaiarm duwt je, een schuifblok draagt je mee, knipperblokken worden rood voordat ze verdwijnen; iedereen ziet ze op hetzelfde moment op dezelfde plek.
 - [ ] `/kmctest skybound_sprint` bouwt een zwevend parcours: start, 4 checkpoints, een veilige omweg en een risicovolle shortcut (stapstenen), een klim, een launch pad over een gat van 11 blokken, een brug met gaten en de finish; `/sprint validate` zegt "geldig".
 - [ ] Checkpoints alleen in volgorde: een later checkpoint betreden zonder het vorige geeft "Eerst checkpoint n!"; de finish weigert zonder alle checkpoints; elk checkpoint betaalt maar één keer.
 - [ ] Launch pad: erop staan schiet je in de kijkrichting van de pad (cooldown, rook + geluid), je landt op CP4; geen manier om checkpoints over te slaan.
@@ -1241,6 +1296,18 @@ Per game: `/kmctest <gameId>` bouwt of valideert de testarena in één keer; sta
 
 - [ ] **Bomberman powerups (fix):** een kratje laat vaker een powerup vallen (0,4) en na 4 kratten zonder powerup altijd één (`powerups.guarantee-after`); bomb_up en fire_up (betere bommen) zijn het meest voorkomend (`powerups.weights`); een oude config met alleen `kinds` of zonder lijst geeft nu ook powerups (voorheen geen enkele).
 - [ ] **Cutscenes (fix):** tijdens een cutscene (opening, host-lore, flyovers) kun je niet meer rondvliegen: de vliegsnelheid staat op 0 zolang de camera je vasthoudt en het spectator-teleportmenu is geblokkeerd; na afloop is je vliegsnelheid terug.
+
+### Pyro Panic (`/pyropanic`)
+`/kmctest pyro_panic`, daarna `/pyropanic start dry`
+
+- [ ] **Voorbereiding:** `/pyropanic validate` noemt per punt wat ontbreekt; `/pyropanic preview` zegt dat alle golven eerlijk zijn.
+- [ ] **Waarschuwing leesbaar:** je ziet op tijd welke tegels gevaarlijk zijn en leert de patronen kennen aan de kleur, ook met veel spelers en vuurwerk.
+- [ ] **Inslag is eerlijk:** de klap komt op het moment dat de tegels aflopen; op een veilige tegel gebeurt niets, op een gevaarlijke lig je eruit.
+- [ ] **Krimpend dak:** na elke ronde knippert de buitenste ring en valt weg, tot 5 bij 5.
+- [ ] **Speciale rondes:** gold (extra punten), memory (tegels verdwijnen eerder) en speed (kortere waarschuwing) worden aangekondigd.
+- [ ] **Zonder PyroEngine:** het spel werkt nog, alleen zonder vuurwerk.
+- [ ] **Einde:** laatste speler of team wint; na 210 s delen de overlevenden de winst; punten en podium kloppen.
+- [ ] **Pauze, wegvallen, stoppen:** `/pause` bevriest de klok; wie wegvalt ligt eruit; `/pyropanic stop` ruimt alles op.
 
 ## 4B. Alle powerups, items, events en modifiers — elk apart
 

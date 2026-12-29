@@ -4,6 +4,8 @@ import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.lang.Texts;
+import nl.kmc.kmccore.lang.Texts.Both;
 import nl.kmc.kmccore.host.HostText;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -45,7 +47,7 @@ public final class PresenterManager {
     private boolean showName = true;
     private double bubbleHeight = 2.6;
     private Mannequin body;
-    private TextDisplay bubble;
+    private TextDisplay bubble, bubbleEn;            // the same words for the Dutch and the English players
 
     // scripted movement (staged speeches): the host walks and jumps for a while, then stands at its spot again
     private BukkitTask physicsTask;
@@ -147,26 +149,30 @@ public final class PresenterManager {
      *
      * @return false when there was nothing to show it on
      */
-    public boolean showBubble(String text, Predicate<Player> viewers) {
+    public boolean showBubble(Both<String> text, Predicate<Player> viewers) {
         if (spot == null || spot.getWorld() == null) return false;
         ensureSpawned();
         if (bubble == null || !bubble.isValid()) return false;
         followBubble();                                  // the host may have walked away from its spot
-        bubble.text(LegacyComponentSerializer.legacySection().deserialize("§f" + HostText.color(text)));
-        bubble.setVisibleByDefault(viewers == null);
+        bubble.text(LegacyComponentSerializer.legacySection().deserialize("§f" + HostText.color(text.nl())));
+        bubbleEn.text(LegacyComponentSerializer.legacySection().deserialize("§f" + HostText.color(text.en())));
+        speaking = true;
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (viewers == null || viewers.test(p)) p.showEntity(plugin, bubble);
-            else p.hideEntity(plugin, bubble);
+            boolean sees = viewers == null || viewers.test(p), en = Texts.english(p);
+            if (sees && !en) p.showEntity(plugin, bubble); else p.hideEntity(plugin, bubble);
+            if (sees && en) p.showEntity(plugin, bubbleEn); else p.hideEntity(plugin, bubbleEn);
         }
         return true;
     }
 
     /** Takes the bubble away (the entity stays, hidden, for the next sentence). */
     public void clearBubble() {
-        if (bubble == null || !bubble.isValid()) return;
-        bubble.text(Component.empty());
-        bubble.setVisibleByDefault(false);
-        for (Player p : Bukkit.getOnlinePlayers()) p.hideEntity(plugin, bubble);
+        speaking = false;
+        if (!plugin.isEnabled()) return;          // the server stops: the bubbles go with the host, and hideEntity is refused
+        for (TextDisplay d : bubbles()) {
+            d.text(Component.empty());
+            for (Player p : Bukkit.getOnlinePlayers()) p.hideEntity(plugin, d);
+        }
     }
 
     /** Puts an item in the host's hand (null = empty hand): what he holds while he presents a game. */
@@ -311,7 +317,7 @@ public final class PresenterManager {
     private void followBubble() {
         if (bubble == null || !bubble.isValid() || body == null || !body.isValid()) return;
         Location at = body.getLocation().add(0, bubbleHeight, 0);
-        if (at.getWorld() != null && at.distanceSquared(bubble.getLocation()) > 0.0004) bubble.teleport(at);
+        if (at.getWorld() != null && at.distanceSquared(bubble.getLocation()) > 0.0004) for (TextDisplay d : bubbles()) d.teleport(at);
     }
 
     private void physicsTick() {
@@ -377,7 +383,13 @@ public final class PresenterManager {
     }
 
     public boolean isBubbleShown() {
-        return bubble != null && bubble.isValid() && bubble.isVisibleByDefault();
+        return speaking && bubble != null && bubble.isValid();
+    }
+
+    private boolean speaking;
+
+    private java.util.List<TextDisplay> bubbles() {
+        return java.util.stream.Stream.of(bubble, bubbleEn).filter(d -> d != null && d.isValid()).toList();
     }
 
     // ── Entities ──────────────────────────────────────────────────────────────
@@ -395,7 +407,7 @@ public final class PresenterManager {
 
     /** True for the host's body and speech bubble (they can not be hurt, not even by a creative admin). */
     public boolean owns(org.bukkit.entity.Entity e) {
-        return e != null && ((body != null && body.getUniqueId().equals(e.getUniqueId())) || (bubble != null && bubble.getUniqueId().equals(e.getUniqueId())));
+        return e != null && ((body != null && body.getUniqueId().equals(e.getUniqueId())) || (e instanceof TextDisplay d && bubbles().contains(d)));
     }
 
     private void spawn() {
@@ -412,7 +424,15 @@ public final class PresenterManager {
             });
             applyName();
             applySkin();
-            bubble = spot.getWorld().spawn(spot.clone().add(0, bubbleHeight, 0), TextDisplay.class, d -> {
+            bubble = spawnBubble();
+            bubbleEn = spawnBubble();
+        } catch (Throwable t) {
+            plugin.getLogger().warning("[KMC] Presenter NPC unavailable: " + t);
+        }
+    }
+
+    private TextDisplay spawnBubble() {
+        return spot.getWorld().spawn(spot.clone().add(0, bubbleHeight, 0), TextDisplay.class, d -> {
                 d.setBillboard(Display.Billboard.CENTER);
                 d.setPersistent(false);
                 d.setShadowed(true);
@@ -422,10 +442,7 @@ public final class PresenterManager {
                 d.setTeleportDuration(2);               // follows a walking host smoothly
                 d.setVisibleByDefault(false);
                 d.text(Component.empty());
-            });
-        } catch (Throwable t) {
-            plugin.getLogger().warning("[KMC] Presenter NPC unavailable: " + t);
-        }
+        });
     }
 
     private void applyName() {
@@ -448,7 +465,8 @@ public final class PresenterManager {
     private void removeEntities() {
         cancelPhysics(false);
         if (body != null) { body.remove(); body = null; }
-        if (bubble != null) { bubble.remove(); bubble = null; }
+        for (TextDisplay d : bubbles()) d.remove();
+        bubble = bubbleEn = null;
     }
 
     /** True when {@code entity} is the host's body (for interaction). */

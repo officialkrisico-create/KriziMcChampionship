@@ -173,7 +173,7 @@ commands:
 
   kmcarena:
     description: Manage game arenas — the overview of every game's arena and void world, plus the schematic tools
-    usage: /kmcarena <list|info|validate|world|tp|create|use|remove|setspawn|save|load|bounds|autorestore|sync | setorigin|setteamspawn|addsolospawn|status|paste|reset>
+    usage: /kmcarena <list|info|validate|world|tp|fly|create|use|remove|setspawn|save|load|bounds|autorestore|sync | setorigin|setteamspawn|addsolospawn|status|paste|reset>
     permission: kmc.arena.admin
 
   kmclobby:
@@ -339,7 +339,7 @@ commands:
 
   kmcopeningsceremony:
     description: Set up the opening ceremony fireworks per moment
-    usage: /kmcopeningsceremony [gui|list|test [moment]|addspot <moment>|clear <moment>]
+    usage: /kmcopeningsceremony [gui|list|test <moment>|toggle <moment>|show <moment> <show>|place [auto]|podium add|clear]
     permission: kmc.admin
     aliases: [kmcopening, kmcceremonyfx]
 

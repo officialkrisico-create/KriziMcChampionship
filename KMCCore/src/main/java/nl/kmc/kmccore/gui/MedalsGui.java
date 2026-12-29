@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.tournament.TournamentDataStore;
 import org.bukkit.Bukkit;
@@ -13,7 +14,7 @@ import java.util.UUID;
 public final class MedalsGui extends Gui {
 
     public MedalsGui(KMCCore plugin, UUID viewer) {
-        super("&6&lKMC Medailles", 6);
+        super(t("&6&lKMC Medailles"), 6);
         render(plugin, viewer);
     }
 
@@ -21,19 +22,19 @@ public final class MedalsGui extends Gui {
         TournamentDataStore store = plugin.getTournamentDataStore();
         int[] mine = store.getMedals(viewer);
 
-        set(4, item(Material.GOLD_BLOCK, "&6&lJouw medailles",
-                "&7Top-3 finishes in mini-games leveren medailles op."));
+        set(4, item(Material.GOLD_BLOCK, t("&6&lJouw medailles"),
+                t("&7Top-3 finishes in mini-games leveren medailles op.")));
 
-        set(20, item(Material.GOLD_INGOT,  "&6&lGoud",    "&fAantal: &e" + mine[0], "&71e plaats"));
-        set(22, item(Material.IRON_INGOT,  "&f&lZilver",  "&fAantal: &e" + mine[1], "&72e plaats"));
-        set(24, item(Material.COPPER_INGOT,"&c&lBrons",   "&fAantal: &e" + mine[2], "&73e plaats"));
+        set(20, item(Material.GOLD_INGOT,  t("&6&lGoud"),    t("&fAantal: &e{0}", mine[0]), t("&71e plaats")));
+        set(22, item(Material.IRON_INGOT,  t("&f&lZilver"),  t("&fAantal: &e{0}", mine[1]), t("&72e plaats")));
+        set(24, item(Material.COPPER_INGOT,t("&c&lBrons"),   t("&fAantal: &e{0}", mine[2]), t("&73e plaats")));
 
-        set(31, item(Material.NETHER_STAR, "&e&lTotaal",
-                "&7Medailles: &f" + store.totalMedals(viewer),
-                "&7Medaillescore: &f" + store.medalScore(viewer)));
+        set(31, item(Material.NETHER_STAR, t("&e&lTotaal"),
+                t("&7Medailles: &f{0}", store.totalMedals(viewer)),
+                t("&7Medaillescore: &f{0}", store.medalScore(viewer))));
 
         // Most Decorated leaderboard along the bottom rows.
-        set(36, item(Material.WRITABLE_BOOK, "&b&lMeest gedecoreerd", "&7De spelers met de meeste medailles"));
+        set(36, item(Material.WRITABLE_BOOK, t("&b&lMeest gedecoreerd"), t("&7De spelers met de meeste medailles")));
         List<UUID> top = store.mostDecorated(8);
         int[] slots = {37, 38, 39, 40, 41, 42, 43, 44};
         for (int i = 0; i < top.size() && i < slots.length; i++) {
@@ -43,7 +44,7 @@ public final class MedalsGui extends Gui {
             set(slots[i], head(Bukkit.getOfflinePlayer(id),
                     medal + " &f" + store.getName(id),
                     "&6🥇 " + m[0] + "  &f🥈 " + m[1] + "  &c🥉 " + m[2],
-                    "&7Score: &e" + store.medalScore(id)));
+                    t("&7Score: &e{0}", store.medalScore(id))));
         }
 
         fillEmpty();

@@ -1,6 +1,7 @@
 package nl.kmc.kmccore.managers;
 
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.lang.Texts;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -27,7 +28,7 @@ public final class CeremonyManager {
     /** All known phase keys (matches ceremonies.yml top-level keys). */
     public static final List<String> PHASES = List.of(
             "opening", "how-it-works", "tournament-overview", "team-showcase",
-            "game-lineup", "voting", "game-intro",
+            "game-lineup", "official-start", "voting", "game-intro",
             "game-end", "round-end", "closing");
 
     public CeremonyManager(KMCCore plugin) {
@@ -104,22 +105,20 @@ public final class CeremonyManager {
         return raw.stream()
                 // An older ceremonies.yml on disk still says "typ" — fixed here so nobody has to edit the file.
                 .map(line -> line.replace("Tip: typ ", "Tip: type "))
-                .map(line -> applyColor(applyPlaceholders(line, placeholders)))
+                .map(line -> applyColor(applyPlaceholders(Texts.known(line), placeholders)))
                 .toList();
     }
 
     /** Title text for the phase, or empty string if not configured. */
     public String getTitle(String phase, Map<String, String> placeholders) {
         String p = phase + ".title";
-        String raw = src(p).getString(p, "");
-        return applyColor(applyPlaceholders(raw, placeholders));
+        return applyColor(applyPlaceholders(Texts.known(src(p).getString(p, "")), placeholders));
     }
 
     /** Subtitle text for the phase, or empty string if not configured. */
     public String getSubtitle(String phase, Map<String, String> placeholders) {
         String p = phase + ".subtitle";
-        String raw = src(p).getString(p, "");
-        return applyColor(applyPlaceholders(raw, placeholders));
+        return applyColor(applyPlaceholders(Texts.known(src(p).getString(p, "")), placeholders));
     }
 
     // ── In-game editing ───────────────────────────────────────────────────────

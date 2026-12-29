@@ -382,6 +382,13 @@ public abstract class BaseGameManager implements Listener {
             log.warning("Cannot start — current state is " + state + " (use /<game> stop first).");
             return false;
         }
+        // One game at a time: players can only be in one, and the points of a series are scaled for the whole server.
+        String busy = nl.kmc.core.RunningGames.other(registration.getId());
+        if (busy == null) busy = nl.kmc.core.Series.other(registration.getId());
+        if (busy != null) {
+            tellOps("§c[" + registration.getDisplayName() + "] Start niet: " + busy + " is nog bezig (ook tussen twee rondes). Stop die eerst.");
+            return false;
+        }
         if (state == GameState.PREPARING) abortToIdle();   // recover from a stuck prepare
         if (state == GameState.ENDED)     state = GameState.IDLE; // fresh start
 
@@ -404,8 +411,7 @@ public abstract class BaseGameManager implements Listener {
         if (present < need && !solo) {
             String msg = "§c[" + registration.getDisplayName() + "] Te weinig spelers: " + present + "/" + need
                     + " (alleen spelers in een team tellen mee; /kmcbot add <n> voegt nepspelers toe).";
-            log.warning(msg.replaceAll("§.", ""));
-            for (Player op : plugin.getServer().getOnlinePlayers()) if (op.isOp()) op.sendMessage(msg);
+            tellOps(msg);
             return false;
         }
 
@@ -518,7 +524,13 @@ public abstract class BaseGameManager implements Listener {
      * Safe to call multiple times — subsequent calls are no-ops.
      */
     public void end() {
-        if (state == GameState.ENDED) return;
+        if (pendingResult != null && (state == GameState.ENDED || state == GameState.IDLE)) {       // stopped in the break between two rounds
+            Runnable result = pendingResult;
+            abortSeries();
+            result.run();
+            return;
+        }
+        if (state == GameState.ENDED || state == GameState.IDLE) return;
         if (bootsMode != null) { bootsMode.stop(); bootsMode = null; }
         cancelTask(countdownTask);
         cancelTask(graceTask);
@@ -558,7 +570,7 @@ public abstract class BaseGameManager implements Listener {
      */
     protected void fireResult(String winnerDescription, UUID mvpUuid, String mvpName,
                               List<UUID> finishOrder) {
-        if (seriesRound >= 1 && seriesRound < seriesRounds() && !seriesAborted) {
+        if (seriesRound >= 1 && seriesRound < seriesRounds() && !seriesAborted && plugin.isEnabled()) {     // not while the server stops
             betweenRounds(winnerDescription, mvpUuid, mvpName, finishOrder);          // not the last round: play the next one
             return;
         }
@@ -572,12 +584,29 @@ public abstract class BaseGameManager implements Listener {
     private boolean seriesRestarting;
     private boolean seriesAborted;
     private int seriesTask = -1;
+    /** In the break between two rounds: hands out the result of the last round, for when the series stops here. */
+    private Runnable pendingResult;
+    /** In the break this manager is not registered as a listener, but a skip or forced end still has to reach it. */
+    private Listener breakListener;
+
+    private void tellOps(String msg) {
+        log.warning(msg.replaceAll("§.", ""));
+        for (Player op : plugin.getServer().getOnlinePlayers()) if (op.isOp()) op.sendMessage(msg);
+    }
 
     /** How many rounds this game is played in a row (`series.rounds` in the game's config; 1 = just once). */
     protected int seriesRounds() { return Math.max(1, plugin.getConfig().getInt("series.rounds", 1)); }
 
     /** The round of the series that is being played (1 when there is no series). */
     public int seriesRound() { return Math.max(1, seriesRound); }
+
+    /** The stop command: ends the round or the break, and no next round follows. @return false when there was nothing to stop */
+    public boolean stopSeries() {
+        boolean busy = pendingResult != null || isRunning();
+        if (pendingResult == null) abortSeries();
+        end();
+        return busy;
+    }
 
     /** An admin stops the game for good: the series is over, no next round follows. */
     public void abortSeries() {
@@ -586,7 +615,13 @@ public abstract class BaseGameManager implements Listener {
         endSeries();
     }
 
+    private void leaveBreak() {
+        pendingResult = null;
+        if (breakListener != null) { HandlerList.unregisterAll(breakListener); breakListener = null; }
+    }
+
     private void cancelSeriesTask() {
+        leaveBreak();
         if (seriesTask != -1) { Bukkit.getScheduler().cancelTask(seriesTask); seriesTask = -1; }
     }
 
@@ -606,8 +641,14 @@ public abstract class BaseGameManager implements Listener {
             p.sendTitle(api.tr(id, "series.round-over.title", done, total), api.tr(id, "series.round-over.sub", winner == null ? "-" : winner), 5, 50, 10);
             p.sendMessage(api.tr(id, "series.round-over.chat", done, total, winner == null ? "-" : winner, done + 1));
         }
+        pendingResult = () -> deliverResult(winner, mvpUuid, mvpName, finishOrder);
+        breakListener = new Listener() {
+            @EventHandler public void onStop(nl.kmc.core.event.GameStopRequestEvent e) { if (registration.getId().equals(e.getGameId())) abortSeries(); }
+        };
+        plugin.getServer().getPluginManager().registerEvents(breakListener, plugin);
         seriesTask = Bukkit.getScheduler().scheduleSyncDelayedTask(plugin, () -> {
             seriesTask = -1;
+            leaveBreak();
             if (seriesAborted) return;
             seriesRestarting = true;
             seriesRound = done + 1;

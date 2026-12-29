@@ -1,0 +1,9 @@
+# Welkom voor de teams: een rustige waaier in de teamkleuren (palet "teams").
+launchers:
+  links: { x: -14, y: 0, z: 0 }
+  midden: { x: 0, y: 0, z: 0 }
+  rechts: { x: 14, y: 0, z: 0 }
+timeline:
+  - { at: 0, choreo: fan-sequence, colors: teams, height: 22 }
+  - { at: 4s, effect: peony, launchers: [links, rechts], colors: teams, height: 28 }
+  - { at: 5s, effect: ring, launcher: midden, colors: teams, height: 34, size: 11 }

@@ -1,5 +1,9 @@
 package nl.kmc.kmccore.managers;
 
+import static nl.kmc.kmccore.lang.Texts.both;
+import static nl.kmc.kmccore.lang.Texts.say;
+import static nl.kmc.kmccore.lang.Texts.t;
+
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.models.PlayerData;
@@ -104,7 +108,7 @@ public class TournamentManager {
         save();
 
         AnnouncementUtil.broadcastTitle(plugin, "announcements.tournament-start", null);
-        Bukkit.broadcastMessage(MessageUtil.get("broadcast.tournament-start"));
+        MessageUtil.broadcast("broadcast.tournament-start");
         plugin.getScoreboardManager().refreshAll();
         plugin.getTabListManager().refreshAll();
         plugin.getApi().fireTournamentStart();
@@ -134,10 +138,10 @@ public class TournamentManager {
 
         Bukkit.broadcastMessage(MessageUtil.color("&e&m                                        "));
         Bukkit.broadcastMessage(MessageUtil.color("        &6&l✨ GOLDEN HOUR ✨"));
-        Bukkit.broadcastMessage(MessageUtil.color("  &eAlle punten deze ronde tellen &6×" + multiplier + "&e!"));
+        say("  &eAlle punten deze ronde tellen &6×{0}&e!", multiplier);
         Bukkit.broadcastMessage(MessageUtil.color("&e&m                                        "));
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendTitle(MessageUtil.color("&6&l✨ GOLDEN HOUR ✨"), MessageUtil.color("&e×" + multiplier + " punten!"), 10, 70, 20);
+            p.sendTitle(MessageUtil.color("&6&l✨ GOLDEN HOUR ✨"), MessageUtil.color(both(() -> t("&e×{0} punten!", multiplier)).of(p)), 10, 70, 20);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1.3f);
         }
     }
@@ -146,9 +150,7 @@ public class TournamentManager {
         if (!active) return false;
         active = false;
         save();
-        Bukkit.broadcastMessage(MessageUtil.color(
-                plugin.getConfig().getString("settings.prefix", "&6[KMC] ")
-                + "&cHet toernooi is gestopt."));
+        say("{0}&cHet toernooi is gestopt.", plugin.getConfig().getString("settings.prefix", "&6[KMC] "));
         plugin.getScoreboardManager().refreshAll();
         return true;
     }
@@ -177,8 +179,7 @@ public class TournamentManager {
 
             plugin.getScoreboardManager().refreshAll();
             plugin.getTabListManager().refreshAll();
-            Bukkit.broadcastMessage(MessageUtil.color(
-                    "&aPunten gereset. Klaar voor het volgende toernooi!"));
+            say("&aPunten gereset. Klaar voor het volgende toernooi!");
 
             plugin.getApi().fireTournamentEnd();
         });
@@ -203,9 +204,7 @@ public class TournamentManager {
         AnnouncementUtil.broadcastTitle(plugin, "announcements.round-start",
                 new String[]{"{round}", "{multiplier}"},
                 new String[]{String.valueOf(currentRound), String.valueOf(mul)});
-        Bukkit.broadcastMessage(MessageUtil.get("broadcast.round-start")
-                .replace("{round}", String.valueOf(currentRound))
-                .replace("{multiplier}", String.valueOf(mul)));
+        MessageUtil.broadcast("broadcast.round-start", "{round}", String.valueOf(currentRound), "{multiplier}", String.valueOf(mul));
         plugin.getScoreboardManager().refreshAll();
         plugin.getApi().fireRoundStart(currentRound);
         new nl.kmc.core.event.RoundStartEvent(currentRound, mul).callEvent();

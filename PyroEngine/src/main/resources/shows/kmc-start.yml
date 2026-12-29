@@ -1,0 +1,32 @@
+# De officiele start. De show begint gelijk met het aftellen (10, 9, 8 ...) en opent PRECIES op nul: op 10 seconden.
+# Een bom van 34 hoog wordt daarom 1,9 seconde eerder afgevuurd. Laat dat moment staan als je iets verandert;
+# de test PyroEngine > CeremonyShowsTest controleert het voor de meegeleverde versie.
+launchers:
+  l3: { x: -27, y: 0, z: 0, lean: -6 }
+  l2: { x: -18, y: 0, z: 0, lean: -3 }
+  l1: { x: -9, y: 0, z: 0 }
+  midden: { x: 0, y: 0, z: 0 }
+  r1: { x: 9, y: 0, z: 0 }
+  r2: { x: 18, y: 0, z: 0, lean: 3 }
+  r3: { x: 27, y: 0, z: 0, lean: 6 }
+timeline:
+  # 10 t/m 4: bij elke tel vonken, steeds dichter naar het midden en steeds hoger
+  - { at: 0s, effect: gerb, launchers: [l3, r3], duration: 20, colors: gold }
+  - { at: 1s, effect: gerb, launchers: [l2, r2], duration: 20, colors: gold }
+  - { at: 2s, effect: gerb, launchers: [l1, r1], duration: 20, colors: gold }
+  - { at: 3s, effect: comet, launchers: [l3, r3], height: 14, colors: silver }
+  - { at: 4s, effect: comet, launchers: [l2, r2], height: 18, colors: silver }
+  - { at: 5s, effect: comet, launchers: [l1, r1], height: 22, colors: silver }
+  - { at: 6s, effect: fountain, launchers: [l2, midden, r2], duration: 50, colors: silver }
+  # 3, 2, 1: gillers, en dan valt het stil
+  - { at: 7s, effect: whistle, launchers: [l1, r1], height: 26 }
+  # NUL
+  - { at: 8.1s, effect: chrysanthemum, launcher: midden, height: 34, size: 15, colors: "white>gold>charcoal", stars: 110 }
+  - { at: 8.1s, effect: peony, launchers: [l2, r2], height: 34, size: 11, colors: teams }
+  - { at: 10s, effect: mine, launchers: [l3, l1, r1, r3], colors: teams }
+  - { at: 10s, effect: titanium-salute, launcher: midden, height: 20 }
+  # daarna de finale in de teamkleuren
+  - { at: 11.5s, choreo: crossfire, launchers: [l3, l2, r2, r3], colors: teams, shots: 3 }
+  - { at: 13s, choreo: multi-height-burst, launchers: [l1, r1], colors: teams }
+  - { at: 15s, choreo: finale-barrage, colors: "teams,gold", shots: 5, gap: 18 }
+  - { at: 20.5s, effect: kamuro, launchers: [l2, midden, r2], height: 44, size: 16 }

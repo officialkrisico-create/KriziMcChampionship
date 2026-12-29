@@ -1,5 +1,11 @@
 package nl.kmc.kmccore.managers;
 
+import static nl.kmc.kmccore.lang.Texts.both;
+import static nl.kmc.kmccore.lang.Texts.known;
+import static nl.kmc.kmccore.lang.Texts.t;
+
+import nl.kmc.kmccore.lang.Texts;
+import nl.kmc.kmccore.lang.Texts.Both;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.KMCGame;
 import nl.kmc.core.domain.KMCTeam;
@@ -63,7 +69,7 @@ public class AutomationManager {
     private Map<String, Integer> pointsBefore = new HashMap<>();
 
     private BukkitTask tickTask;
-    private BossBar    bossBar;
+    private BossBar    bossBar, bossBarEn;            // the same bar for the Dutch and the English players
 
     /** Games already attempted this cycle (avoid infinite skip loops). */
     private final Set<String> attemptedThisCycle = new HashSet<>();
@@ -91,20 +97,21 @@ public class AutomationManager {
 
     /** Stages of the opening presentation, in order (each is a section of ceremonies.yml). */
     private static final List<String> OPENING_STAGES = List.of(
-            "team-showcase", "opening", "how-it-works", "tournament-overview", "game-lineup");
+            "team-showcase", "opening", "how-it-works", "tournament-overview", "game-lineup", "official-start");
 
     private static final Map<String, String> STAGE_LABELS = Map.of(
             "opening",             "Opening",
             "how-it-works",        "Spelregels",
             "tournament-overview", "Rondes & punten",
             "team-showcase",       "De teams",
-            "game-lineup",         "De games");
+            "game-lineup",         "De games",
+            "official-start",      "De start");
 
     private static final BarColor[] STAGE_COLORS = {
-            BarColor.YELLOW, BarColor.BLUE, BarColor.PINK, BarColor.GREEN, BarColor.PURPLE };
+            BarColor.YELLOW, BarColor.BLUE, BarColor.PINK, BarColor.GREEN, BarColor.PURPLE, BarColor.RED };
 
-    /** Chat accent colour per stage: gold, aqua, light purple, dark aqua, green. */
-    private static final char[] STAGE_CHAT_COLORS = { '6', 'b', 'd', '3', 'a' };
+    /** Chat accent colour per stage: gold, aqua, light purple, dark aqua, green, red. */
+    private static final char[] STAGE_CHAT_COLORS = { '6', 'b', 'd', '3', 'a', 'c' };
 
     // Opening-presentation bookkeeping: every scheduled step carries the generation it was
     // scheduled in, so stop()/skip simply bump the counter and anything still pending is a no-op.
@@ -212,7 +219,7 @@ public class AutomationManager {
         var hostMgr = host();
         int ticks = hostMgr.isPresent() ? hostMgr.get().playLoreIntro(proceed) : -1;
         if (ticks < 0) { proceed.run(); return; }
-        setBossBar("&6&lKMC &8| &eDe lore", BarColor.PURPLE, 1.0);
+        setBossBar(both(() -> t("&6&lKMC &8| &eDe lore")), BarColor.PURPLE, 1.0);
         // Safety net: whatever happens to the host, the story never holds the tournament longer than this.
         ceremonyLater(gen, ticks + 200L, proceed);
     }
@@ -332,26 +339,20 @@ public class AutomationManager {
      */
     private void runCeremonyStage(int gen, int idx, Runnable done) {
         if (gen != ceremonyGeneration) return;
-        if (idx >= OPENING_STAGES.size()) {
-            try { plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.FINALE); }
-            catch (Throwable ignored) { }
-            done.run();
-            return;
-        }
+        if (idx >= OPENING_STAGES.size()) { done.run(); return; }
 
         String phase = OPENING_STAGES.get(idx);
         ceremonyTasks.clear();
-        Runnable next = demoStageRun ? done : () -> runCeremonyStage(gen, idx + 1, done);
+        Runnable following = demoStageRun ? done : () -> runCeremonyStage(gen, idx + 1, done);
+        Runnable next = !phase.equals("official-start") ? following : () -> awaitHost(gen, () -> officialStart(gen, following));
 
-        playCinematic(phase, () -> {
+        stageCamera(phase, () -> {
             if (gen != ceremonyGeneration) return;
             var cm = plugin.getCeremonyManager();
             if (cm == null) { next.run(); return; }
 
             Map<String, String> ph = basePlaceholders();
-            String titleText = cm.getTitle(phase, ph);
-            String subText   = cm.getSubtitle(phase, ph);
-            showCeremonyTitle(titleText, subText);
+            showCeremonyTitle(both(() -> cm.getTitle(phase, ph)), both(() -> cm.getSubtitle(phase, ph)));
             playStageSound(idx);
             stageBurst(idx);
             fireworksForStage(phase);
@@ -360,46 +361,15 @@ public class AutomationManager {
             // Chat script for this stage: a framed header, then one block per message (laid out
             // with centring / wrapping), then stage-specific content, then a closing rule.
             char color = STAGE_CHAT_COLORS[idx % STAGE_CHAT_COLORS.length];
-            List<List<String>> blocks = new ArrayList<>();
-            boolean interactiveShowcase = false;
-            blocks.add(ChatLayout.header(color, ChatColor.stripColor(titleText), ChatColor.stripColor(subText)));
-            for (String message : cm.getMessages(phase, ph)) {
-                if (isSeparatorLine(message)) continue;   // the header/footer frame replaces old divider lines
-                if (message.isBlank()) {                   // a blank line is spacing, not a new beat
-                    if (blocks.size() > 1) blocks.get(blocks.size() - 1).add("");
-                    continue;
-                }
-                // The "not all games" note must say what is actually true for this tournament.
-                if (phase.equals("game-lineup")
-                        && ChatColor.stripColor(MessageUtil.color(message)).toLowerCase().contains("niet alle games"))
-                    message = "<c>" + MessageUtil.color(lineupNote());
-                blocks.add(new ArrayList<>(ChatLayout.body(message)));
-            }
-            switch (phase) {
-                case "tournament-overview" -> buildMultiplierLadderBlock().ifPresent(blocks::add);
-                case "team-showcase"       -> {
-                    if (plugin.getTeamManager().getTeamsSortedByPoints().isEmpty())
-                        blocks.addAll(buildTeamShowcaseBlocks());
-                    else interactiveShowcase = true;   // staged per team below
-                }
-                case "game-lineup"         -> {
-                    // Always warn, even if an older ceremonies.yml on disk lacks the disclaimer line.
-                    boolean has = cm.getMessages(phase, ph).stream()
-                            .anyMatch(m -> ChatColor.stripColor(MessageUtil.color(m)).toLowerCase().contains("niet alle games"));
-                    if (!has) blocks.add(new ArrayList<>(ChatLayout.body("<c>" + MessageUtil.color(lineupNote()))));
-                }
-                default -> { }
-            }
-
-            boolean isLineup = phase.equals("game-lineup");
-            if (!isLineup && !interactiveShowcase) blocks.add(List.of(ChatLayout.rule(color), ""));
+            boolean interactiveShowcase = phase.equals("team-showcase") && !plugin.getTeamManager().getTeamsSortedByPoints().isEmpty();
+            Both<List<List<String>>> blocks = both(() -> stageBlocks(phase, color, cm, ph));
             long langHold = idx == 0 ? announceLanguage(gen, 50L) : 0L;   // the very first thing after the lore
             long end = revealBlocks(gen, blocks, langHold, cm);
             if (interactiveShowcase) {
                 var teams = plugin.getTeamManager().getTeamsSortedByPoints();
                 teamShowcase = new nl.kmc.kmccore.presentation.TeamShowcase(plugin);
                 ceremonyLater(gen, end, () -> host().ifPresent(h -> h.onShowcaseBegin()));
-                end = teamShowcase.schedule(teams, buildTeamShowcaseBlocks(), end,
+                end = teamShowcase.schedule(teams, both(this::buildTeamShowcaseBlocks), end,
                         (delay, task) -> ceremonyLater(gen, delay, task));
                 ceremonyLater(gen, end, () -> host().ifPresent(h -> h.onShowcaseEnd()));
                 ceremonyLater(gen, end, () -> {
@@ -407,12 +377,109 @@ public class AutomationManager {
                     Bukkit.broadcastMessage("");
                 });
             }
-            if (isLineup) end = Math.max(end, scheduleGameLineup(gen, cm, end));
+            if (phase.equals("game-lineup")) end = Math.max(end, scheduleGameLineup(gen, cm, end));
 
             long total = Math.max(cm.getDuration(phase, 8) * 20L, end + cm.getReadBufferTicks());
             startStageBar(gen, idx, phase, total);
             ceremonyLater(gen, total, next);
         });
+    }
+
+    /** The chat script of a stage, in the language that is busy now. */
+    private List<List<String>> stageBlocks(String phase, char color, CeremonyManager cm, Map<String, String> ph) {
+            List<List<String>> blocks = new ArrayList<>();
+            blocks.add(ChatLayout.header(color, ChatColor.stripColor(cm.getTitle(phase, ph)), ChatColor.stripColor(cm.getSubtitle(phase, ph))));
+            for (String message : cm.getMessages(phase, ph)) {
+                if (isSeparatorLine(message)) continue;   // the header/footer frame replaces old divider lines
+                if (message.isBlank()) {                   // a blank line is spacing, not a new beat
+                    if (blocks.size() > 1) blocks.get(blocks.size() - 1).add("");
+                    continue;
+                }
+                // The "not all games" note must say what is actually true for this tournament.
+                if (phase.equals("game-lineup") && isLineupNote(message)) message = "<c>" + MessageUtil.color(lineupNote());
+                blocks.add(new ArrayList<>(ChatLayout.body(message)));
+            }
+            switch (phase) {
+                case "tournament-overview" -> buildMultiplierLadderBlock().ifPresent(blocks::add);
+                case "team-showcase"       -> {
+                    if (plugin.getTeamManager().getTeamsSortedByPoints().isEmpty()) blocks.addAll(buildTeamShowcaseBlocks());   // else staged per team
+                }
+                case "game-lineup"         -> {
+                    // Always warn, even if an older ceremonies.yml on disk lacks the disclaimer line.
+                    if (cm.getMessages(phase, ph).stream().noneMatch(AutomationManager::isLineupNote)) blocks.add(new ArrayList<>(ChatLayout.body("<c>" + MessageUtil.color(lineupNote()))));
+                }
+                default -> { }
+            }
+
+            if (!phase.equals("game-lineup") && (!phase.equals("team-showcase") || plugin.getTeamManager().getTeamsSortedByPoints().isEmpty()))
+                blocks.add(List.of(ChatLayout.rule(color), ""));
+            return blocks;
+    }
+
+    private static boolean isLineupNote(String message) {
+        String m = ChatColor.stripColor(MessageUtil.color(message)).toLowerCase();
+        return m.contains("niet alle games") || m.contains("not every game");
+    }
+
+    /** The camera flight before a stage: the recorded route with the name of the stage, else for the opening one that is worked out. */
+    private void stageCamera(String phase, Runnable after) {
+        var cm = plugin.getCinematicManager();
+        var stage = phase.equals("opening") && cm != null && !cm.routeExists(phase)
+                && plugin.getConfig().getBoolean("cinematic.auto-opening", true) ? plugin.getCeremonyFireworks().stage() : null;
+        if (stage == null || someoneInCinematic()) {
+            if (phase.equals("official-start")) after.run(); else playCinematic(phase, after);      // that one runs along with the show
+            return;
+        }
+        cm.playRouteInstance(phase, nl.kmc.kmccore.presentation.CeremonyCameras.opening(stage, 200), new ArrayList<>(Bukkit.getOnlinePlayers()), after);
+    }
+
+    private boolean someoneInCinematic() {
+        var cm = plugin.getCinematicManager();
+        return cm != null && Bukkit.getOnlinePlayers().stream().anyMatch(p -> cm.isInCinematic(p.getUniqueId()));
+    }
+
+    /** Ticks after "0" that everybody keeps looking at the sky. */
+    private static final int SKY_TICKS = 300;
+    /** The countdown and the fireworks after it, for the planning of the evening. */
+    public static final int START_SECONDS = (200 + SKY_TICKS) / 20;
+
+    /**
+     * The end of the opening: counting down from ten while the show {@code kmc-start} builds up. The show opens at ten
+     * seconds, so exactly on zero; then the KMC is open.
+     */
+    private void officialStart(int gen, Runnable done) {
+        var fireworks = plugin.getCeremonyFireworks();
+        fireworks.cancelAll();
+        fireworks.play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.START);
+        var cm = plugin.getCinematicManager();
+        var sky = fireworks.middle();
+        if (cm != null && plugin.getConfig().getBoolean("cinematic.auto-opening", true)) {
+            cm.stopAll();                                              // the last shot of the host may still be running
+            var everybody = new ArrayList<Player>(Bukkit.getOnlinePlayers());
+            if (cm.routeExists("official-start")) cm.playRoute("official-start", everybody, null);
+            else if (sky != null) cm.playRouteInstance("official-start", nl.kmc.kmccore.presentation.CeremonyCameras.sky(sky, 200 + SKY_TICKS), everybody, null);
+        }
+        for (int i = 10; i >= 1; i--) {
+            final int n = i;
+            ceremonyLater(gen, (10 - i) * 20L, () -> {
+                setBossBar(both(() -> t("&6&lKMC &8| &eDe start over &c&l{0}", n)), n <= 3 ? BarColor.RED : BarColor.YELLOW, n / 10.0);
+                for (Player p : Bukkit.getOnlinePlayers()) {
+                    p.sendTitle((n <= 3 ? "§c§l" : "§e§l") + n, "", 0, 24, 4);
+                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 1f, 0.6f);
+                    p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.8f, 0.6f + (10 - n) * 0.1f);
+                }
+            });
+        }
+        ceremonyLater(gen, 200, () -> {
+            setBossBar(both(() -> t("&6&lKMC &8| &aHet toernooi is begonnen!")), BarColor.GREEN, 1.0);
+            String name = basePlaceholders().get("tournament_name");
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                p.sendTitle(MessageUtil.color("&6&l" + name), MessageUtil.color(both(() -> t("&eis officieel geopend!")).of(p)), 0, 90, 20);
+                p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
+                p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1.1f);
+            }
+        });
+        ceremonyLater(gen, 200 + SKY_TICKS + 20, done);
     }
 
     /** One sentence for the game line-up: how many of the enabled games are really going to be played. */
@@ -422,9 +489,8 @@ public class AutomationManager {
         int perRound = gamesPerRound();
         int rounds = Math.max(1, plugin.getTournamentManager().getTotalRounds());
         if (total >= count)
-            return "&a✔ &7Alle &f" + count + " &7games komen aan bod: &f" + perRound + " &7per ronde, &f" + rounds + " &7rondes.";
-        return "&e⚠ &7Er worden &f" + total + " &7van de &f" + count + " &7games gespeeld (&f" + perRound
-                + " &7per ronde): jullie stemmen steeds mee.";
+            return t("&a✔ &7Alle &f{0} &7games komen aan bod: &f{1} &7per ronde, &f{2} &7rondes.", count, perRound, rounds);
+        return t("&e⚠ &7Er worden &f{0} &7van de &f{1} &7games gespeeld (&f{2} &7per ronde): jullie stemmen steeds mee.", total, count, perRound);
     }
 
     /** True for the old "&8§m      " divider lines in ceremonies.yml — the stage frame draws its own. */
@@ -437,19 +503,22 @@ public class AutomationManager {
      * stays alone on screen scales with how much there is to read. Returns the tick at which the
      * last block has been on screen long enough to read.
      */
-    private long revealBlocks(int gen, List<List<String>> blocks, long startTick, CeremonyManager cm) {
+    private long revealBlocks(int gen, Both<List<List<String>>> blocks, long startTick, CeremonyManager cm) {
         long tick = startTick;
-        for (List<String> block : blocks) {
+        for (int i = 0; i < blocks.nl().size(); i++) {
+            Both<List<String>> block = new Both<>(blocks.nl().get(i), blocks.en().get(i));
             ceremonyLater(gen, tick, () -> {
-                block.forEach(Bukkit::broadcastMessage);
-                if (block.stream().anyMatch(l -> !l.isBlank() && !l.contains("§m"))) chime();
+                Texts.broadcast(block);
+                if (block.nl().stream().anyMatch(l -> !l.isBlank() && !l.contains("§m"))) chime();
             });
-            int chars = block.stream().mapToInt(ChatLayout::visibleLength).sum();
+            int chars = Math.max(readable(block.nl()), readable(block.en()));
             tick += Math.min(cm.getMaxBlockTicks(),
                     Math.max(cm.getLineDelayTicks(), Math.round(chars * cm.getTicksPerChar())));
         }
         return tick;
     }
+
+    private static int readable(List<String> block) { return block.stream().mapToInt(ChatLayout::visibleLength).sum(); }
 
     /** Spotlights each enabled game in turn as a framed card, plus a title and a particle burst. */
     private long scheduleGameLineup(int gen, CeremonyManager cm, long startTick) {
@@ -459,29 +528,28 @@ public class AutomationManager {
             KMCGame g = games.get(i);
             boolean secret = plugin.getGameManager().isSurpriseHidden(g.getId());
             String objective   = secret ? "" : lookupObjective(g.getId());
-            String description = secret ? "Een verborgen game — jullie horen pas wat het is als hij gekozen wordt!"
-                    : lookupDescription(g.getId());
+            String description = secret ? "" : lookupDescription(g.getId());
             List<String> scoring = secret ? List.of() : lookupScoring(g.getId());
             int n = i + 1, total = games.size();
 
-            String shownName = secret ? "??? Verrassingsgame" : g.getDisplayName();
-            List<String> card = ChatLayout.gameCard(n, total, shownName, description, objective, scoring);
-            int chars = card.stream().mapToInt(ChatLayout::visibleLength).sum();
+            Both<String> shownName = both(() -> secret ? t("??? Verrassingsgame") : g.getDisplayName());
+            Both<List<String>> card = both(() -> ChatLayout.gameCard(n, total, secret ? t("??? Verrassingsgame") : g.getDisplayName(),
+                    secret ? t("Een verborgen game — jullie horen pas wat het is als hij gekozen wordt!") : description, objective, scoring));
+            int chars = Math.max(readable(card.nl()), readable(card.en()));
             // Each card stays up long enough to actually read: at least seconds-per-game, more for wordy ones.
             long hold = Math.min(cm.getMaxSecondsPerGame() * 20L,
                     Math.max(cm.getSecondsPerGame() * 20L, Math.round(chars * cm.getTicksPerChar())));
 
-            String sub = !objective.isBlank() ? objective : description;
             float pitch = 0.8f + 0.7f * n / total;
             long holdFinal = hold;
             ceremonyLater(gen, tick, () -> {
-                card.forEach(Bukkit::broadcastMessage);
+                Texts.broadcast(card);
                 try { plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.GAME_CARD); }
                 catch (Throwable ignored) { }
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     // the title only names the game: the goal and the scoring are in the chat card, and a
                     // subtitle on top of it made both unreadable
-                    p.sendTitle(MessageUtil.color("&e&l" + shownName), "",
+                    p.sendTitle(MessageUtil.color("&e&l" + shownName.of(p)), "",
                             5, (int) Math.max(20, holdFinal - 15), 10);
                     p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, pitch);
                     p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.4f, pitch);
@@ -518,8 +586,8 @@ public class AutomationManager {
     /** Boss bar shows which stage of the presentation this is and drains over the stage's length. */
     private void startStageBar(int gen, int idx, String phase, long totalTicks) {
         cancelStageBar();
-        setBossBar("&6&lKMC &8| &e" + STAGE_LABELS.getOrDefault(phase, phase)
-                        + " &8(&7" + (idx + 1) + "/" + OPENING_STAGES.size() + "&8)",
+        setBossBar(both(() -> "&6&lKMC &8| &e" + known(STAGE_LABELS.getOrDefault(phase, phase))
+                        + " &8(&7" + (idx + 1) + "/" + OPENING_STAGES.size() + "&8)"),
                 STAGE_COLORS[idx % STAGE_COLORS.length], 1.0);
         final long[] elapsed = {0};
         stageBarTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -544,11 +612,11 @@ public class AutomationManager {
             if (!sec.isSet(key)) continue;
             double m = sec.getDouble(key);
             String shown = m == Math.rint(m) ? String.valueOf((int) m) : String.valueOf(m);
-            parts.add("§8[§7RONDE §f" + r + "§8] §e§l" + shown + "x");
+            parts.add(t("§8[§7RONDE §f{0}§8] §e§l{1}x", r, shown));
         }
         if (parts.isEmpty()) return java.util.Optional.empty();
         List<String> out = new ArrayList<>();
-        out.add(ChatLayout.center("§d§lMULTIPLIER PER RONDE"));
+        out.add(ChatLayout.center(t("§d§lMULTIPLIER PER RONDE")));
         out.add("");
         for (int i = 0; i < parts.size(); i += 2) {
             out.add(ChatLayout.center(String.join("   §8|   ", parts.subList(i, Math.min(parts.size(), i + 2)))));
@@ -565,7 +633,6 @@ public class AutomationManager {
         return registration(gameId).map(nl.kmc.core.domain.GameRegistration::getScoringLines).orElse(List.of());
     }
 
-    /** Particle burst around every player — opening gets the big totem-style one. */
     /** Fires the admin-configured fireworks for a ceremony stage (see /kmcopeningsceremony). */
     private void fireworksForStage(String phase) {
         var moment = switch (phase) {
@@ -623,6 +690,7 @@ public class AutomationManager {
                         net.kyori.adventure.text.Component.text("Klik / Click / Tıkla")));
     }
 
+    /** Particle burst around every player — the first stage gets the big totem-style one. */
     private void stageBurst(int idx) {
         for (Player p : Bukkit.getOnlinePlayers()) {
             var at = p.getLocation().add(0, 1, 0);
@@ -632,17 +700,16 @@ public class AutomationManager {
     }
 
     /** Broadcasts each line spaced out (used by the shorter mid-tournament ceremonies). */
-    private long broadcastSpaced(List<String> lines) {
+    private void broadcastSpaced(Both<List<String>> lines) {
         var cm = plugin.getCeremonyManager();
         long delay = cm != null ? cm.getLineDelayTicks() : 50L;
-        for (int i = 0; i < lines.size(); i++) {
-            String line = lines.get(i);
+        for (int i = 0; i < lines.nl().size(); i++) {
+            Both<List<String>> line = new Both<>(List.of(lines.nl().get(i)), List.of(lines.en().get(i)));
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                Bukkit.broadcastMessage(line);
-                if (!line.contains("§m")) chime();
+                Texts.broadcast(line);
+                if (!line.nl().get(0).contains("§m")) chime();
             }, i * delay);
         }
-        return (long) Math.max(0, lines.size() - 1) * delay;
     }
 
     public void stop() {
@@ -1050,12 +1117,10 @@ public class AutomationManager {
         final int intermissionTotal = Math.max(1, totalSeconds);
 
         boolean votingEnabled = plugin.getConfig().getBoolean("games.voting-enabled", true);
-        String label = votingEnabled
-                ? "Volgende game wordt gekozen over"
-                : "Volgende game start over";
 
         if (longBreak) host().ifPresent(h -> h.onBreakStory());     // the break film: a chapter of the island story
-        setBossBar(label + " " + countdownSeconds + "s", BarColor.YELLOW, 1.0);
+        setBossBar(both(() -> votingEnabled ? t("Volgende game wordt gekozen over {0}s", countdownSeconds)
+                : t("Volgende game start over {0}s", countdownSeconds)), BarColor.YELLOW, 1.0);
         tell("auto.intermission", countdownSeconds);
 
         startTick(() -> {
@@ -1063,9 +1128,9 @@ public class AutomationManager {
             double progress = (double) countdownSeconds / intermissionTotal;
             setBossBarProgress(progress);
             if (!longBreak || countdownSeconds <= 10) playTickSound(countdownSeconds);
-            bossBar.setTitle(MessageUtil.color(longBreak
-                    ? "&6&lHalverwege-pauze: &e" + formatDuration(countdownSeconds) + " &8(/kmcauto skip)"
-                    : "&eTussenpauze: &6" + countdownSeconds + "s"));
+            setBossBarTitle(both(() -> longBreak
+                    ? t("&6&lHalverwege-pauze: &e{0} &8(/kmcauto skip)", formatDuration(countdownSeconds))
+                    : t("&eTussenpauze: &6{0}s", countdownSeconds)));
 
             if (countdownSeconds <= 0) {
                 cancelTick();
@@ -1087,7 +1152,7 @@ public class AutomationManager {
 
     private void beginReadyStep() {
         state = State.READY_CHECK;
-        setBossBar("&a&lTeams: is jullie team ready?", BarColor.GREEN, 1.0);
+        setBossBar(both(() -> t("&a&lTeams: is jullie team ready?")), BarColor.GREEN, 1.0);
         int timeout = plugin.getConfig().getInt("automation.ready-check.timeout-seconds", 90);
         plugin.getReadyUpManager().beginReadyCheck(timeout, () -> {
             if (state != State.READY_CHECK) return;      // stopped / paused meanwhile
@@ -1127,7 +1192,7 @@ public class AutomationManager {
         state            = State.VOTING;
         countdownSeconds = plugin.getConfig().getInt("games.voting-duration", 30);
 
-        setBossBar("Stem voor de volgende game!", BarColor.BLUE, 1.0);
+        setBossBar(both(() -> t("Stem voor de volgende game!")), BarColor.BLUE, 1.0);
         // the very last choice of the regular part offers every game; the others a handful at random
         plugin.getGameManager().startVote(nl.kmc.kmccore.managers.VotePlan.isLastChoice(gamesPlayedTotal, getTotalGames()));
 
@@ -1136,7 +1201,7 @@ public class AutomationManager {
             double progress = (double) countdownSeconds /
                     plugin.getConfig().getInt("games.voting-duration", 30);
             setBossBarProgress(progress);
-            bossBar.setTitle(MessageUtil.color("&bStemmen sluiten over: &e" + countdownSeconds + "s"));
+            setBossBarTitle(both(() -> t("&bStemmen sluiten over: &e{0}s", countdownSeconds)));
             playTickSound(countdownSeconds);
             // everybody chose: a few seconds to change your mind, then on
             if (countdownSeconds > 5 && plugin.getConfig().getBoolean("games.voting-end-early", true) && plugin.getGameManager().everybodyVoted())
@@ -1188,7 +1253,7 @@ public class AutomationManager {
         if (plugin.getGameManager().isSurpriseHidden(game.getId())) {
             plugin.getGameManager().revealSurprise(game.getId());
             for (Player p : Bukkit.getOnlinePlayers()) {
-                p.sendTitle("§d§l✦ VERRASSING! ✦", "§f" + game.getDisplayName(), 10, 70, 20);
+                p.sendTitle(both(() -> t("§d§l✦ VERRASSING! ✦")).of(p), "§f" + game.getDisplayName(), 10, 70, 20);
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 0.8f);
                 p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_TWINKLE, 1f, 1f);
             }
@@ -1200,8 +1265,7 @@ public class AutomationManager {
         state            = State.PRE_START;
         countdownSeconds = plugin.getConfig().getInt("automation.prestart-seconds", 10);
 
-        setBossBar("&a" + game.getDisplayName() + " start over " + countdownSeconds + "s",
-                BarColor.GREEN, 1.0);
+        setBossBar(both(() -> t("&a{0} &estart over &6{1}s", game.getDisplayName(), countdownSeconds)), BarColor.GREEN, 1.0);
         tell("auto.game-starts", game.getDisplayName(), countdownSeconds);
         host().ifPresent(h -> h.onGameIntro(game, countdownSeconds));
 
@@ -1210,13 +1274,12 @@ public class AutomationManager {
             double progress = (double) countdownSeconds /
                     plugin.getConfig().getInt("automation.prestart-seconds", 10);
             setBossBarProgress(progress);
-            bossBar.setTitle(MessageUtil.color(
-                    "&a" + game.getDisplayName() + " &estart over &6" + countdownSeconds + "s"));
+            setBossBarTitle(both(() -> t("&a{0} &estart over &6{1}s", game.getDisplayName(), countdownSeconds)));
 
             if (countdownSeconds <= 5 && countdownSeconds > 0) {
                 for (Player p : Bukkit.getOnlinePlayers()) {
                     p.sendTitle(MessageUtil.color("&a" + game.getDisplayName()),
-                            MessageUtil.color("&eStart over &6" + countdownSeconds + "s"),
+                            MessageUtil.color(both(() -> t("&eStart over &6{0}s", countdownSeconds)).of(p)),
                             0, 25, 5);
                     p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f,
                             0.5f + (5 - countdownSeconds) * 0.1f);
@@ -1446,31 +1509,43 @@ public class AutomationManager {
     private void createBossBar() {
         if (bossBar != null) hideBossBar();
         bossBar = Bukkit.createBossBar("KMC", BarColor.YELLOW, BarStyle.SOLID);
-        for (Player p : Bukkit.getOnlinePlayers()) bossBar.addPlayer(p);
-        bossBar.setVisible(true);
+        bossBarEn = Bukkit.createBossBar("KMC", BarColor.YELLOW, BarStyle.SOLID);
+        for (Player p : Bukkit.getOnlinePlayers()) addPlayerToBossBar(p);
     }
 
     private void hideBossBar() {
         if (bossBar == null) return;
-        bossBar.setVisible(false);
         bossBar.removeAll();
+        bossBarEn.removeAll();
         bossBar = null;
     }
 
-    private void setBossBar(String title, BarColor color, double progress) {
+    private void setBossBar(Both<String> title, BarColor color, double progress) {
         if (bossBar == null) return;
-        bossBar.setTitle(nl.kmc.kmccore.platform.HudScale.fit(MessageUtil.color(title), 330, 120));
+        setBossBarTitle(title);
         bossBar.setColor(color);
-        bossBar.setProgress(Math.max(0.0, Math.min(1.0, progress)));
+        bossBarEn.setColor(color);
+        setBossBarProgress(progress);
+    }
+
+    private void setBossBarTitle(Both<String> title) {
+        if (bossBar == null) return;
+        bossBar.setTitle(nl.kmc.kmccore.platform.HudScale.fit(MessageUtil.color(title.nl()), 330, 120));
+        bossBarEn.setTitle(nl.kmc.kmccore.platform.HudScale.fit(MessageUtil.color(title.en()), 330, 120));
+        for (Player p : Bukkit.getOnlinePlayers()) addPlayerToBossBar(p);          // somebody may have chosen another language
     }
 
     private void setBossBarProgress(double progress) {
         if (bossBar == null) return;
         bossBar.setProgress(Math.max(0.0, Math.min(1.0, progress)));
+        bossBarEn.setProgress(Math.max(0.0, Math.min(1.0, progress)));
     }
 
     public void addPlayerToBossBar(Player player) {
-        if (bossBar != null) bossBar.addPlayer(player);
+        if (bossBar == null) return;
+        boolean en = Texts.english(player);
+        (en ? bossBar : bossBarEn).removePlayer(player);
+        (en ? bossBarEn : bossBar).addPlayer(player);
     }
 
     private void playTickSound(int secondsLeft) {
@@ -1530,8 +1605,8 @@ public class AutomationManager {
         var cm = plugin.getCeremonyManager();
         if (cm == null) return;
         Map<String, String> ph = basePlaceholders();
-        showCeremonyTitle(cm.getTitle(phase, ph), cm.getSubtitle(phase, ph));
-        broadcastSpaced(cm.getMessages(phase, ph)); // reveal lines one at a time
+        showCeremonyTitle(both(() -> cm.getTitle(phase, ph)), both(() -> cm.getSubtitle(phase, ph)));
+        broadcastSpaced(both(() -> cm.getMessages(phase, ph))); // reveal lines one at a time
     }
 
     /** Like {@link #ceremony(String)} but adds game_name / game_objective placeholders. */
@@ -1540,16 +1615,17 @@ public class AutomationManager {
         if (cm == null) return;
         Map<String, String> ph = basePlaceholders();
         ph.put("game_name", game.getDisplayName());
-        ph.put("game_objective", lookupObjective(game.getId()));
-        cm.getMessages(phase, ph).forEach(Bukkit::broadcastMessage);
-        showCeremonyTitle(cm.getTitle(phase, ph), cm.getSubtitle(phase, ph));
+        Texts.broadcast(both(() -> {
+            ph.put("game_objective", known(lookupObjective(game.getId())));
+            return cm.getMessages(phase, ph);
+        }));
+        showCeremonyTitle(both(() -> cm.getTitle(phase, ph)), both(() -> cm.getSubtitle(phase, ph)));
         // The explanation of the game itself: goal, how it works and how you score, from what the game
         // registered and what host.yml knows. A hidden surprise game shows nothing.
         if (!plugin.getGameManager().isSurpriseHidden(game.getId())) {
             List<String> how = plugin.getHost() != null ? plugin.getHost().howToPlay(game.getId()) : List.of();
-            List<String> card = ChatLayout.preGameCard(game.getDisplayName(), lookupDescription(game.getId()),
-                    lookupObjective(game.getId()), how, lookupScoring(game.getId()));
-            card.forEach(Bukkit::broadcastMessage);
+            Texts.broadcast(both(() -> ChatLayout.preGameCard(game.getDisplayName(), lookupDescription(game.getId()),
+                    lookupObjective(game.getId()), how, lookupScoring(game.getId()))));
         }
     }
 
@@ -1563,16 +1639,16 @@ public class AutomationManager {
         List<List<String>> out = new ArrayList<>();
         var teams = plugin.getTeamManager().getTeamsSortedByPoints();
         if (teams.isEmpty()) {
-            out.add(List.of(MessageUtil.color("  &7Geen teams ingesteld — gebruik &e/kmcrandomteams&7.")));
+            out.add(List.of(MessageUtil.color(t("  &7Geen teams ingesteld — gebruik &e/kmcrandomteams&7."))));
             return out;
         }
         for (var team : teams) {
             List<String> block = new ArrayList<>();
             var members = team.getMembers();
             block.add(MessageUtil.color(" " + team.getColor() + "&l▌ " + team.getDisplayName().toUpperCase()
-                    + " &8» &7" + members.size() + (members.size() == 1 ? " speler" : " spelers")));
+                    + " &8» &7" + (members.size() == 1 ? t("1 speler") : t("{0} spelers", members.size()))));
             if (members.isEmpty()) {
-                block.add(MessageUtil.color("   &8(nog geen spelers)"));
+                block.add(MessageUtil.color(t("   &8(nog geen spelers)")));
             } else {
                 List<String> names = new ArrayList<>();
                 for (java.util.UUID id : members) {
@@ -1609,13 +1685,9 @@ public class AutomationManager {
         return m;
     }
 
-    private void showCeremonyTitle(String title, String subtitle) {
-        boolean noTitle = (title == null || title.isBlank());
-        boolean noSub   = (subtitle == null || subtitle.isBlank());
-        if (noTitle && noSub) return;
-        String t  = noTitle ? "" : title;
-        String st = noSub   ? "" : subtitle;
-        for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(t, st, 10, 70, 15);
+    private void showCeremonyTitle(Both<String> title, Both<String> subtitle) {
+        if (title.nl().isBlank() && subtitle.nl().isBlank()) return;
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(title.of(p), subtitle.of(p), 10, 70, 15);
     }
 
     /** Looks up a game's short description from its registration, or "" if unavailable. */

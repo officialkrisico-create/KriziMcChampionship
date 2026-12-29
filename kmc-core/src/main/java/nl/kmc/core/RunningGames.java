@@ -52,6 +52,12 @@ public final class RunningGames {
 
     public static void close(String gameId) { RUNNING.remove(gameId); HIDE_NAMETAGS.remove(gameId); FAST_RESPAWN.remove(gameId); }
 
+    /** Another game that is running right now, or null. */
+    public static String other(String gameId) {
+        for (String id : RUNNING.keySet()) if (!id.equals(gameId)) return id;
+        return null;
+    }
+
     /** True while at least one game is in its running phases. */
     public static boolean anyRunning() { return !RUNNING.isEmpty(); }
 

@@ -86,11 +86,12 @@ public final class CreditsCeremony {
 
         // 3. The thank-you.
         List<String> thanks = plugin.getConfig().getStringList("credits.thanks");
-        if (thanks.isEmpty()) thanks = List.of("&6Bedankt voor het spelen!", "&7Tot het volgende KMC-event!");
+        if (thanks.isEmpty()) thanks = List.of("&6&lBedankt voor het spelen!", "&7Tot het volgende KMC-event!");
         final List<String> fThanks = thanks;
         cards.add(new Card(p -> {
             List<String> l = new ArrayList<>();
-            for (String s : fThanks) l.add(org.bukkit.ChatColor.translateAlternateColorCodes('&', s));
+            nl.kmc.kmccore.lang.Texts.both(() -> fThanks.stream().map(nl.kmc.kmccore.lang.Texts::known).toList()).of(p)
+                    .forEach(s -> l.add(org.bukkit.ChatColor.translateAlternateColorCodes('&', s)));
             return l;
         }));
 

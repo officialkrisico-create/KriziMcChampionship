@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.core.setup.GameSetup;
 import nl.kmc.core.setup.SetupService;
 import nl.kmc.kmccore.KMCCore;
@@ -18,7 +19,7 @@ public final class SetupDashboardGui extends Gui {
     private final KMCCore plugin;
 
     public SetupDashboardGui(KMCCore plugin) {
-        super("&1&lKMC Setup Dashboard", 6);
+        super(t("&1&lKMC Setup Dashboard"), 6);
         this.plugin = plugin;
         render();
     }
@@ -30,21 +31,21 @@ public final class SetupDashboardGui extends Gui {
         // ── Lobby tile ────────────────────────────────────────────────────────
         boolean lobbySet = plugin.getArenaManager().getLobby() != null;
         button(4, item(Material.BEACON,
-                "&b&lLobby",
-                lobbySet ? "&aIngesteld ✓" : "&cNiet ingesteld ✗",
-                "&7De plek waar spelers tussen games staan.",
-                "&eKlik: zet de lobby op jouw locatie"),
+                t("&b&lLobby"),
+                lobbySet ? t("&aIngesteld ✓") : t("&cNiet ingesteld ✗"),
+                t("&7De plek waar spelers tussen games staan."),
+                t("&eKlik: zet de lobby op jouw locatie")),
                 p -> {
                     plugin.getArenaManager().setLobby(p.getLocation());
-                    p.sendMessage("§a[Setup] Lobby gezet op jouw locatie.");
+                    p.sendMessage(t("§a[Setup] Lobby gezet op jouw locatie."));
                     render(); p.updateInventory();
                 });
 
         // ── Game grid ─────────────────────────────────────────────────────────
         SetupService setup = setupService();
         if (setup == null || setup.getAll().isEmpty()) {
-            set(22, item(Material.BARRIER, "&cGeen games geregistreerd",
-                    "&7Start de game-plugins zodat ze zich registreren."));
+            set(22, item(Material.BARRIER, t("&cGeen games geregistreerd"),
+                    t("&7Start de game-plugins zodat ze zich registreren.")));
             fillEmpty();
             return;
         }
@@ -57,26 +58,26 @@ public final class SetupDashboardGui extends Gui {
             boolean ready = safeReady(gs);
             button(slot, item(gs.icon(),
                     "&f&l" + gs.displayName(),
-                    ready ? "&aKlaar om te spelen ✓" : "&cNog niet klaar ✗",
+                    ready ? t("&aKlaar om te spelen ✓") : t("&cNog niet klaar ✗"),
                     "&7",
-                    "&eKlik om in te stellen"),
+                    t("&eKlik om in te stellen")),
                     p -> new GameSetupGui(plugin, gs).open(p));
             idx++;
         }
 
         // Flyovers — cinematic camera sweeps before each game.
-        button(47, item(Material.ELYTRA, "&b&lFlyovers",
-                "&7Cinematische camerasweep vóór elke game.",
-                "&eKlik om te beheren"),
+        button(47, item(Material.ELYTRA, t("&b&lFlyovers"),
+                t("&7Cinematische camerasweep vóór elke game."),
+                t("&eKlik om te beheren")),
                 p -> new FlyoverDashboardGui(plugin).open(p));
 
         // Summary tile.
         long ready = setup.getAll().stream().filter(this::safeReady).count();
         long total = setup.getAll().size();
         set(49, item(ready == total ? Material.LIME_CONCRETE : Material.YELLOW_CONCRETE,
-                "&f&lOverzicht",
-                "&7Klaar: &a" + ready + "&7/&e" + total + " &7games",
-                ready == total ? "&aAlles is klaar voor het toernooi!" : "&eNog niet alle games zijn klaar."));
+                t("&f&lOverzicht"),
+                t("&7Klaar: &a{0}&7/&e{1} &7games", ready, total),
+                ready == total ? t("&aAlles is klaar voor het toernooi!") : t("&eNog niet alle games zijn klaar.")));
 
         fillEmpty();
     }

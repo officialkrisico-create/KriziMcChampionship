@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.core.setup.GameSetup;
 import nl.kmc.core.setup.SetupStep;
 import nl.kmc.kmccore.KMCCore;
@@ -19,7 +20,8 @@ public final class GameSetupGui extends Gui {
     private final GameSetup setup;
 
     public GameSetupGui(KMCCore plugin, GameSetup setup) {
-        super("&1Setup: &9" + setup.displayName(), 6);
+        super(t("&1Setup: &9{0}", setup.displayName()), 6);
+        ownNavigation();
         this.plugin = plugin;
         this.setup  = setup;
     }
@@ -37,7 +39,7 @@ public final class GameSetupGui extends Gui {
         boolean ready = safeReady();
         set(4, item(ready ? Material.LIME_CONCRETE : Material.RED_CONCRETE,
                 "&f&l" + setup.displayName(),
-                ready ? "&aKlaar om te spelen ✓" : "&cNog niet klaar — zie hieronder ✗"));
+                ready ? t("&aKlaar om te spelen ✓") : t("&cNog niet klaar — zie hieronder ✗")));
 
         List<SetupStep> steps;
         try { steps = setup.steps(viewer); } catch (Throwable t) { steps = List.of(); }
@@ -54,7 +56,7 @@ public final class GameSetupGui extends Gui {
                 button(slot, item(step.getIcon(), "&f" + step.getLabel(), lore),
                         p -> {
                             try { s.getAction().accept(p); } catch (Throwable t) {
-                                p.sendMessage("§cActie mislukt: " + t.getMessage());
+                                p.sendMessage(t("§cActie mislukt: {0}", t.getMessage()));
                             }
                             render(p);          // refresh state
                             p.updateInventory();
@@ -67,7 +69,7 @@ public final class GameSetupGui extends Gui {
         }
 
         // Back button.
-        button(49, item(Material.ARROW, "&7« Terug naar dashboard"),
+        button(49, item(Material.ARROW, t("&7« Terug naar dashboard")),
                 p -> new SetupDashboardGui(plugin).open(p));
 
         fillEmpty();

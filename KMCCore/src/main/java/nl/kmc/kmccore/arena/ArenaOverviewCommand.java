@@ -29,7 +29,7 @@ import java.util.UUID;
  */
 public final class ArenaOverviewCommand implements CommandExecutor, TabCompleter {
 
-    private static final List<String> SUBS = List.of("list", "info", "validate", "world", "tp", "create", "use", "remove", "setspawn",
+    private static final List<String> SUBS = List.of("list", "info", "validate", "world", "tp", "fly", "create", "use", "remove", "setspawn",
             "save", "load", "pos1", "pos2", "bounds", "autorestore", "sync", "download", "exports", "import", "help");
 
     private final KMCCore plugin;
@@ -95,6 +95,7 @@ public final class ArenaOverviewCommand implements CommandExecutor, TabCompleter
         say(s, "§6§l/" + label + " §7— het overzicht van alle arena's. Stel een arena in met het eigen commando van de game (bv. /sg); hij verschijnt hier vanzelf.");
         say(s, "§e/" + label + " list [game] §7— alle arena's, per game");
         say(s, "§e/" + label + " info|validate|world|tp <game> [arena] §7— details, controle, de wereld, ernaartoe");
+        say(s, "§e/" + label + " fly <game> [arena] §7— bekijk de arena met een cameravlucht (alleen jij ziet hem)");
         say(s, "§e/" + label + " create <game> <arena> §7— een extra arena-profiel met een eigen void-wereld");
         say(s, "§e/" + label + " use <game> <arena> [confirm] §7— maak dit profiel de actieve arena van de game");
         say(s, "§e/" + label + " save|load <game> [arena] [confirm] §7— instellingen en blokken opslaan / de blokken terugzetten");
@@ -196,6 +197,7 @@ public final class ArenaOverviewCommand implements CommandExecutor, TabCompleter
             case "validate" -> validate(s, game, a.length > 2 ? arenaArg(game, a, 2) : null);
             case "world" -> world(s, game, a);
             case "tp" -> tp(s, game, arenaArg(game, a, 2));
+            case "fly" -> fly(s, game, arenaArg(game, a, 2));
             case "create" -> {
                 if (a.length < 3) { say(s, "§cGebruik: /" + label + " create <game> <arena>"); return; }
                 String err = svc.create(game, a[2]);
@@ -305,6 +307,26 @@ public final class ArenaOverviewCommand implements CommandExecutor, TabCompleter
         say(s, "§aJe staat in " + to.getWorld().getName() + ".");
     }
 
+    /** The camera flight of an arena, only for whoever asks: the recorded route of the active arena, else one that is worked out from its bounds. */
+    private void fly(CommandSender s, String game, String arena) {
+        if (!(s instanceof Player p)) { say(s, "§cAlleen spelers."); return; }
+        Entry e = svc().registry().get(game, arena);
+        Location middle = e == null ? null : svc().arenaSpot(game, arena);
+        if (middle == null) { say(s, "§cGeen arena '" + arena + "' voor " + game + ", of zijn wereld is niet geladen (/kmcarena tp)."); return; }
+        double radius = 30, height = 18;
+        if (e.bounds != null) {
+            int[] b = e.bounds;
+            middle = new Location(middle.getWorld(), (b[0] + b[3]) / 2.0, (b[1] + b[4]) / 2.0, (b[2] + b[5]) / 2.0);
+            radius = Math.clamp(Math.hypot(b[3] - b[0], b[5] - b[2]) / 2 * 0.8 + 6, 12, 90);
+            height = Math.clamp((b[4] - b[1]) / 2.0 + radius * 0.5, 10, 70);
+        }
+        var cameras = plugin.getCinematicManager();
+        if (cameras.isInCinematic(p.getUniqueId())) { say(s, "§cEr speelt al een cameravlucht."); return; }
+        if (arena.equals(svc().activeArena(game)) && cameras.routeExists("arena-" + game)) cameras.playRoute("arena-" + game, List.of(p), null);
+        else cameras.playRouteInstance("arena-preview-" + p.getName(), nl.kmc.kmccore.presentation.CeremonyCameras.arena("arena-preview", "preview", middle, radius, height,
+                "§6§l" + game.replace('_', ' '), "§7" + arena), List.of(p), null);
+    }
+
     private void setspawn(CommandSender s, String game, String arena) {
         if (!(s instanceof Player p)) { say(s, "§cAlleen spelers."); return; }
         Entry e = svc().registry().get(game, arena);
@@ -397,7 +419,7 @@ public final class ArenaOverviewCommand implements CommandExecutor, TabCompleter
             var m = svc().resolve(a[1]);
             if (m.found()) {
                 switch (sub) {
-                    case "info", "validate", "tp", "use", "save", "load", "setspawn", "bounds", "autorestore", "remove", "download" -> {
+                    case "info", "validate", "tp", "fly", "use", "save", "load", "setspawn", "bounds", "autorestore", "remove", "download" -> {
                         List<String> ids = new ArrayList<>();
                         for (Entry e : svc().registry().arenas(m.id())) ids.add(e.arena);
                         return filter(ids, a[2]);

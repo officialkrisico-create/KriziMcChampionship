@@ -32,6 +32,7 @@ Alles hieronder is **uitgerekend uit de configs en de code, niet gemeten**. Een 
 | Adventure / TGTTOS | ~650 | ~150 | 500 plaatsing + checkpoints of rondeplaatsing |
 | Block Party | ~450 | ~50 | eigen systeem (200/150/100 + 10 per ronde + 150 laatste team), géén kernplaatsing |
 | Skybound / Formula | ~350-450 | ~100 | eigen plaatsing 320 aflopend + kleine extra's |
+| Pyro Panic | ~450 | ~130 | plaatsing 320 aflopend + 6 per overleefde ronde + 15 per gouden ronde + 30 als je aan het eind nog staat |
 | Bomberman | ~450 | ~120 | plaatsing 320 aflopend + 40 per speler opgeblazen + 2 per krat + 30 als je staat |
 | Knockout Kings | ~500 | ~120 | eliminaties, heuvel (max 60 per ronde), rondewinst |
 | Speed Build | ~700 | ~300 | per bouw 100 × nauwkeurigheid + tijdbonus, geen plaatsing |

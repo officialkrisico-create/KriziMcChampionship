@@ -388,28 +388,28 @@ tablist:
 # -----------------------------------------------------------------------
 announcements:
   game-start:
-    title: "&6&lGame Start!"
+    title: "&6&lDe game begint!"
     subtitle: "&e{game_name}"
     sound: ENTITY_ENDER_DRAGON_GROWL
 
   game-end:
-    title: "&6&lGame Over!"
-    subtitle: "&e{winner} wins!"
+    title: "&6&lDe game is voorbij!"
+    subtitle: "&e{winner} wint!"
     sound: UI_TOAST_CHALLENGE_COMPLETE
 
   round-start:
-    title: "&6&lRound {round} Started!"
+    title: "&6&lRonde {round} begint!"
     subtitle: "&7Multiplier: &e{multiplier}x"
     sound: BLOCK_NOTE_BLOCK_PLING
 
   tournament-start:
-    title: "&6&lKMC Tournament Started!"
-    subtitle: "&eMay the best team win!"
+    title: "&6&lHet KMC-toernooi begint!"
+    subtitle: "&eMoge het beste team winnen!"
     sound: ENTITY_LIGHTNING_BOLT_THUNDER
 
   vote-start:
-    title: "&6&lVote for the next game!"
-    subtitle: "&7Type the number in chat"
+    title: "&6&lStem op de volgende game!"
+    subtitle: "&7Typ het nummer in de chat"
     sound: BLOCK_NOTE_BLOCK_CHIME
 
 # ----------------------------------------------------------------------
@@ -433,6 +433,7 @@ commentary:
 # Zet op false om terug te vallen op losse teleports per tick.
 cinematic:
   smooth-camera: true
+  auto-opening: true            # flights for the opening and the official start when no route with that name was recorded
 
 # ── End of tournament (podium → awards → credits → fan favorite → feedback → books → reset) ──
 end-sequence:

@@ -285,6 +285,7 @@ public final class HostManager implements Listener {
             case "tournament-overview" -> "tournament-overview";
             case "team-showcase" -> flag("team-intros.enabled", true) ? "teams-start" : null;
             case "game-lineup" -> "games-lineup";
+            case "official-start" -> "official-start";
             default -> null;
         };
         if (id == null) return;
@@ -722,13 +723,14 @@ public final class HostManager implements Listener {
             boolean dynamicLine = line.text(lang()).contains("{");
             HostDialogues.Stage stage = expandStage(line.stage(), values);
             List<String> pages = HostText.paginate(text, maxChars, maxLines);
+            List<String> english = HostText.same(pages.size(), HostText.paginate(HostText.expand(line.english(lang()), inEnglish(values), HostDialogues.KNOWN).text().trim(), maxChars, maxLines));
             for (int i = 0; i < pages.size(); i++) {
                 String page = pages.get(i);
                 if (dynamicLine) { if (dynamicPages.size() > 600) dynamicPages.clear(); dynamicPages.add(page); }
                 int delay = i > 0 ? 0 : (line.delayTicks() >= 0 ? line.delayTicks() : delayDef);
                 int hold = line.holdTicks() >= 0 ? line.holdTicks()
-                        : (int) Math.max(minHold, Math.min(maxHold, HostText.visibleLength(page) * perChar));
-                out.add(new SpeechLine(page, delay, hold, i == 0 ? line.sound() : null,
+                        : (int) Math.max(minHold, Math.min(maxHold, Math.max(HostText.visibleLength(page), HostText.visibleLength(english.get(i))) * perChar));
+                out.add(new SpeechLine(page, english.get(i), delay, hold, i == 0 ? line.sound() : null,
                         i == 0 ? stage : HostDialogues.Stage.continuation(stage.tension())));
             }
         }
@@ -741,6 +743,13 @@ public final class HostManager implements Listener {
         built.focus = d.focus();
         built.staged = d.staged();
         return built;
+    }
+
+    /** The values that are texts themselves (the goal of a game, a number in words) in English too. */
+    private static Map<String, String> inEnglish(Map<String, String> values) {
+        Map<String, String> out = new java.util.HashMap<>(values);
+        nl.kmc.kmccore.lang.Texts.inEnglish(() -> out.replaceAll((k, v) -> v == null || v.isEmpty() ? v : nl.kmc.kmccore.lang.Texts.known(v)));
+        return out;
     }
 
     /** The title and subtitle of a staged line may use placeholders too; one without a value stays out. */
@@ -1170,7 +1179,7 @@ public final class HostManager implements Listener {
     private void present(Speech s, SpeechLine l) {
         var presenter = plugin.getPresenter();
         Predicate<Player> viewers = viewers(s);
-        if (flag("dialogue.show-above-head", true)) presenter.showBubble(l.text(), viewers);
+        if (flag("dialogue.show-above-head", true)) presenter.showBubble(new nl.kmc.kmccore.lang.Texts.Both<>(l.text(), l.english()), viewers);
         flair.voice(l.text(), dynamicPages.contains(l.text()), viewers);
         if (flag("npc.look-at-players", true)) presenter.lookAtNearest(40);
         Location spot = presenter.getSpot();
@@ -1182,9 +1191,9 @@ public final class HostManager implements Listener {
         String remote = inGame ? str("dialogue.remote-mirror", "ACTIONBAR").toUpperCase() : "NONE";   // lobby: the chat and the bubble are enough
         boolean chat = flag("dialogue.chat-mirror", false);
         double range = dbl("dialogue.visible-range", 48.0);
-        String plain = l.text().replace('\n', ' ');
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (viewers != null && !viewers.test(p)) continue;
+            String plain = (nl.kmc.kmccore.lang.Texts.english(p) ? l.english() : l.text()).replace('\n', ' ');
             boolean sees = spot != null && p.getWorld().equals(spot.getWorld())
                     && p.getLocation().distanceSquared(spot) <= range * range;
             if (chat) p.sendMessage(HostText.color(str("npc.name", "&6&lKMC Host")) + " §8» §f" + plain);
@@ -1276,7 +1285,7 @@ public final class HostManager implements Listener {
     }
 
     /** What {@code /kmchost <what>} can play: the parts of a tournament the host presents, for testing. */
-    public static final List<String> DEMOS = List.of("lore", "opening", "rules", "overview", "teams", "lineup",
+    public static final List<String> DEMOS = List.of("lore", "opening", "rules", "overview", "teams", "lineup", "start",
             "results", "standings", "third", "second", "champion", "mvp", "podium", "awards");
 
     /**
@@ -1312,12 +1321,13 @@ public final class HostManager implements Listener {
             return false;
         }
         switch (w) {
-            case "opening", "rules", "overview", "teams", "lineup" -> {
+            case "opening", "rules", "overview", "teams", "lineup", "start" -> {
                 String phase = switch (w) {
                     case "opening" -> "opening";
                     case "rules" -> "how-it-works";
                     case "overview" -> "tournament-overview";
                     case "teams" -> "team-showcase";
+                    case "start" -> "official-start";
                     default -> "game-lineup";
                 };
                 return a != null && a.demoStage(phase);

@@ -38,7 +38,7 @@ public final class CameraWandListener implements Listener {
             String[] parts = data.split("\\|", 2);
             String gameId = parts[0];
             String name   = parts.length > 1 ? parts[1] : parts[0];
-            new GameCameraGui(plugin, gameId, name, p).open(p);
+            nl.kmc.kmccore.lang.Texts.as(p, () -> new GameCameraGui(plugin, gameId, name, p).open(p));
         } else {
             GameCameraGui.addPoint(plugin, p);
         }

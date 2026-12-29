@@ -202,7 +202,7 @@ public class HoFNpcManager implements Listener {
                 if (entry.getValue().equals(entityNpcId)) {
                     UUID target = featured.get(entry.getKey());
                     if (target != null && plugin.getStatsGUI() != null) {
-                        plugin.getStatsGUI().open(e.getPlayer(), target, 1);
+                        nl.kmc.kmccore.lang.Texts.as(e.getPlayer(), () -> plugin.getStatsGUI().open(e.getPlayer(), target, 1));
                     }
                     return;
                 }

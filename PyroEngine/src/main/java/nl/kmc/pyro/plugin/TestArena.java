@@ -77,6 +77,13 @@ final class TestArena {
         return true;
     }
 
+    /** The camera flight around the field: route "arena-pyro_engine", worked out the first time, or your own from /kmccamera. */
+    boolean fly(Player p) {
+        Location m = middle();
+        if (m == null || plugin.core() == null) return false;
+        return plugin.core().getCinematicManager().playOrAutoGenerateArenaFlyover("pyro_engine", List.of(p), m, 30, 14, null);
+    }
+
     boolean leave(Player p) {
         Location l = cameFrom.remove(p.getUniqueId());
         if (l == null || !l.isWorldLoaded()) return false;

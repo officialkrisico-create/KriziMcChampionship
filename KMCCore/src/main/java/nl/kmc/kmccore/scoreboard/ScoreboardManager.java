@@ -334,9 +334,8 @@ public class ScoreboardManager {
             flashUntilMs = System.currentTimeMillis() + 3000L;
             for (Player p : Bukkit.getOnlinePlayers())
                 p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.5f);
-            Bukkit.broadcastMessage(MessageUtil.color(
-                    leader.getColor() + "" + ChatColor.BOLD + "⬆ " + leader.getDisplayName()
-                            + " &r&eneemt de leiding over!"));
+            nl.kmc.kmccore.lang.Texts.say("{0} &r&eneemt de leiding over!",
+                    leader.getColor() + "" + ChatColor.BOLD + "⬆ " + leader.getDisplayName());
         }
         lastLeaderId = leader.getId();
     }

@@ -40,6 +40,16 @@ public final class MessageUtil {
         return prefix + color(raw);
     }
 
+    /** A message of messages.yml (with the prefix) for everybody in their own language; {@code values} = placeholder, value, ... */
+    public static void broadcast(String key, String... values) {
+        String raw = messages.getString(key, "&c[Missing message: " + key + "]");
+        nl.kmc.kmccore.lang.Texts.broadcast(nl.kmc.kmccore.lang.Texts.both(() -> {
+            String line = nl.kmc.kmccore.lang.Texts.known(raw);
+            for (int i = 0; i + 1 < values.length; i += 2) line = line.replace(values[i], values[i + 1]);
+            return java.util.List.of(prefix + color(line));
+        }));
+    }
+
     /**
      * Returns the message without the plugin prefix.
      * Useful for titles, subtitles, or lines in a list.

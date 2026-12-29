@@ -1,13 +1,18 @@
 package nl.kmc.kmccore.tournament;
 
+import static nl.kmc.kmccore.lang.Texts.both;
+import static nl.kmc.kmccore.lang.Texts.known;
+import static nl.kmc.kmccore.lang.Texts.say;
+import static nl.kmc.kmccore.lang.Texts.t;
+
+import nl.kmc.kmccore.lang.Texts;
+import nl.kmc.kmccore.lang.Texts.Both;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
 import nl.kmc.kmccore.util.MessageUtil;
 import org.bukkit.*;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
@@ -214,10 +219,10 @@ public final class WinnerCeremony {
         try { plugin.getPodium().place(team, place); } catch (Throwable t) { plugin.getLogger().warning("[KMC] Podium: " + t); }
         try { if (!scripted && plugin.getHost() != null) plugin.getHost().onPlaceReveal(team, place); }
         catch (Throwable ignored) { }
-        String label = place == 3 ? "§c§l🥉 DERDE PLAATS" : "§7§l🥈 TWEEDE PLAATS";
-        broadcastBlock(label, team.getColor() + team.getDisplayName() + " §8— §e" + team.getPoints() + " punten");
+        Both<String> label = both(() -> place == 3 ? t("§c§l🥉 DERDE PLAATS") : t("§7§l🥈 TWEEDE PLAATS"));
+        broadcastBlock(label, both(() -> t("{0} §8— §e{1} punten", team.getColor() + team.getDisplayName(), team.getPoints())));
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendTitle(label, team.getColor() + team.getDisplayName(), 8, 45, 12);
+            p.sendTitle(label.of(p), team.getColor() + team.getDisplayName(), 8, 45, 12);
             p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, place == 3 ? 1.0f : 1.3f);
         }
     }
@@ -226,8 +231,7 @@ public final class WinnerCeremony {
         try { plugin.getPodium().place(champ, 1); } catch (Throwable t) { plugin.getLogger().warning("[KMC] Podium: " + t); }
         try { if (!scripted && plugin.getHost() != null) plugin.getHost().onChampions(champ); }
         catch (Throwable ignored) { }
-        broadcastBlock("§6§l🏆 KAMPIOENEN 🏆", champ.getColor() + champ.getDisplayName()
-                + " §8— §e" + champ.getPoints() + " punten");
+        broadcastBlock(both(() -> t("§6§l🏆 KAMPIOENEN 🏆")), both(() -> t("{0} §8— §e{1} punten", champ.getColor() + champ.getDisplayName(), champ.getPoints())));
         // Team showcase: list members.
         StringBuilder members = new StringBuilder("§7Team: ");
         var ids = champ.getMembers();
@@ -241,7 +245,7 @@ public final class WinnerCeremony {
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         }
-        launchFireworks(champ.getColor());
+        plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.WINNER, false, List.of(champ.getColor()));
         try { nl.kmc.kmccore.presentation.TeamJingles.playNow(plugin, champ); }
         catch (Throwable ignored) { }
     }
@@ -249,9 +253,8 @@ public final class WinnerCeremony {
     private void revealMvp(MvpInfo mvp) {
         UUID id = null;
         for (Player p : Bukkit.getOnlinePlayers()) if (p.getName().equals(mvp.name())) { id = p.getUniqueId(); break; }
-        broadcastBlock("§b§l★ TOURNAMENT MVP ★",
-                "§e" + mvp.name() + (mvp.teamLabel().isEmpty() ? "" : " §7(" + mvp.teamLabel() + "§7)")
-                        + " §8— §e" + mvp.count() + " game-MVP's");
+        broadcastBlock(both(() -> t("§b§l★ MVP VAN HET TOERNOOI ★")),
+                both(() -> t("§e{0}{1} §8— §e{2}x MVP van een game", mvp.name(), mvp.teamLabel().isEmpty() ? "" : " §7(" + mvp.teamLabel() + "§7)", mvp.count())));
         Player mp = id == null ? null : Bukkit.getPlayer(id);
         if (mp != null) mp.sendTitle(plugin.getLanguageManager().tr(mp, "winner.mvp-title"), plugin.getLanguageManager().tr(mp, "winner.mvp-sub"), 10, 70, 15);
         for (Player p : Bukkit.getOnlinePlayers())
@@ -261,7 +264,7 @@ public final class WinnerCeremony {
     private void revealRecords() {
         List<PlayerData> all = plugin.getPlayerDataManager().getLeaderboard();
         Bukkit.broadcastMessage(MessageUtil.color("&8&m                                        "));
-        Bukkit.broadcastMessage(MessageUtil.color("        &d&l📜 TOERNOOIRECORDS"));
+        say("        &d&l📜 TOERNOOIRECORDS");
         record(all, "&cMeeste kills",   Comparator.comparingInt(PlayerData::getKills).reversed(),  PlayerData::getKills);
         record(all, "&6Meeste wins",    Comparator.comparingInt(PlayerData::getWins).reversed(),   PlayerData::getWins);
         record(all, "&bHoogste streak", Comparator.comparingInt(PlayerData::getBestWinStreak).reversed(), PlayerData::getBestWinStreak);
@@ -272,40 +275,19 @@ public final class WinnerCeremony {
                         java.util.function.ToIntFunction<PlayerData> val) {
         all.stream().sorted(cmp).findFirst().ifPresent(pd -> {
             if (val.applyAsInt(pd) > 0)
-                Bukkit.broadcastMessage(MessageUtil.color("  " + label + ": &f" + pd.getName() + " &7(" + val.applyAsInt(pd) + ")"));
+                Texts.broadcast(both(() -> List.of(MessageUtil.color("  " + known(label) + ": &f" + pd.getName() + " &7(" + val.applyAsInt(pd) + ")"))));
         });
-    }
-
-    private void launchFireworks(ChatColor teamColor) {
-        Color color = dye(teamColor);
-        int seconds = plugin.getConfig().getInt("winner-ceremony.firework-seconds", 6);
-        for (int t = 0; t < seconds * 20; t += 8) {
-            schedule((long) Math.ceil(t / 20.0), () -> {
-                for (Player p : Bukkit.getOnlinePlayers()) {
-                    if (new Random().nextInt(3) != 0) continue; // ~1/3 of players each burst
-                    Firework fw = p.getWorld().spawn(p.getLocation().add(0, 1, 0), Firework.class);
-                    FireworkMeta meta = fw.getFireworkMeta();
-                    meta.addEffect(FireworkEffect.builder()
-                            .withColor(color, Color.WHITE).withFade(Color.YELLOW)
-                            .with(FireworkEffect.Type.values()[new Random().nextInt(FireworkEffect.Type.values().length)])
-                            .flicker(true).trail(true).build());
-                    meta.setPower(1);
-                    fw.setFireworkMeta(meta);
-                }
-            });
-        }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
     private void titleAll(String title, String sub, Sound sound) {
-        for (Player p : Bukkit.getOnlinePlayers()) { p.sendTitle(title, sub, 8, 45, 12); p.playSound(p.getLocation(), sound, 1f, 1f); }
+        for (Player p : Bukkit.getOnlinePlayers()) { p.sendTitle(both(() -> known(title)).of(p), both(() -> known(sub)).of(p), 8, 45, 12); p.playSound(p.getLocation(), sound, 1f, 1f); }
     }
 
-    private void broadcastBlock(String title, String line) {
+    private void broadcastBlock(Both<String> title, Both<String> line) {
         Bukkit.broadcastMessage(MessageUtil.color("&8&m                                        "));
-        Bukkit.broadcastMessage(MessageUtil.color("        " + title));
-        Bukkit.broadcastMessage(MessageUtil.color("  " + line));
+        Texts.broadcast(new Both<>(List.of("        " + title.nl(), "  " + line.nl()), List.of("        " + title.en(), "  " + line.en())));
         Bukkit.broadcastMessage(MessageUtil.color("&8&m                                        "));
     }
 

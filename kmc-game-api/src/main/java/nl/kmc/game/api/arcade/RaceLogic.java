@@ -86,6 +86,14 @@ public final class RaceLogic {
         return out;
     }
 
+    /** The place (from 1) of number {@code index} in {@link #rank}: who finished in the same tick shares the place. */
+    public static int place(List<Progress> ranked, int index) {
+        Progress p = ranked.get(index);
+        int i = index;
+        while (p.finished() && i > 0 && ranked.get(i - 1).finished() && ranked.get(i - 1).finalTicks() == p.finalTicks()) i--;
+        return i + 1;
+    }
+
     /** 320 for first, 10 less per place, never below 0. */
     public static int placementPoints(int place, int first, int step) {
         return Math.max(0, first - Math.max(0, place - 1) * Math.max(0, step));

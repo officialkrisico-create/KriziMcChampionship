@@ -1,0 +1,11 @@
+# De games: vormen in de lucht, elk een knipoog naar een proef.
+launchers:
+  links: { x: -16, y: 0, z: 0 }
+  midden: { x: 0, y: 0, z: 0 }
+  rechts: { x: 16, y: 0, z: 0 }
+timeline:
+  - { at: 0, effect: star, launcher: midden, height: 32, colors: gold }
+  - { at: 1.5s, effect: cube, launcher: links, height: 28, colors: cyan }
+  - { at: 2.5s, effect: saturn, launcher: rechts, height: 28, colors: "purple,gold" }
+  - { at: 4s, effect: crossette, launchers: [links, rechts], height: 30, colors: silver }
+  - { at: 5s, effect: double-ring, launcher: midden, height: 34, colors: "magenta,yellow" }

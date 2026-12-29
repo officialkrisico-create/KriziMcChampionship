@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.achievements.Achievement;
 import nl.kmc.kmccore.achievements.AchievementManager;
@@ -68,7 +69,7 @@ public class StatsGUI implements Listener {
     public void open(Player viewer, UUID targetUuid, int page) {
         PlayerData pd = plugin.getPlayerDataManager().get(targetUuid);
         if (pd == null) {
-            viewer.sendMessage(ChatColor.RED + "Geen statistieken gevonden voor die speler.");
+            viewer.sendMessage(t("{0}Geen statistieken gevonden voor die speler.", ChatColor.RED));
             return;
         }
 
@@ -92,8 +93,7 @@ public class StatsGUI implements Listener {
     // ----------------------------------------------------------------
 
     private Inventory buildOverviewPage(PlayerData pd) {
-        Inventory inv = Bukkit.createInventory(new Holder(), 54, ChatColor.DARK_AQUA
-                + "Stats: " + ChatColor.WHITE + pd.getName());
+        Inventory inv = Bukkit.createInventory(new Holder(), 54, t("{0}Stats: {1}{2}", ChatColor.DARK_AQUA, ChatColor.WHITE, pd.getName()));
 
         // Player head — slot 4 (top center)
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
@@ -101,52 +101,50 @@ public class StatsGUI implements Listener {
         sm.setOwningPlayer(Bukkit.getOfflinePlayer(pd.getUuid()));
         sm.setDisplayName(ChatColor.YELLOW + "" + ChatColor.BOLD + pd.getName());
         sm.setLore(List.of(
-                ChatColor.GRAY + "Team: " + ChatColor.WHITE
-                        + (pd.getTeamId() != null ? pd.getTeamId() : "Geen"),
+                t("{0}Team: {1}{2}", ChatColor.GRAY, ChatColor.WHITE, (pd.getTeamId() != null ? pd.getTeamId() : t("Geen"))),
                 "",
-                ChatColor.GRAY + "Klik op een tab onderin voor meer details."
+                t("{0}Klik op een tab onderin voor meer details.", ChatColor.GRAY)
         ));
         head.setItemMeta(sm);
         inv.setItem(4, head);
 
         // Career stats — left column
-        inv.setItem(19, statBlock(Material.EXPERIENCE_BOTTLE, "&aTotaal Punten",
+        inv.setItem(19, statBlock(Material.EXPERIENCE_BOTTLE, t("&aTotaal Punten"),
                 String.valueOf(pd.getPoints())));
-        inv.setItem(20, statBlock(Material.IRON_SWORD, "&cKills",
+        inv.setItem(20, statBlock(Material.IRON_SWORD, t("&cKills"),
                 String.valueOf(pd.getKills())));
-        inv.setItem(21, statBlock(Material.GOLD_INGOT, "&6Wins",
+        inv.setItem(21, statBlock(Material.GOLD_INGOT, t("&6Wins"),
                 String.valueOf(pd.getWins())));
-        inv.setItem(22, statBlock(Material.PAPER, "&7Games Gespeeld",
+        inv.setItem(22, statBlock(Material.PAPER, t("&7Games Gespeeld"),
                 String.valueOf(pd.getGamesPlayed())));
 
         // Streaks + win rate — right column
         int games = pd.getGamesPlayed();
         double winRate = games > 0 ? (100.0 * pd.getWins() / games) : 0;
-        inv.setItem(23, statBlock(Material.LIME_DYE, "&aWin Rate",
+        inv.setItem(23, statBlock(Material.LIME_DYE, t("&aWin Rate"),
                 String.format("%.1f%%", winRate)));
-        inv.setItem(24, statBlock(Material.NETHER_STAR, "&eHuidige Streak",
-                pd.getWinStreak() + " games"));
-        inv.setItem(25, statBlock(Material.BEACON, "&eBeste Streak",
-                pd.getBestWinStreak() + " games"));
+        inv.setItem(24, statBlock(Material.NETHER_STAR, t("&eHuidige Streak"),
+                t("{0} games", pd.getWinStreak())));
+        inv.setItem(25, statBlock(Material.BEACON, t("&eBeste Streak"),
+                t("{0} games", pd.getBestWinStreak())));
 
         // Achievement progress summary
         AchievementManager am = plugin.getAchievementManager();
         int unlocked = am.unlockedCount(pd.getUuid());
         int total = AchievementRegistry.count();
-        inv.setItem(31, statBlock(Material.FILLED_MAP, "&dAchievements",
+        inv.setItem(31, statBlock(Material.FILLED_MAP, t("&dAchievements"),
                 unlocked + " / " + total));
 
         return inv;
     }
 
     private Inventory buildGameBreakdownPage(PlayerData pd) {
-        Inventory inv = Bukkit.createInventory(new Holder(), 54, ChatColor.DARK_AQUA
-                + "Per-Game: " + ChatColor.WHITE + pd.getName());
+        Inventory inv = Bukkit.createInventory(new Holder(), 54, t("{0}Per-Game: {1}{2}", ChatColor.DARK_AQUA, ChatColor.WHITE, pd.getName()));
 
         Map<String, Integer> wpg = pd.getWinsPerGame();
         if (wpg == null || wpg.isEmpty()) {
-            inv.setItem(22, statBlock(Material.BARRIER, "&7Geen game-overwinningen",
-                    "Win een game om data te tonen."));
+            inv.setItem(22, statBlock(Material.BARRIER, t("&7Geen game-overwinningen"),
+                    t("Win een game om data te tonen.")));
             return inv;
         }
 
@@ -172,14 +170,14 @@ public class StatsGUI implements Listener {
             var e = sorted.get(i);
             Material icon = icons.getOrDefault(e.getKey(), Material.PAPER);
             String label = ChatColor.GREEN + prettify(e.getKey());
-            inv.setItem(slots[i], statBlock(icon, label, e.getValue() + " wins"));
+            inv.setItem(slots[i], statBlock(icon, label, t("{0} wins", e.getValue())));
         }
 
         return inv;
     }
 
     private Inventory buildAchievementsPage(UUID uuid) {
-        Inventory inv = Bukkit.createInventory(new Holder(), 54, ChatColor.DARK_AQUA + "Achievements");
+        Inventory inv = Bukkit.createInventory(new Holder(), 54, t("{0}Achievements", ChatColor.DARK_AQUA));
 
         AchievementManager am = plugin.getAchievementManager();
         Set<String> unlocked = am.getUnlocked(uuid);
@@ -205,14 +203,14 @@ public class StatsGUI implements Listener {
     }
 
     private Inventory buildHistoryPage(UUID uuid) {
-        Inventory inv = Bukkit.createInventory(new Holder(), 54, ChatColor.DARK_AQUA + "Toernooi Historie");
+        Inventory inv = Bukkit.createInventory(new Holder(), 54, t("{0}Toernooi Historie", ChatColor.DARK_AQUA));
 
         TournamentHistoryManager hm = plugin.getTournamentHistoryManager();
         var history = hm != null ? hm.getPlayerHistory(uuid, 28) : List.<TournamentHistoryManager.PlayerResult>of();
 
         if (history.isEmpty()) {
-            inv.setItem(22, statBlock(Material.BARRIER, "&7Nog geen toernooi-geschiedenis",
-                    "Speel een toernooi om data te zien."));
+            inv.setItem(22, statBlock(Material.BARRIER, t("&7Nog geen toernooi-geschiedenis"),
+                    t("Speel een toernooi om data te zien.")));
             return inv;
         }
 
@@ -233,15 +231,13 @@ public class StatsGUI implements Listener {
 
             ItemStack item = new ItemStack(icon);
             ItemMeta meta = item.getItemMeta();
-            meta.setDisplayName(rankColor + "#" + pr.rank
-                    + ChatColor.GRAY + " — Toernooi " + pr.tournamentId);
+            meta.setDisplayName(t("{0}#{1}{2} — Toernooi {3}", rankColor, pr.rank, ChatColor.GRAY, pr.tournamentId));
             meta.setLore(List.of(
-                    ChatColor.GRAY + "Datum: " + ChatColor.WHITE + DATE_FMT.format(new Date(pr.endedAtMs)),
-                    ChatColor.GRAY + "Punten: " + ChatColor.YELLOW + pr.points,
-                    ChatColor.GRAY + "Kills: " + ChatColor.RED + pr.kills,
-                    ChatColor.GRAY + "Wins: " + ChatColor.GOLD + pr.wins,
-                    ChatColor.GRAY + "Winnend team: " + ChatColor.WHITE
-                            + (pr.winningTeam != null ? pr.winningTeam : "—")
+                    t("{0}Datum: {1}{2}", ChatColor.GRAY, ChatColor.WHITE, DATE_FMT.format(new Date(pr.endedAtMs))),
+                    t("{0}Punten: {1}{2}", ChatColor.GRAY, ChatColor.YELLOW, pr.points),
+                    t("{0}Kills: {1}{2}", ChatColor.GRAY, ChatColor.RED, pr.kills),
+                    t("{0}Wins: {1}{2}", ChatColor.GRAY, ChatColor.GOLD, pr.wins),
+                    t("{0}Winnend team: {1}{2}", ChatColor.GRAY, ChatColor.WHITE, (pr.winningTeam != null ? pr.winningTeam : "—"))
             ));
             item.setItemMeta(meta);
             inv.setItem(i, item);
@@ -278,16 +274,16 @@ public class StatsGUI implements Listener {
                 + ChatColor.GRAY + " [" + a.getRarity().getLabel() + "]");
 
         List<String> lore = new ArrayList<>();
-        lore.add(ChatColor.WHITE + a.getDescription());
+        lore.add(ChatColor.WHITE + nl.kmc.kmccore.lang.Texts.known(a.getDescription()));
         lore.add("");
         if (unlocked) {
-            lore.add(ChatColor.GREEN + "Behaald!");
+            lore.add(t("{0}Behaald!", ChatColor.GREEN));
         } else if (a.isProgressBased()) {
             int progress = plugin.getAchievementManager().getProgress(forUuid, a.getId());
             int target = a.getProgressThreshold();
-            lore.add(ChatColor.YELLOW + "Progressie: " + progress + " / " + target);
+            lore.add(t("{0}Progressie: {1} / {2}", ChatColor.YELLOW, progress, target));
         } else {
-            lore.add(ChatColor.RED + "Nog niet behaald.");
+            lore.add(t("{0}Nog niet behaald.", ChatColor.RED));
         }
         meta.setLore(lore);
 
@@ -297,10 +293,10 @@ public class StatsGUI implements Listener {
 
     private void addNavRow(Inventory inv, UUID targetUuid, int currentPage) {
         // Slot 45-53 is the bottom row
-        inv.setItem(45, navButton(Material.NETHER_STAR, "&aOverzicht",   1, currentPage, targetUuid));
-        inv.setItem(46, navButton(Material.PAPER,        "&ePer Game",    2, currentPage, targetUuid));
-        inv.setItem(47, navButton(Material.FILLED_MAP,   "&dAchievements", 3, currentPage, targetUuid));
-        inv.setItem(48, navButton(Material.BOOK,         "&6Historie",    4, currentPage, targetUuid));
+        inv.setItem(45, navButton(Material.NETHER_STAR, t("&aOverzicht"),   1, currentPage, targetUuid));
+        inv.setItem(46, navButton(Material.PAPER,        t("&ePer Game"),    2, currentPage, targetUuid));
+        inv.setItem(47, navButton(Material.FILLED_MAP,   t("&dAchievements"), 3, currentPage, targetUuid));
+        inv.setItem(48, navButton(Material.BOOK,         t("&6Historie"),    4, currentPage, targetUuid));
         // Filler glass
         for (int i = 49; i < 53; i++) {
             ItemStack glass = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
@@ -312,7 +308,7 @@ public class StatsGUI implements Listener {
         // Close button
         ItemStack close = new ItemStack(Material.BARRIER);
         ItemMeta cm = close.getItemMeta();
-        cm.setDisplayName(ChatColor.RED + "Sluiten");
+        cm.setDisplayName(t("{0}Sluiten", ChatColor.RED));
         cm.getPersistentDataContainer().set(markerKey, PersistentDataType.STRING, "close");
         close.setItemMeta(cm);
         inv.setItem(53, close);
@@ -336,7 +332,10 @@ public class StatsGUI implements Listener {
 
     @EventHandler
     public void onClick(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player p)) return;
+        if (e.getWhoClicked() instanceof Player p) nl.kmc.kmccore.lang.Texts.as(p, () -> click(e, p));
+    }
+
+    private void click(InventoryClickEvent e, Player p) {
 
         // Identify our GUIs by inventory holder identity (not title string —
         // that was fragile and let clicks through uncancelled, letting

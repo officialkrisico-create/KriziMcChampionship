@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
 import org.bukkit.Bukkit;
@@ -15,7 +16,7 @@ import java.util.UUID;
 public final class ProfileGui extends Gui {
 
     public ProfileGui(KMCCore plugin, UUID target, String name) {
-        super("&1Profiel: &9" + name, 5);
+        super(t("&1Profiel: &9{0}", name), 5);
         render(plugin, target, name);
     }
 
@@ -26,41 +27,41 @@ public final class ProfileGui extends Gui {
         var team = plugin.getTeamManager().getTeamByPlayer(uuid);
         String teamLine = team != null
                 ? team.getColor() + team.getDisplayName()
-                : "&8Geen team";
+                : t("&8Geen team");
 
         // Header — player head.
         set(4, head(off, "&e&l" + name,
-                "&7Team: " + teamLine,
-                "&7Punten: &a" + pd.getPoints()));
+                t("&7Team: {0}", teamLine),
+                t("&7Punten: &a{0}", pd.getPoints())));
 
         double kd = pd.getDeaths() == 0 ? pd.getKills() : (double) pd.getKills() / pd.getDeaths();
 
-        set(19, item(Material.DIAMOND_SWORD, "&c&lCombat",
-                "&7Kills: &f" + pd.getKills(),
-                "&7Deaths: &f" + pd.getDeaths(),
+        set(19, item(Material.DIAMOND_SWORD, t("&c&lCombat"),
+                t("&7Kills: &f{0}", pd.getKills()),
+                t("&7Deaths: &f{0}", pd.getDeaths()),
                 "&7K/D: &f" + String.format("%.2f", kd)));
 
-        set(21, item(Material.GOLD_INGOT, "&6&lPunten",
-                "&7Totaal: &e" + pd.getPoints(),
-                "&7Gewonnen games: &a" + pd.getWins()));
+        set(21, item(Material.GOLD_INGOT, t("&6&lPunten"),
+                t("&7Totaal: &e{0}", pd.getPoints()),
+                t("&7Gewonnen games: &a{0}", pd.getWins())));
 
-        set(22, item(Material.NETHER_STAR, "&b&lStreak",
-                "&7Huidige winstreak: &f" + pd.getWinStreak(),
-                "&7Beste streak ooit: &f" + pd.getBestWinStreak()));
+        set(22, item(Material.NETHER_STAR, t("&b&lStreak"),
+                t("&7Huidige winstreak: &f{0}", pd.getWinStreak()),
+                t("&7Beste streak ooit: &f{0}", pd.getBestWinStreak())));
 
         String fav = pd.getFavouriteGame();
-        set(23, item(Material.NETHERITE_PICKAXE, "&d&lActiviteit",
-                "&7Games gespeeld: &f" + pd.getGamesPlayed(),
-                "&7Favoriete game: &f" + (fav != null ? fav : "—"),
-                "&7Speeltijd: &f" + pd.getTotalPlayTimeMinutes() + " min"));
+        set(23, item(Material.NETHERITE_PICKAXE, t("&d&lActiviteit"),
+                t("&7Games gespeeld: &f{0}", pd.getGamesPlayed()),
+                t("&7Favoriete game: &f{0}", (fav != null ? fav : "—")),
+                t("&7Speeltijd: &f{0} min", pd.getTotalPlayTimeMinutes())));
 
         // Medals (top-3 finishes across mini-games).
         int[] medals = plugin.getTournamentDataStore().getMedals(uuid);
-        set(31, item(Material.GOLD_INGOT, "&6&lMedailles",
-                "&6🥇 Goud: &f" + medals[0],
-                "&f🥈 Zilver: &f" + medals[1],
-                "&c🥉 Brons: &f" + medals[2],
-                "&7Gebruik &e/kmcmedals &7voor de ranglijst"));
+        set(31, item(Material.GOLD_INGOT, t("&6&lMedailles"),
+                t("&6🥇 Goud: &f{0}", medals[0]),
+                t("&f🥈 Zilver: &f{0}", medals[1]),
+                t("&c🥉 Brons: &f{0}", medals[2]),
+                t("&7Gebruik &e/kmcmedals &7voor de ranglijst")));
 
         // Last game: where the points came from (points ledger).
         var mine = plugin.getPointsLedger().forPlayer(uuid);
@@ -73,14 +74,14 @@ public final class ProfileGui extends Gui {
             var es = mine.stream().filter(e -> e.gameSeq() == seq).toList();
             var by = nl.kmc.kmccore.scoring.PointsLedger.byReason(es);
             java.util.List<String> lore = new java.util.ArrayList<>();
-            lore.add("&7Game: &f" + (gm != null ? gm.getDisplayName() : "?"));
+            lore.add(t("&7Game: &f{0}", (gm != null ? gm.getDisplayName() : "?")));
             int total = 0;
             for (var r : by.entrySet()) {
                 lore.add("&7" + r.getKey().toLowerCase().replace('_', ' ') + ": &a+" + r.getValue());
                 total += r.getValue();
             }
-            lore.add("&7Totaal: &e+" + total);
-            set(29, item(Material.PAPER, "&b&lLaatste game", lore.toArray(new String[0])));
+            lore.add(t("&7Totaal: &e+{0}", total));
+            set(29, item(Material.PAPER, t("&b&lLaatste game"), lore.toArray(new String[0])));
         }
 
         // History over the archived editions.
@@ -94,11 +95,11 @@ public final class ProfileGui extends Gui {
                 if (ed.championTeamId() != null && ed.championTeamId().equals(pr.teamId())) titles++;
             }
         }
-        set(33, item(Material.BOOKSHELF, "&5&lEdities",
-                "&7Gespeeld: &f" + played,
-                "&7Titels: &6" + titles,
-                "&7Beste plek: &f" + (best == Integer.MAX_VALUE ? "—" : "#" + best),
-                "&7Gebruik &e/kmcseason &7voor de ranglijst"));
+        set(33, item(Material.BOOKSHELF, t("&5&lEdities"),
+                t("&7Gespeeld: &f{0}", played),
+                t("&7Titels: &6{0}", titles),
+                t("&7Beste plek: &f{0}", (best == Integer.MAX_VALUE ? "—" : "#" + best)),
+                t("&7Gebruik &e/kmcseason &7voor de ranglijst")));
 
         // Personal records per game (over all tournaments).
         var recs = plugin.getStatsHub() == null ? java.util.List.<java.util.Map.Entry<String, nl.kmc.kmccore.scoring.GameRecordBook.Entry>>of()
@@ -109,8 +110,8 @@ public final class ProfileGui extends Gui {
                 var g = plugin.getGameManager().getGame(recs.get(i).getKey());
                 lore.add("&7" + (g != null ? g.getDisplayName() : recs.get(i).getKey()) + ": &e" + recs.get(i).getValue().best());
             }
-            lore.add("&7Gebruik &e/kmcmyrecords &7voor alles");
-            set(30, item(Material.GOLDEN_HELMET, "&6&lRecords", lore.toArray(new String[0])));
+            lore.add(t("&7Gebruik &e/kmcmyrecords &7voor alles"));
+            set(30, item(Material.GOLDEN_HELMET, t("&6&lRecords"), lore.toArray(new String[0])));
         }
 
         // Achievements (V2).
@@ -118,12 +119,12 @@ public final class ProfileGui extends Gui {
         if (ach != null) {
             int unlocked = ach.getUnlocked(uuid).size();
             int total    = ach.getAll().size();
-            set(25, item(Material.EXPERIENCE_BOTTLE, "&a&lAchievements",
-                    "&7Behaald: &f" + unlocked + "&7/&f" + total,
-                    "&7Gebruik &e/kmcachievements &7voor details"));
+            set(25, item(Material.EXPERIENCE_BOTTLE, t("&a&lAchievements"),
+                    t("&7Behaald: &f{0}&7/&f{1}", unlocked, total),
+                    t("&7Gebruik &e/kmcachievements &7voor details")));
         } else {
-            set(25, item(Material.EXPERIENCE_BOTTLE, "&a&lAchievements",
-                    "&7Gebruik &e/kmcachievements"));
+            set(25, item(Material.EXPERIENCE_BOTTLE, t("&a&lAchievements"),
+                    t("&7Gebruik &e/kmcachievements")));
         }
 
         fillEmpty();

@@ -1,20 +1,22 @@
 package nl.kmc.kmccore.presentation;
 
+import static nl.kmc.kmccore.lang.Texts.t;
+
 import nl.kmc.core.domain.KMCTeam;
+import nl.kmc.core.Fireworks;
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.lang.Texts;
+import nl.kmc.kmccore.lang.Texts.Both;
 import nl.kmc.kmccore.presentation.camera.CameraRoute;
 import nl.kmc.kmccore.presentation.camera.CameraWaypoint;
 import nl.kmc.kmccore.presentation.camera.InterpolationType;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -56,7 +58,7 @@ public final class TeamShowcase {
      * @param later  schedules a task N ticks from the ceremony's own clock (relative to now)
      * @return the tick at which the last team is done
      */
-    public long schedule(List<KMCTeam> teams, List<List<String>> blocks, long startTick,
+    public long schedule(List<KMCTeam> teams, Both<List<List<String>>> blocks, long startTick,
                          BiConsumer<Long, Runnable> later) {
         long tick = startTick;
         Location stage = stageLocation();
@@ -68,13 +70,13 @@ public final class TeamShowcase {
         }
         for (int i = 0; i < teams.size(); i++) {
             KMCTeam team = teams.get(i);
-            List<String> block = i < blocks.size() ? blocks.get(i) : List.of();
+            Both<List<String>> block = new Both<>(i < blocks.nl().size() ? blocks.nl().get(i) : List.of(), i < blocks.en().size() ? blocks.en().get(i) : List.of());
             tick += scheduleTeam(team, block, tick, stage, later);
         }
         return tick;
     }
 
-    private long scheduleTeam(KMCTeam team, List<String> block, long at, Location stage,
+    private long scheduleTeam(KMCTeam team, Both<List<String>> block, long at, Location stage,
                               BiConsumer<Long, Runnable> later) {
         List<UUID> memberIds = new ArrayList<>(team.getMembers());
         List<Player> members = memberIds.stream().map(Bukkit::getPlayer)
@@ -85,22 +87,23 @@ public final class TeamShowcase {
         ChatColor chat = team.getColor() != null ? team.getColor() : ChatColor.WHITE;
         Color color = toColor(chat);
         String teamName = team.getDisplayName();
+        Both<String> count = Texts.both(() -> n == 0 ? t("Niemand online") : n == 1 ? t("1 speler") : t("{0} spelers", n));
 
         // 1) Roster in chat + team title + camera stop
         later.accept(at, () -> {
             try { if (plugin.getHost() != null) plugin.getHost().onTeamIntro(team); }
             catch (Throwable ignored) { }
-            block.forEach(Bukkit::broadcastMessage);
+            Texts.broadcast(block);
             if (stage == null || n == 0) {
                 for (Player p : Bukkit.getOnlinePlayers())
                     p.sendTitle(chat + "" + ChatColor.BOLD + teamName.toUpperCase(),
-                            ChatColor.GRAY + (n == 0 ? "Niemand online" : n + " spelers"), 5, 50, 10);
+                            ChatColor.GRAY + count.of(p), 5, 50, 10);
                 return;
             }
             lineUp(members, stage);
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.sendTitle(chat + "" + ChatColor.BOLD + teamName.toUpperCase(),
-                        ChatColor.GRAY + "" + n + (n == 1 ? " speler" : " spelers"), 5, 40, 10);
+                        ChatColor.GRAY + count.of(p), 5, 40, 10);
                 p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.7f, 1.0f);
             }
             playCamera(team, members, stage, (int) duration);
@@ -302,19 +305,9 @@ public final class TeamShowcase {
 
     // ── Effects ───────────────────────────────────────────────────────────────
 
+    /** A shell in the colour of the team above whoever stands there. */
     private static void burst(Location at, Color color, boolean big) {
-        if (at.getWorld() == null) return;
-        try {
-            Firework fw = at.getWorld().spawn(at, Firework.class);
-            FireworkMeta meta = fw.getFireworkMeta();
-            meta.addEffect(FireworkEffect.builder()
-                    .with(big ? FireworkEffect.Type.BALL_LARGE : FireworkEffect.Type.BALL)
-                    .withColor(color).withFade(Color.WHITE)
-                    .trail(big).flicker(big).build());
-            meta.setPower(0);
-            fw.setFireworkMeta(meta);
-            fw.detonate();
-        } catch (Exception ignored) { }
+        Fireworks.shell(big ? "chrysanthemum" : "peony", at, big ? 14 : 8, big ? 8 : 4, Fireworks.hex(color) + ">white");
     }
 
     static Color toColor(ChatColor c) {

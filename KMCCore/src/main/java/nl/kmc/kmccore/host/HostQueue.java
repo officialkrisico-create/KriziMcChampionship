@@ -16,8 +16,12 @@ import java.util.UUID;
  */
 public final class HostQueue {
 
-    /** One sentence, ready to be shown (placeholders already filled in). */
-    public record SpeechLine(String text, int delayTicks, int holdTicks, String sound, HostDialogues.Stage stage) {
+    /** One sentence, ready to be shown (placeholders already filled in): what the host says, and the same for English players. */
+    public record SpeechLine(String text, String english, int delayTicks, int holdTicks, String sound, HostDialogues.Stage stage) {
+
+        public SpeechLine(String text, int delayTicks, int holdTicks, String sound, HostDialogues.Stage stage) {
+            this(text, text, delayTicks, holdTicks, sound, stage);
+        }
 
         public SpeechLine(String text, int delayTicks, int holdTicks, String sound) {
             this(text, delayTicks, holdTicks, sound, HostDialogues.Stage.NONE);

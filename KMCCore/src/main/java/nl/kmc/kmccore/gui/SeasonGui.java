@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.scoring.EditionArchive;
 import nl.kmc.kmccore.scoring.EditionArchive.Edition;
@@ -25,7 +26,7 @@ public final class SeasonGui extends Gui {
     private final boolean seasonOnly;
 
     public SeasonGui(KMCCore plugin, boolean seasonOnly) {
-        super(seasonOnly ? "&1&lSeizoen" : "&1&lAll-time ranglijst", 6);
+        super(seasonOnly ? t("&1&lSeizoen") : t("&1&lAll-time ranglijst"), 6);
         this.plugin = plugin;
         this.seasonOnly = seasonOnly;
         render();
@@ -36,9 +37,9 @@ public final class SeasonGui extends Gui {
         int seasonSize = Math.max(1, plugin.getConfig().getInt("season.editions", 4));
         List<Edition> used = seasonOnly ? SeasonRanking.lastN(all, seasonSize) : all;
 
-        set(4, item(Material.NETHER_STAR, seasonOnly ? "&6&lDit seizoen" : "&6&lAll-time",
-                "&7Edities: &e" + used.size() + (seasonOnly ? "&7 (laatste " + seasonSize + ")" : ""),
-                used.isEmpty() ? "&8Nog geen afgeronde toernooien." : ""));
+        set(4, item(Material.NETHER_STAR, seasonOnly ? t("&6&lDit seizoen") : t("&6&lAll-time"),
+                t("&7Edities: &e{0}{1}", used.size(), (seasonOnly ? t("&7 (laatste {0})", seasonSize) : "")),
+                used.isEmpty() ? t("&8Nog geen afgeronde toernooien.") : ""));
 
         // Players: top 10 in two rows.
         var players = SeasonRanking.players(used);
@@ -47,10 +48,10 @@ public final class SeasonGui extends Gui {
             int slot = (i < 5 ? 10 : 19) + (i % 5);
             set(slot, head(Bukkit.getOfflinePlayer(p.uuid()),
                     (i == 0 ? "&6&l" : "&e") + "#" + (i + 1) + " " + p.name(),
-                    "&7Punten: &a" + p.points(),
-                    "&7Edities: &f" + p.editions() + " &8| &7Titels: &6" + p.editionWins(),
-                    "&7Kills: &c" + p.kills() + " &8| &7Game-wins: &f" + p.wins(),
-                    "&7Beste plek: &f#" + p.bestRank()));
+                    t("&7Punten: &a{0}", p.points()),
+                    t("&7Edities: &f{0} &8| &7Titels: &6{1}", p.editions(), p.editionWins()),
+                    t("&7Kills: &c{0} &8| &7Game-wins: &f{1}", p.kills(), p.wins()),
+                    t("&7Beste plek: &f#{0}", p.bestRank())));
         }
 
         // Teams: top 7.
@@ -61,8 +62,8 @@ public final class SeasonGui extends Gui {
             if (live == null) for (var kt : plugin.getTeamManager().getTeamsInOrder())
                 if (kt.getDisplayName().equalsIgnoreCase(t.name())) { live = kt; break; }
             String label = (i == 0 ? "&6&l" : "&f") + "#" + (i + 1) + " " + t.name();
-            String[] lore = {"&7Titels: &6" + t.titles(), "&7Punten: &a" + t.points(),
-                    "&7Edities: &f" + t.editions() + " &8| &7Beste: &f#" + t.bestRank()};
+            String[] lore = {t("&7Titels: &6{0}", t.titles()), t("&7Punten: &a{0}", t.points()),
+                    t("&7Edities: &f{0} &8| &7Beste: &f#{1}", t.editions(), t.bestRank())};
             ItemStack stack = item(i == 0 ? Material.GOLDEN_HELMET : Material.WHITE_BANNER, label, lore);
             if (live != null) {                  // the banner of the team (its colour and emblem), as in the Hall of Fame
                 stack = plugin.getTeamEmblems().banner(live);
@@ -79,18 +80,18 @@ public final class SeasonGui extends Gui {
         int start = Math.max(0, used.size() - 7);
         for (int i = start; i < used.size(); i++) {
             Edition e = used.get(i);
-            set(37 + (i - start), item(Material.PAPER, "&e&lKMC #" + e.number(),
-                    "&7Datum: &f" + df.format(new Date(e.date())),
-                    "&7Kampioen: &6" + (e.championName() != null ? e.championName() : "—"),
-                    "&7Rondes: &f" + e.rounds() + " &8| &7Spelers: &f" + e.players().size(),
+            set(37 + (i - start), item(Material.PAPER, t("&e&lKMC #{0}", e.number()),
+                    t("&7Datum: &f{0}", df.format(new Date(e.date()))),
+                    t("&7Kampioen: &6{0}", (e.championName() != null ? e.championName() : "—")),
+                    t("&7Rondes: &f{0} &8| &7Spelers: &f{1}", e.rounds(), e.players().size()),
                     e.feedbackVotes() > 0
-                            ? "&7Beoordeling: &a" + String.format(Locale.ROOT, "%.1f", e.feedbackAverage()) + "&7/5 &8(" + e.feedbackVotes() + ")"
-                            : "&8Geen beoordelingen"));
+                            ? t("&7Beoordeling: &a{0}&7/5 &8({1})", String.format(Locale.ROOT, "%.1f", e.feedbackAverage()), e.feedbackVotes())
+                            : t("&8Geen beoordelingen")));
         }
 
         button(49, item(seasonOnly ? Material.BOOK : Material.CLOCK,
-                        seasonOnly ? "&b&lToon all-time" : "&b&lToon dit seizoen",
-                        "&7Wisselt tussen alle edities en de laatste " + seasonSize + "."),
+                        seasonOnly ? t("&b&lToon all-time") : t("&b&lToon dit seizoen"),
+                        t("&7Wisselt tussen alle edities en de laatste {0}.", seasonSize)),
                 p -> new SeasonGui(plugin, !seasonOnly).open(p));
         fillEmpty();
     }

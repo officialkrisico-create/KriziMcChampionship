@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
@@ -17,7 +18,7 @@ import java.util.UUID;
 public final class StandingsGui extends Gui {
 
     public StandingsGui(KMCCore plugin, UUID viewer) {
-        super("&1&lKMC Standings", 6);
+        super(t("&1&lKMC Standings"), 6);
         render(plugin, viewer);
     }
 
@@ -27,9 +28,8 @@ public final class StandingsGui extends Gui {
     private void render(KMCCore plugin, UUID viewer) {
         List<KMCTeam> teams = plugin.getTeamManager().getTeamsSortedByPoints();
 
-        set(4, item(Material.GOLD_BLOCK, "&6&lTeam Klassement",
-                "&7Ronde &e" + plugin.getTournamentManager().getCurrentRound()
-                        + " &7• Multiplier &e×" + plugin.getTournamentManager().getMultiplier()));
+        set(4, item(Material.GOLD_BLOCK, t("&6&lTeam Klassement"),
+                t("&7Ronde &e{0} &7• Multiplier &e×{1}", plugin.getTournamentManager().getCurrentRound(), plugin.getTournamentManager().getMultiplier())));
 
         // ── Top 3 on a podium ───────────────────────────────────────────────
         for (int i = 0; i < Math.min(3, teams.size()); i++) {
@@ -47,15 +47,15 @@ public final class StandingsGui extends Gui {
 
         // ── Top players, centred along the bottom row ───────────────────────
         List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard();
-        set(45, item(Material.PLAYER_HEAD, "&e&lTop Spelers", "&7De beste individuele scores"));
+        set(45, item(Material.PLAYER_HEAD, t("&e&lTop Spelers"), t("&7De beste individuele scores")));
         int[] playerSlots = {47, 48, 49, 50, 51};
         for (int i = 0; i < Math.min(playerSlots.length, top.size()); i++) {
             PlayerData pd = top.get(i);
             String medal = switch (i) { case 0 -> "&6#1"; case 1 -> "&7#2"; case 2 -> "&c#3"; default -> "&7#" + (i + 1); };
             set(playerSlots[i], head(Bukkit.getOfflinePlayer(pd.getUuid()),
                     medal + " &f" + pd.getName(),
-                    "&7Punten: &e" + pd.getPoints(),
-                    "&7Kills: &f" + pd.getKills()));
+                    t("&7Punten: &e{0}", pd.getPoints()),
+                    t("&7Kills: &f{0}", pd.getKills())));
         }
 
         fillEmpty();
@@ -67,9 +67,9 @@ public final class StandingsGui extends Gui {
         };
         boolean mine = t.hasMember(viewer);
         return item(concrete(t.getColor()),
-                medal + " " + t.getColor() + "&l" + t.getDisplayName() + (mine ? " &a(jouw team)" : ""),
-                "&7Punten: &e" + t.getPoints(),
-                "&7Leden: &f" + t.getMembers().size());
+                medal + " " + t.getColor() + "&l" + t.getDisplayName() + (mine ? t(" &a(jouw team)") : ""),
+                t("&7Punten: &e{0}", t.getPoints()),
+                t("&7Leden: &f{0}", t.getMembers().size()));
     }
 
     /** Maps a team ChatColor to a coloured concrete block for the icon. */

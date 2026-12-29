@@ -1,5 +1,8 @@
 package nl.kmc.kmccore.presentation;
 
+import static nl.kmc.kmccore.lang.Texts.known;
+import static nl.kmc.kmccore.lang.Texts.t;
+
 import org.bukkit.ChatColor;
 
 import java.util.ArrayList;
@@ -157,22 +160,23 @@ public final class ChatLayout {
         out.add(center("§e§l✦ §6§l" + name.toUpperCase() + " §e§l✦"));
         if (description != null && !description.isBlank()) {
             out.add("");
-            for (String l : wrap("§7§o" + description, WRAP_PX - 30, "", "")) out.add(center(l));
+            for (String l : wrap("§7§o" + known(description), WRAP_PX - 30, "", "")) out.add(center(l));
         }
         if (objective != null && !objective.isBlank()) {
             out.add("");
-            out.addAll(wrap("§6§lDOEL §8» §f" + objective, WRAP_PX, " ", spaces(px(" §6§lDOEL §8» "))));
+            out.addAll(wrap(t("§6§lDOEL §8» §f{0}", known(objective)), WRAP_PX, " ", spaces(px(t("§6§lDOEL §8» §f{0}", " ")))));
         }
         if (howToPlay != null && !howToPlay.isEmpty()) {
             out.add("");
-            out.add(" §a§lZO WERKT HET §8»");
-            for (String l : howToPlay) out.addAll(wrap("§8• §f" + l, WRAP_PX, "   ", "     "));
+            out.add(t(" §a§lZO WERKT HET §8»"));
+            for (String l : howToPlay) out.addAll(wrap("§8• §f" + known(l), WRAP_PX, "   ", "     "));
         }
         if (scoring != null && !scoring.isEmpty()) {
             out.add("");
-            out.add(" §b§lPUNTEN §8»");
+            out.add(t(" §b§lPUNTEN §8»"));
             int shown = 0;
-            for (String s : scoring) {
+            for (String raw : scoring) {
+                String s = known(raw);
                 if (shown++ >= 5) break;
                 int dash = s.indexOf(" — ");
                 String pretty = dash > 0 ? "§e" + s.substring(0, dash) + " §8— §7" + s.substring(dash + 3) : "§f" + s;
@@ -192,16 +196,17 @@ public final class ChatLayout {
         out.add(center("§e§l✦ §6§l" + name.toUpperCase() + " §e§l✦"));
         out.add("");
         if (description != null && !description.isBlank())
-            for (String l : wrap("§7§o" + description, WRAP_PX - 30, "", "")) out.add(center(l));
+            for (String l : wrap("§7§o" + known(description), WRAP_PX - 30, "", "")) out.add(center(l));
         if (objective != null && !objective.isBlank()) {
             out.add("");
-            out.addAll(wrap("§6§lDOEL §8» §f" + objective, WRAP_PX, " ", spaces(px(" §6§lDOEL §8» "))));
+            out.addAll(wrap(t("§6§lDOEL §8» §f{0}", known(objective)), WRAP_PX, " ", spaces(px(t("§6§lDOEL §8» §f{0}", " ")))));
         }
         if (scoring != null && !scoring.isEmpty()) {
             out.add("");
-            out.add(" §b§lPUNTEN §8»");
+            out.add(t(" §b§lPUNTEN §8»"));
             int shown = 0;
-            for (String s : scoring) {
+            for (String raw : scoring) {
+                String s = known(raw);
                 if (shown++ >= 4) break;
                 int dash = s.indexOf(" — ");
                 String pretty = dash > 0

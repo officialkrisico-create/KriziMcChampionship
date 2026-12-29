@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.core.service.GameRegistryService;
 import nl.kmc.kmccore.KMCCore;
@@ -18,22 +19,22 @@ public final class HelpGui extends Gui {
     private final KMCCore plugin;
 
     public HelpGui(KMCCore plugin) {
-        super("&1&lKMC — Hoe werkt het?", 6);
+        super(t("&1&lKMC — Hoe werkt het?"), 6);
         this.plugin = plugin;
         render();
     }
 
     private void render() {
         set(4, item(Material.ENCHANTED_BOOK, "&6&l" + plugin.getConfig().getString("tournament.name", "KMC Toernooi"),
-                "&7Teams strijden in meerdere mini-games",
-                "&7om de meeste punten. Het team met de",
-                "&7meeste punten aan het eind wint!",
+                t("&7Teams strijden in meerdere mini-games"),
+                t("&7om de meeste punten. Het team met de"),
+                t("&7meeste punten aan het eind wint!"),
                 "",
-                "&7• Punten tellen voor jou én je team",
-                "&7• Latere rondes geven meer punten",
-                "&7• Stem op de volgende game met &e/kmcvote",
+                t("&7• Punten tellen voor jou én je team"),
+                t("&7• Latere rondes geven meer punten"),
+                t("&7• Stem op de volgende game met &e/kmcvote"),
                 "",
-                "&eKlik op een game voor de volledige uitleg."));
+                t("&eKlik op een game voor de volledige uitleg.")));
 
         List<GameRegistration> regs = new ArrayList<>();
         GameRegistryService registry = registry();
@@ -47,9 +48,9 @@ public final class HelpGui extends Gui {
                 if (slot >= 45) break;
                 button(slot, item(reg.getIcon() != null ? reg.getIcon() : Material.PAPER,
                         "&e&l" + reg.getDisplayName(),
-                        "&7" + safe(reg.getDescription()),
+                        "&7" + safe(nl.kmc.kmccore.lang.Texts.known(reg.getDescription())),
                         "",
-                        "&eKlik voor uitleg"),
+                        t("&eKlik voor uitleg")),
                         p -> new HelpDetailGui(plugin, reg).open(p));
                 idx++;
             }
@@ -60,12 +61,12 @@ public final class HelpGui extends Gui {
                 if (slot >= 45) break;
                 set(slot, item(g.getIcon() != null ? g.getIcon() : Material.PAPER,
                         "&e&l" + g.getDisplayName(),
-                        "&7Min. spelers: &f" + g.getMinPlayers()));
+                        t("&7Min. spelers: &f{0}", g.getMinPlayers())));
                 idx++;
             }
         }
 
-        button(49, item(Material.BARRIER, "&c&lSluiten"), org.bukkit.entity.Player::closeInventory);
+        button(49, item(Material.BARRIER, t("&c&lSluiten")), org.bukkit.entity.Player::closeInventory);
         fillEmpty();
     }
 

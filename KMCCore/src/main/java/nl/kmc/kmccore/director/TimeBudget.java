@@ -88,10 +88,11 @@ public final class TimeBudget {
         // Opening presentation: every stage, the line-up on top.
         int opening = 0;
         var cm = plugin.getCeremonyManager();
-        for (String stage : List.of("opening", "how-it-works", "tournament-overview", "team-showcase", "game-lineup")) {
+        for (String stage : List.of("opening", "how-it-works", "tournament-overview", "team-showcase", "game-lineup", "official-start")) {
             int d = cm != null ? cm.getDuration(stage, 10) : 10;
             opening += Math.max(d, cfg.getInt(tb + "min-stage-seconds", 12));
         }
+        opening += nl.kmc.kmccore.managers.AutomationManager.START_SECONDS;
         List<KMCGame> enabled = plugin.getGameManager().getEnabledGames();
         int perCard = cm != null ? cm.getSecondsPerGame() : 6;
         opening += enabled.size() * Math.max(2, perCard);

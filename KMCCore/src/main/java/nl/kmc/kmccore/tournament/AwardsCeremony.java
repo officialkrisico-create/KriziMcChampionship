@@ -6,11 +6,8 @@ import nl.kmc.kmccore.scoring.AwardsEngine.Award;
 import nl.kmc.kmccore.scoring.AwardsEngine.Standing;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
 import org.bukkit.Sound;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.*;
@@ -243,38 +240,17 @@ public final class AwardsCeremony {
         // A small firework above the winner (if online) — or above everybody for a team prize.
         if (!a.teamAward() && a.player() != null) {
             Player w = Bukkit.getPlayer(a.player());
-            if (w != null) burst(w, team != null ? dye(team) : Color.YELLOW);
+            if (w != null) burstAt(w.getLocation().add(0, 1, 0), team != null ? dye(team) : Color.YELLOW);
         } else if (team != null) {
             for (UUID m : team.getMembers()) {
                 Player mp = Bukkit.getPlayer(m);
-                if (mp != null) burst(mp, dye(team));
+                if (mp != null) burstAt(mp.getLocation().add(0, 1, 0), dye(team));
             }
         }
     }
 
     private void burstAt(org.bukkit.Location at, Color c) {
-        try {
-            Firework fw = at.getWorld().spawn(at, Firework.class);
-            FireworkMeta meta = fw.getFireworkMeta();
-            meta.addEffect(FireworkEffect.builder().withColor(c, Color.WHITE).with(FireworkEffect.Type.STAR)
-                    .flicker(true).trail(true).build());
-            meta.setPower(1);
-            fw.setFireworkMeta(meta);
-            Bukkit.getScheduler().runTaskLater(plugin, fw::detonate, 12L);
-        } catch (Throwable ignored) { }
-    }
-
-    private void burst(Player p, Color c) {
-        try {
-            Firework fw = p.getWorld().spawn(p.getLocation().add(0, 1, 0), Firework.class);
-            FireworkMeta meta = fw.getFireworkMeta();
-            meta.addEffect(FireworkEffect.builder().withColor(c, Color.WHITE).with(FireworkEffect.Type.STAR)
-                    .flicker(true).trail(true).build());
-            meta.setPower(1);
-            fw.setFireworkMeta(meta);
-            // Fireworks must never hurt anybody (see FireworkSafetyListener) — detonate right away.
-            Bukkit.getScheduler().runTaskLater(plugin, fw::detonate, 12L);
-        } catch (Throwable ignored) { }
+        nl.kmc.core.Fireworks.shell("crown", at, 12, 7, nl.kmc.core.Fireworks.hex(c) + ",white");
     }
 
     private static Color dye(KMCTeam t) {

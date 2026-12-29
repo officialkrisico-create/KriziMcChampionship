@@ -68,8 +68,7 @@ public abstract class ArcadeCommand implements CommandExecutor, TabCompleter {
                 else err(s, "Start mislukt: " + problems());
             }
             case "stop" -> {
-                if (gm != null) gm.abortSeries();
-                if (gm != null && gm.isRunning()) { gm.end(); ok(s, "Gestopt."); }
+                if (gm != null && gm.stopSeries()) { ok(s, "Gestopt."); }
                 else s.sendMessage("§7Er loopt geen game.");
             }
             case "status" -> {

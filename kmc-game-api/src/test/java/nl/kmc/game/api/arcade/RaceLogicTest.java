@@ -93,4 +93,12 @@ class RaceLogicTest {
         assertEquals("1:05.5", RaceLogic.clock(65 * 20 + 11));
         assertEquals("0:00.0", RaceLogic.clock(-4));
     }
+
+    @Test
+    void whoFinishesInTheSameTickSharesThePlace() {
+        Progress a = p(), b = p(), c = p(), d = p(), e = p();
+        assertTrue(a.finish(200, 0) && b.finish(180, 0) && c.finish(180, 0));
+        List<Progress> r = RaceLogic.rank(List.of(a, b, c, d, e));
+        assertEquals(List.of(1, 1, 3, 4, 5), java.util.stream.IntStream.range(0, 5).mapToObj(i -> RaceLogic.place(r, i)).toList(), "unfinished runners share nothing");
+    }
 }

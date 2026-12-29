@@ -156,7 +156,7 @@ public final class HostCommand implements TabExecutor {
                         + host.contentWarnings().size() + " waarschuwingen.");
                 host.contentWarnings().stream().limit(5).forEach(w -> msg(sender, "&e  ! &7" + w));
             }
-            case "lore", "opening", "rules", "overview", "teams", "lineup", "results", "standings", "third",
+            case "lore", "opening", "rules", "overview", "teams", "lineup", "start", "results", "standings", "third",
                  "second", "champion", "awards", "podium" -> {
                 boolean ok = host.demo(sub, sender instanceof Player p ? p : null);
                 msg(sender, ok ? "&a[KMC] De host speelt &e" + sub + "&a (testdata waar echte data ontbreekt, camera en podium alleen als die er zijn). &7/kmchost skip stopt hem."

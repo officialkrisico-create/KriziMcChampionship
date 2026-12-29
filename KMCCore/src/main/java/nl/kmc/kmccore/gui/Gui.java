@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -26,6 +27,9 @@ public abstract class Gui implements InventoryHolder {
 
     protected final Inventory inventory;
     private final Map<Integer, Consumer<Player>> actions = new HashMap<>();
+    private Gui previous;
+    private boolean opened, ownNavigation;
+    private int navigation = -1;
 
     protected Gui(String title, int rows) {
         this.inventory = Bukkit.createInventory(this, rows * 9,
@@ -34,7 +38,47 @@ public abstract class Gui implements InventoryHolder {
 
     @Override public Inventory getInventory() { return inventory; }
 
-    public void open(Player p) { p.openInventory(inventory); }
+    /**
+     * Shows this menu. When it is opened from another menu it gets a "back" button to that one, otherwise a "close" button, in the bottom row
+     * (the middle if that is free). A menu with a button of its own for that calls {@link #ownNavigation()} in its constructor.
+     */
+    public void open(Player p) {
+        if (!opened && p.getOpenInventory().getTopInventory().getHolder() instanceof Gui from && from != this) previous = parentFor(from, getClass());
+        opened = true;
+        placeNavigation();
+        p.openInventory(inventory);
+    }
+
+    /** Where "back" leads to. A page of the same menu, or a menu that is already on the way here, is not a step deeper. */
+    static Gui parentFor(Gui from, Class<?> menu) {
+        for (Gui g = from; g != null; g = g.previous) if (g.getClass() == menu) return g.previous;
+        return from;
+    }
+
+    /** This menu has its own button to go back or to close. */
+    protected final void ownNavigation() { ownNavigation = true; }
+
+    private void placeNavigation() {
+        if (ownNavigation || !opened) return;
+        int size = inventory.getSize();
+        int[] order = {size - 5, size - 1, size - 9, size - 2, size - 8, size - 3, size - 7, size - 4, size - 6};
+        navigation = -1;
+        for (int slot : order) if (free(slot)) { navigation = slot; break; }
+        if (navigation < 0) return;
+        inventory.setItem(navigation, previous != null ? item(Material.ARROW, t("&7« Terug")) : item(Material.BARRIER, t("&c&lSluiten")));
+    }
+
+    private boolean free(int slot) {
+        ItemStack there = inventory.getItem(slot);
+        return !actions.containsKey(slot) && (there == null || there.getType().isAir() || there.getType() == Material.GRAY_STAINED_GLASS_PANE);
+    }
+
+    /** Every click comes in here. */
+    public final void click(Player p, int slot, boolean rightClick) {
+        if (slot != navigation || actions.containsKey(slot)) handleClick(p, slot, rightClick);
+        else if (previous != null) previous.open(p);
+        else p.closeInventory();
+    }
 
     /** Called by GuiListener when a player clicks a slot in this GUI. */
     public void handleClick(Player p, int slot) {
@@ -96,7 +140,8 @@ public abstract class Gui implements InventoryHolder {
     protected void fillEmpty() {
         ItemStack f = filler();
         for (int i = 0; i < inventory.getSize(); i++) {
-            if (inventory.getItem(i) == null) inventory.setItem(i, f);
+            if (inventory.getItem(i) == null || i == navigation && !actions.containsKey(i)) inventory.setItem(i, f);
         }
+        placeNavigation();                                               // a menu that draws itself again while it is open
     }
 }

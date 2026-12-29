@@ -51,7 +51,7 @@ public class SpleefCommand implements CommandExecutor, TabCompleter {
             }
             case "stop" -> {
                 var gm = plugin.getSpleefGameManagerV2();
-                if (gm != null) { gm.abortSeries(); gm.end(); }
+                if (gm != null) { gm.stopSeries(); }
                 sender.sendMessage(ChatColor.RED + "Game gestopt.");
             }
             case "setworld" -> {

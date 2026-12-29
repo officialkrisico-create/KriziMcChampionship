@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.KMCGame;
 import org.bukkit.Material;
@@ -21,7 +22,7 @@ public final class GameRepetitionsGui extends Gui {
     private final KMCCore plugin;
 
     public GameRepetitionsGui(KMCCore plugin) {
-        super("&1&lGame-herhalingen", 6);
+        super(t("&1&lGame-herhalingen"), 6);
         this.plugin = plugin;
         render();
     }
@@ -30,11 +31,11 @@ public final class GameRepetitionsGui extends Gui {
         inventory.clear();
         clearActions();
 
-        set(4, item(Material.REPEATING_COMMAND_BLOCK, "&6&lGame-herhalingen",
-                "&7Stel per game in hoe vaak hij achter elkaar",
-                "&7gespeeld wordt (bijv. 3× SkyWars, 1× Bingo).",
+        set(4, item(Material.REPEATING_COMMAND_BLOCK, t("&6&lGame-herhalingen"),
+                t("&7Stel per game in hoe vaak hij achter elkaar"),
+                t("&7gespeeld wordt (bijv. 3× SkyWars, 1× Bingo)."),
                 "",
-                "&aLinkermuisknop&7: +1   &cRechtermuisknop&7: -1"));
+                t("&aLinkermuisknop&7: +1   &cRechtermuisknop&7: -1")));
 
         List<KMCGame> games = new ArrayList<>(plugin.getGameManager().getAllGames());
         games.sort((a, b) -> a.getDisplayName().compareToIgnoreCase(b.getDisplayName()));
@@ -48,7 +49,7 @@ public final class GameRepetitionsGui extends Gui {
             idx++;
         }
 
-        button(49, item(Material.BARRIER, "&c&lSluiten"), Player::closeInventory);
+        button(49, item(Material.BARRIER, t("&c&lSluiten")), Player::closeInventory);
         fillEmpty();
     }
 
@@ -56,9 +57,9 @@ public final class GameRepetitionsGui extends Gui {
         int reps = repetitionsOf(game.getId());
         set(slot, item(game.getIcon() != null ? game.getIcon() : Material.PAPER,
                 "&e&l" + game.getDisplayName(),
-                "&7Wordt gespeeld: &a" + reps + "×",
+                t("&7Wordt gespeeld: &a{0}×", reps),
                 "",
-                "&aLinks&7: +1   &cRechts&7: -1"));
+                t("&aLinks&7: +1   &cRechts&7: -1")));
     }
 
     private int repetitionsOf(String gameId) {

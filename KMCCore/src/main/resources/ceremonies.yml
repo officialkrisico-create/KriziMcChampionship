@@ -22,7 +22,7 @@
 #   Zet title of subtitle op "" om deze niet te tonen.
 #
 #   De openingspresentatie (/kmcauto start) speelt deze fases af, in volgorde:
-#     opening → how-it-works → tournament-overview → team-showcase → game-lineup
+#     team-showcase → opening → how-it-works → tournament-overview → game-lineup → official-start
 #   Overslaan tijdens het testen kan met /kmcauto skip.
 # ============================================================
 
@@ -53,6 +53,7 @@ opening:
     - ""
     - "<c>&f{team_count} &7teams  &8•  &f{game_count} &7mini-games  &8•  &f{total_rounds} &7rondes"
     - ""
+    - "<c>&7Die rode vuurpijl? Zo weet het reddingsvliegtuig waar jullie zijn."
     - "<c>&7Eerst leggen we rustig uit hoe alles werkt."
 
 # ── Uitleg van het toernooi-format ────────────────────────────────────────────
@@ -110,6 +111,17 @@ game-lineup:
     - "<c>&7Dit zijn de &f{game_count} &7beschikbare games, met het doel en hoe je punten scoort."
     - "<c>&e⚠ &7Niet alle games worden gespeeld: per ronde stemmen jullie op &f{games_per_round}&7."
     # Hieronder komt automatisch een kaart per game.
+
+# ── De officiële start ────────────────────────────────────────────────────────
+# Na deze tekst en de speech van de host (dialoog official-start in host.yml) telt iedereen af van tien naar nul,
+# terwijl de show "kmc-start" van de Pyro Engine opbouwt en precies op nul opengaat. Daarna is het toernooi open.
+official-start:
+  duration-seconds: 6
+  title: "&c&lHET IS ZOVER"
+  subtitle: "&7Kijk naar de lucht"
+  messages:
+    - "<c>&7De noodvuurpijlen staan klaar. Als ze opengaan, is de strijd om de stoelen begonnen."
+    - "<c>&f{team_count} &7teams. &f{total_rounds} &7rondes. Eén vliegtuig."
 
 # ── Stemfase ──────────────────────────────────────────────────────────────────
 voting:

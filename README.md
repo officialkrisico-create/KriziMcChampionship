@@ -1,8 +1,11 @@
 # KMC Tournament — Wiki & Setup Guide
 
 A multi-game tournament system for Paper 26.3 / Java 25. One core plugin
-manages teams, points, and tournament flow; 19 mini-game plugins plug in
-as the rotation.
+manages teams, points, and tournament flow; 20 mini-game plugins plug in
+as the rotation, and the Pyro Engine draws the fireworks.
+
+KMC is played in Dutch and in English: everybody chooses a language on the first join and can change it with `/kmclanguage`.
+The tournament, the ceremonies, the host and the menus follow that choice. The answers to setup commands for admins are mostly Dutch.
 
 > **Audience:** server operators setting this up for the first time,
 > and players who want to understand how the tournament works.
@@ -35,6 +38,12 @@ as the rotation.
 - [Admin commands cheat sheet](#admin-commands-cheat-sheet)
 - [QuakeCraft arsenal & gadgets](#quakecraft-arsenal--gadgets)
 - [Player commands](#player-commands)
+- [Opening ceremony](#opening-ceremony)
+- [Voting](#voting)
+- [Commands and permissions](#commands-and-permissions)
+- [Testing](#testing)
+- [Adding your own games, effects, shows and arenas](#adding-your-own-games-effects-shows-and-arenas)
+- [Maintaining KMC](#maintaining-kmc)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -70,7 +79,7 @@ as the rotation.
 - **Server health monitor** — TPS, RAM, online count — `/kmchealth`
 - **Discord integration** — automatic webhook posts for game results and achievements
 
-### The 19 mini-games
+### The 20 mini-games
 
 | Game | Style | Players |
 |---|---|---|
@@ -93,6 +102,7 @@ as the rotation.
 | **Laser Logic** | Mirror and laser puzzles | Teams |
 | **Blockball** | Football with a block ball | Teams |
 | **Dungeon Draft** | Clear a dungeon you draft room by room | Teams |
+| **Pyro Panic** | Dodge fireworks that hit a shrinking roof; the colour tells the pattern | Solo with team scoring |
 
 ---
 
@@ -142,7 +152,8 @@ KMCCore/target/KMCCore-*.jar
 SkyWars/target/SkyWars-*.jar
 bingo/target/bingo-*.jar
 kmc-game-api/target/kmc-game-api-*.jar
-... (all 19 game JARs)
+PyroEngine/target/PyroEngine-*.jar
+... (all 20 game JARs)
 ```
 
 ### 2. Plugin load order
@@ -154,7 +165,8 @@ The order is:
 |---|---|---|
 | 1 | `KMCCore` | Teams, points, lobby, commands, database, statistics and achievements |
 | 2 | `kmc-game-api` | Base game manager and plugin template, `/kmctest`, `/kmcbot` |
-| 3+ | All 19 game plugins | Any order |
+| 3 | `PyroEngine` | Fireworks library, `/pyro`, test arena and shows (optional: Pyro Panic also runs without it) |
+| 4+ | All 20 game plugins | Any order |
 
 `kmc-core` and `kmc-stats` are libraries inside the KMCCore jar, **not** plugins. Coming from an earlier build? Remove the jars
 of `kmc-core`, `kmc-stats` and `kmc-tournament-engine` from `plugins/`; KMCCore reports it in the console and in `/kmcvalidate`
@@ -420,7 +432,9 @@ opens the real achievements view, it doesn't re-render a copy.
 - Every player is assigned to a team before the tournament starts.
 - Teams have a **name**, a **display color**, and a tag shown in chat and
   on the scoreboard.
-- Team membership is fixed for the whole tournament.
+- A team has a **captain** (the first member, or whoever `/kmcteam captain` names). The captain invites players with `/kmcteam invite`.
+- Players can sign up with `/kmcregister` while it is open (`/kmcregister open|close`); `/kmcrandomteams registered` divides them evenly.
+- The team menu shows the status of every member (online, playing, out, offline) and the team's history over earlier tournaments.
 - Team chat: `/tc <message>` — only your teammates see it.
 - Points are tracked both per-player and per-team. A team's total is the
   sum of all its members.
@@ -472,7 +486,10 @@ change any value there and run `/kmcgame reload` to apply mid-test.
 | Mega kill (5+) bonus | +150 |
 
 Placement points **are** multiplied by the round multiplier.
-Kill points are **not** — they are always flat.
+Kill points are **not** — they are always flat. Points an admin gives by hand (`/kmcpoints`) are never multiplied either.
+
+All points go through one place in the core. A placement is paid once per player per game round and a kill once per victim, also when
+a game reports it twice.
 
 ### Game-specific bonuses
 
@@ -754,6 +771,10 @@ rounds (default 3); the walls speed up over the round, special events twist it
 - **Every wall is reachable:** the main gap is always placed within running
   distance of where the living players are, and gaps get wider with more
   players alive.
+- **Fair patterns:** before a wall is sent the plugin calculates whether a normal player can get through the whole pattern from where
+  the living players stand; if not, another one is chosen (`fairness`).
+- **Shrinking platform:** after 25 seconds the edge blinks and falls, again every 15 seconds, down to a radius of 9 (`shrink`).
+- **Difficulty:** easy patterns first; later rounds start further into the list and a bit faster (`difficulty`).
 - **Points:** each round awards points by placement (survivors share 1st —
   `points.round-placement`); the total after the last round decides the final
   standing, paid out via the normal KMC placement scoring. Achievements: Needle
@@ -772,6 +793,31 @@ Look at a wall without playing: `/hitw testwall <type> [degrees]` (harmless demo
 `/kmctest hole_in_the_wall`, `/kmcbot add 3`, `/hitw start`.
 
 **Run:** `/hitw start`
+
+---
+
+### Pyro Panic
+
+A roof of tiles above the city. Marked tiles show where the shells will hit, the colour tells the pattern, and after every round the outer
+ring falls. The last one standing wins. Every wave is checked beforehand: from every tile a safe one can be reached in time.
+
+```
+/pyropanic world          ← the world of the arena
+/pyropanic pos1 | pos2    ← two opposite corners, standing on the roof (25x25 is meant for 16-32 players)
+/pyropanic roof           ← builds the roof
+/pyropanic validate
+/pyropanic wave <name>    ← fires one wave at the empty roof, nobody dies
+```
+
+Quick test: `/kmctest pyro_panic`, `/kmcbot add 3`, `/pyropanic start dry`. **Run:** `/pyropanic start`
+
+---
+
+### Pyro Engine (fireworks)
+
+65 fireworks effects drawn with particles and sound, a test arena and a show editor. `/pyro` opens the menus; `/pyro arena create` makes the
+test arena, `/pyro test peony` fires one effect and `/pyro show play voorbeeld` plays the example show.
+All effects: [docs/PYRO-EFFECTEN.md](docs/PYRO-EFFECTEN.md). Making effects and shows: [docs/PYRO-ONTWIKKELEN.md](docs/PYRO-ONTWIKKELEN.md).
 
 ---
 
@@ -868,6 +914,7 @@ has to be set up again, and nothing in a game's config is ever changed by the mi
 ```
 /kmcarena list [game]                 all arenas, per game
 /kmcarena info|validate|world|tp <game> [arena]
+/kmcarena fly <game> [arena]          look at the arena with a camera flight (only you see it)
 /kmcarena create|use|remove <game> <arena> [confirm]
 /kmcarena setspawn|save|load|bounds|autorestore <game> [arena] ...
 /kmcarena download|exports|import ...     zip of an arena + temporary link / bring a package in
@@ -964,9 +1011,15 @@ game's own `config.yml`.
 | `/kmcteam delete <id>` | Delete team |
 | `/kmcteam add <team> <player>` | Assign player to team |
 | `/kmcteam remove <player>` | Remove player from any team |
+| `/kmcteam move <player> <team>` | Move a player |
+| `/kmcteam edit <team> <name\|color\|tag> <value>` | Change a team |
+| `/kmcteam captain <player>` | Name the captain |
 | `/kmcteam list` | Show all teams |
-| `/kmcteam info <team>` | Member list + points |
-| `/kmcrandomteams all confirm` | Auto-distribute online players |
+| `/kmcteam info [team]` | Team menu: members, status, points, history |
+| `/kmcregister open\|close\|list\|clear` | Registration |
+| `/kmcrandomteams new\|registered\|all` | Divide players without a team, everybody who signed up, or everybody again |
+
+Every command with its usage and permission is in [docs/COMMANDOS.md](docs/COMMANDOS.md).
 
 ### Points
 
@@ -1088,10 +1141,11 @@ All three are **optional** — anything unconfigured is skipped, and the
 tournament continues normally.
 
 > **Arena flyovers auto-generate.** If no `arena-<gameId>` route has been
-> recorded, a short circular camera orbit around the arena is generated and
+> recorded, a flight that starts wide and high and comes closer is worked out and
 > saved automatically the first time it's needed — you get a flyover with
 > zero setup, and can still record a nicer one later via `/kmccamera`
-> (replaces the auto-generated one). Games running the shared start
+> (replaces the auto-generated one). Look at any arena beforehand with
+> `/kmcarena fly <game> [arena]`, and at the fireworks field with `/pyro arena fly`. Games running the shared start
 > presentation (see [Special moments](#special-moments)) also play their
 > arena flyover when started **directly** (`/<game> start`), not only
 > through `/kmcauto` — previously flyovers only ever played as part of the
@@ -1103,7 +1157,8 @@ Routes are matched to tournament moments by their ID:
 
 | Route ID | Plays during |
 |---|---|
-| `opening` | Opening ceremony |
+| `opening` | The opening stage; without a route KMC works out a swoop from the sky to the stage (`cinematic.auto-opening`) |
+| `official-start` | The countdown at the end of the opening; without a route the camera looks up at the fireworks |
 | `team-showcase` | Team introduction |
 | `tournament-overview` | Game lineup reveal |
 | `game-intro-<gameId>` | Before a specific game (e.g. `game-intro-team_skywars`) |
@@ -1116,9 +1171,9 @@ Routes are matched to tournament moments by their ID:
 ```
 /kmccamera create opening "Opening flyover"
    [fly to your first camera position]
-/kmccamera addpoint 100 smooth title=&6&lKMC TOURNAMENT subtitle=&eSeason 14
+/kmccamera addpoint 100 smooth title=&6&lKMC TOURNAMENT subtitle=&eWelcome
    [fly to the next position]
-/kmccamera addpoint 80 ease_in_out actionbar=&716 players - 4 teams - 13 games
+/kmccamera addpoint 80 ease_in_out actionbar=&7Eight teams, one winner
    [fly to the final position]
 /kmccamera addpoint 60 ease_out title=&eLet the games begin!
 /kmccamera save
@@ -1474,10 +1529,107 @@ the places, champions and awards all use the same podium and camera. Without a p
 | `/kmcmvp` | Game MVPs (this tournament + all-time) |
 | `/kmcmomentum` | Biggest rise/fall + hot streaks |
 | `/kmchof` | Hall of Fame GUI |
-| `/kmcvote` | Vote for the next game (when vote is open) |
+| `/kmcvote [number]` | Vote for the next game in a menu, or by number; you can change your vote until it closes |
+| `/kmcregister` | Sign up for the tournament, `/kmcregister leave` to sign off |
+| `/kmcteam accept` | Accept the invitation of a captain |
 | `/kmcachievements` | Your unlocked achievements |
 | `/kmclanguage` (aliases `/taal`, `/kmclang`) | Choose your personal UI language |
 | `/kmcprefs` | Personal preferences (scoreboard, chat style, etc.) |
+
+---
+
+## Opening ceremony
+
+`/kmcauto start` (menu) or `/kmcauto start force` (console) plays, about ten minutes with 20 games:
+
+1. **The lore** — the host tells how everybody crashed on the island, with camera work. There is one rescue plane, and only one team gets its seats.
+2. **Team showcase** — every team on the stage, with its colour, members and a shell in the team colour.
+3. **Opening** — the camera swoops from the sky to the stage while the distress flares go up.
+4. **How it works**, **rounds & points** and **the games** — explanation in chat and by the host, one card per game.
+5. **The start** — everybody counts from ten to zero while the show `kmc-start` builds up; the sky opens exactly on zero and the tournament is open.
+
+The first vote follows. `/kmcauto skip` jumps to the end of the opening, `/kmcauto stop` ends everything. Try one part without starting a
+tournament with `/kmchost opening|rules|overview|teams|lineup|start`.
+
+| What | Where |
+|---|---|
+| Chat, titles, minimum duration per stage | `plugins/KMCCore/ceremonies.yml` or `/kmcceremonies` |
+| What the host says | `plugins/KMCCore/host.yml` |
+| English versions of both | `plugins/KMCCore/lang/host.en.txt` (`Dutch => English`; your lines go before the built-in ones) |
+| Which show plays when, on/off, test | `/kmcopeningsceremony` |
+| Where the shows stand | automatic behind the stage, or `/kmcopeningsceremony place` on the spot, looking at the audience |
+| The shows themselves | `plugins/PyroEngine/shows/kmc-*.yml` or `/pyro edit <show>` |
+
+| Moment | Show |
+|---|---|
+| `opening` | `kmc-opening` |
+| `team-showcase` | `kmc-teams` |
+| `game-lineup` | `kmc-games` |
+| `official-start` | `kmc-start`: keep the big shells going off around 10 s, because the countdown is always ten seconds |
+| `winner` | `kmc-winnaar`, in the colour of the champions |
+| `how-it-works`, `tournament-overview`, `game-card` | `kmc-kaart`, off by default |
+
+A show with `colors: teams` uses the colours of the teams that take part.
+
+---
+
+## Voting
+
+Between two games everybody votes with `/kmcvote` (menu) or `/kmcvote <number>`. One vote per player; voting again changes it. Voting closes when
+the time is up or when everybody has voted. A tie is decided at random between the leaders, and a game that is not ready is never on the list.
+Settings: `games.voting-*` in `plugins/KMCCore/config.yml` (how long, how many options, changing a vote, closing early); the menu of
+`/kmcauto start` switches voting off. In the rounds of `games.weakest-team-picks-rounds` only the team at the bottom of the standings votes.
+
+---
+
+## Commands and permissions
+
+Every command with its usage, aliases and permission: [docs/COMMANDOS.md](docs/COMMANDOS.md) (made from the plugin files with
+`node tools/commandos.js`). `kmc.admin` covers everything in the core, `<game>.admin` one game, and `pyro.admin` the fireworks; they are for operators by default.
+
+---
+
+## Testing
+
+| What | How |
+|---|---|
+| All automatic tests | `mvn package` (a failing test stops the build) |
+| One module | `mvn -pl HoleInTheWall -am test` |
+| Everything that has to be tried in the game | [docs/TESTEN.md](docs/TESTEN.md), or `/kmctestlist` in the game |
+| A game without building an arena | `/kmctest <game>`, then `/<game> start dry` (no points) |
+| Fake players | `/kmcbot add 8` and `/kmcbot act chaos` |
+| Is everything set up? | `/kmcvalidate` |
+
+---
+
+## Adding your own games, effects, shows and arenas
+
+**An arena.** `/kmcarena create <game> <arena>`, `/kmcarena use <game> <arena>`, `/kmcarena tp <game>`, then the setup commands of the game,
+`/kmcarena save <game>` and `/kmcarena validate <game>`. See [Arena system](#arena-system-one-overview-one-void-world-per-game).
+
+**An effect or a show.** Step by step with examples in [docs/PYRO-ONTWIKKELEN.md](docs/PYRO-ONTWIKKELEN.md).
+
+**A game.** Copy a small module that already works; `Bomberman` and `PyroPanic` are the clearest ones.
+
+1. Add the module to `<modules>` in the root `pom.xml` and give it its own `pom.xml` and `plugin.yml` (`depend: [KMCCore, kmc-game-api]`).
+2. The plugin class extends `AbstractGamePlugin`: id, name, objective and scoring lines. That registers the game for voting, the ceremony, the host and the menus.
+3. The game itself extends `ArcadeGameManager` (or `BaseGameManager`): it gives you the start, the countdown, rounds, pause, leaving and coming back,
+   the end, and the cleanup. Give points only through the KMC API, so nothing is paid twice.
+4. Keep the rules in a class without Bukkit and test that class; look at `Fairness` in Pyro Panic or `RaceLogic` in the game API.
+5. Add it to `games.list` in KMCCore's `config.yml`, add an introduction to `host.yml`, the English lines to `lang/menus.en.txt` and `lang/host.en.txt`
+   (a test fails when a line of the host has no translation), and the cases to `docs/TESTEN.md`.
+
+---
+
+## Maintaining KMC
+
+- **Starting an event:** start the server, `/kmcvalidate`, `/kmcchecklist`, then `/kmcauto start`.
+- **Stopping the server:** always with `stop`. KMC then writes the last scores before it closes.
+- **After a crash in a game:** `/kmcauto recover` puts the scores back to just before that game.
+- **A new version:** stop the server, keep a copy of `plugins/KMCCore`, replace all KMC jars together (they belong to one version) and start. Your own settings
+  stay; new settings get their default value and `/kmcvalidate config` tells what is unknown or missing.
+- **Backups:** automatic before a database change (`plugins/KMCCore/backups/`) and before every game (`plugins/KMCCore/snapshots/`).
+- **A new Minecraft version:** update `paper.version` in the root `pom.xml`. Only Formula MC uses server internals, through `nms-stubs`; its boats have to be tested again.
 
 ---
 
@@ -1488,12 +1640,11 @@ the places, champions and awards all use the same podium and camera. Without a p
 The `event:` entry is missing from `KMCCore/src/main/resources/plugin.yml`.
 Add it and rebuild, or reload the plugin.
 
-### Points are doubled for kills
+### There are no fireworks
 
-Two listeners are firing for the same kill. The global `PlayerKillListener`
-in KMCCore should skip games that handle their own kill credit. Check
-the switch statement in that file and make sure your game's ID is listed
-as an exclusion.
+KMC writes the reason in the console (`[Ceremonie] Geen vuurwerk bij …`). Usually `PyroEngine` is missing in `plugins/`, the moment is
+switched off in `/kmcopeningsceremony`, or there is no stage: build a podium (`/kmcpodium set`), place the host (`/kmchost setspawn`) or
+set the lobby spawn. Everything else goes on without fireworks. A player whose particle setting is "minimal" sees almost nothing.
 
 ### Bingo world doesn't generate
 
@@ -1523,7 +1674,7 @@ KMCCore must build before any game plugin.
 Check `latest.log` for stack traces. Common causes:
 - KMCCore failed to enable (check that first)
 - Missing soft-dependency (FancyNpcs, WorldEdit)
-- Wrong Java version — must be Java 21
+- Wrong Java version — must be Java 25
 
 ### "Arena not ready" when starting a game
 
@@ -1538,13 +1689,8 @@ It lists every required setting and whether it is configured.
 
 ### `/kmcteam create` says team already exists
 
-Database is out of sync. Try:
-
-```
-/kmctournament hardreset
-```
-
-⚠️ This wipes ALL tournament state. Do not run mid-event.
+The id is taken, also when the display name is different. `/kmcteam list` shows every team; use another id, or remove the old
+team first with `/kmcteam delete <id>`.
 
 ### Player can't be teleported to spawn
 

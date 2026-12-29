@@ -2,14 +2,11 @@ package nl.kmc.game.api;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
-import org.bukkit.FireworkEffect;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.World;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -130,7 +127,7 @@ public final class IntroFx {
 
     // ── GO ────────────────────────────────────────────────────────────────────
 
-    /** Horn, a burst of particles and a (harmless) firework at every player. */
+    /** Horn, a burst of particles and a shell above the group. */
     public static void go(JavaPlugin plugin, Collection<Player> players) {
         for (Player p : players) {
             if (!p.isOnline()) continue;
@@ -138,17 +135,7 @@ public final class IntroFx {
             p.playSound(p.getLocation(), Sound.ENTITY_FIREWORK_ROCKET_BLAST, 1f, 1f);
             p.spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 30, 0.5, 0.8, 0.5, 0.3);
         }
-        // One firework above the middle of the group (fireworks never damage — FireworkSafetyListener).
         Player any = players.stream().filter(Player::isOnline).findFirst().orElse(null);
-        if (any == null) return;
-        try {
-            Firework fw = any.getWorld().spawn(any.getLocation().add(0, 3, 0), Firework.class);
-            FireworkMeta meta = fw.getFireworkMeta();
-            meta.addEffect(FireworkEffect.builder().withColor(Color.YELLOW, Color.WHITE)
-                    .with(FireworkEffect.Type.BALL_LARGE).flicker(true).build());
-            meta.setPower(0);
-            fw.setFireworkMeta(meta);
-            Bukkit.getScheduler().runTaskLater(plugin, fw::detonate, 2L);
-        } catch (Throwable ignored) { }
+        if (any != null) nl.kmc.core.Fireworks.shell("peony", any.getLocation().add(0, 2, 0), 12, 7, "yellow,white");
     }
 }

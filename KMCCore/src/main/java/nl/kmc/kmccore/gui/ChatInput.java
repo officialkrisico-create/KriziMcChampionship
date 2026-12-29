@@ -1,5 +1,6 @@
 package nl.kmc.kmccore.gui;
 
+import static nl.kmc.kmccore.lang.Texts.t;
 import io.papermc.paper.event.player.AsyncChatEvent;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import nl.kmc.kmccore.KMCCore;
@@ -32,7 +33,7 @@ public final class ChatInput implements Listener {
         pending.put(player.getUniqueId(), callback);
         player.closeInventory();
         player.sendMessage("§e§l» " + prompt);
-        player.sendMessage("§7Typ je antwoord in de chat — of '§ccancel§7' om te annuleren.");
+        player.sendMessage(t("§7Typ je antwoord in de chat — of '§ccancel§7' om te annuleren."));
     }
 
     public boolean isAwaiting(UUID uuid) { return pending.containsKey(uuid); }
@@ -46,10 +47,10 @@ public final class ChatInput implements Listener {
         String msg = PlainTextComponentSerializer.plainText().serialize(event.message());
         Player p = event.getPlayer();
         if (msg.equalsIgnoreCase("cancel")) {
-            p.sendMessage("§7Geannuleerd.");
+            nl.kmc.kmccore.lang.Texts.as(p, () -> p.sendMessage(t("§7Geannuleerd.")));
             return;
         }
         // Hop back to the main thread for safe API use.
-        Bukkit.getScheduler().runTask(plugin, () -> cb.accept(msg));
+        Bukkit.getScheduler().runTask(plugin, () -> nl.kmc.kmccore.lang.Texts.as(p, () -> cb.accept(msg)));
     }
 }

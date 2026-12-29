@@ -44,7 +44,7 @@ public final class AchievementRegistry {
                 Achievement.Rarity.COMMON, Material.IRON_SWORD, 0);
         add(m, "first_win",       "First Win",       "Win je eerste game",
                 Achievement.Rarity.COMMON, Material.GOLD_INGOT, 0);
-        add(m, "first_finish",    "First Finish",    "Finish een race-game (AE of PKW)",
+        add(m, "first_finish",    "First Finish",    "Finish een race-game",
                 Achievement.Rarity.COMMON, Material.GOLDEN_BOOTS, 0);
         add(m, "team_player",     "Team Player",     "Sluit je aan bij een team",
                 Achievement.Rarity.COMMON, Material.LEATHER_CHESTPLATE, 0);
@@ -70,7 +70,7 @@ public final class AchievementRegistry {
         // ============================================================
         add(m, "hat_trick",       "Hat Trick",       "Win 3 games op rij",
                 Achievement.Rarity.RARE, Material.PLAYER_HEAD, 3);
-        add(m, "speedrunner",     "Speedrunner",     "Finish Adventure Escape in <60s",
+        add(m, "speedrunner",     "Speedrunner",     "Finish Adventure Escape binnen 60 seconden",
                 Achievement.Rarity.RARE, Material.FEATHER, 0);
         add(m, "untouchable",     "Untouchable",     "Win een game zonder te sterven",
                 Achievement.Rarity.RARE, Material.SHIELD, 0);
@@ -88,7 +88,7 @@ public final class AchievementRegistry {
                 Achievement.Rarity.LEGENDARY, Material.NETHER_STAR, 0);
         add(m, "team_champion",   "Team Champion",   "Win een toernooi met je team",
                 Achievement.Rarity.LEGENDARY, Material.GOLDEN_APPLE, 0);
-        add(m, "decathlete",      "Decathlete",      "Win minstens één van elke 12 game-types",
+        add(m, "decathlete",      "Decathlete",      "Win 12 verschillende games",
                 Achievement.Rarity.LEGENDARY, Material.BEACON, 12);
         add(m, "legend",          "Legend",          "Speel 500 games en win minstens 50",
                 Achievement.Rarity.LEGENDARY, Material.DRAGON_EGG, 0);
