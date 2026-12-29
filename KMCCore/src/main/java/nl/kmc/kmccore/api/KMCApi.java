@@ -70,57 +70,6 @@ public class KMCApi {
     // ----------------------------------------------------------------
 
     /**
-     * Awards points to a player, with the current round's multiplier
-     * applied automatically. The same multiplied amount is also added
-     * to the player's team if they have one.
-     *
-     * <p>This is the universal entry point for ALL point gains in
-     * minigames — checkpoint hits, finishes, kills (when not routed
-     * through awardKill), bonuses, anything. The round multiplier
-     * (×1.0 round 1, ×1.5 round 2, ×2.0 round 3, etc., per
-     * {@code points.yml > tournament.multipliers}) is applied here
-     * once and only once.
-     *
-     * <p>Implementation note: kills routed through
-     * {@link nl.kmc.kmccore.managers.PointsManager#awardKill(UUID)}
-     * apply the multiplier internally, so they should NOT also be
-     * routed through this method (would double-multiply).
-     *
-     * @return actual points awarded after multiplier
-     */
-    public int givePoints(UUID uuid, int amount) {
-        return givePoints(uuid, amount, nl.kmc.core.domain.PointAward.Reason.OBJECTIVE, null);
-    }
-
-    /**
-     * As {@link #givePoints(UUID, int)} but names the reason and the game, so the award shows up with the
-     * right label in the score breakdown. Kills/assists stay flat (see {@code kills.apply-multiplier}).
-     */
-    public int givePoints(UUID uuid, int amount, nl.kmc.core.domain.PointAward.Reason reason, String gameId) {
-        if (amount <= 0) return 0;
-        plugin.getPlayerDataManager().getOrCreate(uuid, null);
-        return plugin.getPointsManager().award(uuid, amount, reason, gameId);
-    }
-
-    /**
-     * Awards team-only points (no individual player credit). The
-     * current round's multiplier IS applied — teams get the same
-     * scaling treatment as players.
-     */
-    public int giveTeamPoints(String teamId, int amount) {
-        if (amount <= 0) return 0;
-        return plugin.getPointsManager().awardTeam(teamId, amount,
-                nl.kmc.core.domain.PointAward.Reason.OBJECTIVE, null);
-    }
-
-    public int awardPlayerPlacement(UUID uuid, int position) {
-        return plugin.getPointsManager().awardPlayerPlacement(uuid, position);
-    }
-    public int awardTeamPlacement(String teamId, int position) {
-        return plugin.getPointsManager().awardTeamPlacement(teamId, position);
-    }
-
-    /**
      * Legacy no-op kept for compile compatibility. Coins were removed
      * from the system; calls to this method simply do nothing.
      * Will be deleted in a future release once all callers are cleaned up.

@@ -55,7 +55,7 @@ Shows staan in `plugins/PyroEngine/shows/<naam>.yml`. Begin met `/pyro show copy
 
 ## De shows van de ceremonie
 
-`kmc-opening`, `kmc-teams`, `kmc-games`, `kmc-kaart`, `kmc-start` en `kmc-winnaar` staan ook in `plugins/PyroEngine/shows`. Pas ze aan of maak een eigen show en kies
+`kmc-opening`, `kmc-teams`, `kmc-games`, `kmc-kaart` en `kmc-start` (opening) en `kmc-slot`, `kmc-derde`, `kmc-tweede`, `kmc-winnaar`, `kmc-mvp` en `kmc-finale` (sluiting) staan ook in `plugins/PyroEngine/shows`. Pas ze aan of maak een eigen show en kies
 die met `/kmcopeningsceremony show <moment> <show>`. De ceremonie loopt door als een show stopt of een fout heeft. Bij `kmc-start` ligt één ding vast: het aftellen duurt
 tien seconden. Een hoge shell gaat pas ongeveer 1,9 seconde na het afvuren open, dus vuur de grote salvo's rond `8s` af. De plek is achter het podium, of waar jij
 `/kmcopeningsceremony place` typt terwijl je naar het publiek kijkt.

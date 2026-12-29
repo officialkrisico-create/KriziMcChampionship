@@ -77,7 +77,7 @@ public final class ProfileGui extends Gui {
             lore.add(t("&7Game: &f{0}", (gm != null ? gm.getDisplayName() : "?")));
             int total = 0;
             for (var r : by.entrySet()) {
-                lore.add("&7" + r.getKey().toLowerCase().replace('_', ' ') + ": &a+" + r.getValue());
+                lore.add("&7" + nl.kmc.kmccore.scoring.ScoreReport.reasonLabel(plugin.getLanguageManager(), uuid, r.getKey()) + ": &a+" + r.getValue());
                 total += r.getValue();
             }
             lore.add(t("&7Totaal: &e+{0}", total));

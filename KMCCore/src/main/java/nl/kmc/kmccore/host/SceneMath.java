@@ -23,7 +23,7 @@ public final class SceneMath {
     private SceneMath() { }
 
     public static final List<String> SHOTS = List.of("wide", "push", "closeup", "orbit", "crane", "fly", "top",
-            "low", "hold", "none");
+            "low", "stage", "hold", "none");
     public static final Set<String> ACTS = Set.of("jump", "hop", "swing", "wave", "crouch", "stand", "turn",
             "spin", "nod");
     public static final Set<String> FX = Set.of("thunder", "burst", "rise", "stomp");
@@ -247,6 +247,10 @@ public final class SceneMath {
             case "low" -> {
                 k.add(new Key(tm, p(hm, dir, 5.5, 1.5 * s, 0.9), at(hm, HEAD + 0.3)));
                 k.add(new Key(t1, p(h1, dir, 4.0, 0.5 * s, 0.4), at(h1, HEAD + 0.5)));
+            }
+            case "stage" -> {                     // far enough for the podium and the score towers behind it
+                k.add(new Key(tm, p(hm, dir, 22, 5 * s, 7), at(hm, 6)));
+                k.add(new Key(t1, p(h1, dir, 24, 2 * s, 7.5), at(h1, 6.5)));
             }
             default -> { }                        // "hold": the camera stays where it is
         }

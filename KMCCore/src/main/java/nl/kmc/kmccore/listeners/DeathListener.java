@@ -1,7 +1,6 @@
 package nl.kmc.kmccore.listeners;
 
 import nl.kmc.kmccore.KMCCore;
-import nl.kmc.kmccore.models.PlayerData;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
@@ -24,9 +23,7 @@ public class DeathListener implements Listener {
         if (!plugin.getTournamentManager().isActive()) return;
 
         var player = event.getEntity();
-        PlayerData pd = plugin.getPlayerDataManager().getOrCreate(
-                player.getUniqueId(), player.getName());
-        pd.addDeath();
-        plugin.getDatabaseManager().savePlayer(pd);
+        plugin.getPlayerDataManager().getOrCreate(player.getUniqueId(), player.getName());
+        plugin.getPointsManager().recordDeath(player.getUniqueId(), null);
     }
 }

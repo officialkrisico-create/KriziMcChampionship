@@ -14,7 +14,7 @@
     <artifactId>AdventureEscape</artifactId>
     <packaging>jar</packaging>
     <name>Adventure Escape</name>
-    <description>Ace Race style minigame for the KMC tournament</description>
+    <description>Adventure Escape style minigame for the KMC tournament</description>
 
     <dependencies>
         <dependency>

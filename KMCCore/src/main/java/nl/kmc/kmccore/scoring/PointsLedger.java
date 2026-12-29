@@ -124,6 +124,13 @@ public final class PointsLedger {
         return sortedDesc(sum);
     }
 
+    /** Points per kind of reason (kills, surviving, ...), biggest first. */
+    public static LinkedHashMap<String, Integer> byKind(Collection<Entry> in) {
+        Map<String, Integer> sum = new HashMap<>();
+        for (Entry e : in) sum.merge(nl.kmc.core.points.PointActions.kind(e.reason()), e.points(), Integer::sum);
+        return sortedDesc(sum);
+    }
+
     /** Points per player (team-only awards excluded), biggest first. */
     public static LinkedHashMap<UUID, Integer> byPlayer(Collection<Entry> in) {
         Map<UUID, Integer> sum = new HashMap<>();

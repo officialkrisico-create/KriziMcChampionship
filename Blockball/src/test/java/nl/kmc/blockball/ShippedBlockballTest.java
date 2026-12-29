@@ -36,7 +36,7 @@ class ShippedBlockballTest {
         assertTrue(catchMax < y.getDouble("controls.shot-power"), "a charged shot must be punched, not caught");
         assertTrue(catchMax >= y.getDouble("controls.kick-power"), "a normal kick should be catchable");
         assertTrue(y.getDouble("keeper.save-min-speed") < catchMax);
-        assertTrue(y.getInt("points.save") > 0);
+        assertTrue(y.getInt("table.win") > y.getInt("table.draw"));
     }
 
     @Test

@@ -11,6 +11,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
+import nl.kmc.kmccore.presentation.closing.ClosingStage;
 import nl.kmc.kmccore.scoring.AwardsEngine;
 import nl.kmc.kmccore.scoring.EditionArchive;
 import nl.kmc.kmccore.scoring.StatsBook;
@@ -30,10 +31,12 @@ import java.util.function.Consumer;
  *
  * <ol>
  *   <li>work out the awards, write the edition archive, record the history,</li>
- *   <li>announcement + top players,</li>
+ *   <li>announcement (without the result) and the look back of the host,</li>
+ *   <li>the score towers ({@link ClosingStage}): every team up to the fourth place gets its name,</li>
  *   <li>the podium ({@link WinnerCeremony}: 3rd, 2nd, champions, MVP, records),</li>
  *   <li>the awards ceremony ({@link AwardsCeremony}),</li>
  *   <li>the credits ({@link CreditsCeremony}),</li>
+ *   <li>the farewell: the plane with the champions and the last fireworks,</li>
  *   <li>the Fan Favorite vote,</li>
  *   <li>the feedback question (clickable stars),</li>
  *   <li>the statsbooks,</li>
@@ -80,6 +83,21 @@ public final class EventEndSequence {
         return true;
     }
 
+    /** Runs {@code r} once everybody has seen the podium: anything that names the winner waits for that. */
+    public static void afterPodium(Runnable r) { AFTER_PODIUM.add(r); }
+
+    private static final List<Runnable> AFTER_PODIUM = new java.util.concurrent.CopyOnWriteArrayList<>();
+
+    private void podiumSeen(Runnable done) {
+        List<Runnable> todo = List.copyOf(AFTER_PODIUM);
+        AFTER_PODIUM.clear();
+        for (Runnable r : todo) {
+            try { r.run(); }
+            catch (Throwable t) { plugin.getLogger().warning("[KMC] After the podium: " + t); }
+        }
+        done.run();
+    }
+
     public static boolean isRunning() { return active != null; }
 
     /** Awards of the last finished tournament (for the statsbook / profile). */
@@ -95,10 +113,13 @@ public final class EventEndSequence {
     private void build() {
         steps.add(this::prepare);
         steps.add(this::announce);
+        steps.add(done -> { skipCurrent = ClosingStage::skip; ClosingStage.towers(done); });
         steps.add(done -> { skipCurrent = WinnerCeremony::skip; WinnerCeremony.run(plugin, done); });
+        steps.add(this::podiumSeen);
         steps.add(done -> { skipCurrent = AwardsCeremony::skip; AwardsCeremony.run(plugin, lastAwards, done); });
         steps.add(done -> ConsolationCeremony.run(plugin, done));
         steps.add(done -> { skipCurrent = CreditsCeremony::skip; CreditsCeremony.run(plugin, edition, done); });
+        steps.add(done -> { skipCurrent = ClosingStage::skip; ClosingStage.farewell(done); });
         steps.add(this::fanFavorite);
         steps.add(this::feedback);
         steps.add(this::report);
@@ -138,6 +159,7 @@ public final class EventEndSequence {
         plugin.getChatGate().unmute("end:sequence");
         stepTasks.forEach(t -> { if (t != null) t.cancel(); });
         stepTasks.clear();
+        ClosingStage.close();
         if (active == this) active = null;
     }
 
@@ -165,32 +187,20 @@ public final class EventEndSequence {
     // 2 ─ announcement
 
     private void announce(Runnable done) {
-        var tm = plugin.getTournamentManager();
-        KMCTeam winner = tm.getFinalStandings().stream().findFirst().orElse(null);
-        String winnerName = winner != null ? winner.getColor() + winner.getDisplayName() : "?";
-
+        // the winner is not named here: the podium that follows is where everybody finds out
         Bukkit.broadcastMessage(MessageUtil.color("&6&l═══════════════════════════"));
         say("&6&l   KMC #{0} AFGELOPEN!", edition);
-        say("&eWinnaar: {0}", winnerName);
+        say("&eWie heeft er gewonnen? De uitslag komt eraan...");
         Bukkit.broadcastMessage(MessageUtil.color("&6&l═══════════════════════════"));
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.sendTitle(MessageUtil.color("&6&l🏆 KMC #" + edition), MessageUtil.color(both(() -> t("&eWinnaar: {0}", winnerName)).of(p)), 10, 80, 20);
+            p.sendTitle(MessageUtil.color("&6&l🏆 KMC #" + edition), MessageUtil.color(both(() -> t("&eDe uitslag komt eraan...")).of(p)), 10, 80, 20);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }
+        ClosingStage.open(plugin);                                 // night falls while the host looks back
         // the host looks back on three highlights of the tournament before the podium is revealed
         int recapSeconds = 0;
         try { if (plugin.getHost() != null) recapSeconds = plugin.getHost().onRecap(); } catch (Throwable ignored) { }
         // the host reveals the podium itself, step by step, in WinnerCeremony (3rd, 2nd, champions)
-        List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard();
-        if (!top.isEmpty()) {
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                say("&6&l═══ Top spelers ═══");
-                String[] medals = {"&6🥇", "&7🥈", "&c🥉"};
-                for (int i = 0; i < Math.min(3, top.size()); i++) {
-                    say("{0} &f{1} &8- &e{2} punten", medals[i], top.get(i).getName(), top.get(i).getPoints());
-                }
-            }, 80L);
-        }
         wait(6 + recapSeconds, done);
     }
 
@@ -232,6 +242,12 @@ public final class EventEndSequence {
 
     private void report(Runnable done) {
         if (plugin.getStatsHub() == null || Bukkit.getOnlinePlayers().isEmpty()) { done.run(); return; }
+        List<PlayerData> top = plugin.getPlayerDataManager().getLeaderboard();
+        if (!top.isEmpty()) {
+            say("&6&l═══ Top spelers ═══");
+            String[] medals = {"&6🥇", "&7🥈", "&c🥉"};
+            for (int i = 0; i < Math.min(3, top.size()); i++) say("{0} &f{1} &8- &e{2} punten", medals[i], top.get(i).getName(), top.get(i).getPoints());
+        }
         try {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.sendMessage("");
@@ -269,6 +285,7 @@ public final class EventEndSequence {
 
     private void reset(Runnable done) {
         plugin.getChatGate().unmute("end:sequence");
+        ClosingStage.close();
         try { resetAction.run(); }
         catch (Throwable t) { plugin.getLogger().warning("[KMC] End-of-tournament reset failed: " + t); }
         try { if (plugin.getHost() != null) plugin.getHost().onSessionEnd(); } catch (Throwable ignored) { }

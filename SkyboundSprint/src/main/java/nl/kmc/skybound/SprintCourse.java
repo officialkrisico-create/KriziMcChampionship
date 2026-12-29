@@ -24,7 +24,7 @@ final class SprintCourse {
     record Checkpoint(int index, Region region, Location respawn) { }
 
     /** A shortcut or bonus zone: optional, pays once per runner. */
-    record Zone(String id, Region region, int points) { }
+    record Zone(String id, Region region) { }
 
     record Pad(String id, Location block, float yaw, double horizontal, double vertical, int cooldownTicks) { }
 
@@ -73,8 +73,8 @@ final class SprintCourse {
         c.finish = arena.region("finish");
         if (c.finish == null) c.problems.add("geen finish (/sprint finish)");
 
-        readZones(arena, cfg, "shortcuts", 10, c.shortcuts);
-        readZones(arena, cfg, "bonuses", 10, c.bonuses);
+        readZones(arena, cfg, "shortcuts", c.shortcuts);
+        readZones(arena, cfg, "bonuses", c.bonuses);
         String wn = arena.worldName();
         for (Region r : regionsOf(c)) if (!wn.equals(r.world())) { c.problems.add("een zone ligt in een andere wereld dan " + wn); break; }
 
@@ -127,9 +127,9 @@ final class SprintCourse {
         return out;
     }
 
-    private static void readZones(ArenaConfig arena, FileConfiguration cfg, String path, int defPoints, List<Zone> into) {
+    private static void readZones(ArenaConfig arena, FileConfiguration cfg, String path, List<Zone> into) {
         for (var en : arena.regions(path).entrySet())
-            into.add(new Zone(en.getKey(), en.getValue(), cfg.getInt("arena." + path + "." + en.getKey() + ".points", defPoints)));
+            into.add(new Zone(en.getKey(), en.getValue()));
     }
 
     /** Solid floor below, room for a body above. */

@@ -17,7 +17,8 @@ start-flow:
 start-sequence:
   intro-seconds: 3
   intro-subtitle: "Breek de vloer onder je tegenstanders weg"
-  flyover-radius: 20
+  flyover-radius: 17   # stays inside the ice cave of /kmctest
+  flyover-height: 9
   tutorial-seconds: 6
   countdown-seconds: 5
 
@@ -112,48 +113,6 @@ powerups:
 # ================================================================
 # Scoring
 # ================================================================
-
-points:
-  # Awarded per elimination — when you knock someone into the void
-  # by breaking blocks under them.
-  per-elimination: 35
-
-  # Living-while-someone-dies — every still-alive player gets this
-  # each time someone falls.
-  living-while-someone-dies: 5
-
-  # Winner (last standing)
-  win: 200
-
-  # Personal placement bonuses (1st = last alive, descending).
-  placement:
-    1:  250
-    2:  240
-    3:  230
-    4:  220
-    5:  210
-    6:  200
-    7:  190
-    8:  180
-    9:  170
-    10: 160
-    11: 150
-    12: 140
-    13: 130
-    14: 120
-    15: 110
-    16: 100
-    17:  90
-    18:  80
-    19:  70
-    20:  60
-    21:  50
-    22:  40
-    23:  30
-    24:  20
-    25:  10
-    "default": 0
-
 
 # ================================================================
 # Arena (set via /spleef commands)

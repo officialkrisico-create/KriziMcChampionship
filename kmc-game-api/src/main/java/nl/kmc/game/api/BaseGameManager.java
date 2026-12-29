@@ -163,6 +163,27 @@ public abstract class BaseGameManager implements Listener {
         }
     }
 
+    // ── Points ────────────────────────────────────────────────────────────────
+
+    /** A player did something that pays, {@code times} times: the keys and the amounts are in points.yml (actions.<game>). */
+    protected void pay(UUID player, String action, int times) { api.points().action(registration.getId(), player, action, times); }
+
+    protected final void pay(UUID player, String action) { pay(player, action, 1); }
+
+    private int outlastStart, outlastSteps;
+
+    /** A round begins with this many players, see {@link #outlast}. */
+    protected final void outlastBegin(int started) { outlastStart = started; outlastSteps = 0; }
+
+    /** Call it when somebody went out: every time a quarter of the starters is gone (8 of 32), everybody who is still in gets {@code action}. */
+    protected final void outlast(String action, java.util.Collection<UUID> alive) {
+        if (outlastStart < 2) return;
+        int steps = (outlastStart - alive.size()) / Math.max(1, (outlastStart + 3) / 4);
+        if (steps <= outlastSteps) return;
+        for (UUID id : java.util.List.copyOf(alive)) pay(id, action, steps - outlastSteps);
+        outlastSteps = steps;
+    }
+
     /** True if player nametags should be hidden for the duration of this game (e.g. QuakeCraft). */
     protected boolean hidesNametags() { return false; }
 
@@ -341,7 +362,8 @@ public abstract class BaseGameManager implements Listener {
                 var pd = core.getPlayerDataManager().get(id);
                 if (pd != null) pts = pd.getPoints();
             }
-            footer.add(api.tr(id, "scoreboard.your-points", pts));
+            int now = api.points().earnedNow(id);
+            footer.add(api.tr(id, "scoreboard.your-points", pts) + (now > 0 ? " §a+" + now : ""));
             int room = Math.max(0, 15 - footer.size());                 // a sidebar holds 15 lines: the footer stays, the game's lines give way
             java.util.List<String> out = new java.util.ArrayList<>(own.size() > room ? own.subList(0, room) : own);
             out.addAll(footer);
@@ -382,7 +404,7 @@ public abstract class BaseGameManager implements Listener {
             log.warning("Cannot start — current state is " + state + " (use /<game> stop first).");
             return false;
         }
-        // One game at a time: players can only be in one, and the points of a series are scaled for the whole server.
+        // One game at a time: players can only be in one, and there is one pot with points.
         String busy = nl.kmc.core.RunningGames.other(registration.getId());
         if (busy == null) busy = nl.kmc.core.Series.other(registration.getId());
         if (busy != null) {
@@ -418,16 +440,13 @@ public abstract class BaseGameManager implements Listener {
         overtimeExtensions = 0;
         leftDuringGame.clear();
         overtimeActive = false;
-        // A game with series.rounds > 1 is played that many times in a row; the points of every round are scaled so the
-        // whole series is worth one game (nl.kmc.core.PointScale), and the presentation is only shown before round 1.
-        if (!seriesRestarting) { cancelSeriesTask(); seriesRound = 1; seriesAborted = false; }
+        // A game with series.rounds > 1 is played that many times in a row; the points are shared out once, after the last round, and the presentation is only shown before round 1.
+        if (!seriesRestarting) { cancelSeriesTask(); seriesRound = 1; seriesAborted = false; api.points().beginGame(registration.getId()); }
         seriesRestarting = false;
         int seriesTotal = seriesRounds();
         if (seriesTotal > 1) {
-            nl.kmc.core.PointScale.set(1.0 / seriesTotal);
             nl.kmc.core.Series.begin(registration.getId(), seriesRound, seriesTotal);
         } else {
-            nl.kmc.core.PointScale.clear();
             nl.kmc.core.Series.end(registration.getId());
         }
         transitionTo(GameState.PREPARING);
@@ -511,6 +530,7 @@ public abstract class BaseGameManager implements Listener {
                     org.bukkit.Sound.EVENT_RAID_HORN, 1f, 1f);
             // The MVP crown is lobby-only now (KMCCore LobbyMvpCrown) — no particles during games.
             bootsMode = BootsMode.startIfEnabled(plugin, this::participantPlayers);      // boots-mode.enabled in the game's config
+            if (kmc() != null && kmc().getPredictions() != null) kmc().getPredictions().close();
             onGameStart();
             graceTask = -1;
         }, graceSeconds * 20L);
@@ -570,6 +590,7 @@ public abstract class BaseGameManager implements Listener {
      */
     protected void fireResult(String winnerDescription, UUID mvpUuid, String mvpName,
                               List<UUID> finishOrder) {
+        if (finishOrder != null) api.points().rankRound(registration.getId(), finishOrder);
         if (seriesRound >= 1 && seriesRound < seriesRounds() && !seriesAborted && plugin.isEnabled()) {     // not while the server stops
             betweenRounds(winnerDescription, mvpUuid, mvpName, finishOrder);          // not the last round: play the next one
             return;
@@ -615,6 +636,8 @@ public abstract class BaseGameManager implements Listener {
         endSeries();
     }
 
+    private static nl.kmc.kmccore.KMCCore kmc() { return nl.kmc.kmccore.KMCCore.getInstance(); }
+
     private void leaveBreak() {
         pendingResult = null;
         if (breakListener != null) { HandlerList.unregisterAll(breakListener); breakListener = null; }
@@ -628,7 +651,6 @@ public abstract class BaseGameManager implements Listener {
     private void endSeries() {
         cancelSeriesTask();
         seriesRound = 0;
-        nl.kmc.core.PointScale.clear();
         nl.kmc.core.Series.end(registration.getId());
     }
 
@@ -660,38 +682,10 @@ public abstract class BaseGameManager implements Listener {
         }, breakTicks);
     }
 
-    /**
-     * Every game pays the team placement bonus (the 1000/600/300/100 of points.yml): the teams are ranked from the players'
-     * finishing order (a player 1st of N counts N, last counts 1; the best total wins). Games that already pay it themselves
-     * (all arcade games, SkyWars, Bingo) turn this off.
-     */
-    protected boolean autoTeamPlacement() { return plugin.getConfig().getBoolean("points.team-placement", true); }
-
-    private void payTeamPlacement(List<UUID> finishOrder) {
-        if (finishOrder == null || finishOrder.size() < 2 || !autoTeamPlacement()) return;
-        Map<String, int[]> score = new LinkedHashMap<>();                 // team -> {total, best placement}
-        int n = finishOrder.size();
-        for (int i = 0; i < n; i++) {
-            var team = api.teams().getTeamByPlayer(finishOrder.get(i));
-            if (team.isEmpty()) continue;
-            int[] sc = score.computeIfAbsent(team.get().getId(), k -> new int[]{0, Integer.MAX_VALUE});
-            sc[0] += n - i;
-            sc[1] = Math.min(sc[1], i);
-        }
-        List<Map.Entry<String, int[]>> ranked = new ArrayList<>(score.entrySet());
-        ranked.sort((a, b) -> a.getValue()[0] != b.getValue()[0] ? Integer.compare(b.getValue()[0], a.getValue()[0])
-                : Integer.compare(a.getValue()[1], b.getValue()[1]));
-        int place = 1;
-        for (var en : ranked) {
-            try { api.points().awardTeamPlacement(en.getKey(), place, registration.getId()); }
-            catch (Throwable t) { log.warning("awardTeamPlacement failed: " + t); }
-            place++;
-        }
-    }
-
     private void deliverResult(String winnerDescription, UUID mvpUuid, String mvpName,
                                List<UUID> finishOrder) {
-        payTeamPlacement(finishOrder);
+        try { api.points().settle(registration.getId()); }
+        catch (Throwable t) { log.severe("The points of this game could not be shared out: " + t); t.printStackTrace(); }
         List<GameStats> stats = statsService.getActiveStatsList();
         GameResultEvent event = new GameResultEvent(
                 registration, winnerDescription, mvpUuid, mvpName, stats, finishOrder);

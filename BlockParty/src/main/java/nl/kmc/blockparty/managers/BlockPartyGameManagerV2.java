@@ -7,7 +7,6 @@ import nl.kmc.blockparty.models.BpPowerup;
 import nl.kmc.blockparty.models.ChaosEvent;
 import nl.kmc.blockparty.models.Colors;
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.stats.service.StatisticsService;
 import org.bukkit.*;
@@ -91,6 +90,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         // from the previous game and players fall straight through into the
         // void. startRound() repaints it again for real once round 1 begins.
         paintRound1Floor();
+        applyNight();
 
         // Only players currently on an active KMC team take part — matches
         // every other game's participant rule, so a teamless spectator/admin
@@ -144,8 +144,24 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         startFlow.start();
     }
 
+    private long timeBefore = -1;
+
+    /** It is always night in the club (game.fixed-time, -1 = leave the time alone); the old time comes back after the game. */
+    private void applyNight() {
+        long t = plugin.getConfig().getLong("block-party.game.fixed-time", 18000L);
+        if (t < 0 || arena.getWorld() == null) return;
+        if (timeBefore < 0) timeBefore = arena.getWorld().getTime();
+        arena.getWorld().setTime(t);
+    }
+
+    private void restoreTime() {
+        if (timeBefore >= 0 && arena.getWorld() != null) arena.getWorld().setTime(timeBefore);
+        timeBefore = -1;
+    }
+
     @Override
     protected void onGameEnd() {
+        restoreTime();
         removePowerupDrops();
         if (roundTask != null) { roundTask.cancel(); roundTask = null; }
         if (bossBar  != null) { bossBar.removeAll(); bossBar = null; }
@@ -262,7 +278,25 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
 
         Bukkit.getPluginManager().callEvent(new BlockPartyRoundStartEvent(round, target, displayColour, aliveCount));
 
+        if (round == 1) outlastBegin((int) aliveCount);
+        watchFirst();
         roundTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+    }
+
+    /** The first three who run to the right colour get something for it; whoever happened to stand there already does not count. */
+    private void watchFirst() {
+        final int nr = round;
+        Set<UUID> there = new HashSet<>();
+        for (Player p : alivePlayers()) if (standsOnKeep(p)) there.add(p.getUniqueId());
+        int[] left = {3};
+        Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+            if (!getState().isRunning() || round != nr || secondsLeft <= 0 || left[0] <= 0) { task.cancel(); return; }
+            for (Player p : alivePlayers()) if (left[0] > 0 && !there.contains(p.getUniqueId()) && standsOnKeep(p)) {
+                there.add(p.getUniqueId());
+                left[0]--;
+                pay(p.getUniqueId(), "early");
+            }
+        }, 3L, 3L);
     }
 
     /** Picks a target, preferring to avoid repeating last round's colour — falls back to allowing it if no alternative fits. */
@@ -668,6 +702,9 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         boolean chaosActive = chaos != null;
         for (BPPlayer bp : survivors) {
             bp.surviveRound(round, chaosActive);
+            pay(bp.getUuid(), "floor");
+            if (chaosActive) pay(bp.getUuid(), "event");
+            if (bp.isClutchThisRound()) pay(bp.getUuid(), "clutch");
             Bukkit.getPluginManager().callEvent(
                     new BlockPartyPlayerSurviveEvent(bp.getUuid(), round, bp.isClutchThisRound()));
             Player p = Bukkit.getPlayer(bp.getUuid());
@@ -682,6 +719,8 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
             }
         }
         for (BPPlayer bp : dropped) eliminatePlayer(bp);
+        outlast("outlast", survivors.stream().map(BPPlayer::getUuid).toList());
+        if (survivors.size() == 1) pay(survivors.get(0).getUuid(), "last");
 
         Bukkit.getPluginManager().callEvent(new BlockPartyRoundEndEvent(round,
                 survivors.stream().map(BPPlayer::getUuid).toList(),
@@ -904,40 +943,15 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     // ── End-of-game: scoring, MVP, achievements ───────────────────────────────
 
     private void awardAndRecord(List<UUID> placement, BPPlayer winner) {
-        var cfg = plugin.getConfig();
-        int survivalPerRound = cfg.getInt("block-party.scoring.survival-per-round", 10);
-        int first  = cfg.getInt("block-party.scoring.first", 200);
-        int second = cfg.getInt("block-party.scoring.second", 150);
-        int third  = cfg.getInt("block-party.scoring.third", 100);
-        int top5   = cfg.getInt("block-party.scoring.top-5", 50);
-        int top10  = cfg.getInt("block-party.scoring.top-10", 25);
-
         for (int i = 0; i < placement.size(); i++) {
             UUID u = placement.get(i);
             BPPlayer bp = players.get(u);
-            int place = i + 1;
-            int placementPts = switch (place) {
-                case 1 -> first;
-                case 2 -> second;
-                case 3 -> third;
-                default -> place <= 5 ? top5 : (place <= 10 ? top10 : 0);
-            };
-            int pts = placementPts + survivalPerRound * (bp != null ? bp.getRoundsSurvived() : 0);
-            api.points().givePoints(u, pts, PointAward.Reason.PLACEMENT, registration.getId());
-            statsService.recordPointsEarned(u, pts);
             api.games().recordGameParticipation(u, bp != null ? bp.getName() : "?", registration.getId(), i == 0);
 
             // Achievements.
             if (i == 0)              grant(u, "blockparty_color_master");
             if (i == 0 && bp != null && bp.getClutches() == 0) grant(u, "blockparty_untouchable");
             if (i < 5)               grant(u, "blockparty_survivor");
-        }
-
-        // Last-team-standing bonus.
-        if (cfg.getBoolean("block-party.scoring.last-team-bonus-enabled", true) && winner != null) {
-            api.teams().getTeamByPlayer(winner.getUuid()).ifPresent(t ->
-                    api.points().giveTeamPoints(t.getId(), cfg.getInt("block-party.scoring.last-team-bonus", 150),
-                            PointAward.Reason.BONUS, registration.getId()));
         }
     }
 

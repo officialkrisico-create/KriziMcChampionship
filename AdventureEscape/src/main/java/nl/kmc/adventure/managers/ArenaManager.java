@@ -173,6 +173,9 @@ public class ArenaManager {
     public void setFinishlinePos1(Location l) { finishPos1 = l.clone(); save(); }
     public void setFinishlinePos2(Location l) { finishPos2 = l.clone(); save(); }
 
+    public Location getFinishPos1() { return finishPos1; }
+    public Location getFinishPos2() { return finishPos2; }
+
     public boolean isInStartline(Location loc)  { return isInBox(loc, startPos1, startPos2); }
     public boolean isInFinishline(Location loc) { return isInBox(loc, finishPos1, finishPos2); }
 

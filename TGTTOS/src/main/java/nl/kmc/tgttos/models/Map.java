@@ -33,6 +33,9 @@ public class Map {
     private final int      voidYLevel;
     private List<String>   twists;      // null = the ones of config.yml
     private List<String>   variants;
+    private MapKit         kit = MapKit.NONE;
+    private List<Obstacle> obstacles = List.of();
+    private double         checkpointRadius = CHECKPOINT_RADIUS;
 
     public Map(String id, String displayName, World world,
                List<Location> startSpawns,
@@ -70,6 +73,17 @@ public class Map {
     public List<String> getVariants() { return variants; }
     public Map withRules(List<String> twists, List<String> variants) { this.twists = twists; this.variants = variants; return this; }
 
+    /** What everybody gets here, what moves here, and how wide a checkpoint is. */
+    public MapKit         getKit()              { return kit; }
+    public List<Obstacle> getObstacles()        { return obstacles; }
+    public double         getCheckpointRadius() { return checkpointRadius; }
+    public Map withPlay(MapKit kit, List<Obstacle> obstacles, double checkpointRadius) {
+        this.kit = kit;
+        this.obstacles = List.copyOf(obstacles);
+        this.checkpointRadius = Math.max(CHECKPOINT_RADIUS, checkpointRadius);
+        return this;
+    }
+
     /** True once the player has fallen below this map's configured void floor. */
     public boolean isBelowVoid(Location loc) {
         return hasVoidFloor() && loc != null && loc.getY() < voidYLevel;
@@ -97,6 +111,11 @@ public class Map {
         double[] a = {from.getX(), from.getY(), from.getZ()}, b = {to.getX(), to.getY(), to.getZ()};
         for (int i = checkpoints.size() - 1; i >= 0; i--) {
             Location cp = checkpoints.get(i);
+            if (checkpointRadius > CHECKPOINT_RADIUS) {                    // a wide one: anywhere on (or above) that island, not falling past it
+                if (cp.getWorld() == to.getWorld() && to.getY() >= cp.getY() - 0.6 && to.getY() <= cp.getY() + 14
+                        && Math.hypot(to.getX() - cp.getX(), to.getZ() - cp.getZ()) <= checkpointRadius) return i;
+                continue;
+            }
             if (cp.getWorld() == to.getWorld() && Crossing.distance(a, b, new double[]{cp.getX(), cp.getY(), cp.getZ()}) <= CHECKPOINT_RADIUS) return i;
         }
         return -1;

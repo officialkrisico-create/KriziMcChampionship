@@ -15,9 +15,10 @@ import static nl.kmc.kmccore.lang.Texts.t;
 public final class OpeningCeremonyGui extends Gui {
 
     private final KMCCore plugin;
+    private boolean closing;
 
     public OpeningCeremonyGui(KMCCore plugin) {
-        super(t("&5&lOpeningsceremonie — vuurwerk"), 5);
+        super(t("&5&lCeremonie — vuurwerk"), 5);
         this.plugin = plugin;
         render();
     }
@@ -35,6 +36,7 @@ public final class OpeningCeremonyGui extends Gui {
 
         int slot = 10;
         for (Moment m : Moment.values()) {
+            if (m.closing() != closing) continue;
             var s = fw.get(m);
             button(slot, item(s.enabled ? Material.FIREWORK_ROCKET : Material.GRAY_DYE, (s.enabled ? "&a&l" : "&7&l") + known(m.label),
                     "&7" + known(m.description),
@@ -47,6 +49,9 @@ public final class OpeningCeremonyGui extends Gui {
                     p -> { p.closeInventory(); if (!fw.play(m, true)) p.sendMessage(t("§c[Ceremonie] Er speelt niets: kijk in de console waarom.")); });
             slot++;
         }
+
+        button(40, item(closing ? Material.CLOCK : Material.GOLDEN_HELMET, closing ? t("&e&lNaar de opening") : t("&e&lNaar de sluiting"),
+                closing ? t("&7De shows van het begin van het toernooi.") : t("&7De shows van het podium, de MVP en het slot.")), p -> { closing = !closing; refresh(p); });
 
         Location at = fw.getPlace();
         button(36, item(Material.COMPASS, t("&b&lPlek van het vuurwerk"),
@@ -69,7 +74,7 @@ public final class OpeningCeremonyGui extends Gui {
     /** Lists the settings in chat (console-friendly). */
     public static void describe(KMCCore plugin, CommandSender to) {
         CeremonyFireworks fw = plugin.getCeremonyFireworks();
-        to.sendMessage(t("§6§lOpeningsceremonie — vuurwerk"));
+        to.sendMessage(t("§6§lCeremonie — vuurwerk"));
         for (Moment m : Moment.values()) {
             var s = fw.get(m);
             to.sendMessage(t("  {0} §e{1} §7({2}) §8— show: §f{3}", s.enabled ? "§a●" : "§c○", m.id, known(m.label), s.show));

@@ -176,6 +176,7 @@ public class EffectBlockManager {
             player.setGliding(false);
         }
         inv.remove(Material.FIREWORK_ROCKET);
+        inv.remove(Material.TRIDENT);
         var boots = inv.getBoots();
         if (boots == null || !nl.kmc.kmccore.util.TeamArmor.isTeamArmor(plugin.getKmcCore(), boots)) {
             try { nl.kmc.kmccore.util.TeamArmor.applyBoots(player); } catch (Throwable ignored) { }
@@ -207,9 +208,19 @@ public class EffectBlockManager {
     private void applyEquipment(Player player, String key) {
         switch (key.toLowerCase()) {
             case "elytra" -> player.getInventory().setChestplate(new ItemStack(Material.ELYTRA));
+            case "trident" -> {
+                if (player.getInventory().contains(Material.TRIDENT)) return;
+                ItemStack trident = new ItemStack(Material.TRIDENT);
+                Enchantment riptide = lookupEnchantment("riptide");
+                trident.editMeta(m -> { if (riptide != null) m.addEnchant(riptide, 3, true); m.setUnbreakable(true); });
+                player.getInventory().setItem(0, trident);
+                player.getInventory().setHeldItemSlot(0);
+            }
             case "elytra_rocket" -> {
                 player.getInventory().setChestplate(new ItemStack(Material.ELYTRA));
-                player.getInventory().addItem(new ItemStack(Material.FIREWORK_ROCKET, 5));
+                player.getInventory().remove(Material.FIREWORK_ROCKET);       // walking over it twice is not ten rockets
+                player.getInventory().setItem(0, new ItemStack(Material.FIREWORK_ROCKET, 5));
+                player.getInventory().setHeldItemSlot(0);
             }
             case "depth_strider_boots" -> {
                 ItemStack boots = new ItemStack(Material.DIAMOND_BOOTS);

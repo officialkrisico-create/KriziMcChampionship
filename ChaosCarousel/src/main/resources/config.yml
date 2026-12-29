@@ -1,0 +1,40 @@
+# ================================================================
+# Chaos Carousel - configuration
+# ================================================================
+# Setup:
+#   /chaos world                 the world of the arena
+#   /chaos disc [radius]         stand in the middle of the floor; the game makes the floor itself (radius 12-24, 16 = 16-32 players)
+#   /chaos validate | start [dry] | stop
+#   /chaos rules                 all rules; /chaos rule <name> makes one come at the next turn of the wheel (to try it out)
+# Or just: /kmctest chaos_carousel   builds a complete test arena.
+
+game:
+  # One full turn of the floor takes this long
+  turn-seconds: 40
+  # Time between the announcement of a rule and its start
+  warning-seconds: 2.5
+  # How long the rules last, and how long in the finale
+  rule-seconds: 13
+  finale-rule-seconds: 8
+  # From which turn of the wheel there are two rules, three rules (an outer ring falls away) and the finale (another ring falls)
+  two-rules-from: 4
+  three-rules-from: 8
+  finale-from: 11
+  # What happens when you do something forbidden: fling (you are thrown outwards) or out (you are out at once)
+  forbidden: fling
+  # How hard players push each other
+  push: 0.5
+  # Chance per turn of the wheel that everybody who is out comes back; at most once a game
+  jackpot-chance: 0.12
+  # The game always stops after this; who is still there then shares the win
+  max-seconds: 300
+  end-when-one-team-left: true
+
+# Rules you do not want, for example: [reversed, eye]. See /chaos rules
+rules-off: []
+
+arena-look:
+  even: PINK_CONCRETE
+  odd: WHITE_CONCRETE
+  hub: YELLOW_CONCRETE
+

@@ -5,6 +5,7 @@ import nl.kmc.tgttos.managers.MapManager;
 import nl.kmc.tgttos.models.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
@@ -127,10 +128,10 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
-    /** /tgttos editmap <id> <world|addspawn|clearspawns|finishpos1|finishpos2|voidy|name|twists|variants> [val] */
+    /** /tgttos editmap <id> <world|addspawn|clearspawns|finishpos1|finishpos2|voidy|name|kit|obstacle|twists|variants> [val] */
     private void handleEditMap(CommandSender sender, String[] args) {
         if (args.length < 3) {
-            sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name|twists|variants> [val]");
+            sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name|kit|obstacle|twists|variants> [val]");
             return;
         }
         String id = args[1];
@@ -205,12 +206,40 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
                 if (twists) partial.twists = list; else partial.variants = list;
                 sender.sendMessage(ChatColor.GREEN + "Deze map kan krijgen: " + (list.isEmpty() ? "niets" : String.join(", ", list)));
             }
+            case "kit" -> {
+                List<String> kits = Arrays.stream(nl.kmc.tgttos.models.MapKit.values()).map(k -> k.id).toList();
+                if (args.length < 4 || !kits.contains(args[3].toLowerCase())) { sender.sendMessage(ChatColor.RED + "Kies uit: " + String.join(", ", kits)); return; }
+                partial.kit = nl.kmc.tgttos.models.MapKit.of(args[3]);
+                sender.sendMessage(ChatColor.GREEN + "Uitrusting op deze map: " + partial.kit.id);
+            }
+            case "obstacle" -> {
+                if (args.length >= 4 && args[3].equalsIgnoreCase("clear")) {
+                    partial.obstacles = new java.util.ArrayList<>();
+                    sender.sendMessage(ChatColor.GREEN + "Alle bewegende obstakels gewist.");
+                    break;
+                }
+                if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return; }
+                try {
+                    var kind = nl.kmc.tgttos.models.Obstacle.Kind.valueOf(args[3].toUpperCase());
+                    double length = args.length > 4 ? Double.parseDouble(args[4]) : kind == nl.kmc.tgttos.models.Obstacle.Kind.RING ? 3 : 6;
+                    int period = args.length > 5 ? Math.max(10, (int) (Double.parseDouble(args[5]) * 20)) : 80;
+                    if (length < 1 || length > 20) throw new IllegalArgumentException();
+                    Location l = p.getLocation();
+                    if (partial.obstacles == null) partial.obstacles = new java.util.ArrayList<>(existing != null ? existing.getObstacles() : List.of());
+                    partial.obstacles.add(new nl.kmc.tgttos.models.Obstacle(kind, l.getX(), l.getY() + (kind == nl.kmc.tgttos.models.Obstacle.Kind.SPIN ? 0.45 : 1), l.getZ(),
+                            Math.round(l.getYaw() / 90f) * 90f, length, period, partial.obstacles.size() % 4 / 4.0));
+                    sender.sendMessage(ChatColor.GREEN + "Obstakel #" + partial.obstacles.size() + " toegevoegd op jouw plek.");
+                } catch (RuntimeException e) {
+                    sender.sendMessage(ChatColor.RED + "Gebruik: /tgttos editmap " + id + " obstacle <swing|spin|ring|clear> [lengte 1-20] [seconden per beweging]  (kijk in de looprichting)");
+                    return;
+                }
+            }
             case "name" -> {
                 if (args.length < 4) { sender.sendMessage(ChatColor.RED + "Geef naam op."); return; }
                 partial.displayName = String.join(" ", Arrays.copyOfRange(args, 3, args.length));
                 sender.sendMessage(ChatColor.GREEN + "Naam: " + partial.displayName);
             }
-            default -> sender.sendMessage(ChatColor.RED + "Onbekend veld. Gebruik: world, addspawn, clearspawns, addcheckpoint, clearcheckpoints, finishpos1, finishpos2, voidy, name, twists, variants");
+            default -> sender.sendMessage(ChatColor.RED + "Onbekend veld. Gebruik: world, addspawn, clearspawns, addcheckpoint, clearcheckpoints, finishpos1, finishpos2, voidy, name, kit, obstacle, twists, variants");
         }
 
         if (partial.isComplete()) {
@@ -225,7 +254,7 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
         s.sendMessage(ChatColor.YELLOW + "/tgttos start | stop | status | reload");
         s.sendMessage(ChatColor.YELLOW + "/tgttos edit <id> " + ChatColor.GRAY + "- map-editor met gereedschappen in je hotbar (spawns, checkpoints, finish, void, opslaan)");
         s.sendMessage(ChatColor.YELLOW + "/tgttos createmap <id> <display name>");
-        s.sendMessage(ChatColor.YELLOW + "/tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name|twists|variants> [val]");
+        s.sendMessage(ChatColor.YELLOW + "/tgttos editmap <id> <world|addspawn|clearspawns|addcheckpoint|clearcheckpoints|finishpos1|finishpos2|voidy|name|kit|obstacle|twists|variants> [val]");
         s.sendMessage(ChatColor.YELLOW + "/tgttos commit <id> | deletemap <id> | listmaps");
     }
 
@@ -248,8 +277,11 @@ public class TGTTOSCommand implements CommandExecutor, TabCompleter {
             return java.util.stream.Stream.concat(Arrays.stream(nl.kmc.tgttos.models.MapTwist.values()).map(t -> t.id), java.util.stream.Stream.of("none")).toList();
         if (args.length >= 4 && args[0].equalsIgnoreCase("editmap") && args[2].equalsIgnoreCase("variants"))
             return java.util.stream.Stream.concat(Arrays.stream(nl.kmc.tgttos.models.MapVariant.values()).map(v -> v.id), java.util.stream.Stream.of("none")).toList();
+        if (args.length == 4 && args[0].equalsIgnoreCase("editmap") && args[2].equalsIgnoreCase("kit"))
+            return Arrays.stream(nl.kmc.tgttos.models.MapKit.values()).map(k -> k.id).toList();
+        if (args.length == 4 && args[0].equalsIgnoreCase("editmap") && args[2].equalsIgnoreCase("obstacle")) return List.of("swing", "spin", "ring", "clear");
         if (args.length == 3 && args[0].equalsIgnoreCase("editmap")) {
-            return List.of("world", "addspawn", "clearspawns", "addcheckpoint", "clearcheckpoints", "finishpos1", "finishpos2", "voidy", "name", "twists", "variants").stream()
+            return List.of("world", "addspawn", "clearspawns", "addcheckpoint", "clearcheckpoints", "finishpos1", "finishpos2", "voidy", "name", "kit", "obstacle", "twists", "variants").stream()
                     .filter(o -> o.startsWith(args[2].toLowerCase()))
                     .collect(Collectors.toList());
         }

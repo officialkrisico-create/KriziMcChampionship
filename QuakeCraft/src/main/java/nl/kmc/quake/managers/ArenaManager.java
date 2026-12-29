@@ -173,6 +173,20 @@ public class ArenaManager {
         save();
     }
 
+    /** Replaces the whole arena at once (one save instead of one per place). */
+    public void setAll(World world, List<Location> newSpawns, Map<String, Location> powerups, List<Location> padFeet, double height, double forward) {
+        arenaWorld = world;
+        spawns.clear();
+        newSpawns.forEach(l -> spawns.add(l.clone()));
+        powerupLocations.clear();
+        powerups.forEach((k, l) -> powerupLocations.put(k, l.clone()));
+        jumpPads.clear();
+        double up = nl.kmc.quake.models.JumpPad.heightToVelocity(height);
+        for (Location l : padFeet)
+            jumpPads.add(new nl.kmc.quake.models.JumpPad(l.getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getLocation(), up, forward, height));
+        save();
+    }
+
     /** The jump pad nearest to (and within 2 blocks of) the given location, or null. */
     public nl.kmc.quake.models.JumpPad nearestJumpPad(Location near) {
         Location floor = near.getBlock().getRelative(org.bukkit.block.BlockFace.DOWN).getLocation();

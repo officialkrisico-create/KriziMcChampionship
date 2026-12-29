@@ -96,7 +96,7 @@ dialogues:
   # en de spanning loopt op (hartslag, deeltjes, bliksem). Pas als hij uitgesproken is begint de opening en
   # later de afteltijd naar het stemmen. Uitzetten: host.lore-intro.enabled: false in config.yml.
   # Per regel (alles optioneel):
-  #   shot:     wide | push | closeup | orbit | crane | fly | top | low | hold      (camera)
+  #   shot:     wide | push | closeup | orbit | crane | fly | top | low | stage | hold      (camera; stage = the podium with the score towers)
   #   walk:     forward:4 | back:3 | left:2 | right:2 | home                        (de host loopt, in blokken)
   #   act:      jump | hop | swing | wave | crouch | stand | turn | spin | nod       (gebaar)
   #   fx:       thunder | burst | rise | stomp                                      (effect)
@@ -687,7 +687,7 @@ dialogues:
       - text: "Op de derde plaats: {place_team} met {place_points} punten!"
         requires: [place_team, place_points]
         duration: 3
-        shot: wide
+        shot: stage
         act: hop
         fx: burst
         tension: 7
@@ -703,7 +703,7 @@ dialogues:
       - text: "Op de tweede plaats: {place_team} met {place_points} punten!"
         requires: [place_team, place_points]
         duration: 3
-        shot: wide
+        shot: stage
         act: hop
         fx: burst
         tension: 8
@@ -1221,7 +1221,7 @@ games:
     duration: "ongeveer 6 minuten"
     closing: "Blijf bewegen en kijk goed naar je voeten!"
   tgttos:
-    description: "Race over vijf verschillende maps van start naar finish."
+    description: "Race over vijf verschillende maps, en sla aan het eind een kip."
     objective: "Finish elke map zo snel mogelijk: hoe eerder, hoe meer punten."
     lore: "Het is niet de eerste keer dat iemand vraagt: wie komt het eerst aan?"
     rules:
@@ -1230,7 +1230,8 @@ games:
       - "Zodra de helft is gefinisht, begint een aftelling voor de rest."
       - "Val je, dan ga je terug naar je laatste checkpoint."
     controls:
-      - "Rennen, springen en de kortste route zoeken."
+      - "Elke map geeft je iets anders: wol om te bouwen, windladingen, vleugels, een duwstok, een boot of alleen je benen."
+      - "Je bent pas binnen als je een kip hebt geslagen."
     warnings:
       - "Soms is er mist, en wie ver achterligt krijgt even extra snelheid."
     duration: "ongeveer 12 minuten"
@@ -1310,20 +1311,6 @@ games:
       - "Het wordt donker: let op mobs."
     duration: "15 minuten"
     closing: "Verzamel slim en werk samen!"
-  speed_build:
-    description: "Bouw zo nauwkeurig en snel mogelijk een voorbeeld na."
-    objective: "Haal de hoogste score over alle bouwsels."
-    lore: "De architect heeft een tekening gemaakt, en jij moet hem zo snel mogelijk bouwen."
-    rules:
-      - "Je krijgt tien bouwsels achter elkaar, elk met een blauwdruk ernaast."
-      - "Je score hangt af van hoe nauwkeurig je bouwt en hoe snel je klaar bent."
-      - "Je bouwt alleen in je eigen vak."
-    controls:
-      - "Klik op het groene blok als je klaar bent, op het rode om opnieuw te beginnen."
-    warnings:
-      - "Een fout blok kost punten, dus bouw netjes."
-    duration: "ongeveer 15 minuten"
-    closing: "Bouw alsof je leven ervan afhangt!"
   hole_in_the_wall:
     description: "Muren met gaten zwaaien over een platform: pas je aan of val eraf."
     objective: "Blijf het langst op het platform."
@@ -1343,17 +1330,18 @@ games:
     duration: "ongeveer 6 minuten"
     closing: "Houd je ogen open en blijf in beweging!"
   adventure_escape:
-    description: "Een rondjesrace over een parcours vol effect-blokken: de snelste route en het slimste gebruik van de blokken wint."
-    objective: "Rijd als eerste alle rondes en kom het eerst over de finish."
+    description: "Drie rondes over een circuit in de lucht: rennen, gelanceerd worden, vliegen en door het water schieten."
+    objective: "Maak als eerste al je rondes af."
     lore: "Het is een wedstrijd tegen de klok en tegen elkaar: elk gekleurd blok op het parcours geeft je even een andere kracht."
     rules:
       - "Je rent meerdere rondes over hetzelfde parcours, langs de start en finish."
       - "Wie als eerste alle rondes af heeft, wint. Daarna krijgen de anderen nog even de tijd om te finishen."
       - "Je moet de checkpoints in volgorde halen, anders telt je ronde niet."
-      - "Gekleurde blokken geven je tijdelijk een effect: wit is snelheid, rood springen, lichtblauw een elytra met raketten, limoen dolfijn, cyaan waterlopen, paars zweven en oranje zacht vallen."
+      - "Gekleurde blokken geven je tijdelijk een effect: wit is snelheid, rood springen, lichtblauw een elytra met raketten, limoen dolfijn, cyaan waterlopen, paars zweven, oranje zacht vallen en grijs een drietand voor in het water."
       - "Bij een checkpoint verdwijnen je effecten en uitrusting weer."
       - "Je team krijgt een bonus op basis van de plekken van alle teamleden."
     controls:
+      - "Een gouden poort laat zien waar je heen moet; is hij groen, dan is het de finish."
       - "Stap op een effect-blok om het te gebruiken."
       - "Gebruik het sleutel-item om terug te gaan naar je laatste checkpoint."
     warnings:
@@ -1408,21 +1396,22 @@ games:
       - "Je kunt maar een beperkt aantal items dragen: lever op tijd in."
     duration: "ongeveer 5 minuten"
     closing: "Samen craften, samen winnen!"
-  zone_zero:
-    description: "Verover zones over de hele map: hoe meer zones, hoe meer punten."
-    objective: "Houd de meeste zones het langst vast."
-    lore: "Over de map liggen zones, en wie ze controleert, bepaalt het spel."
+  chaos_carousel:
+    description: "Een draaiende arena waarin een rad steeds de spelregels verandert."
+    objective: "Blijf als laatste op de carrousel staan."
+    lore: "Deze carrousel stond ooit op een gewone kermis. Tot het rad zelf begon te bedenken wat er mocht."
     rules:
-      - "Je verovert een zone door er als enige team in te staan."
-      - "Elke zone die je vasthoudt, geeft punten per seconde."
-      - "Hoe meer zones je team heeft, hoe meer elke zone waard is."
-      - "Tegenstanders kunnen je zones overnemen."
+      - "Je staat op een draaiende vloer. Wie eraf valt, ligt eruit."
+      - "Het rad boven je kiest steeds een nieuwe spelregel. Je ziet hem een paar seconden van tevoren."
+      - "Eerst één regel, dan twee en dan drie tegelijk, en de rand valt weg."
+      - "Wie eruit ligt, kiest mee welke regel de anderen krijgen."
     controls:
-      - "Sta in een zone om hem te veroveren en vecht voor je team."
+      - "Lopen, springen en slaan om te duwen. Tenminste, zolang het rad dat goedvindt."
+      - "Lig je eruit, kies dan met de toetsen 1, 2 en 3."
     warnings:
-      - "Staan twee teams in dezelfde zone, dan gebeurt er niets."
-    duration: "ongeveer 5 minuten"
-    closing: "Verover, verdedig en verover opnieuw!"
+      - "Lees de regel goed: soms liegt het rad."
+    duration: "ongeveer 3 tot 5 minuten"
+    closing: "Hou je vast, voor zover dat mag!"
   pyro_panic:
     description: "Ontwijk inslaande shells op een dak dat steeds kleiner wordt."
     objective: "Blijf als laatste op het dak staan."
@@ -1438,22 +1427,6 @@ games:
       - "Soms is een shell nep, en soms volgt er meteen een tweede op de plek die net nog veilig was."
     duration: "ongeveer 2 tot 3 minuten"
     closing: "Kijk naar de kleur, niet naar de lucht!"
-  bomberman:
-    description: "Zet bommen neer, blaas kratten op en blijf als laatste staan."
-    objective: "Blijf als laatste speler of team over."
-    lore: "Een veld vol pilaren en kratten, en iedereen heeft een lont."
-    rules:
-      - "Je start in een hoek van het veld met één bom."
-      - "Een bom ontploft na ongeveer drie seconden in een kruis: pilaren stoppen de vlammen, kratten breken."
-      - "Wie in een vlam staat, is er meteen uit. Dat geldt ook voor je eigen team."
-      - "Uit kratten komen soms powerups: meer bommen, meer bereik of meer snelheid."
-      - "Het laatste team dat staat wint."
-    controls:
-      - "Klik met rechts met het vuurbolletje om een bom neer te zetten."
-    warnings:
-      - "Sluit jezelf niet op met je eigen bom, en let op kettingreacties."
-    duration: "ongeveer 3 minuten"
-    closing: "Lont aan, en rennen!"
 # ── Menu bij het aanklikken van de host ──────────────────────────────────────
 menu:
   title: "&6&lKMC Host"

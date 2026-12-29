@@ -87,17 +87,8 @@ tournament:
   current-round: 1
   active: false
 
-  # Multiplier per round (round number -> multiplier)
-  # Round 1 = 1x, Round 2 = 1.5x, Round 3 = 2x, etc.
-  multipliers:
-    1: 1.0
-    2: 1.5
-    3: 2.0
-    4: 2.5
-    5: 3.0
-    6: 3.5
-    7: 4.0
-    8: 5.0
+  # The multiplier per round is in points.yml (multiplier). Only for an own ladder: set this to true and fill in multipliers.<round>.
+  custom-multipliers: false
 
 # -----------------------------------------------------------------------
 # Golden Hour
@@ -106,22 +97,8 @@ tournament:
 # start, never announced in advance) gets a boosted multiplier on EVERY
 # point award that round — including kills, which are normally flat.
 golden-hour:
-  enabled: true
-  multiplier: 2.0
+  enabled: true            # how much more it pays: points.yml, multiplier.golden-extra
 
-# -----------------------------------------------------------------------
-# Comeback bonus
-# -----------------------------------------------------------------------
-# Gives the current last-place team a boost on every point award (kills,
-# placements, team placements) once a real gap has formed — keeps a
-# runaway tournament from feeling decided halfway through.
-comeback-bonus:
-  enabled: true
-  # Boost multiplier applied to the award (1.25 = +25%).
-  multiplier: 1.25
-  # Only kicks in once the leader is at least this many points ahead of
-  # last place — avoids boosting during the early, still-tied rounds.
-  min-gap: 100
 
 
 
@@ -272,12 +249,6 @@ games:
       min-players: 2
       repetitions: 1
 
-    speed_build:
-      display-name: "Speed Build"
-      icon: BRICKS
-      min-players: 1
-      repetitions: 1
-
     hole_in_the_wall:
       display-name: "Hole in the Wall"
       icon: BRICK_WALL
@@ -302,21 +273,15 @@ games:
       min-players: 1
       repetitions: 1
 
-    zone_zero:
-      display-name: "Zone Zero"
-      icon: BEACON
+    chaos_carousel:
+      display-name: "Chaos Carousel"
+      icon: MUSIC_DISC_CAT
       min-players: 2
       repetitions: 1
 
     pyro_panic:
       display-name: "Pyro Panic"
       icon: FIREWORK_ROCKET
-      min-players: 2
-      repetitions: 1
-
-    bomberman:
-      display-name: "Bomberman"
-      icon: TNT
       min-players: 2
       repetitions: 1
 
@@ -442,8 +407,20 @@ end-sequence:
   # How long the points heatmap and everybody's own goals stay on screen before the statsbooks (0 = no wait).
   report-seconds: 8
 
+# The end of the tournament around the podium: night, a tower of light per team, and the plane with the champions.
+# A camera route you recorded as "closing", "credits" or "farewell" goes before the automatic one.
+closing-stage:
+  enabled: true
+  night: true              # the players see the night fall (the time of the world does not change)
+  towers: true             # places 4 and lower are revealed here, the first three on the podium
+  towers-behind: 9         # blocks behind the middle of the stage
+  farewell: true           # the plane and the last fireworks, after the credits
+  cameras: true
+
 awards-ceremony:
   enabled: true
+  # At most this many prizes on stage: the big ones first, then prizes for players who have none yet. All prizes are in the book.
+  max-awards: 10
   seconds-per-award: 7
 
 credits:

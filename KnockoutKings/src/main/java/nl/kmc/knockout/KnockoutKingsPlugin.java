@@ -31,8 +31,7 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
     @Override protected String description() { return "Sla je tegenstanders van het platform — drie rondes."; }
     @Override protected String objective() { return "Behaal de meeste punten met eliminaties en overleven."; }
     @Override protected List<String> scoringLines() {
-        return List.of("+15 ptn — eliminatie", "+5 ptn — assist", "+20 ptn — overleven tot de laatste 30 s",
-                "+40 ptn — rondewinnaar", "+15 ptn — perfecte ronde");
+        return List.of(placementLine(), actionLine("knockout"), actionLine("hill"), actionLine("win"));
     }
 
     @Override
@@ -115,23 +114,25 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** A 29x29 stone-brick platform in the sky with 16 start positions on a ring. */
+    /** A 39x39 stone-brick platform in the sky (about 47 blocks per player with 32 players) with 32 start positions on two rings. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
         int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        TestArenaKit.fill(w, cx - 16, y - 1, cz - 16, cx + 16, y + 6, cz + 16, Material.AIR);
-        TestArenaKit.platform(w, cx, y, cz, 14, 14, Material.STONE_BRICKS);
+        int half = 19;
+        TestArenaKit.fill(w, cx - half - 2, y - 1, cz - half - 2, cx + half + 2, y + 6, cz + half + 2, Material.AIR);
+        TestArenaKit.platform(w, cx, y, cz, half, half, Material.STONE_BRICKS);
         TestArenaKit.platform(w, cx, y, cz, 3, 3, Material.GOLD_BLOCK);
 
         arena.setWorld(w);
-        arena.setRegion("platform", new Location(w, cx - 14, y, cz - 14), new Location(w, cx + 14, y, cz + 14));
+        arena.setRegion("platform", new Location(w, cx - half, y, cz - half), new Location(w, cx + half, y, cz + half));
         arena.setRegion("hill", new Location(w, cx - 3, y, cz - 3), new Location(w, cx + 3, y + 3, cz + 3));   // the golden middle
         arena.clearLocs("spawns");
-        for (Location s : TestArenaKit.ring(w, cx, y + 1, cz, 10, 16)) arena.addLoc("spawns", s);
+        List<Location> outer = TestArenaKit.ring(w, cx, y + 1, cz, 16, 16), inner = TestArenaKit.ring(w, cx, y + 1, cz, 10, 16);
+        for (int i = 0; i < 16; i++) { arena.addLoc("spawns", outer.get(i)); arena.addLoc("spawns", inner.get((i + 8) % 16)); }
         arena.clearLocs("respawns");
-        for (Location s : TestArenaKit.ring(w, cx, y + 1, cz, 5, 8)) arena.addLoc("respawns", s);
+        for (Location s : TestArenaKit.ring(w, cx, y + 1, cz, 7, 8)) arena.addLoc("respawns", s);
         getConfig().set("arena.kill-y", y - 8);
         saveConfig();
         return arena.locs("spawns").get(0);

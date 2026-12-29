@@ -15,6 +15,7 @@ public final class BoatMotion {
 
     private final double[] x = new double[WINDOW], z = new double[WINDOW];
     private int count, next;
+    private double top;
 
     /** Call once per tick with the position of the boat. */
     public void add(Location l) { add(l.getX(), l.getZ()); }
@@ -31,6 +32,17 @@ public final class BoatMotion {
     }
 
     public void reset() { count = 0; next = 0; }
+
+    /**
+     * Call once per tick: did the boat lose most of its speed at once? Ice slows a boat down by about one percent per
+     * tick, so only a wall (or something that stops a boat on purpose) does that.
+     */
+    public boolean stopped() {
+        double now = speed();
+        if (top > 0.45 && now < top * 0.4) { top = now; return true; }
+        top = Math.max(now, top * 0.95);
+        return false;
+    }
 
     /** Blocks per tick, horizontal; zero until there are two positions. */
     public Vector velocity() {

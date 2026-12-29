@@ -74,49 +74,6 @@ kits:
   archer-arrows: 16
   medic-apples: 3
 
-points:
-  # Per kill — unchanged from previous config
-  per-kill: 25
-
-  # Assist: if someone else hit the victim within 10s before the finishing
-  # blow, this fraction of the kill reward goes to them instead of the killer
-  # (0.2 = killer keeps 80%, assist gets 20%). Set to 0 to disable.
-  assist-fraction: 0.2
-
-  # Living-while-someone-dies — every still-alive player gets this
-  # each time someone is eliminated.
-  living-while-someone-dies: 5
-
-  # Personal placement (1st = winner, then descending)
-  # 1st = 250, -10 per place, floor 0.
-  placement:
-    1:  250
-    2:  240
-    3:  230
-    4:  220
-    5:  210
-    6:  200
-    7:  190
-    8:  180
-    9:  170
-    10: 160
-    11: 150
-    12: 140
-    13: 130
-    14: 120
-    15: 110
-    16: 100
-    17:  90
-    18:  80
-    19:  70
-    20:  60
-    21:  50
-    22:  40
-    23:  30
-    24:  20
-    25:  10
-    "default": 0
-
 # ================================================================
 # Supply contracts: every now and then all teams get the same task. The first team to finish it gets the big delivery, the
 # others that finish before the time is up the small one. Everything arrives in the inventory of every living member.
@@ -129,7 +86,6 @@ contracts:
   # Task and how much of it (0 = never): kill players, loot chests outside the team islands, hold the middle (seconds),
   # visit islands of other teams, build (place blocks)
   tasks: { kill: 1, loot: 3, hold: 15, visit: 1, build: 40 }
-  points: { first: 30, other: 10 }
   reward:
     first:
       - { material: GOLDEN_APPLE, min: 2 }

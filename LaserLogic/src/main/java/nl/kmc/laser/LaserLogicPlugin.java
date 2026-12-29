@@ -42,13 +42,7 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
 
     @Override
     protected List<String> scoringLines() {
-        var c = getConfig();
-        return List.of(
-                "+" + c.getInt("points.easy", 100) + " / +" + c.getInt("points.medium", 175) + " / +"
-                        + c.getInt("points.hard", 275) + " ptn — makkelijke / gemiddelde / moeilijke puzzel",
-                "+" + c.getInt("points.first-completion-bonus", 25) + " ptn — als eerste team opgelost",
-                "+" + c.getInt("points.no-hint-bonus", 15) + " ptn — zonder hint",
-                placementLine() + " (teamplaats volgens KMC)");
+        return List.of(actionLine("easy"), actionLine("hard"), actionLine("first"), actionLine("nohint"), actionLine("everyone"), teamPlacementLine());
     }
 
     @Override

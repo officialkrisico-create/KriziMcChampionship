@@ -2,7 +2,6 @@ package nl.kmc.tnttag.managers;
 
 import net.kyori.adventure.text.Component;
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.stats.service.StatisticsService;
 import nl.kmc.tnttag.TNTTagPlugin;
@@ -280,11 +279,13 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             tellAllPlaced("tnt.boom.chat", placeBefore, ps.getName());
         }
 
-        int survivalPts = plugin.getConfig().getInt("points.round-survive", 60);
         players.values().stream().filter(PlayerState::isAlive).forEach(ps -> {
             ps.incrementRoundsSurvived();
-            if (survivalPts > 0) api.points().givePoints(ps.getUuid(), survivalPts, PointAward.Reason.SURVIVAL_BONUS, registration.getId());
+            pay(ps.getUuid(), "blast");
+            if (ps.bombsThisRound() == 0) pay(ps.getUuid(), "untouched");
+            if (ps.bombsThisRound() >= 2) pay(ps.getUuid(), "twice");
         });
+        if (aliveCount() == 1) players.values().stream().filter(PlayerState::isAlive).forEach(ps -> pay(ps.getUuid(), "last"));
 
         checkFinalStages();
         applyProgressiveShrink();
@@ -380,18 +381,17 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         statsService.recordObjective(from); // counts as a "tag" objective for stats
 
         int late = TagRules.clutchBonus(remainingRoundSeconds, plugin.getConfig().getInt("game.clutch-seconds", 3),
-                plugin.getConfig().getInt("points.clutch", 10), plugin.getConfig().getInt("points.clutch-last-second", 25));
+                api.points().worth(registration.getId(), "late"), api.points().worth(registration.getId(), "buzzer"));
         if (late > 0 && fromPs.payClutch()) {
             fromPs.incrementClutch();
-            api.points().givePoints(from, late, PointAward.Reason.BONUS, registration.getId());
+            pay(from, remainingRoundSeconds <= 1 ? "buzzer" : "late");
             tellAll("tnt.clutch", fromPs.getName(), remainingRoundSeconds, late);
             Player fc = Bukkit.getPlayer(from);
             if (fc != null && remainingRoundSeconds <= 1) fireClutch(fc, nl.kmc.core.event.ClutchMomentEvent.ClutchType.LAST_SECOND_TAG,
                     fromPs.getName() + " passed the bomb in the final second!");
         }
 
-        int tagPts = plugin.getConfig().getInt("points.per-tag", 10);
-        if (tagPts > 0) api.points().givePoints(from, tagPts, PointAward.Reason.OBJECTIVE, registration.getId());
+        if (fromPs.payTag()) pay(from, "tag");
 
         updateVisuals();
         Player fp = Bukkit.getPlayer(from), tp = Bukkit.getPlayer(to);
@@ -491,7 +491,10 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             case "TELEPORT_MADNESS" -> teleportMadness(15);
             case "SHRINKING_ARENA" -> chaosShrink();
         }
-        schedule(20 * 20L, () -> activeChaos = null);
+        schedule(20 * 20L, () -> {
+            activeChaos = null;
+            if (isLive()) players.values().stream().filter(PlayerState::isAlive).forEach(ps -> pay(ps.getUuid(), "event"));
+        });
     }
 
     /**
@@ -709,7 +712,6 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         for (int i = 0; i < ranked.size(); i++) {
             PlayerState ps = ranked.get(i);
             finishOrder.add(ps.getUuid());
-            api.points().awardPlayerPlacement(ps.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(ps.getUuid(), ps.getName(), registration.getId(), i == 0);
             if (ps.getRoundsSurvived() > topRounds) { topRounds = ps.getRoundsSurvived(); mvpUuid = ps.getUuid(); mvpName = ps.getName(); }
         }
@@ -831,6 +833,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         try { Bukkit.getPluginManager().callEvent(
                 new nl.kmc.core.event.ClutchMomentEvent(p, type, desc, registration.getId())); }
         catch (Throwable t) { log.warning("clutch event failed: " + t); }
+        api.games().recordHighlight(p.getUniqueId(), "clutch", 1, registration.getId());
     }
 
     private long aliveCount() { return players.values().stream().filter(PlayerState::isAlive).count(); }

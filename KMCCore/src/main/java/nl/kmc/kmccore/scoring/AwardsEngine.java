@@ -11,7 +11,8 @@ import java.util.*;
  * Pure logic (no Bukkit) so it can be unit-tested.
  *
  * <p>Personal: {@code mvp}, {@code killer}, {@code winner} (most game wins), {@code consistent},
- * {@code clutch}, {@code racer}, {@code parkour}, {@code teammate}.<br>
+ * {@code clutch}, {@code racer}, {@code parkour}, {@code teammate}, {@code allrounder}, {@code survivor}, {@code best_game}, {@code game_mvp},
+ * {@code gravity} (knocked out most often, a joke).<br>
  * Team: {@code team_wins}, {@code team_consistent}, {@code team_comeback}.
  */
 public final class AwardsEngine {
@@ -48,9 +49,10 @@ public final class AwardsEngine {
         add(out, personal("mvp", sumPoints(entries, null), names, teamOf));
 
         Map<UUID, Double> kills = new HashMap<>();
-        for (Entry e : entries) {
-            if (e.player() != null && "KILL".equals(e.reason())) kills.merge(e.player(), 1.0, Double::sum);
-        }
+        for (Highlight h : highlights)                                                   // every counted kill, also in games that do not pay for it
+            if (h.player() != null && "kill".equals(h.category())) kills.merge(h.player(), (double) h.value(), Double::sum);
+        if (kills.isEmpty()) for (Entry e : entries)
+            if (e.player() != null && "KILL".equals(nl.kmc.core.points.PointActions.kind(e.reason()))) kills.merge(e.player(), 1.0, Double::sum);
         add(out, personal("killer", kills, names, teamOf));
 
         Map<UUID, Double> gameWins = new HashMap<>();
@@ -67,26 +69,55 @@ public final class AwardsEngine {
         }
         add(out, personal("winner", gameWins, names, teamOf));
 
-        // Most consistent: lowest spread of per-game points (needs enough games to mean something).
+        // Most consistent: the smallest spread for the size of the scores. Only the better half counts: always last is not a prize.
+        // Without the multiplier (base): otherwise everybody "improves" just because later games pay more.
         Map<UUID, List<Integer>> perGame = new HashMap<>();
+        Map<UUID, Double> share = new HashMap<>(), places = new HashMap<>();
+        Map<UUID, Integer> placed = new HashMap<>();
         for (GameInfo g : games) {
             Map<UUID, Integer> m = new HashMap<>();
             for (Entry e : entries) {
-                if (e.gameSeq() == g.seq() && e.player() != null) m.merge(e.player(), e.points(), Integer::sum);
+                if (e.gameSeq() == g.seq() && e.player() != null) m.merge(e.player(), e.base(), Integer::sum);
+            }
+            int all = m.values().stream().mapToInt(Integer::intValue).sum();
+            for (var p : m.entrySet()) {
+                long better = m.values().stream().filter(v -> v > p.getValue()).count();
+                places.merge(p.getKey(), better + 1.0, Double::sum);
+                placed.merge(p.getKey(), 1, Integer::sum);
+                if (all > 0 && m.size() >= 4) share.merge(p.getKey(), Math.round(1000.0 * p.getValue() / all) / 10.0, Math::max);
             }
             for (var p : m.entrySet()) perGame.computeIfAbsent(p.getKey(), k -> new ArrayList<>()).add(p.getValue());
         }
+        double middle = median(perGame.values().stream().filter(v -> v.size() >= MIN_GAMES_CONSISTENT).map(AwardsEngine::average).toList());
         Map<UUID, Double> spread = new HashMap<>();
         for (var p : perGame.entrySet()) {
-            if (p.getValue().size() >= MIN_GAMES_CONSISTENT && average(p.getValue()) > 0)
-                spread.put(p.getKey(), stdDev(p.getValue()));
+            if (p.getValue().size() >= MIN_GAMES_CONSISTENT && average(p.getValue()) > 0 && average(p.getValue()) >= middle)
+                spread.put(p.getKey(), relativeSpread(p.getValue()));
         }
         add(out, personalLowest("consistent", spread, names, teamOf));
 
         // Most improved: the biggest rise of the average per game from the first half of the games to the second half.
         add(out, personal("improved", improvement(perGame), names, teamOf));
 
-        for (String cat : List.of("clutch", "racer", "parkour")) {
+        // All-rounder: the best average place over at least half of the games.
+        int enough = Math.max(MIN_GAMES_CONSISTENT, (games.size() + 1) / 2);
+        Map<UUID, Double> average = new HashMap<>();
+        for (var p : places.entrySet())
+            if (placed.get(p.getKey()) >= enough) average.put(p.getKey(), Math.round(10.0 * p.getValue() / placed.get(p.getKey())) / 10.0);
+        add(out, personalLowest("allrounder", average, names, teamOf));
+        add(out, personal("best_game", share, names, teamOf));
+
+        Map<UUID, Double> survived = new HashMap<>();
+        for (Entry e : entries)
+            if (e.player() != null && "SURVIVAL_BONUS".equals(nl.kmc.core.points.PointActions.kind(e.reason()))) survived.merge(e.player(), (double) e.base(), Double::sum);
+        add(out, personal("survivor", survived, names, teamOf));
+
+        Map<UUID, Double> gone = new HashMap<>();
+        for (Highlight h : highlights)
+            if ("death".equals(h.category()) && h.player() != null) gone.merge(h.player(), (double) h.value(), Double::sum);
+        add(out, personal("gravity", gone, names, teamOf));
+
+        for (String cat : List.of("clutch", "racer", "parkour", "game_mvp")) {
             Map<UUID, Double> m = new HashMap<>();
             for (Highlight h : highlights)
                 if (cat.equals(h.category()) && h.player() != null) m.merge(h.player(), (double) h.value(), Double::sum);
@@ -96,17 +127,19 @@ public final class AwardsEngine {
         for (Highlight h : highlights)
             if ("teammate".equals(h.category()) && h.player() != null) mates.merge(h.player(), (double) h.value(), Double::sum);
         for (Entry e : entries)
-            if (e.player() != null && "ASSIST".equals(e.reason())) mates.merge(e.player(), 1.0, Double::sum);
+            if (e.player() != null && "ASSIST".equals(nl.kmc.core.points.PointActions.kind(e.reason()))) mates.merge(e.player(), 1.0, Double::sum);
         add(out, personal("teammate", mates, names, teamOf));
 
         // ── Team ───────────────────────────────────────────────────────────────
-        List<Map<String, Integer>> teamPerGame = new ArrayList<>();
+        List<Map<String, Integer>> teamPerGame = new ArrayList<>(), teamBase = new ArrayList<>();
         for (GameInfo g : games) {
-            Map<String, Integer> m = new HashMap<>();
+            Map<String, Integer> m = new HashMap<>(), b = new HashMap<>();
             for (Entry e : entries) {
                 if (e.gameSeq() == g.seq() && e.teamId() != null) m.merge(e.teamId(), e.points(), Integer::sum);
+                if (e.gameSeq() == g.seq() && e.teamId() != null) b.merge(e.teamId(), e.base(), Integer::sum);
             }
             teamPerGame.add(m);
+            teamBase.add(b);
         }
         Map<String, Double> teamWins = new HashMap<>();
         for (Map<String, Integer> m : teamPerGame) {
@@ -117,12 +150,13 @@ public final class AwardsEngine {
         add(out, team("team_wins", teamWins, false));
 
         Map<String, List<Integer>> teamSeries = new HashMap<>();
-        for (Map<String, Integer> m : teamPerGame)
+        for (Map<String, Integer> m : teamBase)
             for (var t : m.entrySet()) teamSeries.computeIfAbsent(t.getKey(), k -> new ArrayList<>()).add(t.getValue());
+        double teamMiddle = median(teamSeries.values().stream().filter(v -> v.size() >= MIN_GAMES_CONSISTENT).map(AwardsEngine::average).toList());
         Map<String, Double> teamSpread = new HashMap<>();
         for (var t : teamSeries.entrySet())
-            if (t.getValue().size() >= MIN_GAMES_CONSISTENT && average(t.getValue()) > 0)
-                teamSpread.put(t.getKey(), stdDev(t.getValue()));
+            if (t.getValue().size() >= MIN_GAMES_CONSISTENT && average(t.getValue()) > 0 && average(t.getValue()) >= teamMiddle)
+                teamSpread.put(t.getKey(), relativeSpread(t.getValue()));
         add(out, team("team_consistent", teamSpread, true));
 
         add(out, team("team_comeback", comebackClimb(teamPerGame), false));
@@ -164,6 +198,38 @@ public final class AwardsEngine {
         }
         return out;
     }
+
+    /** Prizes that are always part of the show. */
+    private static final Set<String> ALWAYS = Set.of("mvp", "winner", "killer", "team_wins");
+
+    /**
+     * The prizes for the ceremony, at most {@code max}: the big ones, then prizes for players and teams that have none yet, so the evening is not one
+     * player walking to the stage ten times. The others are still in the book.
+     */
+    public static List<Award> forShow(List<Award> awards, int max) {
+        List<Award> show = new ArrayList<>();
+        Set<Object> honoured = new HashSet<>();
+        for (Award a : awards) if (ALWAYS.contains(a.id())) { show.add(a); honoured.add(winner(a)); }
+        for (boolean fresh : new boolean[]{true, false})
+            for (Award a : awards) {
+                if (show.size() >= max) break;
+                if (show.contains(a) || (fresh && honoured.contains(winner(a)))) continue;
+                show.add(a);
+                honoured.add(winner(a));
+            }
+        return show;
+    }
+
+    private static Object winner(Award a) { return a.teamAward() ? String.valueOf(a.teamId()) : a.player(); }
+
+    private static double median(List<Double> v) {
+        if (v.isEmpty()) return 0;
+        List<Double> s = v.stream().sorted().toList();
+        return s.get(s.size() / 2);
+    }
+
+    /** The spread as a percentage of the average, so 20 points up and down weighs more for somebody who scores 40 than for somebody who scores 400. */
+    static double relativeSpread(List<Integer> v) { return Math.round(1000 * stdDev(v) / average(v)) / 10.0; }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 

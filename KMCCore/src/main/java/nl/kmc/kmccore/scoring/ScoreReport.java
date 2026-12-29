@@ -65,7 +65,7 @@ public final class ScoreReport {
         if (byTeam.isEmpty()) return;
         var lm = plugin.getLanguageManager();
         double mul = 1.0;
-        for (Entry e : entries) if (!"KILL".equals(e.reason()) && !"ASSIST".equals(e.reason())) { mul = e.multiplier(); break; }
+        for (Entry e : entries) if (!e.reason().startsWith("PRIZE_")) { mul = e.multiplier(); break; }
 
         for (Player v : Bukkit.getOnlinePlayers()) {
             v.sendMessage("§6§m                                        ");
@@ -113,9 +113,12 @@ public final class ScoreReport {
             for (Entry e : mine) total += e.points();
             p.sendMessage("");
             p.sendMessage(lm.tr(p, "score.you.header", gameName));
+            int shown = 0, rest = 0;
             for (var r : PointsLedger.byReason(mine).entrySet()) {
+                if (++shown > 9) { rest += r.getValue(); continue; }                       // the chat stays readable
                 p.sendMessage("  §7" + reasonLabel(lm, p, r.getKey()) + " §8» §a+" + r.getValue());
             }
+            if (rest > 0) p.sendMessage("  §7" + reasonLabel(lm, p, "OTHER") + " §8» §a+" + rest);
             p.sendMessage(lm.tr(p, "score.you.total", total));
             int myRank = playerOrder.indexOf(id) + 1;
             KMCTeam team = plugin.getTeamManager().getTeamByPlayer(id);
@@ -159,8 +162,10 @@ public final class ScoreReport {
         return out;
     }
 
-    public static String reasonLabel(nl.kmc.kmccore.lang.LanguageManager lm, Player viewer, String reason) {
-        String key = "score.reason." + reason;
+    public static String reasonLabel(nl.kmc.kmccore.lang.LanguageManager lm, Player viewer, String reason) { return reasonLabel(lm, viewer.getUniqueId(), reason); }
+
+    public static String reasonLabel(nl.kmc.kmccore.lang.LanguageManager lm, UUID viewer, String reason) {
+        String key = nl.kmc.core.points.PointActions.kind(reason).equals(reason) ? "score.reason." + reason : "act." + reason;
         String t = lm.tr(viewer, key);
         return t.equals(key) ? reason.toLowerCase().replace('_', ' ') : t;
     }

@@ -60,6 +60,9 @@ public final class KMCCore extends JavaPlugin {
     /** Records and rankings per game over all tournaments, friend lists and personal goals. */
     private nl.kmc.kmccore.scoring.StatsHub statsHub;
     public nl.kmc.kmccore.scoring.StatsHub getStatsHub() { return statsHub; }
+    private nl.kmc.kmccore.scoring.PredictionManager predictions;
+    /** Who will win the next game, guessed by the players. */
+    public nl.kmc.kmccore.scoring.PredictionManager getPredictions() { return predictions; }
 
     /** Kill-cam / finish-cam. */
     private nl.kmc.kmccore.presentation.CamService camService;
@@ -357,6 +360,8 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmclanguage",        new GuiCommands.LanguageCommand(this));
         setCmd("kmcmedals",          new GuiCommands.MedalsCommand(this));
         var statsCommands = new nl.kmc.kmccore.commands.StatsCommands(this);
+        predictions = new nl.kmc.kmccore.scoring.PredictionManager(this);
+        if (getCommand("kmcpredict") != null) { getCommand("kmcpredict").setExecutor(predictions); getCommand("kmcpredict").setTabCompleter(predictions); }
         for (String c : new String[]{"kmcgamerank", "kmcmyrecords", "kmccompare", "kmcfriend", "kmcgoal", "kmcheatmap", "kmcexport"})
             setCmd(c, statsCommands);
         setCmd("kmcmvp",             new GuiCommands.MvpCommand(this));

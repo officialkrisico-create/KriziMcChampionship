@@ -35,9 +35,7 @@ public final class HoleInTheWallPlugin extends AbstractGamePlugin {
     @Override protected String   objective()   { return "Overleef de muren en blijf als laatste staan."; }
     @Override protected List<String> scoringLines() {
         return List.of(
-                "Punten per ronde-plaatsing — hoe langer je overleeft, hoe meer",
-                "Meerdere rondes: de totaalstand bepaalt je KMC-punten",
-                "Een muur duwt je van het platform — wie valt, is eruit");
+                placementLine(), actionLine("wall"), actionLine("last"));
     }
 
     @Override
@@ -94,13 +92,13 @@ public final class HoleInTheWallPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** /kmctest: a radius-16 platform in the sky, centre set and built. */
+    /** /kmctest: a radius-18 platform (about 32 blocks per player with 32 players) in the sky, centre set and built. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         Location a = TestArenaKit.anchor(origin);
         // setCenter takes the location a player STANDS at (it uses the block below), so pass y+1.
         arenaManager.setCenter(new Location(a.getWorld(), a.getBlockX(), a.getBlockY() + 1, a.getBlockZ()));
-        arenaManager.setRadius(16);
+        arenaManager.setRadius(18);
         arenaManager.setSpectator(null);
         arenaManager.getArena().buildPlatform();
         return arenaManager.getArena().centerLocation();

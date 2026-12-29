@@ -36,7 +36,7 @@ final class HostFlair {
     private static final Map<String, Material> HANDS = Map.ofEntries(
             Map.entry("spleef_teams", Material.NETHERITE_SHOVEL), Map.entry("team_skywars", Material.IRON_SWORD),
             Map.entry("quake_craft", Material.CROSSBOW), Map.entry("tnt_tag", Material.TNT),
-            Map.entry("bingo_teams", Material.WRITABLE_BOOK), Map.entry("speed_build", Material.BRICKS),
+            Map.entry("bingo_teams", Material.WRITABLE_BOOK),
             Map.entry("block_party", Material.NOTE_BLOCK), Map.entry("crafting_countdown", Material.CRAFTING_TABLE),
             Map.entry("formula_mc", Material.OAK_BOAT),
             Map.entry("hole_in_the_wall", Material.SHIELD), Map.entry("laser_logic", Material.SPYGLASS),
@@ -44,12 +44,12 @@ final class HostFlair {
             Map.entry("skybound_sprint", Material.LEATHER_BOOTS),
             Map.entry("tgttos", Material.LEATHER_BOOTS),
             Map.entry("adventure_escape", Material.ELYTRA),
-            Map.entry("knockout_kings", Material.STICK), Map.entry("zone_zero", Material.RECOVERY_COMPASS),
-            Map.entry("bomberman", Material.TNT), Map.entry("pyro_panic", Material.FIREWORK_ROCKET));
+            Map.entry("knockout_kings", Material.STICK),
+            Map.entry("chaos_carousel", Material.MUSIC_DISC_CAT), Map.entry("pyro_panic", Material.FIREWORK_ROCKET));
 
     /** The gesture while he presents a game (a first guess; override with {@code games.<id>.act}). */
     private static final Map<String, String> ACTS = Map.of(
-            "tnt_tag", "jump", "bomberman", "hop", "pyro_panic", "jump", "block_party", "hop", "quake_craft", "swing", "team_skywars", "swing",
+            "tnt_tag", "jump", "pyro_panic", "jump", "chaos_carousel", "hop", "block_party", "hop", "quake_craft", "swing", "team_skywars", "swing",
             "spleef_teams", "swing", "knockout_kings", "swing");
 
     private final KMCCore plugin;

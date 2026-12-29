@@ -63,6 +63,7 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 | `/kmccompare` (/compare) | `/kmccompare <player> [second player]` | Compare your stats with another player | kmc.stats |
 | `/kmcfriend` (/friend, /friends) | `/kmcfriend <add\|remove\|list> [player]` | Your friend list | kmc.stats |
 | `/kmcgoal` (/goal, /goals) | `/kmcgoal <list\|set\|remove\|clear>` | Personal goals for this tournament | kmc.stats |
+| `/kmcpredict` | `/kmcpredict <team>` | Predict which team wins the game that is about to start | iedereen |
 | `/kmcheatmap` (/heatmap) | `/kmcheatmap` | Points heatmap of the tournament (teams x games) | kmc.stats |
 | `/kmcexport` | `/kmcexport [player]` | Export your profile as a pdf | kmc.stats |
 | `/kmcmedals` (/medals, /medailles) | `/kmcmedals` | View your medals + the Most Decorated leaderboard | kmc.medals |
@@ -98,11 +99,11 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 |---|---|---|---|
 | `/blockparty` (/bp, /blockp) | `/blockparty <start\|stop\|pos1\|pos2\|spectator\|voidy\|presetfloor\|clearpreset\|status>` | Block Party control + setup | blockparty.admin |
 
-## Bomberman
+## ChaosCarousel
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/bomberman` (/bomb, /bm) | `/bomberman <start\|stop\|status\|validate\|world\|grid\|pos1\|pos2>` | Bomberman control + setup | bomberman.admin |
+| `/chaos` (/carousel) | `/chaos <start\|stop\|status\|validate\|world\|disc\|rule\|rules>` | Chaos Carousel control + setup | chaos.admin |
 
 ## CraftingCountdown
 
@@ -177,12 +178,6 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 |---|---|---|---|
 | `/skywars` (/sw) | `/skywars <start\|stop\|setworld\|addisland\|...>` | SkyWars control + setup | skywars.admin |
 
-## SpeedBuild
-
-| Commando | Gebruik | Wat | Recht |
-|---|---|---|---|
-| `/speedbuild` (/sb, /sbuild) | `/speedbuild <start\|stop\|anchor\|spawn\|addbuild\|listbuilds\|status>` | Speed Build control + setup | speedbuild.admin |
-
 ## Spleef
 
 | Commando | Gebruik | Wat | Recht |
@@ -200,9 +195,3 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
 | `/tnttag` (/tt, /tag) | `/tnttag <start\|stop\|setworld\|addspawn\|...>` | TNT Tag control + setup | tnttag.admin |
-
-## ZoneZero
-
-| Commando | Gebruik | Wat | Recht |
-|---|---|---|---|
-| `/zonezero` (/zz) | `/zonezero <start\|stop\|status\|validate\|world\|spawn\|zone\|pos1\|pos2>` | Zone Zero control + setup | zonezero.admin |

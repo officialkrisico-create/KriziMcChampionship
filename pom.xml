@@ -37,7 +37,6 @@
         <module>Spleef</module>
         <module>TGTTOS</module>
         <module>BlockParty</module>
-        <module>SpeedBuild</module>
         <module>TNTTag</module>
         <module>SkyWars</module>
         <module>HoleInTheWall</module>
@@ -48,10 +47,9 @@
         <module>LaserLogic</module>
         <module>Blockball</module>
         <module>DungeonDraft</module>
-        <module>ZoneZero</module>
-        <module>Bomberman</module>
         <module>PyroEngine</module>
         <module>PyroPanic</module>
+        <module>ChaosCarousel</module>
     </modules>
 
     <!-- ================================================== -->

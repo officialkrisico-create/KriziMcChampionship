@@ -55,13 +55,13 @@ class RelicsTest {
     void theFactorsOnlyApplyWithTheirRelic() {
         Set<Relic> none = EnumSet.noneOf(Relic.class);
         assertEquals(1.0, Relics.damageFactor(none), 1e-9);
-        assertEquals(1.0, Relics.rewardFactor(none), 1e-9);
+        assertEquals(1.0, Relics.chestFactor(none), 1e-9);
         assertEquals(1.0, Relics.timeFactor(none), 1e-9);
         assertEquals(1.0, Relics.fallFactor(none), 1e-9);
         assertEquals(1.0, Relics.coinFactor(none), 1e-9);
         Set<Relic> all = EnumSet.allOf(Relic.class);
         assertEquals(0.85, Relics.damageFactor(all), 1e-9);
-        assertEquals(1.15, Relics.rewardFactor(all), 1e-9);
+        assertEquals(2.0, Relics.chestFactor(all), 1e-9);
         assertEquals(1.2, Relics.timeFactor(all), 1e-9);
         assertEquals(0.5, Relics.fallFactor(all), 1e-9);
         assertEquals(2.0, Relics.coinFactor(all), 1e-9);

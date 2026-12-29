@@ -62,16 +62,14 @@ public class AdventureCommand implements CommandExecutor, TabCompleter {
 
             case "start" -> {
                 var v2 = plugin.getGameManagerV2();
-                String error = v2 != null
-                        ? (v2.start() ? null : "Start mislukt (arena niet klaar of er loopt al een game).")
-                        : plugin.getRaceManager().startCountdown();
+                String error = v2 != null && v2.start() ? null : "Start mislukt (arena niet klaar of er loopt al een game).";
                 if (error != null) sender.sendMessage(ChatColor.RED + error);
                 else sender.sendMessage(ChatColor.GREEN + "Race gestart!");
             }
             case "stop" -> {
                 if (plugin.getGameManagerV2() != null) {
                     if (plugin.getGameManagerV2().isRunning()) plugin.getGameManagerV2().end();
-                } else plugin.getRaceManager().forceStop();
+                }
                 sender.sendMessage(ChatColor.YELLOW + "Race gestopt.");
             }
             case "setworld" -> {

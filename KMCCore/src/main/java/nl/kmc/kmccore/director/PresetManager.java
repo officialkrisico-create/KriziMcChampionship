@@ -88,6 +88,7 @@ public final class PresetManager {
 
         int rounds = roundsFor(games, gpr);
         List<Double> ladder = s.getDoubleList("multipliers");
+        cfg.set("tournament.custom-multipliers", !ladder.isEmpty());       // without an own ladder the steps of points.yml count
         if (!ladder.isEmpty()) {
             cfg.set("tournament.multipliers", null);
             for (int r = 1; r <= rounds; r++) {
@@ -108,13 +109,6 @@ public final class PresetManager {
         games = Math.max(1, games);
         cfg.set("automation.total-games", games);
         int rounds = roundsFor(games, gpr);
-        // Extend the multiplier ladder if the tournament got longer than the configured steps.
-        double last = 1.0;
-        for (int r = 1; r <= rounds; r++) {
-            String key = "tournament.multipliers." + r;
-            if (cfg.isSet(key)) last = cfg.getDouble(key, last);
-            else cfg.set(key, last);
-        }
         plugin.getTournamentManager().setTotalRounds(rounds);
         return rounds;
     }
@@ -133,9 +127,11 @@ public final class PresetManager {
         cfg.set(base + ".mid-break.enabled", cfg.getBoolean("automation.mid-break.enabled", true));
         cfg.set(base + ".mid-break.seconds", cfg.getInt("automation.mid-break.seconds", 300));
         cfg.set(base + ".ready-check", cfg.getString("automation.ready-check.mode", "mid-break"));
-        List<Double> ladder = new ArrayList<>();
-        for (int r = 1; r <= rounds; r++) ladder.add(cfg.getDouble("tournament.multipliers." + r, 1.0));
-        cfg.set(base + ".multipliers", ladder);
+        if (cfg.getBoolean("tournament.custom-multipliers", false)) {
+            List<Double> ladder = new ArrayList<>();
+            for (int r = 1; r <= rounds; r++) ladder.add(cfg.getDouble("tournament.multipliers." + r, 1.0));
+            cfg.set(base + ".multipliers", ladder);
+        }
         plugin.saveConfig();
     }
 

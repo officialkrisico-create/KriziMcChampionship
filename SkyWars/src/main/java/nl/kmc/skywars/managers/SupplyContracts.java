@@ -1,6 +1,5 @@
 package nl.kmc.skywars.managers;
 
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.skywars.SkyWarsPlugin;
 import nl.kmc.skywars.models.Contract;
 import nl.kmc.skywars.models.Island;
@@ -156,13 +155,13 @@ public final class SupplyContracts {
     /** Every living member gets the same things, so a delivery cannot be stolen or fought over within the team. */
     private void deliver(String teamId, int place) {
         String which = place == 1 ? "first" : "other";
-        int points = plugin.getConfig().getInt("contracts.points." + which, 0);
+        int points = game.contractPoints(place == 1);
         List<ItemStack> items = plugin.getChestStocker().items("contracts.reward." + which);
         Team team = teams.get(teamId);
         for (Player p : members(teamId)) {
             for (ItemStack it : items)
                 p.getInventory().addItem(it.clone()).values().forEach(rest -> p.getWorld().dropItem(p.getLocation(), rest));
-            if (points > 0) game.givePoints(p.getUniqueId(), points, PointAward.Reason.OBJECTIVE);
+            game.payContract(p.getUniqueId(), place == 1);
             p.sendTitle("", tr(p, "sw.contract.done", points), 5, 50, 15);
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_CELEBRATE, 1f, 1.1f);
             p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, p.getLocation().add(0, 1, 0), 20, 0.5, 0.7, 0.5, 0);

@@ -59,18 +59,6 @@ generator:
     turns-per-lane: 3
     seconds: 300
 
-points:
-  easy: 60
-  medium: 100
-  hard: 160
-  expert: 220
-  first-completion-bonus: 15   # first team to solve its Nth puzzle
-  no-hint-bonus: 10            # solved without using a hint
-  team-placement: true
-  # The most a team can earn from puzzles in one game (end-of-game placement comes on top). 0 = no limit.
-  max-per-team: 1500
-  max-per-player: 600
-
 hints:
   enabled: true
   max-per-puzzle: 3            # 1: which receiver, 2: which mirror is wrong, 3: part of the solution path

@@ -11,22 +11,6 @@ import static org.junit.jupiter.api.Assertions.*;
 class PointRulesTest {
 
     @Test
-    void everyFactorIsAppliedInOrder() {
-        var s = PointRules.award(100, 1.5, 1.0 / 3, 2.0, 1.25);
-        assertEquals(100, s.scaled(), "150 -> a third is 50 -> doubled");
-        assertEquals(125, s.credited());
-        assertEquals(25, s.comeback());
-    }
-
-    @Test
-    void aSmallAwardNeverDisappearsAndNothingStaysNothing() {
-        assertEquals(1, PointRules.award(1, 1, 1.0 / 3, 0.1, 1).credited());
-        assertEquals(0, PointRules.award(0, 3, 1, 1, 2).credited());
-        assertEquals(0, PointRules.award(-50, 3, 1, 1, 2).credited());
-        assertEquals(40, PointRules.award(40, 1, 1, 0, 1).credited(), "a factor of 0 means not set");
-    }
-
-    @Test
     void onlyTheLastTeamGetsTheComebackAndOnlyWithARealGap() {
         var order = List.of("a", "b", "c");
         assertEquals(1.25, PointRules.comeback("c", order, 500, 300, 100, 1.25));
@@ -48,16 +32,16 @@ class PointRulesTest {
     void theSameAwardCountsOncePerWindow() {
         AtomicLong now = new AtomicLong(1000);
         AwardGuard g = new AwardGuard(now::get);
-        UUID p = UUID.randomUUID();
-        assertTrue(g.first(PointRules.placementKey("quake_craft", 1, p), 15_000));
-        assertFalse(g.first(PointRules.placementKey("quake_craft", 1, p), 15_000), "the same placement twice");
-        assertTrue(g.seen(PointRules.placementKey("quake_craft", 1, p)));
-        assertTrue(g.first(PointRules.placementKey("quake_craft", 2, p), 15_000), "the next round of the series pays again");
-        assertTrue(g.first(PointRules.placementKey("spleef", 1, p), 15_000), "another game too");
-        now.addAndGet(15_000);
-        assertTrue(g.first(PointRules.placementKey("quake_craft", 1, p), 15_000), "a rerun later on");
+        UUID killer = UUID.randomUUID(), victim = UUID.randomUUID();
+        String kill = PointRules.killKey(killer, victim);
+        assertTrue(g.first(kill, 1000));
+        assertFalse(g.first(kill, 1000), "the same kill twice");
+        assertTrue(g.seen(kill));
+        assertTrue(g.first(PointRules.killKey(victim, killer), 1000), "the other way round is another kill");
+        now.addAndGet(1000);
+        assertTrue(g.first(kill, 1000), "later on it counts again");
         g.clear();
-        assertTrue(g.first(PointRules.placementKey("quake_craft", 1, p), 15_000));
+        assertTrue(g.first(kill, 1000));
     }
 
     @Test

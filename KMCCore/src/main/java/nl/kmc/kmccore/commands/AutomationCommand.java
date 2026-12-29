@@ -91,6 +91,8 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(MessageUtil.color("&a[KMC] Pauze overgeslagen."));
                 else if (am.skipReadyCheck())
                     sender.sendMessage(MessageUtil.color("&a[KMC] Ready-check overgeslagen."));
+                else if (nl.kmc.kmccore.presentation.closing.ClosingStage.isDemo() && nl.kmc.kmccore.presentation.closing.ClosingStage.skip())
+                    sender.sendMessage(MessageUtil.color("&a[KMC] Test overgeslagen."));
                 else if (nl.kmc.kmccore.tournament.EventEndSequence.skip())
                     sender.sendMessage(MessageUtil.color("&a[KMC] Onderdeel van de afsluiting overgeslagen."));
                 else

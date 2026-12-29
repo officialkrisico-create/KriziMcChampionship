@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.crafting.OrderLogic.Difficulty;
 import nl.kmc.crafting.OrderLogic.Line;
 import nl.kmc.crafting.OrderLogic.PileStock;
@@ -121,6 +120,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     // ── State ─────────────────────────────────────────────────────────────────
 
     private final CraftingCountdownPlugin plugin;
+    private final Map<Integer, String> firstDone = new HashMap<>();        // order number -> first team to finish it
+    private boolean goldenOpen;                                            // the next order anybody finishes is the golden one
     private final Map<String, PileType> types = new LinkedHashMap<>();
     private final List<Pile> piles = new ArrayList<>();
     private final Map<Long, Pile> pileAt = new HashMap<>();
@@ -301,6 +302,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     @Override
     protected void prepareGame() {
         teams.clear();
+        firstDone.clear();
+        goldenOpen = false;
         delivered.clear();
         cooldowns.clear();
         piles.clear();
@@ -507,7 +510,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             PoolItem any = pool.isEmpty() ? null : pool.get(0);
             lines = List.of(new Line(any != null ? any.item() : Material.COBBLESTONE.name(), 8));
         }
-        int itemPts = OrderLogic.itemPoints(lines, poolById, cfgDouble("points.per-value", 1.0));
+        int itemPts = Math.max(5, Math.min(30, OrderLogic.itemPoints(lines, poolById, cfgDouble("orders.value-factor", 0.4))));
         Order o = new Order(++ts.issued, lines, ticks, itemPts);
         ts.orders.add(o);
         ts.dirty = true;
@@ -704,25 +707,37 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     }
 
     private void completeOrder(String team, TeamState ts, Order o) {
-        int base = Math.max(0, cfgInt("points.base-per-order", 10));
-        long parTicks = Math.round(o.totalRequired() * Math.max(0.1, cfgDouble("points.par-seconds-per-item", 3.0)) * 20);
+        long parTicks = Math.round(o.totalRequired() * Math.max(0.1, cfgDouble("orders.par-seconds-per-item", 12.0)) * 20);
         long elapsed = Math.max(0, ticks - o.issued);
-        int speed = OrderLogic.speedBonus(elapsed, parTicks, Math.max(0, cfgInt("points.speed-bonus", 25)));
-        long window = Math.max(1, cfgInt("points.streak-window-seconds", 90)) * 20L;
+        int speed = OrderLogic.speedBonus(elapsed, parTicks, 10);
+        long window = Math.max(1, cfgInt("orders.streak-window-seconds", 120)) * 20L;
         ts.streak = ticks - ts.lastCompleteTick <= window ? ts.streak + 1 : 1;
         ts.lastCompleteTick = ticks;
-        int streakPts = OrderLogic.streakBonus(ts.streak, Math.max(0, cfgInt("points.streak-per-step", 5)),
-                Math.max(0, cfgInt("points.streak-cap", 25)));
+        int streakPts = OrderLogic.streakBonus(ts.streak, 3, 12);
 
-        int core = base + o.itemPts;
-        pay(team, o, "core", core, PointAward.Reason.OBJECTIVE, "order");
-        pay(team, o, "speed", speed, PointAward.Reason.BONUS, "speed");
-        pay(team, o, "streak", streakPts, PointAward.Reason.BONUS, "streak");
+        String key = "o:" + team + ":" + o.seq;
+        Set<UUID> crew = o.contrib.keySet();
+        List<UUID> mates = membersOf(team).stream().filter(this::isActive).toList();
+        List<String> extras = new ArrayList<>(List.of("order"));
+        if (firstDone.putIfAbsent(o.seq, team) == null) extras.add("first");
+        if (mates.size() > 1 && crew.containsAll(mates)) extras.add("everyone");
+        boolean golden = goldenOpen;
+        if (golden) { extras.add("golden"); goldenOpen = false; }
+        int base = 0;
+        for (String x : extras) if (actTeam(key + ":" + x, team, crew, x)) base += api.points().worth(registration.getId(), x);
+        payShares(team, o, "value", o.itemPts);
+        payShares(team, o, "speed", speed);
+        payShares(team, o, "streak", streakPts);
+        if (golden) for (Player v : Bukkit.getOnlinePlayers()) {
+            if (!isParticipant(v.getUniqueId())) continue;
+            v.sendMessage(api.tr(v.getUniqueId(), "crafting.golden.won", teamName(team)));
+            v.playSound(v.getLocation(), Sound.BLOCK_BELL_RESONATE, 1f, 1.3f);
+        }
         ts.speedPts += speed;
         ts.streakPts += streakPts;
         ts.completed++;
 
-        int total = core + speed + streakPts;
+        int total = base + o.itemPts + speed + streakPts;
         for (Player v : Bukkit.getOnlinePlayers()) {
             UUID vid = v.getUniqueId();
             if (!isParticipant(vid)) continue;
@@ -739,13 +754,22 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         for (UUID m : membersOf(team)) announceOrder(m, next, true);
     }
 
-    /** Pays one part of an order to the players who delivered for it, in proportion to their items. */
-    private void pay(String team, Order o, String part, int points, PointAward.Reason reason, String category) {
-        if (points <= 0) return;
-        Map<UUID, Integer> shares = OrderLogic.split(points, o.contrib);
-        if (shares.isEmpty()) { awardTeam("o:" + team + ":" + o.seq + ":" + part, team, points, reason, category); return; }
-        for (var en : shares.entrySet())
-            award("o:" + team + ":" + o.seq + ":" + part + ":" + en.getKey(), en.getKey(), en.getValue(), reason, category);
+    /** Pays a part of an order that is counted point by point, to the players who delivered for it, in proportion to their items. */
+    private void payShares(String team, Order o, String action, int points) {
+        OrderLogic.split(points, o.contrib).forEach((id, n) -> act("o:" + team + ":" + o.seq + ":" + action + ":" + id, id, action, n));
+    }
+
+    /** Every two minutes: whoever finishes an order first from now on gets the golden bonus. */
+    private void golden() {
+        long every = Math.max(10, cfgInt("orders.golden-every-seconds", 120)) * 20L;
+        if (goldenOpen || ticks == 0 || ticks % every != 0 || ticks >= durationTicks - 200) return;
+        goldenOpen = true;
+        for (Player v : Bukkit.getOnlinePlayers()) {
+            UUID vid = v.getUniqueId();
+            if (!isParticipant(vid)) continue;
+            v.sendTitle(api.tr(vid, "crafting.golden.title"), api.tr(vid, "crafting.golden.sub", api.points().worth(registration.getId(), "golden")), 5, 50, 10);
+            v.playSound(v.getLocation(), Sound.BLOCK_BELL_USE, 1f, 1.5f);
+        }
     }
 
     // ── Events ────────────────────────────────────────────────────────────────
@@ -1098,6 +1122,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
 
     @Override
     protected void playTick() {
+        golden();
         growBack();
         if (ticks % 40 == 0) for (Player p : activePlayers()) giveTools(p);
         if (ticks % 10 == 0) {
@@ -1203,7 +1228,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     @Override
     protected Result finishGame() {
         List<String> ranked = book.rankTeams(teams.keySet());
-        awardTeamPlacements(ranked);
+        rankTeams(ranked);
 
         List<UUID> order = new ArrayList<>();
         for (String t : ranked) {

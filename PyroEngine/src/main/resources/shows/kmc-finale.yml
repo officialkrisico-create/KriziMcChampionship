@@ -1,0 +1,28 @@
+# Het slotvuurwerk, na het vliegtuig: het laatste dat iedereen ziet. Begint met een enkele rode vuurpijl (zo begon de opening ook),
+# dan elke teamkleur, KMC in vuur boven de torens, en een finale die eindigt in een gouden wilg over de hele breedte.
+launchers:
+  l3: { x: -30, y: 0, z: 0, lean: -6 }
+  l2: { x: -20, y: 0, z: 0, lean: -3 }
+  l1: { x: -10, y: 0, z: 0 }
+  midden: { x: 0, y: 0, z: 0 }
+  r1: { x: 10, y: 0, z: 0 }
+  r2: { x: 20, y: 0, z: 0, lean: 3 }
+  r3: { x: 30, y: 0, z: 0, lean: 6 }
+  letters: { x: 0, y: 25, z: 0 }
+timeline:
+  # het signaal van de eerste avond
+  - { at: 0, effect: comet, launcher: midden, height: 38, colors: red }
+  - { at: 1s, effect: falling-leaves, launcher: midden, height: 38, colors: red }
+  # alle teams nog een keer
+  - { at: 4s, choreo: sequential-volley, effect: chrysanthemum, launchers: [l3, l2, l1, midden, r1, r2, r3], colors: teams, gap: 8, height: 32, size: 10 }
+  - { at: 7.5s, effect: mine, launchers: [l3, l1, r1, r3], colors: teams }
+  # KMC in de lucht
+  - { at: 9s, effect: lancework, launcher: letters, text: KMC, scale: 1.1, duration: 130, colors: "gold,white" }
+  - { at: 10s, effect: gerb, launchers: [l3, l2, r2, r3], duration: 100, colors: gold }
+  - { at: 12s, effect: comet, launchers: [l3, r3], height: 30, colors: silver }
+  # de finale
+  - { at: 16s, choreo: crossfire, launchers: [l3, l2, r2, r3], colors: teams, shots: 3 }
+  - { at: 18s, choreo: finale-barrage, launchers: [l3, l2, l1, midden, r1, r2, r3], colors: "teams,gold", shots: 3, gap: 22 }
+  - { at: 23.5s, effect: titanium-salute, launchers: [l2, r2], height: 30 }
+  - { at: 24s, effect: kamuro, launchers: [l3, l1, r1, r3], height: 44, size: 16 }
+  - { at: 25s, effect: willow, launcher: midden, height: 50, size: 18 }

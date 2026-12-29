@@ -2,6 +2,7 @@ package nl.kmc.kmccore.tournament;
 
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.scoring.AwardsEngine;
 import nl.kmc.kmccore.scoring.AwardsEngine.Award;
 import nl.kmc.kmccore.scoring.AwardsEngine.Standing;
 import org.bukkit.Bukkit;
@@ -32,14 +33,14 @@ public final class AwardsCeremony {
     private AwardsCeremony(KMCCore plugin, List<Award> awards, Runnable onDone, boolean demo) {
         this.demo = demo;
         this.plugin = plugin;
-        this.queue = order(awards);
+        this.queue = order(demo ? awards : AwardsEngine.forShow(awards, Math.max(4, plugin.getConfig().getInt("awards-ceremony.max-awards", 10))));
         this.onDone = onDone;
     }
 
     /** Presentation order: the small prizes first, team prizes, and the MVP as the grand finale. */
     private static List<Award> order(List<Award> awards) {
-        List<String> order = List.of("improved", "consistent", "teammate", "clutch", "racer", "parkour", "killer", "winner",
-                "team_consistent", "team_comeback", "team_wins", "mvp");
+        List<String> order = List.of("gravity", "improved", "consistent", "survivor", "teammate", "clutch", "racer", "parkour", "allrounder", "best_game", "game_mvp",
+                "killer", "winner", "team_consistent", "team_comeback", "team_wins", "mvp");
         List<Award> out = new ArrayList<>(awards);
         out.sort(Comparator.comparingInt(a -> {
             int i = order.indexOf(a.id());
@@ -231,6 +232,7 @@ public final class AwardsCeremony {
             p.sendTitle(name, winner, 5, 70, 15);
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.2f);
         }
+        if (a.id().equals("mvp")) plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.MVP, false, team == null ? List.of() : List.of(team.getColor()));
         var pod = plugin.getPodium();
         if (pod != null && pod.isSet() && pod.spot(1) != null) {       // everybody watches the podium: fireworks there
             Color c = team != null ? dye(team) : Color.YELLOW;

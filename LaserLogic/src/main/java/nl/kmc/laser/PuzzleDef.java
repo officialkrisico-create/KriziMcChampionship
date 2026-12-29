@@ -71,7 +71,7 @@ public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int 
         if (m.get("required") instanceof List<?> req) for (Object o : req) board.required().add(String.valueOf(o));
 
         if (!ok) return null;
-        int points = m.get("points") instanceof Number n ? n.intValue() : defaultPoints;
+        int points = defaultPoints;
         int seconds = m.get("time-limit-seconds") instanceof Number n ? n.intValue() : defaultSeconds;
         return new PuzzleDef(id, diff, board, Math.max(0, points), Math.max(10, seconds));
     }

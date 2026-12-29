@@ -1,6 +1,5 @@
 package nl.kmc.pyropanic;
 
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.game.api.arcade.*;
 import nl.kmc.pyropanic.Director.*;
@@ -152,6 +151,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
             p.setGameMode(GameMode.ADVENTURE);
         }
         for (int s = 0; s < 4 && visuals != null; s++) visuals.fire("chrysanthemum", Map.of("colors", s % 2 == 0 ? "gold" : "cyan", "height", 22), launcher(s), 0);
+        outlastBegin(alive.size());
         newRound(1);
         nextWaveAt = ticks + 40;
     }
@@ -272,7 +272,16 @@ public final class PyroPanicManager extends ArcadeGameManager {
             Location l = p.getLocation();
             int x = l.getBlockX() - cx, z = l.getBlockZ() - cz;
             if (Math.abs(x) <= fullHalf && Math.abs(z) <= fullHalf && l.getY() <= floorY + 1 + HIGHEST_JUMP && tiles.get(Roof.index(x, z))) eliminate(id, true);
+            else if (dangerAround(tiles, x, z) >= 3) pay(id, "brave");
         }
+        outlast("outlast", alive);
+    }
+
+    private int dangerAround(BitSet tiles, int x, int z) {
+        int n = 0;
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++)
+            if (Math.abs(x + dx) <= fullHalf && Math.abs(z + dz) <= fullHalf && tiles.get(Roof.index(x + dx, z + dz))) n++;
+        return n;
     }
 
     private void endRound() {
@@ -280,8 +289,10 @@ public final class PyroPanicManager extends ArcadeGameManager {
         boolean gold = round.special() == Special.GOLD;
         for (UUID id : alive) {
             survived.merge(id, 1, Integer::sum);
-            award("round:" + round.number() + ":" + id, id, c.getInt("points.round", 6), PointAward.Reason.SURVIVAL_BONUS, "round");
-            if (gold) award("gold:" + round.number() + ":" + id, id, c.getInt("points.gold-round", 15), PointAward.Reason.SURVIVAL_BONUS, "gold");
+            act("round:" + round.number() + ":" + id, id, "round");
+            if (gold) act("gold:" + round.number() + ":" + id, id, "gold");
+            if (round.special() == Special.MEMORY) act("memory:" + round.number() + ":" + id, id, "memory");
+            if (round.waves().stream().anyMatch(w -> w.impacts().stream().filter(i -> !i.fake()).count() >= 2)) act("double:" + round.number() + ":" + id, id, "double");
             Player p = Bukkit.getPlayer(id);
             if (p != null) { actionBar(p, tr(id, gold ? "pyropanic.survived-gold" : "pyropanic.survived", round.number())); p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f); }
         }
@@ -331,8 +342,6 @@ public final class PyroPanicManager extends ArcadeGameManager {
     @Override protected void onPlayerLeft(UUID id) { eliminate(id, true); }
 
     @Override protected Result finishGame() {
-        var c = gamePlugin.getConfig();
-        int first = c.getInt("points.placement-first", 320), step = c.getInt("points.placement-step", 10);
         List<List<UUID>> groups = new ArrayList<>();
         if (!alive.isEmpty()) groups.add(new ArrayList<>(alive));
         for (int i = out.size() - 1; i >= 0; i--) groups.add(out.get(i));
@@ -342,12 +351,10 @@ public final class PyroPanicManager extends ArcadeGameManager {
             int place = order.size() + 1;
             for (UUID id : g) {
                 places.put(id, place);
-                award("place:" + id, id, RaceLogic.placementPoints(place, first, step), PointAward.Reason.PLACEMENT, "placement");
-                if (alive.contains(id)) award("survive:" + id, id, c.getInt("points.survivor", 30), PointAward.Reason.SURVIVAL_BONUS, "survival");
+                if (alive.contains(id)) act("survive:" + id, id, "survivor");
             }
             order.addAll(g);
         }
-        awardTeamPlacements(book.rankTeams(activeTeams()));
         for (Player v : Bukkit.getOnlinePlayers()) {
             UUID vid = v.getUniqueId();
             v.sendMessage(tr(vid, "pyropanic.results"));

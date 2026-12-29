@@ -1,7 +1,6 @@
 package nl.kmc.adventure.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.adventure.AdventureEscapePlugin;
 import nl.kmc.adventure.models.RacerData;
@@ -38,16 +37,22 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
     /** True from "GO!" until the game ends — the old RaceManager-gated listeners key off this. */
     private volatile boolean raceLive;
     private BukkitTask pollTask;
+    private BukkitTask graceTask;
+    private final Map<UUID, Location> polled = new HashMap<>();
+    private final RaceGates gates;
+    private final nl.kmc.game.api.RaceOrder order = new nl.kmc.game.api.RaceOrder();
 
     public AdventureEscapeGameManagerV2(AdventureEscapePlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
         this.plugin = plugin;
+        this.gates = new RaceGates(plugin);
     }
 
     @Override
     protected void onPrepare() {
         racers.clear();
         finishOrder.clear();
+        order.clear();
 
         List<Location> grid = plugin.getArenaManager().getShuffledSpawns();
         List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
@@ -116,6 +121,8 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
         bossBar.setColor(BarColor.GREEN);
         bossBar.setTitle(ChatColor.GREEN + "🏁 RACE ACTIVE");
 
+        polled.clear();
+        gates.start();
         if (plugin.getCheckpointManager() != null) plugin.getCheckpointManager().resetAllRacerState();
         if (plugin.getTrialKeyManager() != null) {
             plugin.getTrialKeyManager().onRaceStart(
@@ -129,7 +136,14 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
             for (UUID id : new ArrayList<>(racers.keySet())) {
                 Player p = Bukkit.getPlayer(id);
                 if (p == null || !p.isOnline()) continue;
-                plugin.getLineCrossListener().check(p, p.getLocation());
+                // look along the whole way since the last time: a rocket or a trident is faster than a gate is thick
+                Location here = p.getLocation(), before = polled.put(id, here);
+                if (before != null && before.getWorld() == here.getWorld() && before.distanceSquared(here) < 100) {
+                    int steps = (int) Math.ceil(before.distance(here) / 0.7);
+                    var step = here.toVector().subtract(before.toVector()).multiply(1.0 / Math.max(1, steps));
+                    for (int i = 1; i < steps; i++) plugin.getLineCrossListener().check(p, before.clone().add(step.clone().multiply(i)));
+                }
+                plugin.getLineCrossListener().check(p, here);
                 plugin.getBlockStepListener().check(p);
             }
         }, 2L, 2L);
@@ -137,6 +151,7 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             long t = System.currentTimeMillis();
             racers.values().forEach(rd -> rd.tickUpdate(t));
+            gates.update(racers.values());
             if (plugin.getCheckpointManager() != null)
                 plugin.getCheckpointManager().tickCheckpointDetection(racers.keySet());
         }, 20L, 10L);
@@ -152,6 +167,8 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
     @Override
     protected void onGameEnd() {
         raceLive = false;
+        gates.stop();
+        if (graceTask != null) { graceTask.cancel(); graceTask = null; }
         if (pollTask != null) { pollTask.cancel(); pollTask = null; }
         for (UUID id : racers.keySet()) {
             Player p = Bukkit.getPlayer(id);
@@ -159,20 +176,15 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
         }
         if (plugin.getTrialKeyManager() != null) plugin.getTrialKeyManager().onRaceEnd();
         if (plugin.getCheckpointManager() != null) plugin.getCheckpointManager().resetAllRacerState();
-        plugin.getRaceScoreboard().cleanup();
         if (tickTask     != null) { tickTask.cancel();      tickTask      = null; }
         if (timeLimitTask != null) { timeLimitTask.cancel(); timeLimitTask = null; }
         if (bossBar       != null) { bossBar.removeAll();    bossBar       = null; }
         if (startFlow     != null) { startFlow.cancel();     startFlow     = null; }
 
-        // Rank: finishers by time, then non-finishers by laps + progress
-        List<RacerData> ranked = new ArrayList<>(racers.values());
-        ranked.sort((a, b) -> {
-            if (a.hasFinished() != b.hasFinished()) return a.hasFinished() ? -1 : 1;
-            if (a.hasFinished()) return Long.compare(a.getTotalTimeMs(), b.getTotalTimeMs());
-            if (a.getLapsCompleted() != b.getLapsCompleted())
-                return Integer.compare(b.getLapsCompleted(), a.getLapsCompleted());
-            return 0;
+        List<RacerData> ranked = ranking();
+        ranked.stream().filter(rd -> rd.getBestLapMs() > 0).min(Comparator.comparingLong(RacerData::getBestLapMs)).ifPresent(rd -> {
+            pay(rd.getUuid(), "fastest");
+            tellKey("ae.fastest-lap", rd.getName(), RacerData.formatMs(rd.getBestLapMs()), api.points().worth(registration.getId(), "fastest"));
         });
 
         List<UUID> orderedUUIDs = new ArrayList<>();
@@ -183,7 +195,6 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
         for (int i = 0; i < ranked.size(); i++) {
             RacerData rd = ranked.get(i);
             orderedUUIDs.add(rd.getUuid());
-            api.points().awardPlayerPlacement(rd.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(rd.getUuid(), rd.getName(), registration.getId(), i == 0);
         }
 
@@ -223,13 +234,13 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
         java.util.List<String> l = new java.util.ArrayList<>();
         RacerData me = racers.get(id);
         if (me != null) {
+            l.add(api.tr(id, "sb.ae.place", ranking().indexOf(me) + 1, racers.size()));
             l.add(api.tr(id, "sb.ae.your-laps", me.getLapsCompleted()));
             l.add(me.hasFinished() ? api.tr(id, "sb.ae.finished") : api.tr(id, "sb.ae.busy"));
             l.add("");
         }
         l.add(api.tr(id, "sb.ae.top"));
-        racers.values().stream()
-                .sorted((a, b) -> b.getLapsCompleted() - a.getLapsCompleted())
+        ranking().stream()
                 .limit(5)
                 .forEach(r -> l.add(api.tr(id, "sb.ae.entry", r.getName(), r.getLapsCompleted())));
         return l;
@@ -250,6 +261,29 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
+    /** Finishers by their time, then whoever is furthest: laps, checkpoints, distance to the next one. */
+    public List<RacerData> ranking() {
+        Map<UUID, Double> left = new HashMap<>();
+        for (RacerData rd : racers.values()) left.put(rd.getUuid(), toNext(rd));
+        List<RacerData> l = new ArrayList<>(racers.values());
+        l.sort((a, b) -> {
+            if (a.hasFinished() != b.hasFinished()) return a.hasFinished() ? -1 : 1;
+            if (a.hasFinished()) return Integer.compare(a.getPlacement(), b.getPlacement());
+            if (a.getLapsCompleted() != b.getLapsCompleted()) return Integer.compare(b.getLapsCompleted(), a.getLapsCompleted());
+            if (a.getLastCheckpointIndex() != b.getLastCheckpointIndex()) return Integer.compare(b.getLastCheckpointIndex(), a.getLastCheckpointIndex());
+            return Double.compare(left.get(a.getUuid()), left.get(b.getUuid()));
+        });
+        return l;
+    }
+
+    private double toNext(RacerData rd) {
+        Player p = Bukkit.getPlayer(rd.getUuid());
+        Location a = plugin.getArenaManager().getFinishPos1(), b = plugin.getArenaManager().getFinishPos2();
+        for (var c : plugin.getArenaManager().getCheckpoints()) if (c.getIndex() == rd.getLastCheckpointIndex() + 1) { a = c.getPos1(); b = c.getPos2(); }
+        if (p == null || a == null || b == null || a.getWorld() != p.getWorld()) return Double.MAX_VALUE;
+        return p.getLocation().distance(a.clone().add(b).multiply(0.5));
+    }
+
     public boolean isRaceLive() { return raceLive; }
 
     public List<UUID> getFinishOrder() { return Collections.unmodifiableList(finishOrder); }
@@ -260,13 +294,19 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
         if (rd == null || rd.hasFinished()) return;
 
         long now = System.currentTimeMillis();
+        boolean clean = !rd.fellThisLap();
         long lapTime = rd.completeLap(now);
         if (lapTime > 0) api.games().recordSector(registration.getId(), "Adventure Escape", 0,
                 player.getUniqueId(), player.getName(), lapTime);
         int targetLaps = plugin.getArenaManager().getLaps();
 
-        int lapPts = plugin.getConfig().getInt("points.per-lap", 50);
-        api.points().givePoints(player.getUniqueId(), lapPts, PointAward.Reason.OBJECTIVE, registration.getId());
+        UUID id = rd.getUuid();
+        pay(id, "lap");
+        if (clean) pay(id, "clean");
+        if (rd.faster(lapTime)) pay(id, "faster");
+        var pass = order.pass(id, gate(rd.getLapsCompleted(), 0));
+        if (pass != null && pass.place() == 1) pay(id, "lead");
+        if (rd.getLapsCompleted() == targetLaps - 1) rd.setPlaceAtLastLap(order.place(id));
 
         if (rd.getLapsCompleted() >= targetLaps) {
             int placement = finishOrder.size() + 1;
@@ -276,20 +316,20 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
                     Math.max(1, racers.size() - placement + 1), registration.getId());
             api.games().announceFinish(rd.getUuid(), placement, racers.size(), registration.getId());
 
-            int finishBonus = plugin.getConfig().getInt("points.finish-bonus", 150);
-            api.points().givePoints(player.getUniqueId(), finishBonus, PointAward.Reason.OBJECTIVE, registration.getId());
+            pay(id, "finish");
+            if (rd.getPlaceAtLastLap() - placement >= 2) pay(id, "charge");
 
             tellKey("ae.finished", player.getName(), placement, RacerData.formatMs(rd.getTotalTimeMs()));
             player.sendTitle(ChatColor.GOLD + "#" + placement,
                     api.tr(player.getUniqueId(), "ae.time", RacerData.formatMs(rd.getTotalTimeMs())), 10, 60, 20);
             player.playSound(player.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-            nl.kmc.core.Ghosts.apply(player);
+            nl.kmc.core.Ghosts.finished(player);
 
             if (finishOrder.size() == 1 && racers.size() > 1) {
                 int grace = plugin.getConfig().getInt("game.finish-grace-seconds", 60);
                 if (grace > 0) {
                     tellKey("ae.grace", grace);
-                    Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    graceTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
                         if (getState().isRunning()) { tellKey("ae.grace-over"); end(); }
                     }, grace * 20L);
                 }
@@ -297,7 +337,30 @@ public final class AdventureEscapeGameManagerV2 extends BaseGameManager {
             if (finishOrder.size() >= racers.size()) end();
         } else {
             tellKey("ae.lap", player.getName(), rd.getLapsCompleted(), targetLaps);
+            boolean last = rd.getLapsCompleted() == targetLaps - 1;
+            player.sendTitle(api.tr(player.getUniqueId(), last ? "ae.last-lap" : "ae.lap-title", rd.getLapsCompleted() + 1, targetLaps),
+                    "§7" + RacerData.formatMs(lapTime), 0, 35, 10);
+            player.playSound(player.getLocation(), last ? Sound.ENTITY_ENDER_DRAGON_GROWL : Sound.ENTITY_PLAYER_LEVELUP, last ? 0.5f : 1f, 1.4f);
         }
+    }
+
+    /** The number of a gate that keeps counting over the laps; checkpoint 0 is the start and finish line. */
+    private int gate(int lapsDone, int checkpoint) { return lapsDone * (plugin.getArenaManager().getCheckpointCount() + 1) + checkpoint; }
+
+    /** The next checkpoint of the lap: a point, and one for overtaking since the checkpoint before. */
+    public void onCheckpoint(Player player, int index) {
+        RacerData rd = racers.get(player.getUniqueId());
+        if (!raceLive || rd == null || rd.hasFinished()) return;
+        pay(rd.getUuid(), "checkpoint");
+        var pass = order.pass(rd.getUuid(), gate(rd.getLapsCompleted(), index));
+        if (pass != null && pass.gained() > 0) pay(rd.getUuid(), "overtake");
+    }
+
+    /** A shortcut skips checkpoints: they still count for who is in front of whom. */
+    public void onShortcut(Player player, int from, int to) {
+        RacerData rd = racers.get(player.getUniqueId());
+        if (!raceLive || rd == null) return;
+        for (int i = from + 1; i < to; i++) order.pass(rd.getUuid(), gate(rd.getLapsCompleted(), i));
     }
 
     public Map<UUID, RacerData> getRacers() { return Collections.unmodifiableMap(racers); }

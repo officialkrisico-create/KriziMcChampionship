@@ -39,11 +39,7 @@ public final class BlockballPlugin extends AbstractGamePlugin {
 
     @Override
     protected List<String> scoringLines() {
-        var c = getConfig();
-        return List.of(
-                "+" + c.getInt("points.win", 300) + " / +" + c.getInt("points.draw", 225) + " / +"
-                        + c.getInt("points.loss", 150) + " ptn — wedstrijd gewonnen / gelijk / verloren",
-                "+" + c.getInt("points.goal", 10) + " ptn — doelpunt, +" + c.getInt("points.assist", 5) + " ptn — assist",
+        return List.of(actionLine("win"), actionLine("goal"), actionLine("assist"), actionLine("save"), teamPlacementLine(),
                 "Linksklik = schop, sneak + linksklik = schot, rechtsklik = pass");
     }
 

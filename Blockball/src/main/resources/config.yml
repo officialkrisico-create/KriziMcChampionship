@@ -113,15 +113,11 @@ ball:                        # (the physics now live under physics:; only the ma
   bounce: 0.55
   wall-bounce: 0.7
 
-points:
-  win: 300
-  draw: 225
-  loss: 150
-  bye: 225                   # a team without an opponent in a heat
-  goal: 10                   # individual bonus (also counts for the team)
-  assist: 5
-  save: 8                    # a keeper stops a real shot (individual, counts for the team)
-  team-placement: true
+# The table inside the game: it decides which team ends first. The KMC points are in KMCCore/points.yml.
+table:
+  win: 3
+  draw: 1                    # also for a team without an opponent in a heat
+  loss: 0
 
 arena:
   world: ""

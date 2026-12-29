@@ -18,8 +18,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * {@code /kmcbalance}: is every game worth about the same? {@code budget [spelers]} is what a game can pay at most (from points.yml and
- * game-scale), {@code report [nr]} is what a played game really paid, {@code all} is every game side by side and {@code chart} is the
+ * {@code /kmcbalance}: is every game worth about the same? {@code budget [spelers]} is what a game can pay at most (from
+ * points.yml), {@code report [nr]} is what a played game really paid, {@code all} is every game side by side and {@code chart} is the
  * standings after each game. After every game the admins also get a short balance line (config {@code balance-report.*}).
  */
 public final class BalanceCommand implements CommandExecutor, TabCompleter {
@@ -57,21 +57,15 @@ public final class BalanceCommand implements CommandExecutor, TabCompleter {
     // ── budget ───────────────────────────────────────────────────────────────
 
     private void budget(CommandSender sender, int players) {
-        var pm = plugin.getPointsManager();
-        long pool = BalanceReport.placementPool(players, pm::getBasePointsForPlacement);
-        msg(sender, "&6=== Puntenbudget bij " + players + " spelers ===");
-        msg(sender, "&7Plaatsing zonder schaal: 1e plek &f" + pm.getBasePointsForPlacement(1) + "&7, laatste &f" + pm.getBasePointsForPlacement(players)
-                + "&7, alles samen &f" + pool + "&7, teambonus 1e team &f" + pm.getTeamPlacementBase(1) + "&7.");
-        List<String[]> rows = new ArrayList<>();
-        for (var g : plugin.getGameManager().getEnabledGames()) {
-            double f = pm.getGameScale(g.getId());
-            rows.add(new String[]{g.getId(), String.format(Locale.ROOT, "%.1f", f), String.valueOf(Math.round(pm.getBasePointsForPlacement(1) * f)),
-                    String.valueOf(Math.round(pool * f)), String.valueOf(Math.round(pm.getTeamPlacementBase(1) * f))});
-        }
-        rows.sort((a, b) -> Long.compare(Long.parseLong(b[3]), Long.parseLong(a[3])));
-        for (String[] r : rows)
-            msg(sender, " &e" + r[0] + " &7×" + r[1] + " — 1e plek &f" + r[2] + " &7· plaatsing totaal &f" + r[3] + " &7· teambonus &f" + r[4]);
-        msg(sender, "&8Dit is alleen de plaatsing; kills, objectives en bonussen komen erbovenop. Echte cijfers: /kmcbalance all.");
+        var plan = plugin.getPointsManager().plan();
+        long pool = BalanceReport.placementPool(players, p -> (int) Math.round(plan.placement(p, players)));
+        int teams = Math.max(1, (players + 3) / 4), bonus = 0, team = 0;
+        for (int t = 1; t <= teams; t++) { bonus += plan.teamBonus(t); team += plan.teamGame(t); }
+        long pot = Math.round(plan.potPerPlayer() * players);
+        msg(sender, "&6=== Puntenbudget bij " + players + " spelers in " + teams + " teams (×1) ===");
+        msg(sender, "&eGewone game &7— plaatsing &f" + pool + " &7+ acties &f" + pot + " &7+ teams &f" + bonus + " &7= &a" + (pool + pot + bonus));
+        msg(sender, "&eTeamgame &7— teams &f" + team + " &7+ acties &f" + pot + " &7= &a" + (team + pot));
+        msg(sender, "&81e plek " + Math.round(plan.placement(1, players)) + ", laatste " + Math.round(plan.placement(players, players)) + ". Wat een game echt uitkeerde: /kmcbalance all.");
     }
 
     // ── what games really paid ───────────────────────────────────────────────

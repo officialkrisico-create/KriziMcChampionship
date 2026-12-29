@@ -35,14 +35,7 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
     @Override protected String   description() { return "Race in een boot over een ijsbaan — meerdere rondes, geen botsingen."; }
     @Override protected String   objective()   { return "Voltooi als eerste alle rondes."; }
     @Override protected List<String> scoringLines() {
-        return List.of(
-                "+" + getConfig().getInt("points.placement.first", 320) + " ptn voor de winnaar, daarna -"
-                        + getConfig().getInt("points.placement.step", 10) + " per plaats (jouw punten tellen voor je team)",
-                "+" + getConfig().getInt("points.fastest-lap-bonus", 25) + " ptn — snelste ronde van de race",
-                "+" + getConfig().getInt("points.team-avg-placement.1", 20) + " / +"
-                        + getConfig().getInt("points.team-avg-placement.2", 15) + " / +"
-                        + getConfig().getInt("points.team-avg-placement.3", 10)
-                        + " ptn voor elk lid — beste gemiddelde eindplaats van je team");
+        return List.of(actionLine("lap"), actionLine("grid1"), actionLine("fastest"), actionLine("gained"), actionLine("lead"), placementLine());
     }
 
     @Override
@@ -71,7 +64,7 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
 
     /**
      * /kmctest: a rectangular ice circuit (track 8 wide, black walls), start line on the south straight,
-     * three checkpoints, a 2-wide grid, 2 laps, item boxes, a boost pad, a rough patch and a step. Races run counter-clockwise.
+     * three checkpoints, a grid of 32 places (eight rows of four), 2 laps, item boxes, a boost pad, a rough patch and a step. Races run counter-clockwise.
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
@@ -107,10 +100,10 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
         c.setWorld(w);
         c.setLaps(2);
         c.getSpawns().clear();
-        // South straight runs east (+x, yaw -90). Two lanes, four rows, behind the start line (x < cx).
-        for (int i = 0; i < 8; i++) {
-            int row = i / 2, lane = i % 2;
-            c.getSpawns().add(new Location(w, cx - 4 - row * 4 + 0.5, y + 1, cz + iz + 4 + lane * 3 + 0.5, -90f, 0f));
+        // South straight runs east (+x, yaw -90). Four lanes, eight rows, behind the start line (x < cx); every next lane starts half a block further back.
+        for (int i = 0; i < 32; i++) {
+            int row = i / 4, lane = i % 4;
+            c.getSpawns().add(new Location(w, cx - 3.5 - row * 3.4 - lane * 0.5, y + 1, cz + iz + 2 + lane * 2, -90f, 0f));
         }
         c.setLine(new Gate(w.getName(), cx, y, cz + iz + 1, cx, y + 3, cz + oz));
         c.getCheckpoints().clear();

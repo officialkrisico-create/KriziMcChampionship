@@ -1,7 +1,6 @@
 package nl.kmc.tgttos.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.core.event.GameObjectiveEvent;
 import nl.kmc.game.api.*;
 import nl.kmc.tgttos.TGTTOSPlugin;
@@ -47,6 +46,9 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     /** Finishers of this tick with how early in the tick they crossed: the order of the connections does not decide. */
     private final java.util.Map<UUID, Double> crossed = new LinkedHashMap<>();
     private final java.util.Map<UUID, Long> shovedAt = new HashMap<>();
+    /** Who pushed somebody last, and when: a fall right after it counts for him. */
+    private final java.util.Map<UUID, java.util.Map.Entry<UUID, Long>> shovedBy = new HashMap<>();
+    private final java.util.Set<UUID> halfway = new java.util.HashSet<>();
     private final java.util.Map<UUID, Long> hintAt = new HashMap<>();
     private boolean fogOfWarActive;    // this map's random "restricted visibility" twist
 
@@ -57,9 +59,14 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     private BukkitTask mapTickTask;
     private BossBar    bossBar;
 
+    /** Everything on the map that moves or can be used: chickens, hammers, rings and what the players carry. */
+    private final MapPlay play;
+
     public TGTTOSGameManagerV2(TGTTOSPlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
         this.plugin = plugin;
+        this.play = new MapPlay(plugin, this);
+        Bukkit.getPluginManager().registerEvents(play, plugin);
     }
 
     @Override
@@ -144,6 +151,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         if (mapTickTask != null) { mapTickTask.cancel(); mapTickTask = null; }
         if (nextMapTask != null) { nextMapTask.cancel(); nextMapTask = null; }
         crossed.clear();
+        play.clear();
         if (bossBar     != null) { bossBar.removeAll();  bossBar     = null; }
 
         // Final standings after all maps: rank by accumulated map score, tiebreak
@@ -164,11 +172,9 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         UUID mvpUuid = ranked.isEmpty() ? null : ranked.get(0).getUuid();
         String mvpName = ranked.isEmpty() ? null : ranked.get(0).getName();
 
-        // KMC points are awarded ONLY here, once the full 5-map set has concluded.
         for (int i = 0; i < ranked.size(); i++) {
             RunnerState rs = ranked.get(i);
             finishOrder.add(rs.getUuid());
-            api.points().awardPlayerPlacement(rs.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(rs.getUuid(), rs.getName(), registration.getId(), i == 0);
         }
 
@@ -251,6 +257,29 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
+    /** One step of a runner, on foot, gliding or in a boat. The whole step counts, not only where it ended: a fast player can not jump over a line. */
+    public void onMoved(Player p, Location before, Location to) {
+        RunnerState rs = runners.get(p.getUniqueId());
+        Map map = getCurrentMap();
+        if (rs == null || rs.isCurrentRoundFinished() || map == null || nl.kmc.core.Ghosts.isOut(p)) return;
+        Location from = before.getWorld() == to.getWorld() && before.distanceSquared(to) < 64 ? before : to;
+        play.moved(p, from, to);
+        if (mapTickTask != null && isHalfway(map, to) && halfway.add(p.getUniqueId())) pay(p.getUniqueId(), "halfway");
+        int cpIndex = map.checkpointCrossed(from, to);
+        if (cpIndex >= 0) onPlayerReachCheckpoint(p, cpIndex);
+        if (!play.hasChickens()) {
+            double at = map.finishCrossed(from, to);
+            if (at >= 0) { onCrossedFinish(p, at); return; }
+        }
+        if (map.isBelowVoid(to)) onPlayerFellInVoid(p);
+    }
+
+    /** May this player still use what he carries? */
+    boolean racing(Player p) {
+        RunnerState rs = runners.get(p.getUniqueId());
+        return mapTickTask != null && getState().isRunning() && rs != null && !rs.isCurrentRoundFinished() && !nl.kmc.core.Ghosts.isOut(p);
+    }
+
     /** Somebody crossed the finish, {@code at} (0..1) of the way through this tick. The order is decided when everybody of this tick is in. */
     public void onCrossedFinish(Player player, double at) {
         if (!getState().isRunning() || mapTickTask == null) return;
@@ -288,7 +317,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     /** SHOVE maps: a hit pushes somebody away, at most twice a second, and never in the first seconds of a map. */
     public void shove(Player by, Player target) {
         RunnerState a = runners.get(by.getUniqueId()), b = runners.get(target.getUniqueId());
-        if (variant != nl.kmc.tgttos.models.MapVariant.SHOVE || mapTickTask == null || a == null || b == null || a == b) return;
+        boolean stick = play.kit() == nl.kmc.tgttos.models.MapKit.PUSH;
+        if ((variant != nl.kmc.tgttos.models.MapVariant.SHOVE && !stick) || mapTickTask == null || a == null || b == null || a == b) return;
         if (a.isCurrentRoundFinished() || b.isCurrentRoundFinished() || nl.kmc.core.Ghosts.isOut(by) || mapElapsed < 5) return;
         long now = System.currentTimeMillis();
         if (now - shovedAt.getOrDefault(target.getUniqueId(), 0L) < 500) return;
@@ -296,7 +326,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         org.bukkit.util.Vector d = target.getLocation().toVector().subtract(by.getLocation().toVector()).setY(0);
         if (d.lengthSquared() < 0.01) d = by.getLocation().getDirection().setY(0);
         if (d.lengthSquared() < 0.01) return;
-        target.setVelocity(d.normalize().multiply(plugin.getConfig().getDouble("game.shove-strength", 0.55)).setY(0.32));
+        shovedBy.put(target.getUniqueId(), java.util.Map.entry(by.getUniqueId(), now));
+        target.setVelocity(d.normalize().multiply(plugin.getConfig().getDouble(stick ? "game.push-stick-strength" : "game.shove-strength", stick ? 0.95 : 0.55)).setY(0.32));
         target.getWorld().playSound(target.getLocation(), Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.8f, 1.1f);
     }
 
@@ -310,8 +341,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
         // Finishers DURING the countdown still get their placement + map points.
         int placement = ++mapFinishCounter;
-        int pts = mapPoints(placement) * (variant == nl.kmc.tgttos.models.MapVariant.GOLDEN ? 2 : 1);
-        rs.finishRound(currentMap, placement, pts); // internal map score only — KMC points come at game end
+        int pts = payAcross(rs, placement);
+        rs.finishRound(currentMap, placement, pts); // the score of the game itself: it decides the final places
         long elapsedMs = rs.getRoundElapsedMillis();
         var curMap = getCurrentMap();
         api.games().recordSector(registration.getId(), curMap != null ? curMap.getDisplayName() : "map " + currentMap,
@@ -327,7 +358,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         }
         player.sendTitle(medal, "§7" + formatTime(elapsedMs), 5, 40, 10);
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.4f);
-        nl.kmc.core.Ghosts.apply(player);
+        play.finished(player);
+        nl.kmc.core.Ghosts.finished(player);
 
         if (placement == 1) fireObjective(player, GameObjectiveEvent.Type.TGTTOS_FIRST_FINISH, elapsedMs);
         applyTeamFinishBonus(player);
@@ -370,8 +402,12 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         if (dest == null) return;
         dest = lookAhead(map, rs.getLastCheckpointIndex(), dest);
         rs.recordDeath();
+        var shover = shovedBy.remove(player.getUniqueId());
+        if (shover != null && System.currentTimeMillis() - shover.getValue() < 5000) pay(shover.getKey(), "knock");
+        play.beforeRespawn(player);
         nl.kmc.game.api.GamePlayerUtil.safeTeleport(player, dest);
         player.setHealth(20); player.setFoodLevel(20);
+        play.afterRespawn(player);
         player.playSound(player.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 0.8f);
         java.util.UUID pid = player.getUniqueId();
         player.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(pid, "tgttos.void",
@@ -398,29 +434,39 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
         if (remaining > 0) return;
 
         int rank = ++teamFinishRank;
-        var bonusSection = plugin.getConfig().getConfigurationSection("points.team-finish-bonus");
-        int bonus = bonusSection != null
-                ? bonusSection.getInt(String.valueOf(rank), bonusSection.getInt("default", 0))
-                : 0;
-        if (bonus <= 0) return;
-
-        // a team bonus goes to the team (one award), not to the personal points of its runners
-        api.points().giveTeamPoints(teamId, bonus, PointAward.Reason.TEAM_PLACEMENT, registration.getId());
+        if (rank > 5) return;
+        String action = "team" + rank;
+        int bonus = api.points().worth(registration.getId(), action);
+        List<UUID> members = new ArrayList<>();
         for (RunnerState rs : runners.values()) {
             if (!teamId.equals(api.teams().getTeamByPlayer(rs.getUuid()).map(t -> t.getId()).orElse(null))) continue;
             rs.giveTeamBonus(bonus);
+            members.add(rs.getUuid());
         }
+        api.points().teamAction(registration.getId(), members, action, 1);
         tellKey("tgttos.team-bonus", bonus);
     }
 
-    private int mapPoints(int placement) {
-        var section = plugin.getConfig().getConfigurationSection("points.round-placement");
-        if (section == null) {
-            int[] tiers = {100, 75, 60, 50, 40, 30, 25, 20, 15, 10};
-            return placement <= tiers.length ? tiers[placement - 1] : 5;
+    /** What reaching the other side pays. @return the part that counts for the places in this game */
+    private int payAcross(RunnerState rs, int placement) {
+        UUID id = rs.getUuid();
+        pay(id, "across");
+        int score = api.points().worth(registration.getId(), "across");
+        if (placement <= 5) {
+            int times = variant == nl.kmc.tgttos.models.MapVariant.GOLDEN ? 2 : 1;
+            pay(id, "top" + placement, times);
+            score += times * api.points().worth(registration.getId(), "top" + placement);
         }
-        int fallback = section.getInt("default", 0);
-        return section.getInt(String.valueOf(placement), fallback);
+        if (rs.getCurrentRoundDeaths() == 0) pay(id, "clean");
+        if (mapPhase == MapPhase.COUNTDOWN && countdownRemaining <= 10) pay(id, "late");
+        return score;
+    }
+
+    /** Over half of the way, as the crow flies, from the start to the finish. */
+    private static boolean isHalfway(Map map, Location at) {
+        if (map.getStartSpawns().isEmpty() || map.getFinishPos1() == null || map.getFinishPos2() == null) return false;
+        Location start = map.getStartSpawns().get(0), finish = map.getFinishPos1().clone().add(map.getFinishPos2()).multiply(0.5);
+        return at.getWorld() == start.getWorld() && at.distance(finish) <= start.distance(finish) / 2;
     }
 
     private static String formatTime(long ms) {
@@ -478,8 +524,11 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             nl.kmc.game.api.GamePlayerUtil.safeTeleport(p, dest);
             p.setGameMode(GameMode.ADVENTURE);
             p.setHealth(20); p.setFoodLevel(20);
-            nl.kmc.game.api.GamePlayerUtil.unfreezePlayer(p);
+            p.getInventory().clear();
+            nl.kmc.game.api.GamePlayerUtil.freezePlayer(p, 20 * 60);
+            nl.kmc.game.api.GamePlayerUtil.freezeJump(p, 20 * 60);
         }
+        play.prepare(map, runners.size());
 
         // Threshold = 50% of the players actually racing this map.
         int pct = plugin.getConfig().getInt("game.finish-threshold-percent", 50);
@@ -501,6 +550,8 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
 
         crossed.clear();
         shovedAt.clear();
+        shovedBy.clear();
+        halfway.clear();
         variant = nl.kmc.tgttos.models.MapVariant.pick(plugin.getConfig().getDouble("game.variant-chance", 0.35),
                 map.getVariants() != null ? map.getVariants() : plugin.getConfig().getStringList("game.variants"), map.getCheckpoints().size(), new java.util.Random());
         if (variant != null) {
@@ -517,7 +568,38 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             }
         }
 
+        introCount = Math.max(1, plugin.getConfig().getInt("game.map-intro-seconds", 5));
+        nextMapTask = Bukkit.getScheduler().runTaskTimer(plugin, this::introTick, 20L, 20L);
+    }
+
+    private int introCount;
+
+    /** Everybody stands ready: the name of the map, what you get there, 3-2-1, go. */
+    private void introTick() {
+        if (tournamentPaused() || !getState().isRunning()) return;
+        Map map = getCurrentMap();
+        if (introCount > 0) {
+            for (Player p : Bukkit.getOnlinePlayers()) {
+                String count = introCount <= 3 ? "§e§l" + introCount : "§6§l" + map.getDisplayName();
+                p.sendTitle(count, api.tr(p.getUniqueId(), "tgttos.kit." + map.getKit().id), 0, 25, 5);
+                if (introCount <= 3) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1f);
+            }
+            introCount--;
+            return;
+        }
+        nextMapTask.cancel();
+        nextMapTask = null;
         mapTickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::mapTick, 20L, 20L);
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            nl.kmc.game.api.GamePlayerUtil.unfreezePlayer(p);
+            RunnerState rs = runners.get(p.getUniqueId());
+            if (rs == null) continue;
+            rs.startRound();                                              // the clock starts at GO
+            if (activeTwist != null) applyTwist(p);
+            p.sendTitle("§a§lGO!", api.tr(p.getUniqueId(), play.hasChickens() ? "tgttos.chicken" : "tgttos.hud-race"), 0, 25, 8);
+            p.playSound(p.getLocation(), Sound.ENTITY_CHICKEN_AMBIENT, 1f, 0.7f);
+        }
+        play.go();
     }
 
     /** The effect of this map's twist, refreshed every second for everybody who is still racing (so it ends by itself). */
@@ -591,7 +673,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
             if (p != null) {
                 p.sendTitle("§c§lDNF", api.tr(p.getUniqueId(), "tgttos.dnf-sub"), 5, 45, 10);
                 p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 1f, 0.8f);
-                nl.kmc.core.Ghosts.apply(p);
+                nl.kmc.core.Ghosts.finished(p);
             }
             tellKey("tgttos.dnf", rs.getName());
         });
@@ -601,6 +683,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     /** Cleans up the current map and advances (or ends the game after the last map). */
     private void endMap() {
         if (mapTickTask != null) { mapTickTask.cancel(); mapTickTask = null; }
+        play.clear();
         if (currentMap >= mapsPerGame()) { end(); return; }
         tellKey("tgttos.next-map");
         variant = null;
@@ -609,7 +692,7 @@ public final class TGTTOSGameManagerV2 extends BaseGameManager {
     }
 
     public Map getCurrentMap() {
-        return rotation.isEmpty() ? null : rotation.get((currentMap - 1) % rotation.size());
+        return rotation.isEmpty() || currentMap < 1 ? null : rotation.get((currentMap - 1) % rotation.size());
     }
 
     /** Live progress: boss bar + action bar (finished / racing / time), for players + spectators. */

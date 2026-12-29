@@ -90,10 +90,3 @@ special-rounds:
   every: 4
   kinds: [gold, memory, speed]
 
-points:
-  round: 6                            # for everybody who survives a round
-  gold-round: 15                      # extra in a gold round
-  survivor: 30                        # still alive at the end
-  placement-first: 320
-  placement-step: 10
-  team-placement: true

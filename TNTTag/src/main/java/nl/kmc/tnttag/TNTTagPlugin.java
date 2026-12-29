@@ -31,8 +31,7 @@ public final class TNTTagPlugin extends AbstractGamePlugin {
     @Override protected String      objective()   { return "Overleef alle rondes zonder geëlimineerd te worden."; }
     @Override protected List<String> scoringLines() {
         return List.of(
-            "+" + getConfig().getInt("points.round-survive", 60) + " ptn — Ronde overleven",
-            "+" + getConfig().getInt("points.per-tag", 10) + " ptn — de bom doorgeven (tag)",
+            actionLine("blast"), actionLine("tag"), actionLine("buzzer"),
             placementLine()
         );
     }
@@ -118,27 +117,20 @@ public final class TNTTagPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** /kmctest: a round stone-brick platform (r=16) with 8 spawns, border, spectator spot and 2 powerups. */
+    /** /kmctest: the fireworks factory for 32 players, see {@link nl.kmc.tnttag.managers.FireworksFactory}. */
     @Override
     protected org.bukkit.Location buildTestArena(org.bukkit.entity.Player admin, org.bukkit.Location origin) {
-        var w = origin.getWorld();
         var a = nl.kmc.game.api.TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
+        var hall = new nl.kmc.tnttag.managers.FireworksFactory(a);
+        org.bukkit.Location view = hall.build();
 
-        nl.kmc.game.api.TestArenaKit.disc(w, cx, y, cz, 16, org.bukkit.Material.STONE_BRICKS);
-        nl.kmc.game.api.TestArenaKit.disc(w, cx, y, cz, 3, org.bukkit.Material.GOLD_BLOCK);
-
-        arenaManager.setWorld(w);
-        arenaManager.clearSpawns();
-        for (var spawn : nl.kmc.game.api.TestArenaKit.ring(w, cx, y + 1, cz, 11, 8)) arenaManager.addSpawn(spawn);
-        arenaManager.setCenter(nl.kmc.game.api.TestArenaKit.stand(w, cx, y + 1, cz, 0));
-        arenaManager.setSpectatorSpawn(nl.kmc.game.api.TestArenaKit.stand(w, cx, y + 12, cz, 0));
-        arenaManager.setVoidY(y - 10);
-        arenaManager.setBorderRadius(16);
-        arenaManager.clearPowerupSpawns();
-        arenaManager.addPowerupSpawn(nl.kmc.game.api.TestArenaKit.stand(w, cx + 6, y + 1, cz, 0));
-        arenaManager.addPowerupSpawn(nl.kmc.game.api.TestArenaKit.stand(w, cx - 6, y + 1, cz, 0));
-        return nl.kmc.game.api.TestArenaKit.stand(w, cx, y + 1, cz, 0);
+        arenaManager.setWorld(a.getWorld());
+        arenaManager.setPlaces(hall.spawns(), hall.powerups());
+        arenaManager.setCenter(hall.middle());
+        arenaManager.setSpectatorSpawn(hall.above());
+        arenaManager.setVoidY(a.getBlockY() - 10);
+        arenaManager.setBorderRadius(nl.kmc.tnttag.managers.FireworksFactory.BORDER);
+        return view;
     }
 
     @Override

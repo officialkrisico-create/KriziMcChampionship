@@ -26,10 +26,7 @@ public final class PyroPanicPlugin extends AbstractGamePlugin {
     @Override protected String description() { return "Ontwijk inslaande shells op een krimpend dak. De kleur verraadt het patroon."; }
     @Override protected String objective() { return "Sta bij elke inslag op een veilige tegel en blijf als laatste over."; }
     @Override protected List<String> scoringLines() {
-        var c = getConfig();
-        return List.of("+" + c.getInt("points.round", 6) + " ptn — elke ronde die je overleeft (gouden ronde +" + c.getInt("points.gold-round", 15) + ")",
-                "+" + c.getInt("points.survivor", 30) + " ptn — nog in leven aan het eind",
-                "+" + c.getInt("points.placement-first", 320) + " ptn — 1e plaats, elke plek " + c.getInt("points.placement-step", 10) + " minder");
+        return List.of(placementLine(), actionLine("round"), actionLine("gold"), actionLine("survivor"));
     }
 
     @Override protected BaseGameManager createGameManagerV2(StatisticsService stats, GameRegistration reg) {
@@ -110,11 +107,11 @@ public final class PyroPanicPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** A 25x25 roof on top of a building, with four launchers around it. */
+    /** A 31x31 roof (about 30 tiles per player with 32 players) on top of a building, with four launchers around it. */
     @Override protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY(), h = 12;
+        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY(), h = 15;
         TestArenaKit.fill(w, cx - h - 9, y - 14, cz - h - 9, cx + h + 9, y + 12, cz + h + 9, Material.AIR);
         TestArenaKit.platform(w, cx, y, cz, h, h, Material.GRAY_CONCRETE);
         TestArenaKit.walls(w, cx, y - 14, cz, 2, 2, 8, Material.DEEPSLATE_BRICKS);                    // the top of the tower, far below: falling is out

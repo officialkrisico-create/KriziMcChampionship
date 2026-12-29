@@ -181,12 +181,6 @@ public class WeaponListener implements Listener {
     }
 
     private void applyPowerup(Player p, PlayerState state, PowerupType type) {
-        int bonus = plugin.getConfig().getInt(
-                "powerups." + type.getConfigKey() + ".bonus-coins", 0);
-        if (bonus > 0) {
-            plugin.getKmcCore().getApi().givePoints(p.getUniqueId(), bonus, nl.kmc.core.domain.PointAward.Reason.BONUS, "quake_craft");
-        }
-
         if (type == PowerupType.SPEED) {
             PotionEffectType speedType = speed();
             if (speedType != null) {

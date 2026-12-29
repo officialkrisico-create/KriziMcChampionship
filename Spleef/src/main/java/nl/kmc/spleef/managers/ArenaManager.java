@@ -167,6 +167,13 @@ public class ArenaManager {
         save();
     }
 
+    /** Replaces all start positions at once. */
+    public void setPlayerSpawns(List<Location> spawns) {
+        arena.clearPlayerSpawns();
+        spawns.forEach(arena::addPlayerSpawn);
+        save();
+    }
+
     public void clearPlayerSpawns() {
         arena.clearPlayerSpawns();
         save();

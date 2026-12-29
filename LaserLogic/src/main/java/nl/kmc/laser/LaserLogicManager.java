@@ -3,7 +3,6 @@ package nl.kmc.laser;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.arcade.ArcadeGameManager;
 import nl.kmc.game.api.arcade.ArcadeLogic.Cooldowns;
 import nl.kmc.game.api.arcade.ArenaConfig;
@@ -62,7 +61,9 @@ public final class LaserLogicManager extends ArcadeGameManager {
         boolean locked;            // solved, waiting for the next puzzle
         int number;                // puzzles shown so far (1-based, also the key of rewards)
         int hints;                 // hints used on the current puzzle
-        int solved, points, hintsTotal;
+        int solved, hintsTotal;
+        int noHintRow;             // puzzles in a row solved without a hint
+        final Set<UUID> turned = new HashSet<>();       // who turned a mirror of this puzzle
         long solveTicks;
         final int[] byDifficulty = new int[3];          // easy, medium, hard (expert counts as hard)
         final Set<String> used = new HashSet<>();
@@ -270,14 +271,8 @@ public final class LaserLogicManager extends ArcadeGameManager {
     }
 
     private int pointsFor(PuzzleDef.Difficulty d) {
-        return switch (d) {
-            case EASY -> cfgInt("points.easy", 100);
-            case MEDIUM -> cfgInt("points.medium", 175);
-            case HARD -> cfgInt("points.hard", 275);
-            case EXPERT -> cfgInt("points.expert", 260);
-        };
+        return api.points().worth(registration.getId(), d.name().toLowerCase(Locale.ROOT));
     }
-
     // ── Hooks ─────────────────────────────────────────────────────────────────
 
     @Override protected String titleColored() { return "§b§lLASER LOGIC"; }
@@ -409,6 +404,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         ts.startedTick = ticks;
         ts.locked = false;
         ts.hints = 0;
+        ts.turned.clear();
         ts.beamDirty = true;
         ts.view.colors = assignColors(ts.board);
         ts.view.render(ts.board);
@@ -437,6 +433,8 @@ public final class LaserLogicManager extends ArcadeGameManager {
 
     // ── Hint item ─────────────────────────────────────────────────────────────
 
+    private int noHintWorth() { return api.points().worth(registration.getId(), "nohint"); }
+
     private boolean isHintItem(ItemStack it) {
         return it != null && it.getType() == Material.PAPER && it.hasItemMeta()
                 && it.getItemMeta().getPersistentDataContainer().has(hintKey, PersistentDataType.BYTE);
@@ -449,7 +447,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         ItemMeta meta = item.getItemMeta();
         meta.setDisplayName(api.tr(p.getUniqueId(), "laser.hint.item"));
         meta.setLore(List.of(api.tr(p.getUniqueId(), "laser.hint.lore", cfgInt("hints.max-per-puzzle", 3),
-                cfgInt("points.no-hint-bonus", 15))));
+                noHintWorth())));
         meta.getPersistentDataContainer().set(hintKey, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         p.getInventory().setItem(8, item);
@@ -466,7 +464,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         cooldowns.start("hint:" + team, ticks, 40);
         ts.hints++;
         ts.hintsTotal++;
-        String lost = ts.hints == 1 && cfgInt("points.no-hint-bonus", 15) > 0 ? api.tr(id, "laser.hint.lost") : "";
+        String lost = ts.hints == 1 && noHintWorth() > 0 ? api.tr(id, "laser.hint.lost") : "";
 
         List<String> want = new ArrayList<>();
         for (String r : ts.board.goalReceivers()) if (!ts.trace.isActive(r)) want.add(r);
@@ -588,6 +586,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
         cooldowns.start(ck, ticks, Math.max(0, cfgInt("rules.rotate-cooldown-ticks", 4)));
 
         c.slash = !c.slash;
+        ts.turned.add(id);
         ts.view.updateMirror(x, y, c);
         ts.trace = LaserSim.trace(ts.board, PuzzleDef.MAX_STEPS);
         syncLamps(ts);
@@ -607,23 +606,25 @@ public final class LaserLogicManager extends ArcadeGameManager {
         ts.byDifficulty[Math.min(2, ts.def.difficulty().ordinal())]++;
 
         List<UUID> crew = membersOf(team);
-        int base = ts.def.points();
-        int first = 0;
-        if (firstSolved.putIfAbsent(ts.number, team) == null) first = Math.max(0, cfgInt("points.first-completion-bonus", 25));
-        int noHint = ts.hints == 0 ? Math.max(0, cfgInt("points.no-hint-bonus", 15)) : 0;
-        String key = "pz:" + team + ":" + ts.number;
-        awardShared(key + ":core", team, crew, base, PointAward.Reason.OBJECTIVE, "puzzle");
-        awardShared(key + ":first", team, crew, first, PointAward.Reason.BONUS, "first");
-        awardShared(key + ":nohint", team, crew, noHint, PointAward.Reason.BONUS, "no-hint");
+        String key = "pz:" + team + ":" + ts.number, diff = ts.def.difficulty().name().toLowerCase(Locale.ROOT);
+        ts.noHintRow = ts.hints == 0 ? ts.noHintRow + 1 : 0;
+        List<String> extras = new ArrayList<>();
+        if (firstSolved.putIfAbsent(ts.number, team) == null) extras.add("first");
+        if (ts.hints == 0) extras.add("nohint");
+        if (solveTicks * 2 <= ts.def.timeLimitSeconds() * 20L) extras.add("fast");
+        if (ts.noHintRow > 0 && ts.noHintRow % 3 == 0) extras.add("nohint3");
+        if (crew.size() > 1 && crew.stream().filter(this::isActive).allMatch(ts.turned::contains)) extras.add("everyone");
+        actTeam(key, team, crew, diff);
+        int base = api.points().worth(registration.getId(), diff), extra = 0;
+        for (String x : extras) if (actTeam(key + ":" + x, team, crew, x)) extra += api.points().worth(registration.getId(), x);
         reportObjective(null, team, nl.kmc.core.event.GameObjectiveEvent.Type.PUZZLE_SOLVED);
-        int total = base + first + noHint;
-        ts.points += total;
+        int total = base + extra;
 
         for (Player v : Bukkit.getOnlinePlayers()) {
             UUID vid = v.getUniqueId();
             if (!isParticipant(vid)) continue;
             if (team.equals(teamId(vid))) {
-                v.sendMessage(api.tr(vid, "laser.solved", ts.number, base, first, noHint, total, solveTicks / 20));
+                v.sendMessage(api.tr(vid, "laser.solved", ts.number, base, extra, total, solveTicks / 20));
                 v.sendTitle("§a§l✔ " + total, "§7" + (solveTicks / 20) + "s", 0, 40, 10);
                 v.playSound(v.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
             } else {
@@ -648,6 +649,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
                     Player mp = Bukkit.getPlayer(m);
                     if (mp != null) mp.sendMessage(api.tr(m, "laser.timeout", ts.number));
                 }
+                ts.noHintRow = 0;
                 startPuzzle(en.getKey(), ts);
             }
             if (ticks % 10 == 0 && ts.board != null) drawBeam(ts);
@@ -701,7 +703,7 @@ public final class LaserLogicManager extends ArcadeGameManager {
     @Override
     protected Result finishGame() {
         List<String> ranked = book.rankTeams(teams.keySet());
-        awardTeamPlacements(ranked);
+        rankTeams(ranked);
         List<UUID> order = new ArrayList<>();
         for (String t : ranked) order.addAll(membersOf(t));
         for (Player v : Bukkit.getOnlinePlayers()) {

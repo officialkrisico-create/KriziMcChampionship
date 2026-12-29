@@ -104,7 +104,7 @@ class SceneMathTest {
     @Test
     void theCameraCoversTheWholeSpeechWithStrictlyRisingTimes() {
         List<SpeechLine> lines = new ArrayList<>();
-        String[] shots = {"fly", "wide", "push", "closeup", "orbit", "crane", "top", "low", "hold", "push"};
+        String[] shots = {"fly", "wide", "push", "closeup", "orbit", "crane", "top", "low", "stage", "hold", "push"};
         for (String s : shots) lines.add(line(10, 80, stage(s, "", -1)));
         List<Move> none = List.of();
         List<Key> keys = SceneMath.camera(lines, t -> SceneMath.hostAt(t, none, HOME), DIR);

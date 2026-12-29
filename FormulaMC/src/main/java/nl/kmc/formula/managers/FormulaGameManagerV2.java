@@ -1,7 +1,6 @@
 package nl.kmc.formula.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.formula.FormulaMCPlugin;
 import nl.kmc.formula.boat.RaceBoats;
 import nl.kmc.formula.boat.RaceRules;
@@ -39,6 +38,9 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
     private final Map<UUID, Racer> racers = new LinkedHashMap<>();
     private final List<UUID> finishOrder = new ArrayList<>();
+    /** The starting grid, first place first. */
+    private final List<UUID> gridOrder = new ArrayList<>();
+    private final nl.kmc.game.api.RaceOrder passes = new nl.kmc.game.api.RaceOrder();
     private final Map<UUID, Location> grid = new HashMap<>();
     private Circuit circuit;
 
@@ -71,7 +73,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         super(plugin, reg, stats);
         this.plugin = plugin;
         this.view = new RaceView(plugin);
-        this.powerups = new RacePowerups(plugin, (id, key, args) -> api.tr(id, key, args));
+        this.powerups = new RacePowerups(plugin, (id, key, args) -> api.tr(id, key, args), id -> pay(id, "boost"));
     }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -81,6 +83,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         racers.clear();
         finishOrder.clear();
         grid.clear();
+        gridOrder.clear();
         fastestLapMs = -1;
         fastestLapOwner = null;
         raceLive = false;
@@ -105,6 +108,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
                     team.map(t -> FeetOnlyVisibility.toColor(t.getColor())).orElse(Color.WHITE));
             racers.put(p.getUniqueId(), r);
             grid.put(p.getUniqueId(), slot);
+            gridOrder.add(p.getUniqueId());
 
             p.setGameMode(GameMode.ADVENTURE);
             p.getInventory().clear();
@@ -287,7 +291,14 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         }
         refreshView();
 
-        int bonus = plugin.getConfig().getInt("points.pole-bonus", 10);
+        gridOrder.clear();
+        for (int i = 0; i < order.size(); i++) {
+            Racer r = order.get(i);
+            gridOrder.add(r.getUuid());
+            if (r.getQualiMs() < 0) continue;
+            pay(r.getUuid(), "qualified");
+            if (i < 3) pay(r.getUuid(), "grid" + (i + 1));
+        }
         Racer pole = order.isEmpty() ? null : order.get(0);
         for (Player v : Bukkit.getOnlinePlayers()) {
             UUID vid = v.getUniqueId();
@@ -298,9 +309,8 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
                         + (r.getQualiMs() >= 0 ? fmt(r.getQualiMs()) : "DNQ"));
             }
         }
-        if (pole != null && pole.getQualiMs() >= 0 && bonus > 0) {
-            api.points().givePoints(pole.getUuid(), bonus, PointAward.Reason.BONUS, registration.getId());
-            tellKey("fmc.quali.pole", pole.getName(), fmt(pole.getQualiMs()), bonus);
+        if (pole != null && pole.getQualiMs() >= 0) {
+            tellKey("fmc.quali.pole", pole.getName(), fmt(pole.getQualiMs()), api.points().worth(registration.getId(), "grid1"));
         }
 
         int secs = Math.max(0, plugin.getConfig().getInt("qualifying.countdown-seconds", 5));
@@ -340,6 +350,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         raceLive = true;
         raceStartMs = System.currentTimeMillis();
         powerups.spawnBoxes();
+        passes.start(gridOrder);
         if (holdTask != null) { holdTask.cancel(); holdTask = null; }
 
         for (Racer r : racers.values()) {
@@ -387,54 +398,15 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         }
         List<Racer> ranked = ranking();
 
-        // Points work like Ace Race: every racer earns his own placement points (they count for his team),
-        // a DNF earns the dnf amount, and the team gets a bonus for each member from its average finish.
-        var cfg = plugin.getConfig();
-        int first = cfg.getInt("points.placement.first", 320);
-        int step = cfg.getInt("points.placement.step", 10);
-        int floor = cfg.getInt("points.placement.min", 0);
-        int dnfPts = cfg.getInt("points.placement.dnf", 0);
         for (int i = 0; i < ranked.size(); i++) {
             Racer r = ranked.get(i);
-            int pts = r.isFinished() ? Math.max(floor, first - step * i) : dnfPts;
-            if (pts > 0) api.points().givePoints(r.getUuid(), pts, PointAward.Reason.PLACEMENT, registration.getId());
             api.games().recordGameParticipation(r.getUuid(), r.getName(), registration.getId(), i == 0);
-            int perLap = cfg.getInt("points.per-lap", 0);
-            if (perLap > 0 && r.getLapsCompleted() > 0) {
-                api.points().givePoints(r.getUuid(), perLap * r.getLapsCompleted(),
-                        PointAward.Reason.OBJECTIVE, registration.getId());
-            }
-        }
-        // Team bonus: the average placement of a team's racers (a DNF counts as last + 1), paid to the team.
-        Map<String, List<Integer>> perTeam = new LinkedHashMap<>();
-        for (int i = 0; i < ranked.size(); i++) {
-            Racer r = ranked.get(i);
-            if ("none".equals(r.getTeamId())) continue;
-            perTeam.computeIfAbsent(r.getTeamId(), k -> new ArrayList<>())
-                    .add(r.isFinished() ? i + 1 : ranked.size() + 1);
-        }
-        List<Map.Entry<String, Double>> avgs = new ArrayList<>();
-        for (var en : perTeam.entrySet())
-            avgs.add(Map.entry(en.getKey(), en.getValue().stream().mapToInt(Integer::intValue).average().orElse(999)));
-        avgs.sort(Map.Entry.comparingByValue());
-        for (int i = 0; i < avgs.size(); i++) {
-            int bonus = cfg.getInt("points.team-avg-placement." + (i + 1), 0);
-            if (bonus <= 0) continue;
-            String teamId = avgs.get(i).getKey();
-            var team = api.teams().getTeam(teamId);
-            if (team.isEmpty()) continue;
-            // a team bonus: it goes to the team, not to the personal points of its members
-            int teamTotal = bonus * Math.max(1, team.get().getMembers().size());
-            api.points().giveTeamPoints(teamId, teamTotal, PointAward.Reason.TEAM_PLACEMENT, registration.getId());
-            tellKey("fmc.team-avg", team.get().getColor() + team.get().getDisplayName(), i + 1,
-                    String.format(Locale.ROOT, "%.1f", avgs.get(i).getValue()), teamTotal);
         }
 
-        int fastestBonus = plugin.getConfig().getInt("points.fastest-lap-bonus", 25);
-        if (fastestLapOwner != null && fastestBonus > 0) {
-            api.points().givePoints(fastestLapOwner, fastestBonus, PointAward.Reason.BONUS, registration.getId());
+        if (fastestLapOwner != null) {
+            pay(fastestLapOwner, "fastest");
             Racer fr = racers.get(fastestLapOwner);
-            tellKey("fmc.fastest", fr != null ? fr.getName() : "?", fmt(fastestLapMs), fastestBonus);
+            tellKey("fmc.fastest", fr != null ? fr.getName() : "?", fmt(fastestLapMs), api.points().worth(registration.getId(), "fastest"));
         }
 
         for (Player v : Bukkit.getOnlinePlayers()) {
@@ -648,6 +620,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         if (next < cps.size()) {
             if (cps.get(next).contains(at)) {
                 r.setNextCheckpoint(next + 1);
+                if (phase == Phase.RACE) passed(r, r.getLapsCompleted() * (cps.size() + 1) + next + 1);
                 // Sector record: time since the previous checkpoint (or the start of the lap).
                 api.games().recordSector(registration.getId(), circuit.getId(), next + 1,
                         r.getUuid(), r.getName(), now - r.getSectorStartMs());
@@ -682,14 +655,29 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         }
         if (fastestLapMs < 0 || lap < fastestLapMs) { fastestLapMs = lap; fastestLapOwner = r.getUuid(); }
 
+        pay(r.getUuid(), "lap");
+        if (!r.hasHitWall()) pay(r.getUuid(), "clean");
+        r.setHitWall(false);
         if (r.getLapsCompleted() >= circuit.getLaps()) {
             return false;          // pollRacers hands out the places
         }
         p.sendTitle("", api.tr(p.getUniqueId(), "fmc.lap", r.getLapsCompleted(), circuit.getLaps(), fmt(lap)), 0, 30, 10);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.5f);
-        int perLap = plugin.getConfig().getInt("points.per-lap", 0);
-        if (perLap > 0) p.sendMessage(api.tr(p.getUniqueId(), "fmc.lap-points", perLap));
+        passed(r, r.getLapsCompleted() * (cps.size() + 1));
         return true;
+    }
+
+    /** Somebody passes a checkpoint, or the line at the end of a lap: who drove past whom since the one before? */
+    private void passed(Racer r, int gate) {
+        UUID id = r.getUuid();
+        var pass = passes.pass(id, gate);
+        boolean slipped = powerups.takeSlipped(id);
+        if (pass == null) return;
+        if (slipped && pass.gained() > 0) pay(id, "slipstream");
+        int perLap = circuit.getCheckpoints().size() + 1;
+        if (gate % perLap != 0) return;
+        if (pass.place() == 1) pay(id, "lead");
+        if (gate == circuit.getLaps() * perLap && pass.gained() > 0) pay(id, "lastcorner");
     }
 
     /** Whether this spot is a later checkpoint than the one that is due (not the one just passed). */
@@ -702,6 +690,10 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         long total = now - raceStartMs;
         int place = finishOrder.size() + 1;
         r.markFinished(total, place);
+        passed(r, r.getLapsCompleted() * (circuit.getCheckpoints().size() + 1));
+        pay(r.getUuid(), "finish");
+        int won = gridOrder.indexOf(r.getUuid()) + 1 - place;
+        if (won > 0) pay(r.getUuid(), "gained", won);
         finishOrder.add(r.getUuid());
         api.games().recordHighlight(r.getUuid(), "racer", Math.max(1, racers.size() - place + 1), registration.getId());
         api.games().announceFinish(r.getUuid(), place, racers.size(), registration.getId());
@@ -711,7 +703,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         tellKey("fmc.finished", r.getName(), place, fmt(total));
 
         removeBoat(r);
-        nl.kmc.core.Ghosts.apply(p);
+        nl.kmc.core.Ghosts.finished(p);
     }
 
     /** Ends the race when everybody is in, or starts the grace period after the first. */
@@ -731,6 +723,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
     /** Puts a stuck/lost racer back on the track at the last checkpoint (or the grid / reset spot). */
     private void respawnAtSafe(Racer r, Player p) {
+        r.setHitWall(true);
         Location to = r.getLastSafe();
         if (to == null) to = circuit.getReset();
         if (to == null) to = grid.get(r.getUuid());
@@ -798,6 +791,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             Boat b = r.isFinished() ? null : boatOf(r);
             if (b == null) continue;
             r.getMotion().add(b.getLocation());
+            if (r.getMotion().stopped() && besideWall(b.getLocation())) r.setHitWall(true);
             driving.put(r, b.getLocation());
         }
         boolean stepAssist = plugin.getConfig().getBoolean("boat.step-assist", true);
@@ -816,6 +810,15 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             Vector v = r.getMotion().velocity();
             liftOverStep(b, rp, v, Math.hypot(v.getX(), v.getZ()));
         }
+    }
+
+    /** A solid block right next to the boat, at the height of the boat. */
+    private static boolean besideWall(Location l) {
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI / 4 * i;
+            if (l.clone().add(Math.cos(a) * 1.5, 0.4, Math.sin(a) * 1.5).getBlock().getType().isSolid()) return true;
+        }
+        return false;
     }
 
     // ── Track weather ─────────────────────────────────────────────────────────

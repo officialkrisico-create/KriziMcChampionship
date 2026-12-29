@@ -205,6 +205,7 @@ public class SkyWarsListener implements Listener {
     public void onChestOpened(org.bukkit.event.inventory.InventoryOpenEvent e) {
         SkyWarsGameManagerV2 gm = gm();
         if (gm == null || !gm.isCombatLive() || !(e.getPlayer() instanceof Player p)) return;
+        if (e.getInventory().getLocation() != null) gm.onChestOpened(p, e.getInventory().getLocation().getBlock());
         if (e.getInventory().getLocation() != null) gm.contracts().onChest(p, e.getInventory().getLocation().getBlock());
     }
 

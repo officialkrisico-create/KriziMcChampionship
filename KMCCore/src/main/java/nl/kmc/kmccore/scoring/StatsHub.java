@@ -10,11 +10,7 @@ import org.bukkit.entity.Player;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 /**
  * The player-facing statistics that outlive one tournament: the records and rankings per game over all tournaments ({@link GameRecordBook}),
@@ -28,6 +24,9 @@ public final class StatsHub {
     public final GameRecordBook records;
     public final FriendBook friends;
     public final PersonalGoals goals;
+    /** One row per player per game, over all tournaments. */
+    public final PlayerStatsLog log;
+    private final File statsDir;
     private boolean dirty;
 
     public StatsHub(KMCCore plugin) {
@@ -36,9 +35,11 @@ public final class StatsHub {
         recordsFile = new File(dir, "game-records.yml");
         friendsFile = new File(dir, "friends.yml");
         goalsFile = new File(dir, "goals.yml");
-        records = GameRecordBook.fromMap(section(recordsFile, "games"));
+        records = GameRecordBook.fromMap(section(recordsFile, "results"));
         friends = FriendBook.fromMap(section(friendsFile, "friends"));
         goals = PersonalGoals.fromMap(section(goalsFile, "goals"));
+        statsDir = new File(dir, "statistics");
+        log = readLog(new File(statsDir, "per-game.csv"));
     }
 
     private static Map<String, Object> section(File f, String key) {
@@ -63,9 +64,41 @@ public final class StatsHub {
     public synchronized void flush() {
         if (!dirty) return;
         dirty = false;
-        save(recordsFile, "games", records.toMap());
+        keepOldRecords();
+        save(recordsFile, "results", records.toMap());
+        write("per-game.csv", log.toCsv());
+        write("players.csv", log.totalsCsv());
         save(friendsFile, "friends", friends.toMap());
         save(goalsFile, "goals", goals.toMap());
+    }
+
+    private PlayerStatsLog readLog(File f) {
+        try { if (f.isFile()) return PlayerStatsLog.fromCsv(java.nio.file.Files.readAllLines(f.toPath())); }
+        catch (IOException e) {
+            File kept = new File(f.getPath() + ".unreadable");       // never write an empty table over one that could not be read
+            plugin.getLogger().warning("Could not read " + f.getName() + " (" + e.getMessage() + "); it is kept as " + kept.getName());
+            if (!f.renameTo(kept)) plugin.getLogger().warning("Could not rename " + f.getName());
+        }
+        return new PlayerStatsLog();
+    }
+
+    private void write(String name, List<String> lines) {
+        try {
+            java.nio.file.Files.createDirectories(statsDir.toPath());
+            var tmp = statsDir.toPath().resolve(name + ".tmp");
+            java.nio.file.Files.write(tmp, lines);
+            java.nio.file.Files.move(tmp, statsDir.toPath().resolve(name), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            plugin.getLogger().warning("Could not write statistics/" + name + " (is it open in Excel?): " + e.getMessage());
+            dirty = true;                                             // the next flush tries again
+        }
+    }
+
+    /** Records used to be kept with the multiplier of the round in them, so they can not be compared with the new ones: that file is kept under another name. */
+    private void keepOldRecords() {
+        File old = new File(recordsFile.getParentFile(), "game-records-old.yml");
+        if (recordsFile.isFile() && !old.exists() && section(recordsFile, "games") != null && !recordsFile.renameTo(old))
+            plugin.getLogger().warning("Could not keep the old game records as " + old.getName());
     }
 
     private void save(File f, String key, Map<String, Object> data) {
@@ -90,7 +123,11 @@ public final class StatsHub {
     public void onGameFinished(int seq, String gameName) {
         var info = plugin.getPointsLedger().game(seq);
         if (info == null) return;
-        var byPlayer = PointsLedger.byPlayer(plugin.getPointsLedger().forGame(seq));
+        var entries = plugin.getPointsLedger().forGame(seq);
+        var byPlayer = PointsLedger.byPlayer(entries);
+        Map<UUID, Integer> base = new HashMap<>();
+        for (var e : entries) if (e.player() != null) base.merge(e.player(), e.base(), Integer::sum);
+        bookLog(info, byPlayer, base);
         long now = System.currentTimeMillis();
         int place = 0;
         for (var e : byPlayer.entrySet()) {
@@ -98,16 +135,45 @@ public final class StatsHub {
             UUID id = e.getKey();
             int pts = e.getValue();
             String name = PlayerNames.orShort(id);
-            var outcome = records.record(info.gameId(), id, name, pts, now);
+            var outcome = records.record(info.gameId(), id, name, base.getOrDefault(id, 0), now);
             var pd = plugin.getPlayerDataManager().get(id);
             var reached = goals.onGame(id, pd != null ? pd.getPoints() : pts, pts, place);
             if (outcome == null && reached.isEmpty()) continue;
             markDirty();
             final var out = outcome;
-            final int fp = pts;
+            final int fp = base.getOrDefault(id, 0);
             Bukkit.getScheduler().runTaskLater(plugin, () -> announce(id, name, gameName, fp, out, reached),
                     ScoreReport.PERSONAL_AT + 60L);
         }
+    }
+
+    /** One row for everybody who played: the scorers in order, then the team members who are here and got nothing. */
+    private void bookLog(PointsLedger.GameInfo info, Map<UUID, Integer> points, Map<UUID, Integer> base) {
+        Map<UUID, Integer> kills = count(info.seq(), "kill"), deaths = count(info.seq(), "death");
+        Set<UUID> everybody = new LinkedHashSet<>(points.keySet());
+        for (Player p : Bukkit.getOnlinePlayers()) if (plugin.getTeamManager().getTeamByPlayer(p.getUniqueId()) != null) everybody.add(p.getUniqueId());
+        long tournament = plugin.getPointsLedger().games().get(0).startedMs(), now = System.currentTimeMillis();
+        int edition = plugin.getTournamentManager().getEventNumber();
+        List<PlayerStatsLog.Row> rows = new ArrayList<>();
+        int i = 0, place = 0, last = -1;
+        for (UUID id : everybody) {
+            int pts = points.getOrDefault(id, 0);
+            i++;
+            if (pts != last) { place = pts == 0 ? everybody.size() : i; last = pts; }      // the same points = the same place
+            KMCTeam t = plugin.getTeamManager().getTeamByPlayer(id);
+            rows.add(new PlayerStatsLog.Row(tournament, edition, info.seq(), now, info.gameId(), id, PlayerNames.orShort(id), t == null ? "" : t.getDisplayName(),
+                    place, everybody.size(), pts, base.getOrDefault(id, 0), kills.getOrDefault(id, 0), deaths.getOrDefault(id, 0)));
+        }
+        log.book(tournament, info.seq(), rows);
+        markDirty();
+    }
+
+    /** How often each player has this highlight in one game. */
+    public Map<UUID, Integer> count(int seq, String category) {
+        Map<UUID, Integer> out = new HashMap<>();
+        for (var h : plugin.getPointsLedger().highlights())
+            if (h.gameSeq() == seq && h.player() != null && category.equals(h.category())) out.merge(h.player(), h.value(), Integer::sum);
+        return out;
     }
 
     private void announce(UUID id, String name, String gameName, int pts, GameRecordBook.Outcome o, List<PersonalGoals.Goal> reached) {

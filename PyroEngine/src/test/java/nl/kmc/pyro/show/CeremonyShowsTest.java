@@ -32,7 +32,7 @@ class CeremonyShowsTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"kmc-opening", "kmc-teams", "kmc-games", "kmc-kaart", "kmc-start", "kmc-winnaar"})
+    @ValueSource(strings = {"kmc-opening", "kmc-teams", "kmc-games", "kmc-kaart", "kmc-start", "kmc-winnaar", "kmc-slot", "kmc-derde", "kmc-tweede", "kmc-mvp", "kmc-finale"})
     void playsToTheEndWithinTheBudgetWithoutMistakes(String name) throws Exception {
         List<String> log = new ArrayList<>();
         Budget b = new Budget(420, 1, 2500);

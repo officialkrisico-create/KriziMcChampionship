@@ -3,7 +3,8 @@
 Stand op 29 december 2026. Wat hier als "getest" staat, is ook echt uitgevoerd. Wat alleen jij kunt beoordelen, staat er als open.
 
 **Kort:** alle stappen van het plan zijn gebouwd en alle automatische tests slagen. KMC is nog **niet** af volgens jouw eigen eisen: niemand heeft
-het met echte Minecraft-clients gespeeld, er is geen effect op het oog goedgekeurd en Speed Build is niet op een server getest.
+het met echte Minecraft-clients gespeeld en er is geen effect op het oog goedgekeurd. Ook halen zeventien van de achttien games het niveau van
+Hole in the Wall nog niet, waarvan zeven nog lang niet; zie [GAMES-CHECKLIST.md](GAMES-CHECKLIST.md).
 
 ## 1. Wat er veranderd is
 
@@ -12,6 +13,7 @@ het met echte Minecraft-clients gespeeld, er is geen effect op het oog goedgekeu
 - De boten van Formula MC botsen niet meer met elkaar, maar wel met de baan.
 - Hole in the Wall, SkyWars, QuakeCraft, Spleef, TNT Tag, TGTTOS en Skybound Sprint zijn vernieuwd.
 - Nieuw: de Pyro Engine met 65 effecten, een show-editor, een testarena en de game Pyro Panic.
+- Nieuw na de herbouw: Chaos Carousel, een draaiende arena waarin een rad steeds de spelregels verandert.
 - Teams met aanvoerders, aanmelden, stemmen en één plek voor alle punten.
 - Een nieuwe opening met lore, camera's, teamintro's, vuurwerk en een officieel startmoment.
 - Menu's, host, ceremonies en uitslagen in Nederlands en Engels.
@@ -25,11 +27,11 @@ Paper-plugins, geen mod: spelers hoeven niets te installeren. Alleen Formula MC 
 | `KMCCore` | teams, punten, toernooi, database, menu's, host, ceremonies (bevat `kmc-core` en `kmc-stats`) |
 | `kmc-game-api` | wat elke game deelt: start, rondes, pauze, einde, opruimen |
 | `PyroEngine` | al het vuurwerk; de rest van KMC werkt ook zonder |
-| 20 games | elk een eigen plugin |
+| 18 games | elk een eigen plugin |
 
 ## 3. Verwijderde games
 
-Survival Games, MobMayhem, Elytra Endrium, Floor Is Falling, Maze Protocol, Dodgebolt, Rising Inferno en Crown Control. Een zoektocht door code, configuratie en README
+Survival Games, MobMayhem, Elytra Endrium, Floor Is Falling, Maze Protocol, Dodgebolt, Rising Inferno en Crown Control. Op jouw verzoek zijn daarna ook Bomberman, Speed Build en Zone Zero verwijderd. Een zoektocht door code, configuratie en README
 vindt ze niet meer; alleen oude notities en de testlijst noemen ze nog.
 
 ## 4. Verbeterde games
@@ -92,17 +94,16 @@ Begin met `/pyro show copy voorbeeld mijnshow`. Gebruik hem in de ceremonie met 
 
 | Test | Resultaat |
 |---|---|
-| Automatische tests (`mvn package`) | 759 geslaagd, 0 mislukt |
+| Automatische tests (`mvn package`) | 749 geslaagd, 0 mislukt |
 | Hele opening op een Paper-server, 16 nagebootste spelers in twee talen | geslaagd: 9,5 minuut speltijd, vuurwerk opent op nul, zwaarste gemeten gemiddelde 17 ms per tick (50 is de grens) |
 | Opening overslaan tijdens de lore en tijdens het aftellen; start zonder Pyro Engine | geslaagd |
-| Slotceremonie, cameravlucht door een arena en door de testarena | geslaagd |
-| Negentien games starten, een minuut spelen en stoppen | geslaagd, geen fouten, niets blijft achter |
+| Slotceremonie met nacht, scoretorens, vliegtuig en slotvuurwerk (met en zonder host, en overgeslagen); cameravlucht door een arena en door de testarena | geslaagd |
+| De zeventien games van de herbouw starten, een minuut spelen en stoppen | geslaagd, geen fouten, niets blijft achter |
 | Bootrace van Formula MC | geslaagd met 32 boten: geen boot bleef haken en geen onderlinge botsingen. 28 finishten; de drie langzaamste haalden de tijd niet en één bestuurder werd voor de test van de server gehaald |
 
 ## 16. Niet geslaagd of niet uitgevoerd
 
 - **Geen test is mislukt gebleven.**
-- **Speed Build** is niet op de server getest: daar zijn tien schematics en WorldEdit voor nodig. Alleen de automatische tests dekken hem.
 - **Echte clients:** niets is met echte spelers getest. Beeld, geluid, soepelheid en speelplezier zijn dus onbekend.
 - **Jouw bestaande database** is niet gemigreerd; de migratie is alleen in tests uitgevoerd, met back-up vooraf.
 - **Volle server:** er zijn games met 16 nagebootste spelers getest, alleen de bootrace met 32.

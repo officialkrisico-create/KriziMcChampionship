@@ -28,6 +28,7 @@ public class PlayerState {
     private long bombSince;               // game tick on which the bomb came
     private long immuneUntil;             // game tick until which nobody can pass a bomb to this player
     private boolean clutchPaid;           // the late-pass bonus pays once per round
+    private int gotThisRound, taggedThisRound;
     private long survivalStartMs;         // when the match started for this player
     private long survivalMs;              // frozen at elimination
 
@@ -58,7 +59,7 @@ public class PlayerState {
     public void setIt(boolean it)              { this.isIt = it; }
     public void setShielded(boolean s)         { this.shielded = s; }
     public void markFinalFive()                { this.reachedFinalFive = true; }
-    public void markReceivedTnt()              { this.everReceivedTnt = true; this.tntReceives++; }
+    public void markReceivedTnt()              { this.everReceivedTnt = true; this.tntReceives++; this.gotThisRound++; }
     public void incrementTags()                { this.tagsLanded++; }
     public void incrementClutch()              { this.clutchTransfers++; }
     public void incrementPowerups()            { this.powerupsCollected++; }
@@ -67,7 +68,10 @@ public class PlayerState {
     public void receiveBomb(long now)          { this.isIt = true; this.bombSince = now; this.immuneUntil = 0; }
     public void passBomb(long now, int immune) { this.isIt = false; this.immuneUntil = now + immune; }
     public void protect(long until)            { this.immuneUntil = Math.max(immuneUntil, until); }
-    public void newRound()                     { this.isIt = false; this.immuneUntil = 0; this.clutchPaid = false; }
+    public void newRound()                     { this.isIt = false; this.immuneUntil = 0; this.clutchPaid = false; this.gotThisRound = 0; this.taggedThisRound = 0; }
+    public int  bombsThisRound()               { return gotThisRound; }
+    /** Passing the bomb back and forth pays ten times a round at most. */
+    public boolean payTag()                    { return ++taggedThisRound <= 10; }
     /** True the first time in a round. */
     public boolean payClutch()                 { boolean first = !clutchPaid; clutchPaid = true; return first; }
     public void startSurvivalTimer()           { this.survivalStartMs = System.currentTimeMillis(); }

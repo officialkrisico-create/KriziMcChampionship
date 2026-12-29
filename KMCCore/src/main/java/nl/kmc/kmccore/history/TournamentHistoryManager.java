@@ -118,8 +118,7 @@ public class TournamentHistoryManager {
             int rank = i + 1;
             UUID uuid = pd.getUuid();
             boolean teamWon = winner != null && winner.getId().equals(pd.getTeamId());
-            try { plugin.getAchievementManager().onTournamentEnd(uuid, rank, teamWon); }
-            catch (Throwable ignored) {}
+            nl.kmc.kmccore.tournament.EventEndSequence.afterPodium(() -> plugin.getAchievementManager().onTournamentEnd(uuid, rank, teamWon));
         }
 
         plugin.getLogger().info("Tournament recorded, winner: " + (winnerName != null ? winnerName : "none"));

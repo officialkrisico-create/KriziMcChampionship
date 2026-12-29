@@ -35,7 +35,12 @@ public final class CeremonyFireworks {
         GAME_LINEUP  ("game-lineup",         "De games",         "Start van de game-line-up",             "kmc-games",   true),
         GAME_CARD    ("game-card",           "Per game-kaart",   "Bij elke game die getoond wordt",       "kmc-kaart",   false),
         START        ("official-start",      "Officiële start",  "Loopt gelijk met het aftellen naar nul", "kmc-start",  true),
-        WINNER       ("winner",              "Winnaars",         "Bij het kampioensteam, in hun kleur",   "kmc-winnaar", true);
+        CLOSING      ("closing",             "Sluiting",         "Begin van de sluitingsceremonie",       "kmc-slot",    true),
+        THIRD        ("third",               "Derde plaats",     "Bij het derde team, in hun kleur",      "kmc-derde",   true),
+        SECOND       ("second",              "Tweede plaats",    "Bij het tweede team, in hun kleur",     "kmc-tweede",  true),
+        WINNER       ("winner",              "Winnaars",         "Bij het kampioensteam, in hun kleur",   "kmc-winnaar", true),
+        MVP          ("mvp",                 "MVP",              "Bij de MVP van het toernooi",           "kmc-mvp",     true),
+        FAREWELL     ("farewell",            "Slotvuurwerk",     "Als het vliegtuig weg is, helemaal aan het eind", "kmc-finale", true);
 
         public final String id;
         public final String label;
@@ -50,6 +55,9 @@ public final class CeremonyFireworks {
             this.show = show;
             this.on = on;
         }
+
+        /** Part of the end of the tournament (the rest belongs to the opening). */
+        public boolean closing() { return ordinal() >= CLOSING.ordinal(); }
 
         public static Moment byId(String s) {
             for (Moment m : values()) if (m.id.equalsIgnoreCase(s) || m.name().equalsIgnoreCase(s)) return m;
@@ -68,7 +76,7 @@ public final class CeremonyFireworks {
     private final KMCCore plugin;
     private final File file;
     private final Map<Moment, Setting> settings = new EnumMap<>(Moment.class);
-    private final List<Runnable> playing = new ArrayList<>();
+    private final Map<Moment, Runnable> playing = new EnumMap<>(Moment.class);
     private final List<Location> podium = new ArrayList<>();
     private Location place;
     private boolean warned;
@@ -156,7 +164,7 @@ public final class CeremonyFireworks {
         if (!s.enabled && !force) return false;
         Location at = middle();
         Runnable stop = at == null ? null : Fireworks.show(s.show, at, Fireworks.hex(colors));
-        if (stop != null) { playing.add(stop); return true; }
+        if (stop != null) { stop(m); playing.put(m, stop); return true; }
         if (!warned) plugin.getLogger().warning("[Ceremonie] Geen vuurwerk bij '" + m.id + "': "
                 + (at == null ? "er is geen podium, host of lobby-spawn." : !Fireworks.available() ? "de plugin PyroEngine staat niet aan." : "show '" + s.show + "' bestaat niet."));
         warned = true;
@@ -165,9 +173,12 @@ public final class CeremonyFireworks {
 
     /** Stops the shows of the ceremony (skipped / stopped). */
     public void cancelAll() {
-        playing.forEach(Runnable::run);
+        playing.values().forEach(Runnable::run);
         playing.clear();
     }
+
+    /** Stops the show of one moment, if it still plays. */
+    public void stop(Moment m) { Runnable r = playing.remove(m); if (r != null) r.run(); }
 
     // ── Persistence ───────────────────────────────────────────────────────────
 

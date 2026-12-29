@@ -134,6 +134,7 @@ public class GameManager {
                 "{multiplier}", String.valueOf(plugin.getTournamentManager().getMultiplier()));
 
         plugin.getScoreboardManager().refreshAll();
+        if (plugin.getPredictions() != null) plugin.getPredictions().open();
 
         // Every KMC game listens for GameStartEvent. A game that never registered itself still gets the plain KMCApi hook.
         if (!fireGameStart(gameId)) {

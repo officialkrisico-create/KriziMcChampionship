@@ -5,7 +5,6 @@ import nl.kmc.core.domain.AchievementDefinition;
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.core.domain.KMCPlayer;
 import nl.kmc.core.domain.KMCTeam;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.core.domain.TournamentPhase;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
@@ -75,42 +74,14 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
     // ── Points ────────────────────────────────────────────────────────────────
 
     private final class V1PointsApi implements PointsApi {
-        @Override
-        public void givePoints(UUID uuid, int amount, PointAward.Reason reason, String gameId) {
-            awardPoints(uuid, amount, reason, gameId);
-        }
-
-        /**
-         * Kills and assists stay flat (unless configured), everything else gets the round multiplier —
-         * the rule lives in PointsManager.award(), which also books the award in the ledger.
-         */
-        @Override
-        public int awardPoints(UUID uuid, int amount, PointAward.Reason reason, String gameId) {
-            // Ensure the player is loaded so the award isn't dropped.
-            plugin.getPlayerDataManager().getOrCreate(uuid, null);
-            return plugin.getPointsManager().award(uuid, amount, reason, gameId);
-        }
-
-        @Override
-        public void giveTeamPoints(String teamId, int amount, PointAward.Reason reason, String gameId) {
-            plugin.getPointsManager().awardTeam(teamId, amount, reason, gameId);
-        }
-
-        @Override
-        public void awardPlayerPlacement(UUID uuid, int placement, int totalPlayers, String gameId) {
-            plugin.getPlayerDataManager().getOrCreate(uuid, null);
-            plugin.getPointsManager().awardPlayerPlacement(uuid, placement, gameId);
-            // Top-3 in a minigame earns a medal (centralised — every game gets it for free).
-            if (placement >= 1 && placement <= 3 && !nl.kmc.core.DryRun.active()) {
-                var pd = plugin.getPlayerDataManager().get(uuid);
-                plugin.getTournamentDataStore().awardMedal(uuid, pd != null ? pd.getName() : null, placement);
-            }
-        }
-
-        @Override
-        public void awardTeamPlacement(String teamId, int placement, String gameId) {
-            plugin.getPointsManager().awardTeamPlacement(teamId, placement, gameId);
-        }
+        @Override public int action(String gameId, UUID player, String key, int times) { return plugin.getPointsManager().action(gameId, player, key, times); }
+        @Override public int teamAction(String gameId, Collection<UUID> who, String key, int times) { return plugin.getPointsManager().teamAction(gameId, who, key, times); }
+        @Override public int worth(String gameId, String key) { return plugin.getPointsManager().worth(gameId, key); }
+        @Override public int earnedNow(UUID player) { return plugin.getPointsManager().earnedNow(player); }
+        @Override public void beginGame(String gameId) { plugin.getPointsManager().openPot(gameId); }
+        @Override public void rankRound(String gameId, List<UUID> bestFirst) { plugin.getPointsManager().rankRound(gameId, bestFirst); }
+        @Override public void rankTeams(String gameId, List<String> bestFirst) { plugin.getPointsManager().rankTeams(gameId, bestFirst); }
+        @Override public void settle(String gameId) { plugin.getPointsManager().settle(gameId); }
 
         @Override public double getCurrentMultiplier() { return plugin.getPointsManager().getCurrentMultiplier(); }
 
@@ -168,7 +139,10 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         @Override public void recordGameMvp(java.util.UUID mvp, String name, String gameId) {
             if (mvp == null) return;
             lastMvp = new Mvp(gameId, mvp, name);
-            if (!nl.kmc.core.DryRun.active()) plugin.getTournamentDataStore().recordGameMvp(mvp, name);
+            if (!nl.kmc.core.DryRun.active()) {
+                plugin.getTournamentDataStore().recordGameMvp(mvp, name);
+                recordHighlight(mvp, "game_mvp", 1, gameId);
+            }
             var team = plugin.getTeamManager().getTeamByPlayer(mvp);
             String teamPart = team != null ? " §7(" + team.getColor() + team.getDisplayName() + "§7)" : "";
             String mvpName = name != null ? name : plugin.getTournamentDataStore().getMvpName(mvp);
@@ -206,6 +180,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         @Override
         public void announceElimination(UUID victim, UUID killer, String gameId) {
             if (killer != null) recordKill(killer, victim, gameId);
+            plugin.getPointsManager().recordDeath(victim, gameId);
             org.bukkit.entity.Player out = org.bukkit.Bukkit.getPlayer(victim);
             if (out != null && !nl.kmc.core.DryRun.active())
                 new nl.kmc.core.event.PlayerEliminatedEvent(out, toKMCPlayer(plugin.getPlayerDataManager().getOrCreate(victim, out.getName())),

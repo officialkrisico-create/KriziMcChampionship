@@ -61,6 +61,14 @@ public class ArenaManager {
 
     public void setWorld(World w)             { arena.setWorld(w); save(); }
     public void addSpawn(Location loc)        { arena.addSpawn(loc); save(); }
+    /** Replaces the start positions and the powerup spots at once. */
+    public void setPlaces(List<Location> spawns, List<Location> powerups) {
+        arena.clearSpawns();
+        spawns.forEach(arena::addSpawn);
+        arena.clearPowerupSpawns();
+        powerups.forEach(arena::addPowerupSpawn);
+        save();
+    }
     public void clearSpawns()                 { arena.clearSpawns(); save(); }
     public void setVoidY(int y)               { arena.setVoidYLevel(y); save(); }
     public void setCenter(Location l)         { arena.setCenter(l); save(); }

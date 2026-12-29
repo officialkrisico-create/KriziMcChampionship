@@ -11,6 +11,7 @@
 # ================================================================
 
 game:
+  revenge-window-ms: 10000   # killing the one who killed you within this time is revenge
   # World time during the match: 18000 = the darkest part of the night, frozen. -1 = leave the time alone.
   # The previous time and day cycle are restored afterwards.
   fixed-time: 18000
@@ -84,6 +85,8 @@ start-flow:
   flyover: false       # reserved — cinematic map flyover (future module)
 
 start-sequence:
+  flyover-radius: 34   # the camera stays outside the roof and the guardians of the /kmctest arena
+  flyover-height: 26
   intro-seconds: 5
   tutorial-seconds: 10
   countdown-seconds: 5
@@ -115,7 +118,6 @@ powerups:
     material: IRON_HOE
     uses: 5
     cooldown-ms: 800
-    bonus-coins: 30
     pellets: 5
     spread-degrees: 8
     max-range: 25
@@ -125,7 +127,6 @@ powerups:
     material: NETHERITE_HOE
     uses: 3
     cooldown-ms: 2000
-    bonus-coins: 25
     max-range: 350
     show-tracer: true
   
@@ -135,7 +136,6 @@ powerups:
     uses: 25
     # Cooldown between right-clicks. Each click fires a burst (see below)
     cooldown-ms: 90
-    bonus-coins: 40
     max-range: 60
     # Number of shots per right-click — gives sustained fire feel
     burst-count: 3
@@ -147,7 +147,6 @@ powerups:
     material: BONE
     uses: 1
     cooldown-ms: 0
-    bonus-coins: 50
     # On detonation the grenade bursts into a RAILGUN NOVA of fragments:
     #   ray-count railgun rays in every direction, ray-length blocks each (~5).
     ray-length: 5
@@ -160,7 +159,6 @@ powerups:
     uses: 2
     # Cooldown between rockets (ms)
     cooldown-ms: 2500
-    bonus-coins: 45
     # On impact the rocket bursts into a RAILGUN NOVA (no AoE blast):
     #   ray-count railgun rays fly out in every direction, ray-length blocks each.
     # Any enemy a ray crosses takes a railgun hit. Teammates are ignored.
@@ -176,7 +174,6 @@ powerups:
     material: FISHING_ROD
     uses: 5
     cooldown-ms: 1000
-    bonus-coins: 20
     # How far you can grapple onto a block (blocks)
     max-range: 30
     # Pull strength toward the anchor
@@ -188,7 +185,6 @@ powerups:
     display-name: "&c&lProximity Mine"
     material: TRIPWIRE_HOOK
     uses: 2
-    bonus-coins: 35
     # How close an enemy must get to trip the mine (blocks)
     trigger-radius: 2.5
     # Blast radius once it detonates
@@ -201,7 +197,6 @@ powerups:
     material: GUNPOWDER
     uses: 2
     cooldown-ms: 0
-    bonus-coins: 20
     # Ticks before the thrown bomb pops into smoke
     fuse-ticks: 20
     # How long the smoke cloud lasts
@@ -215,7 +210,6 @@ powerups:
     uses: 3
     rarity: rare
     cooldown-ms: 1500
-    bonus-coins: 25
     max-range: 25
     radius: 5.0
     knockback-strength: 1.6
@@ -226,7 +220,6 @@ powerups:
     material: SLIME_BALL
     uses: 2
     rarity: common
-    bonus-coins: 15
     fuse-ticks: 16
     lifetime-seconds: 8
     radius: 1.5
@@ -238,7 +231,6 @@ powerups:
     uses: 3
     rarity: rare
     cooldown-ms: 1500
-    bonus-coins: 20
     max-range: 60
     tracking-duration-seconds: 8
 
@@ -247,7 +239,6 @@ powerups:
     material: PACKED_ICE
     uses: 2
     rarity: rare
-    bonus-coins: 25
     fuse-ticks: 24
     radius: 4.5
     duration-seconds: 4
@@ -259,7 +250,6 @@ powerups:
     material: ECHO_SHARD
     uses: 2
     rarity: rare
-    bonus-coins: 25
     fuse-ticks: 20
     max-distance: 12
     duration-seconds: 4
@@ -272,7 +262,6 @@ powerups:
     uses: 1
     rarity: legendary
     cooldown-ms: 1000
-    bonus-coins: 60
     mark-range: 80
     # Ticks between marking and the first impact
     delay-ticks: 60
@@ -288,7 +277,6 @@ powerups:
     material: ARMOR_STAND
     uses: 2
     rarity: epic
-    bonus-coins: 30
     # How long the decoy stays (a mannequin NPC with your skin that walks around a 3 x 3 square) before vanishing
     lifetime-seconds: 10
 
@@ -298,7 +286,6 @@ powerups:
     uses: 3
     rarity: rare
     cooldown-ms: 1000
-    bonus-coins: 20
     # How far you teleport (blocks); stops in front of a wall
     range: 14
 
@@ -308,7 +295,6 @@ powerups:
     uses: 2
     rarity: epic
     cooldown-ms: 1000
-    bonus-coins: 25
     max-range: 40
 
   gravity_well:
@@ -317,7 +303,6 @@ powerups:
     uses: 2
     rarity: epic
     cooldown-ms: 1500
-    bonus-coins: 25
     max-range: 30
     # Enemies within this many blocks are pulled to the centre
     radius: 8
@@ -331,7 +316,6 @@ powerups:
     rarity: common
     duration-seconds: 15
     amplifier: 2                # 2 = Speed III (the base speed all game is Speed I)
-    bonus-coins: 15
 
   shield:
     display-name: "&b&lShield"
@@ -438,17 +422,13 @@ killstreaks:
   enabled: true
   rewards:
     3:
-      bonus-points: 10
       message: "&e{player} &7is op een streak! &e×3"
     5:
-      bonus-points: 25
       speed-seconds: 10
       message: "&6{player} &7is HOT! &6×5 &c(SPEED BOOST)"
     7:
-      bonus-points: 50
       message: "&c{player} &7is &c&lUNSTOPPABLE! &7×7"
     10:
-      bonus-points: 100
       message: "&4&l{player} &c&lDOMINATING! &7×10"
 
 # ================================================================
@@ -459,47 +439,12 @@ killstreaks:
 bounty:
   enabled: true
   min-streak: 3
-  base-points: 20
-  per-streak: 5
-  max-points: 80
   glow: true
 
 # ================================================================
 # Points (awarded via KMCCore PointsManager)
 # Team totals aggregate automatically via per-kill points.
 # ================================================================
-
-points:
-  # Per kill
-  per-kill: 10
-  # Bonus kill via headshot (railgun hit at/above eye height)
-  headshot: 12
-
-  # Bonus for the best of every round except the last (the final standing pays out at the end)
-  round-win: 30
-
-  # Win-game bonus — the individual player with the most kills at
-  # game end (1st place ranked by kills) gets this.
-  win-game: 50
-
-  # Revenge kill bonus — when you kill the player who killed you
-  # within revenge-window-ms milliseconds.
-  revenge-kill-bonus: 25
-  revenge-window-ms: 10000
-
-  # Final team placement bonuses (kept as-is for tournament integration).
-  # These flow through KMCCore at tournament end, not per-game.
-  team-first-place: 250
-  team-second-place: 150
-  team-third-place: 100
-  team-participation: 25
-
-  # Per-individual placement (used by endGame()) — kept simple,
-  # only top 3 awarded explicitly. Ties broken by deaths (asc).
-  first-place: 0      # was 250 — now 0 because win-game replaces it
-  second-place: 0
-  third-place: 0
-  participation: 0
 
 # ================================================================
 # Arena (set via /qc commands)

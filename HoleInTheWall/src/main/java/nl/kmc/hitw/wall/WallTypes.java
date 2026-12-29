@@ -567,6 +567,12 @@ public final class WallTypes {
         return new WallShape(def.id(), def.displayName(), left.material(), List.copyOf(solids), ctx.halfWidth(), t, def.speedMult(), gap, motion, vis);
     }
 
+    /** Hard to get through: the gap is small, moves, or cannot always be seen. The width is the one from the config: it grows with the players. */
+    public boolean hard(WallShape w) {
+        WallTypeDef d = get(w.typeId());
+        return w.hasGap() && (w.motion() != null || w.visibility() != null || d != null && d.gapWidth() <= 2.0);
+    }
+
     private static WallBuildContext withAnchor(WallBuildContext c, double anchor) { return withAnchor(c, anchor, 0); }
 
     private static WallBuildContext withAnchor(WallBuildContext c, double anchor, double overlapWidth) {

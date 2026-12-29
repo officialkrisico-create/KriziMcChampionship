@@ -29,7 +29,7 @@ public final class DungeonConfig {
             Map<String, Object> params = new LinkedHashMap<>();
             m.forEach((k, v) -> params.put(String.valueOf(k), v));
             RoomDef def = new RoomDef(id, str(m.get("name"), id), str(m.get("description"), ""), type,
-                    num(m.get("difficulty"), 1), num(m.get("reward"), 100), num(m.get("time-limit-seconds"), 120),
+                    num(m.get("difficulty"), 1), num(m.get("purse"), 10), num(m.get("time-limit-seconds"), 120),
                     str(m.get("risk"), "?"), at, entry, params);
             out.rooms.add(def);
             checkParams(def, out.problems);

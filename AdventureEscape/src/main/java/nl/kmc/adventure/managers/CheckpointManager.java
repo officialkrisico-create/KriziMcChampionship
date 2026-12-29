@@ -279,9 +279,17 @@ public class CheckpointManager {
                         && !w.getBlockAt(bx, cy, bz).getType().isSolid()
                         && !w.getBlockAt(bx, cy + 1, bz).getType().isSolid()) { y = cy; break; }
             }
-            return new Location(w, x, y + 0.1, z, p.getLocation().getYaw(), 0f);
+            return new Location(w, x, y + 0.1, z, yawToNext(x, z, c.getIndex() + 1, p.getLocation().getYaw()), 0f);
         }
         return null;
+    }
+
+    /** Look at the next checkpoint (or the finish) after coming back, not at wherever you were falling to. */
+    private float yawToNext(double x, double z, int next, float otherwise) {
+        Location a = plugin.getArenaManager().getFinishPos1(), b = plugin.getArenaManager().getFinishPos2();
+        for (Checkpoint c : plugin.getArenaManager().getCheckpoints()) if (c.getIndex() == next) { a = c.getPos1(); b = c.getPos2(); }
+        if (a == null || b == null) return otherwise;
+        return (float) Math.toDegrees(Math.atan2(x - (a.getX() + b.getX() + 1) / 2, (a.getZ() + b.getZ() + 1) / 2 - z));
     }
 
     public String getLastCheckpointName(UUID uuid) {

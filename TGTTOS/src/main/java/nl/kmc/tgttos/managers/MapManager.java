@@ -93,7 +93,10 @@ public class MapManager {
                 continue;
             }
             maps.put(id, new Map(id, displayName, world, spawns, checkpoints, finishPos1, finishPos2, voidY)
-                    .withRules(m.isSet("twists") ? m.getStringList("twists") : null, m.isSet("variants") ? m.getStringList("variants") : null));
+                    .withRules(m.isSet("twists") ? m.getStringList("twists") : null, m.isSet("variants") ? m.getStringList("variants") : null)
+                    .withPlay(nl.kmc.tgttos.models.MapKit.of(m.getString("kit", "none")),
+                            m.getStringList("obstacles").stream().map(nl.kmc.tgttos.models.Obstacle::parse).filter(java.util.Objects::nonNull).toList(),
+                            m.getDouble("checkpoint-radius", 0)));
         }
 
         plugin.getLogger().info("Loaded " + maps.size() + " TGTTOS maps.");
@@ -136,6 +139,9 @@ public class MapManager {
             cfg.set(path + ".finish-pos2.z", m.getFinishPos2().getZ());
             cfg.set(path + ".twists", m.getTwists());
             cfg.set(path + ".variants", m.getVariants());
+            cfg.set(path + ".kit", m.getKit().id);
+            cfg.set(path + ".obstacles", m.getObstacles().isEmpty() ? null : m.getObstacles().stream().map(nl.kmc.tgttos.models.Obstacle::toText).toList());
+            cfg.set(path + ".checkpoint-radius", m.getCheckpointRadius());
             if (m.hasVoidFloor()) cfg.set(path + ".void-y", m.getVoidYLevel());
         }
         plugin.saveConfig();
@@ -209,6 +215,9 @@ public class MapManager {
         Map old = maps.get(id);
         m.withRules(p.twists != null ? p.twists : old == null ? null : old.getTwists(),
                 p.variants != null ? p.variants : old == null ? null : old.getVariants());
+        m.withPlay(p.kit != null ? p.kit : old == null ? nl.kmc.tgttos.models.MapKit.NONE : old.getKit(),
+                p.obstacles != null ? p.obstacles : old == null ? List.of() : old.getObstacles(),
+                p.checkpointRadius != null ? p.checkpointRadius : old == null ? 0 : old.getCheckpointRadius());
         maps.put(id, m);
         partials.remove(id);
         save();
@@ -229,6 +238,9 @@ public class MapManager {
         public Location finishPos1, finishPos2;
         public Integer  voidY;
         public List<String> twists, variants;
+        public nl.kmc.tgttos.models.MapKit kit;
+        public List<nl.kmc.tgttos.models.Obstacle> obstacles;
+        public Double checkpointRadius;
 
         public PartialMap(String id) { this.id = id; }
 

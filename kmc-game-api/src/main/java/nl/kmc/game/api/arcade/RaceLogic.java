@@ -94,11 +94,6 @@ public final class RaceLogic {
         return i + 1;
     }
 
-    /** 320 for first, 10 less per place, never below 0. */
-    public static int placementPoints(int place, int first, int step) {
-        return Math.max(0, first - Math.max(0, place - 1) * Math.max(0, step));
-    }
-
     /** "m:ss.t" for a time in ticks. */
     public static String clock(long ticks) {
         long t = Math.max(0, ticks);

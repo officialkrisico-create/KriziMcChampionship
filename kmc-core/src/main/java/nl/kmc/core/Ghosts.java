@@ -38,6 +38,12 @@ public final class Ghosts {
     /** Whether the death screen still has to be shown for this new ghost (and marks it as shown). */
     public static boolean consumeFresh(UUID id) { return FRESH.remove(id); }
 
+    /** The player is done (finished, or out of time): the same ghost, without the screen that says he died. */
+    public static void finished(Player p) {
+        if (p != null) GHOSTS.add(p.getUniqueId());        // already a ghost, so apply() does not count it as a death
+        apply(p);
+    }
+
     /** The player is out: invisible, flying, invulnerable and not solid. Safe to call twice. */
     public static void apply(Player p) {
         if (p == null) return;

@@ -94,26 +94,33 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
      */
     protected abstract List<String> scoringLines();
 
-    /** Intro line for the individual end placement, read from the real KMC points table (points.yml). */
+    /** Intro line for the end places, from points.yml. */
     protected final String placementLine() {
         try {
-            var pm = kmcCore.getPointsManager();
-            return "+" + pm.getBasePointsForPlacement(1) + " / +" + pm.getBasePointsForPlacement(2) + " / +"
-                    + pm.getBasePointsForPlacement(3) + " ptn — 1e / 2e / 3e eindplaats";
+            var plan = kmcCore.getPointsManager().plan();
+            return "+" + Math.round(plan.placement(1, 32)) + " / +" + Math.round(plan.placement(2, 32)) + " / +" + Math.round(plan.placement(3, 32)) + " ptn — 1e / 2e / 3e eindplaats";
         } catch (Throwable t) {
             return "Punten voor je eindplaats";
         }
     }
 
-    /** Intro line for the team placement bonus (only for games that award it). */
+    /** Intro line for the places of the teams, from points.yml. */
     protected final String teamPlacementLine() {
         try {
-            var pm = kmcCore.getPointsManager();
-            return "+" + pm.getTeamPlacementBase(1) + " / +" + pm.getTeamPlacementBase(2) + " / +"
-                    + pm.getTeamPlacementBase(3) + " ptn — team-bonus voor de 1e / 2e / 3e plek";
+            var plan = kmcCore.getPointsManager().plan();
+            boolean team = nl.kmc.core.points.PointActions.isTeamGame(gameId());
+            return "+" + (team ? plan.teamGame(1) : plan.teamBonus(1)) + " / +" + (team ? plan.teamGame(2) : plan.teamBonus(2)) + " / +" + (team ? plan.teamGame(3) : plan.teamBonus(3))
+                    + " ptn — voor het 1e / 2e / 3e team";
         } catch (Throwable t) {
-            return "Team-bonus voor de beste teams";
+            return "Punten voor de beste teams";
         }
+    }
+
+    /** Intro line for one action, from points.yml. */
+    protected final String actionLine(String key) {
+        try {
+            return "+" + kmcCore.getPointsManager().worth(gameId(), key) + " ptn — " + kmcCore.getLanguageManager().tr((java.util.UUID) null, "act." + gameId() + "." + key);
+        } catch (Throwable t) { return ""; }
     }
 
     /**

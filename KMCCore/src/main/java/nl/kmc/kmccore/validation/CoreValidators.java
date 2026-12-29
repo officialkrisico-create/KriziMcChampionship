@@ -128,8 +128,7 @@ public final class CoreValidators {
             if (rounds > 0) r.ok("Rondes", rounds + " rondes");
             else r.error("Rondes", "tournament.total-rounds niet ingesteld", "config.yml");
 
-            if (cfg.isConfigurationSection("tournament.multipliers")) r.ok("Multipliers", "Geconfigureerd");
-            else r.warn("Multipliers", "Geen round-multipliers", "config.yml: tournament.multipliers");
+            r.ok("Multipliers", "×" + plugin.getPointsManager().getMultiplierForRound(1) + " tot ×" + plugin.getPointsManager().getMultiplierForRound(plugin.getTournamentManager().getTotalRounds()));
 
             r.ok("Stemmen", cfg.getBoolean("games.voting-enabled", true) ? "AAN" : "UIT");
 

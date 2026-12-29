@@ -89,7 +89,7 @@ public final class HostValues {
             }
         }
         m.putAll(content.editionValues());
-        awardValues(m);
+        awardValues(plugin, m);
         return m;
     }
 
@@ -122,19 +122,21 @@ public final class HostValues {
         return m;
     }
 
-    private static void awardValues(Map<String, String> m) {
+    private static void awardValues(KMCCore plugin, Map<String, String> m) {
         List<AwardsEngine.Award> awards;
         try { awards = EventEndSequence.lastAwards(); }
         catch (Throwable t) { return; }
         for (var a : awards) {
-            if (a.name() == null || a.name().isBlank()) continue;
+            var team = a.teamAward() && a.teamId() != null ? plugin.getTeamManager().getTeam(a.teamId()) : null;
+            String who = team != null ? colored(team) : a.name();
+            if (who == null || who.isBlank()) continue;
             switch (a.id()) {
-                case "mvp" -> m.put("award_mvp", a.name());
-                case "killer" -> m.put("award_killer", a.name());
-                case "winner" -> m.put("award_winner", a.name());
-                case "teammate" -> m.put("award_teammate", a.name());
-                case "team_comeback" -> m.put("award_comeback", a.name());
-                case "team_wins" -> m.put("award_team_wins", a.name());
+                case "mvp" -> m.put("award_mvp", who);
+                case "killer" -> m.put("award_killer", who);
+                case "winner" -> m.put("award_winner", who);
+                case "teammate" -> m.put("award_teammate", who);
+                case "team_comeback" -> m.put("award_comeback", who);
+                case "team_wins" -> m.put("award_team_wins", who);
                 default -> { }
             }
         }

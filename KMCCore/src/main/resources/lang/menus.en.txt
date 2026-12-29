@@ -354,7 +354,6 @@ Flyover — {0} => Flyover — {0}
 &7MVP's: &e{0} => &7MVPs: &e{0}
 
 # OpeningCeremonyGui
-&5&lOpeningsceremonie — vuurwerk => &5&lOpening ceremony — fireworks
 &6&lVuurwerk per moment => &6&lFireworks per moment
 &7Kies een moment om het vuurwerk in te stellen. => &7Choose a moment to set up its fireworks.
 &7Zonder spots schiet het boven de spelers af. => &7Without spots they go off above the players.
@@ -392,7 +391,6 @@ boven spelers => above the players
 &7Vonkenspoor achter elke raket. => &7A trail of sparks behind every rocket.
 &a&lTest nu => &a&lTest now
 &7Schiet dit vuurwerk meteen af. => &7Fires these fireworks right away.
-§6§lOpeningsceremonie — vuurwerk => §6§lOpening ceremony — fireworks
   {0} §e{1} §7({2}) §8— spots: §f{3} §8vorm: §f{4} §8kleur: §f{5} §8salvo's: §f{6} =>   {0} §e{1} §7({2}) §8— spots: §f{3} §8shape: §f{4} §8colour: §f{5} §8volleys: §f{6}
 
 # PresetPickerGui
@@ -862,7 +860,8 @@ Bij het kampioensteam, in hun kleur => For the champions, in their colour
 &6[KMC] &cGame &e{0} &cis overgeslagen door een admin! => &6[KMC] &cGame &e{0} &cwas skipped by an admin!
 {0} &r&eneemt de leiding over! => {0} &r&etakes the lead!
 &6&l   KMC #{0} AFGELOPEN! => &6&l   KMC #{0} IS OVER!
-&eWinnaar: {0} => &eWinner: {0}
+&eWie heeft er gewonnen? De uitslag komt eraan... => &eWho has won? The result is coming...
+&eDe uitslag komt eraan... => &eThe result is coming...
 &6&l═══ Top spelers ═══ => &6&l═══ Top players ═══
 {0} &f{1} &8- &e{2} punten => {0} &f{1} &8- &e{2} points
 §c§l🥉 DERDE PLAATS => §c§l🥉 THIRD PLACE
@@ -963,3 +962,38 @@ Gekozen door de spelers als favoriet van het toernooi => Chosen by the players a
 Vind alle verborgen NPC's in de lobby => Find all hidden NPCs in the lobby
 &6&lBedankt voor het spelen! => &6&lThank you for playing!
 &7Tot het volgende KMC-event! => &7See you at the next KMC event!
+
+# The closing ceremony
+  §7{0}e  {1} §8- §e{2} punten =>   §7#{0}  {1} §8- §e{2} points
+&6&lDE EINDSTAND => &6&lTHE FINAL STANDINGS
+&7Wie blijft er over? => &7Who will be left?
+&eNog drie teams over => &eThree teams left
+&eWie staat waar? => &eWho is where?
+&e&lNOG ÉÉN KEER => &e&lONE LAST TIME
+&7Kijk naar de lucht => &7Look at the sky
+&fvliegt naar huis => &fare flying home
+&eBedankt voor het spelen. Tot de volgende! => &eThank you for playing. See you next time!
+&5&lCeremonie — vuurwerk => &5&lCeremony — fireworks
+§6§lCeremonie — vuurwerk => §6§lCeremony — fireworks
+&e&lNaar de opening => &e&lTo the opening
+&e&lNaar de sluiting => &e&lTo the closing
+&7De shows van het begin van het toernooi. => &7The shows at the start of the tournament.
+&7De shows van het podium, de MVP en het slot. => &7The shows of the podium, the MVP and the end.
+Sluiting => Closing
+Begin van de sluitingsceremonie => Start of the closing ceremony
+Derde plaats => Third place
+Bij het derde team, in hun kleur => For the third team, in their colour
+Tweede plaats => Second place
+Bij het tweede team, in hun kleur => For the second team, in their colour
+Bij de MVP van het toernooi => For the MVP of the tournament
+Slotvuurwerk => Last fireworks
+Als het vliegtuig weg is, helemaal aan het eind => When the plane is gone, at the very end
+Plus de waarde van de spullen, snelheid en bestellingen op rij => Plus the value of the items, speed and orders in a row
++{0} / +{1} / +{2} ptn — voor het {3}e / {4}e / {5}e team => +{0} / +{1} / +{2} pts — for team {3} / {4} / {5}
+Punten voor je eindplaats => Points for your final place
+Punten voor de beste teams => Points for the best teams
+Race naar de overkant van vijf maps, elk met een eigen uitrusting. => Race to the other side of five maps, each with its own gear.
+Sla op elke map zo snel mogelijk een kip. => Hit a chicken on every map as fast as you can.
+Drie rondes over een circuit vol pads, vleugels en water: wie is er het eerst? => Three laps over a circuit full of pads, wings and water: who is first?
+Een draaiende arena waarin een rad steeds de spelregels verandert. => A turning arena where a wheel keeps changing the rules.
+Val niet van de carrousel, welke regel er ook geldt. => Do not fall off the carousel, whatever the rule is.

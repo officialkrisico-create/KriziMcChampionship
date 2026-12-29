@@ -60,8 +60,6 @@ public final class HitwConfig {
     public double offPlatformSeconds, offPlatformMargin;
 
     // points
-    public final Map<Integer, Integer> roundPlacementPoints = new HashMap<>();
-    public int roundPlacementDefault;
     public int wallsMilestone;
 
     public final WallTypes wallTypes = new WallTypes();
@@ -130,27 +128,12 @@ public final class HitwConfig {
         offPlatformSeconds = cfg.getDouble("collision.off-platform-seconds", 1.0);
         offPlatformMargin  = cfg.getDouble("collision.off-platform-margin", 0.7);
 
-        roundPlacementPoints.clear();
-        ConfigurationSection pts = cfg.getConfigurationSection("points.round-placement");
-        roundPlacementDefault = 0;
-        if (pts != null) {
-            for (String key : pts.getKeys(false)) {
-                if (key.equalsIgnoreCase("default")) { roundPlacementDefault = pts.getInt(key); continue; }
-                try { roundPlacementPoints.put(Integer.parseInt(key), pts.getInt(key)); }
-                catch (NumberFormatException ignored) { /* not a placement key */ }
-            }
-        }
-        wallsMilestone = Math.max(1, cfg.getInt("points.walls-milestone", 25));
+        wallsMilestone = Math.max(1, cfg.getInt("scoring.milestone-walls", 25));
 
         loadWallTypes(cfg.getConfigurationSection("wall-types"));
         loadSpeedCurve(cfg.getMapList("speed-curve"));
         loadPatterns(cfg.getConfigurationSection("patterns"));
         loadEvents(cfg);
-    }
-
-    /** Round points for a placement (1 = best). */
-    public int pointsForPlacement(int placement) {
-        return roundPlacementPoints.getOrDefault(placement, roundPlacementDefault);
     }
 
     // ── Sections ──────────────────────────────────────────────────────────────

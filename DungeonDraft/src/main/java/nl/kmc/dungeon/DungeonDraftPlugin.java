@@ -39,10 +39,7 @@ public final class DungeonDraftPlugin extends AbstractGamePlugin {
     @Override
     protected List<String> scoringLines() {
         return List.of(
-                "Beloning per voltooide kamer (gekozen route, zie het draft-menu)",
-                "Bonus voor snelle kamers, de eindbaas en een volledig voltooide run",
-                "Meer teamgezondheid over aan het eind geeft extra punten",
-                placementLine() + " (teamplaats volgens KMC)");
+                actionLine("room"), actionLine("heavy"), actionLine("boss"), actionLine("route"), actionLine("chest"), teamPlacementLine());
     }
 
     @Override
@@ -107,14 +104,14 @@ public final class DungeonDraftPlugin extends AbstractGamePlugin {
                 for (var r : rooms) {
                     if (!r.id().equalsIgnoreCase(a[2])) continue;
                     s.sendMessage("§e" + r.name() + " §7(" + r.id() + ") §8— §f" + r.type() + " §7moeilijkheid §f" + r.difficulty()
-                            + " §7beloning §f" + r.reward() + " §7tijdslimiet §f" + r.timeLimitSeconds() + "s");
+                            + " §7munten §f" + r.purse() + " §7tijdslimiet §f" + r.timeLimitSeconds() + "s");
                     return;
                 }
                 err(s, "Onbekende kamer " + a[2]);
                 return;
             }
             for (var r : rooms)
-                s.sendMessage("§7- §f" + r.id() + " §8| §e" + r.type() + " §8| §7★" + r.difficulty() + " §8| §7" + r.reward() + " ptn");
+                s.sendMessage("§7- §f" + r.id() + " §8| §e" + r.type() + " §8| §7★" + r.difficulty() + " §8| §7" + r.purse() + " munten");
             if (rooms.isEmpty()) s.sendMessage("§7Geen kamers.");
         }
 

@@ -81,14 +81,6 @@ class RaceLogicTest {
     }
 
     @Test
-    void placementPointsDropTenPerPlaceToZero() {
-        assertEquals(320, RaceLogic.placementPoints(1, 320, 10));
-        assertEquals(310, RaceLogic.placementPoints(2, 320, 10));
-        assertEquals(300, RaceLogic.placementPoints(3, 320, 10));
-        assertEquals(0, RaceLogic.placementPoints(40, 320, 10));
-    }
-
-    @Test
     void clockFormatsMinutesSecondsAndTenths() {
         assertEquals("1:05.5", RaceLogic.clock(65 * 20 + 11));
         assertEquals("0:00.0", RaceLogic.clock(-4));

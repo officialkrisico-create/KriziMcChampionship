@@ -35,7 +35,7 @@ class ArenaCoreTest {
 
     private static final Map<String, String> GAMES = new LinkedHashMap<>(Map.of(
             "knockout_kings", "Knockout Kings", "team_skywars", "Team SkyWars", "spleef_teams", "Spleef Teams",
-            "skybound_sprint", "Skybound Sprint", "speed_build", "Speed Build", "tgttos", "TGTTOS"));
+            "skybound_sprint", "Skybound Sprint", "sprint_relay", "Sprint Relay", "tgttos", "TGTTOS"));
 
     @Test
     void gamesAreFoundByIdInitialsAndPrefix() {
@@ -48,10 +48,10 @@ class ArenaCoreTest {
 
     @Test
     void anAmbiguousNameIsNeverPickedRandomly() {
-        var m = ArenaNames.resolveGame("sp", GAMES);       // spleef, speed build (and skybound sprint? no: "sp" prefix)
+        var m = ArenaNames.resolveGame("sp", GAMES);       // spleef, sprint relay (and skybound sprint? no: "sp" prefix)
         assertFalse(m.found());
         assertTrue(m.ambiguous());
-        assertTrue(m.candidates().containsAll(List.of("spleef_teams", "speed_build")));
+        assertTrue(m.candidates().containsAll(List.of("spleef_teams", "sprint_relay")));
         assertFalse(ArenaNames.resolveGame("nope", GAMES).found());
     }
 

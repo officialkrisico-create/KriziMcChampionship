@@ -65,6 +65,7 @@ public final class LanguageManager {
             }
         }
         Texts.load(plugin);
+        for (var a : nl.kmc.core.points.PointActions.all()) Texts.action(lookup("nl", "act." + a.id()), lookup("en", "act." + a.id()));
         plugin.getLogger().info("Languages loaded: " + bundles.keySet());
     }
 

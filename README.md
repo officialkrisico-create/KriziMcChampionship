@@ -1,7 +1,7 @@
 # KMC Tournament — Wiki & Setup Guide
 
 A multi-game tournament system for Paper 26.3 / Java 25. One core plugin
-manages teams, points, and tournament flow; 20 mini-game plugins plug in
+manages teams, points, and tournament flow; 18 mini-game plugins plug in
 as the rotation, and the Pyro Engine draws the fireworks.
 
 KMC is played in Dutch and in English: everybody chooses a language on the first join and can change it with `/kmclanguage`.
@@ -33,7 +33,6 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
   - [Adventure Escape](#adventure-escape)
   - [Bingo](#bingo)
   - [Block Party](#block-party)
-  - [Speed Build](#speed-build)
 - [Scoring reference](#scoring-reference)
 - [Admin commands cheat sheet](#admin-commands-cheat-sheet)
 - [QuakeCraft arsenal & gadgets](#quakecraft-arsenal--gadgets)
@@ -67,7 +66,7 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 - **Per-game start presentation** — teleport+freeze, intro title, an arena
   camera flyover (auto-generated if none is recorded), tutorial tips, then a
   countdown — see [Special moments](#special-moments)
-- **Golden Hour** — one random, unannounced round per tournament doubles every point award
+- **Golden Hour** — one random, unannounced round per tournament raises the multiplier by 0.5 (never above ×3)
 - **Comeback bonus** — the last-place team gets a scoring boost once a real gap has formed
 - **Fan Favorite vote** — players vote for their favourite moment after the tournament ends
 - **Easter egg NPCs** — hidden lobby NPCs with their own line; find them all for an achievement
@@ -79,7 +78,7 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 - **Server health monitor** — TPS, RAM, online count — `/kmchealth`
 - **Discord integration** — automatic webhook posts for game results and achievements
 
-### The 20 mini-games
+### The 18 mini-games
 
 | Game | Style | Players |
 |---|---|---|
@@ -89,20 +88,18 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 | **TGTTOS** | Race to the other side, multi-round | Teams |
 | **TNT Tag** | Hot-potato with TNT | Solo |
 | **Skybound Sprint** | Floating multilevel parkour time trial (checkpoints, shortcuts, launch pads) | Solo with team scoring |
-| **Adventure Escape** | Puzzle escape room with effect blocks | Teams |
-| **Bomberman** | Bombs, crates and powerups on a grid, last team standing wins | Teams |
+| **Adventure Escape** | Three-lap circuit: launch pads, elytra, trident canal | Teams |
 | **Bingo** | Collect items to complete a bingo card | Teams |
 | **Block Party** | Colour-elimination, last standing | Solo with team scoring |
-| **Speed Build** | Solo schematic-accuracy build challenge | Solo |
 | **Hole in the Wall** | Dodge giant walls sweeping over a round platform, multi-round | Solo with team scoring |
 | **Formula MC** | Boat racing over a hand-built ice circuit — laps, checkpoints, no collisions | Solo with team scoring |
 | **Knockout Kings** | Knock everybody off the platform | Solo with team scoring |
 | **Crafting Countdown** | Gather, craft and deliver orders against the clock | Teams |
-| **Zone Zero** | Capture and hold zones | Teams |
 | **Laser Logic** | Mirror and laser puzzles | Teams |
 | **Blockball** | Football with a block ball | Teams |
 | **Dungeon Draft** | Clear a dungeon you draft room by room | Teams |
 | **Pyro Panic** | Dodge fireworks that hit a shrinking roof; the colour tells the pattern | Solo with team scoring |
+| **Chaos Carousel** | A turning arena where a wheel keeps changing the rules of the game | Solo with team scoring |
 
 ---
 
@@ -153,7 +150,7 @@ SkyWars/target/SkyWars-*.jar
 bingo/target/bingo-*.jar
 kmc-game-api/target/kmc-game-api-*.jar
 PyroEngine/target/PyroEngine-*.jar
-... (all 20 game JARs)
+... (all 18 game JARs)
 ```
 
 ### 2. Plugin load order
@@ -166,7 +163,7 @@ The order is:
 | 1 | `KMCCore` | Teams, points, lobby, commands, database, statistics and achievements |
 | 2 | `kmc-game-api` | Base game manager and plugin template, `/kmctest`, `/kmcbot` |
 | 3 | `PyroEngine` | Fireworks library, `/pyro`, test arena and shows (optional: Pyro Panic also runs without it) |
-| 4+ | All 20 game plugins | Any order |
+| 4+ | All 18 game plugins | Any order |
 
 `kmc-core` and `kmc-stats` are libraries inside the KMCCore jar, **not** plugins. Coming from an earlier build? Remove the jars
 of `kmc-core`, `kmc-stats` and `kmc-tournament-engine` from `plugins/`; KMCCore reports it in the console and in `/kmcvalidate`
@@ -279,21 +276,8 @@ To skip a game during testing:
 
 ### Round multipliers
 
-The tournament runs 8 rounds. Placement points (not kills) are multiplied
-by the current round multiplier — so later rounds are far more decisive:
-
-| Round | Multiplier |
-|---|---|
-| 1 | ×1.0 |
-| 2 | ×1.5 |
-| 3 | ×2.0 |
-| 4 | ×2.5 |
-| 5 | ×3.0 |
-| 6 | ×3.5 |
-| 7 | ×4.0 |
-| 8 | ×5.0 |
-
-Kill points are always flat (no multiplier) — aggression is always valuable.
+Everything a game pays is multiplied by the multiplier of its round. It rises in even steps from ×1 to ×2.5 and the last
+game is always ×3, whatever the number of games. With 8 games: ×1, ×1.25, ×1.5, ×1.75, ×2, ×2.25, ×2.5, ×3.
 
 ### Game flow per round
 
@@ -322,8 +306,8 @@ If you want to pick games manually instead of voting:
 Available game IDs: `team_skywars`, `quake_craft`, `spleef_teams`,
 `tgttos`, `tnt_tag`, `skybound_sprint`,
 `adventure_escape`, `bingo_teams`, `block_party`,
-`speed_build`, `hole_in_the_wall`, `formula_mc`, `knockout_kings`, `crafting_countdown`, `zone_zero`,
-`laser_logic`, `blockball`, `dungeon_draft`, `bomberman`
+`hole_in_the_wall`, `formula_mc`, `knockout_kings`, `crafting_countdown`,
+`laser_logic`, `blockball`, `dungeon_draft`, `chaos_carousel`
 
 (These are the exact keys from `games.list` in `plugins/KMCCore/config.yml` —
 the source of truth for what `/kmcauto` and `/kmcgame set` actually accept.)
@@ -379,8 +363,7 @@ Between every game, all players return to the central **Lobby**. The lobby
 is a protected zone — no PvP, no block breaking.
 
 Before each game there is a **ready-up** phase, then players are teleported
-to the arena. Several games (Block Party, Skybound Sprint,
-Speed Build — more being added over time) run a full
+to the arena. Several games (such as Block Party and Skybound Sprint) run a full
 start presentation at this point instead of a bare countdown — see
 [Special moments](#special-moments). The rest still use a plain countdown.
 Players are frozen in place until their game's countdown/presentation ends,
@@ -403,8 +386,8 @@ base points/placement scoring:
 
 | Moment | What happens | Config |
 |---|---|---|
-| **Golden Hour** | One random round per tournament (picked fresh each `/kmctournament start`, never announced in advance) doubles every point award that round — including kills, which are normally flat. Revealed right before that round's game actually launches. | `plugins/KMCCore/config.yml` → `golden-hour` |
-| **Comeback bonus** | Once the leading team is at least `min-gap` points ahead, the last-place team gets a `×1.25` boost on every point award — keeps a lopsided tournament interesting. | `plugins/KMCCore/config.yml` → `comeback-bonus` |
+| **Golden Hour** | One random round per tournament (picked fresh each `/kmctournament start`, never announced in advance) adds 0.5 to the multiplier, never above ×3. Revealed right before that round's game actually launches. | `plugins/KMCCore/config.yml` → `golden-hour` |
+| **Comeback bonus** | Once the leading team is at least `min-gap` points ahead, the last-place team gets 10% extra — keeps a lopsided tournament interesting. | `plugins/KMCCore/points.yml` → `comeback` |
 | **Fan Favorite vote** | After the tournament ends, players vote for their favourite moment of the event. | `FanFavoriteManager` (KMCCore) |
 | **MVP crown** | A rotating gold particle crown follows the current points leader during a live game. | automatic, every game (`BaseGameManager`) |
 | **Easter egg NPCs** | Hidden lobby NPCs (`/kmclobbynpc spawn easter_egg`), each with its own fixed line. Find every spawned one for the "Easter Egg Hunter" achievement — tracked per player, persists across restarts. | `plugins/KMCCore/config.yml` → `easter-egg-npc` |
@@ -463,40 +446,23 @@ tournament starts.
 
 ## Points & scoring
 
-All point values are configured in `plugins/KMCCore/points.yml`. You can
-change any value there and run `/kmcgame reload` to apply mid-test.
+Every game is worth the same: about 8,000 points with 32 players (before the multiplier).
 
-### Base values (before round multiplier)
-
-| Action | Points |
-|---|---|
-| Kill a player | 50 |
-| 1st place finish | 500 |
-| 2nd place finish | 400 |
-| 3rd place finish | 325 |
-| 4th place finish | 275 |
-| 5th place finish | 225 |
-| Lower placements | decreasing curve down to 10 |
-| Team 1st place | 1 000 |
-| Team 2nd place | 600 |
-| Team 3rd place | 300 |
-| Team 4th place | 100 |
-| Double kill bonus | +25 |
-| Triple kill bonus | +75 |
-| Mega kill (5+) bonus | +150 |
-
-Placement points **are** multiplied by the round multiplier.
-Kill points are **not** — they are always flat. Points an admin gives by hand (`/kmcpoints`) are never multiplied either.
-
-All points go through one place in the core. A placement is paid once per player per game round and a kill once per victim, also when
-a game reports it twice.
-
-### Game-specific bonuses
-
-| Game | Action | Points |
+| Part | 32 players | For |
 |---|---|---|
-| Bingo | Complete a square | 25 |
-| Bingo | Complete a line | 100 per team member |
+| Placement | 4768 | 350 / 310 / 280 / 244, then down in even steps to 20 for the last player |
+| Actions | 2000 | What you do during the game: a wall survived, a kill, a checkpoint, a goal ... |
+| Team | 1200 | 270 / 230 / 190 / 160 / 130 / 100 / 70 / 50 |
+
+In a team game (Blockball, Laser Logic, Dungeon Draft, Crafting Countdown, Bingo) one team amount, 1140 for the first down to 420 for
+the eighth, replaces placement and team bonus; the players of the team share it.
+
+Actions are collected during the game and paid when it ends. The pot is fixed (62.5 per player), so if everybody together does more or
+less than expected the actions are scaled to it. One player gets at most 200 points from actions, a team in a team game at most 500.
+Points an admin gives by hand (`/kmcpoints`) are never multiplied.
+
+All amounts, for every action of every game, are in `plugins/KMCCore/points.yml`; `docs/PUNTEN-VOORSTEL.md` lists them (in Dutch) and
+`docs/PUNTEN.md` explains how to change them. A `points.yml` of the old system is kept as `points-old.yml`.
 
 ---
 
@@ -520,9 +486,7 @@ Every game supports:
 ### SkyWars
 
 Sky islands with chests. Last team alive wins. If a player hits someone
-within 10 seconds before a teammate finishes them off, that assist gets a
-share of the kill points (`assist-fraction`, default 20% — set to 0 to
-disable). SkyWars is currently the only game with assist points wired in.
+within 10 seconds before a teammate finishes them off, that counts as an assist.
 
 **Setup:**
 ```
@@ -584,7 +548,20 @@ Last alive on a snow floor. Break blocks under opponents.
 
 ### TGTTOS
 
-Race to the other side — multi-map sequence with start/finish lines.
+Race to the other side and punch a chicken: that is the finish. `/kmctest tgttos` builds six maps, each with its own way across:
+
+| Map | Kit |
+|---|---|
+| Zwevende akkers | `bridge`: wool to build with |
+| Stormkliffen | `wind`: wind charges |
+| Lavavlucht | `elytra`: wings and boost rings |
+| Bloesembrug | `push`: a push stick, swinging hammers |
+| IJsrivier | `boat`: a boat on ice |
+| Draaimolens | `none`: jumping between turning beams |
+
+Your own maps: `/tgttos editmap <id> kit <kit>` and `/tgttos editmap <id> obstacle ...`. When half of the players are there, the rest gets
+60 seconds (`finish-countdown-seconds`). `finish-chickens: false` brings back finishing by crossing the line.
+
 Occasionally a map rolls "🌫 Fog of War" (blurs everyone's vision for the
 whole map, `fog-of-war-chance`). Whoever is actually in last place gets a
 rubber-banding speed boost that follows the real last-place racer live
@@ -632,15 +609,14 @@ The former Parkour Warrior (same module, new game id `skybound_sprint`): a time 
 parkour course. Everybody runs the same mandatory checkpoints **in order** (no skipping, no finishing without all of them);
 the route is yours to choose: a safe long way, a hard short `shortcut` zone, `bonus` zones, launch pads over big gaps.
 A fall into the void sends you back to your last checkpoint with a time penalty; the feather (hotbar slot 9) takes you back
-yourself. The fastest final time wins: 320 points for first place, 10 less per place (finishers only), plus small extras
-for checkpoints, shortcuts and bonuses. Progress and ranking are plain Java (`RaceLogic` in kmc-game-api, unit-tested).
+yourself. The fastest final time wins; checkpoints, shortcuts and bonuses give extra points. Progress and ranking are plain Java (`RaceLogic` in kmc-game-api, unit-tested).
 
 ```
 /sprint world
 /sprint spawn add                              ← start positions
 /sprint pos1 + pos2, /sprint checkpoint add    ← mandatory checkpoints 1, 2, 3 ... (your spot = its respawn)
 /sprint pos1 + pos2, /sprint finish
-/sprint pos1 + pos2, /sprint shortcut add <id> [points]   /sprint bonus add <id> [points]
+/sprint pos1 + pos2, /sprint shortcut add <id>   /sprint bonus add <id>
 /sprint pad add [h] [v] [cooldown-ticks]       ← stand on a block, look where it must send you
 /sprint voidy [y]    /sprint info    /sprint validate    /sprint start [dry]
 ```
@@ -651,7 +627,9 @@ Test course: `/kmctest skybound_sprint` (two routes, climb, launch pad, bridge w
 
 ### Adventure Escape
 
-Puzzle escape room with effect-block triggers.
+Three laps over a circuit with effect blocks (speed, launch, elytra, trident, dolphin), checkpoints in order and a glowing gate that shows every racer the next one.
+
+`/kmctest adventure_escape` builds a complete circuit (the id kept its old name, so saved settings stay valid).
 
 **Setup:**
 ```
@@ -666,7 +644,7 @@ Puzzle escape room with effect-block triggers.
 /adventure listcheckpoints
 ```
 
-Fastest escape earns a bonus. Out-of-bounds zones respawn players to
+Out-of-bounds zones respawn players to
 their last checkpoint.
 
 **Run:** `/adventure start`
@@ -796,6 +774,21 @@ Look at a wall without playing: `/hitw testwall <type> [degrees]` (harmless demo
 
 ---
 
+### Chaos Carousel
+
+Everybody stands on a turning floor. A wheel above it keeps choosing new rules: first one at a time, then two, then three, and in the finale they change every few
+seconds while the outer rings fall away. There are 36 rules (low gravity, reversed controls, trapdoors, a black hole, "do not jump", a lying wheel...). Falling is the only way out;
+whoever is out votes for the next rule with the keys 1, 2 and 3.
+
+**Setup:** `/kmctest chaos_carousel` builds everything. By hand: `/chaos world`, stand in the middle and type `/chaos disc 16` (radius 12-24); keep 5 blocks around and 25 above free.
+**Try out:** `/chaos rules` lists the rules, `/chaos rule <name>` makes one come at the next turn of the wheel. Switch rules off with `rules-off` in `ChaosCarousel/config.yml`.
+
+- The floor is a picture of block displays on invisible barriers (`Stage`), both driven by `Disc`. Players are carried by a push that is added to their own walking (`Impulse`),
+  which uses a server packet: after a new Minecraft version, check that the console does not report "kent de duw van Chaos Carousel niet".
+- A new rule: add it to `Rule` with its locks (what it can not be combined with), make it happen in `RuleEngine`, and add its name to both language files.
+
+Points: turns of the wheel survived, pushing somebody off, still standing at the end, and placement.
+
 ### Pyro Panic
 
 A roof of tiles above the city. Marked tiles show where the shells will hit, the colour tells the pattern, and after every round the outer
@@ -846,34 +839,7 @@ Setup (stand where it should be, each step is one command):
 ```
 
 Scoring: placement points by finish order (unfinished racers rank by laps → checkpoints → distance),
-team placement by each team's best racer, +25 for the fastest lap. Tuning lives in `FormulaMC/config.yml`.
-
----
-
-### Speed Build
-
-Solo, fully objective schematic-accuracy challenge. Each player builds up
-to 10 schematics in sequence inside their own isolated region — no voting,
-no human judging, score is a block-by-block comparison against the
-schematic plus a time bonus for finishing under par. Requires WorldEdit or
-FastAsyncWorldEdit.
-
-**Setup:**
-```
-/speedbuild anchor                          ← stand at the min corner of player 0's build slot
-/speedbuild spawn                           ← stand where players spawn / return when idle
-/speedbuild gap 4                           ← blocks of empty space between player slots
-/speedbuild addbuild <id> <schematic.schem> [difficulty] [weight] [naam...]
-/speedbuild listbuilds                      ← verify (up to 10 builds)
-```
-
-Schematic files go in `plugins/KMCCore/schematics/` (shared WorldEdit
-integration). `difficulty` (1-10) and `weight` scale that build's score
-contribution; par time scales with difficulty too
-(`par-base-seconds` + `par-per-difficulty` × difficulty in
-`plugins/SpeedBuild/config.yml`).
-
-**Run:** `/speedbuild start`
+the team bonus, and extra points for the fastest lap. Tuning lives in `FormulaMC/config.yml`.
 
 ---
 
@@ -926,54 +892,7 @@ has to be set up again, and nothing in a game's config is ever changed by the mi
 
 ## Scoring reference
 
-Quick reference for all point values. All values are before the round
-multiplier (which applies to placement points only).
-
-### Global (all games)
-
-| Action | Points |
-|---|---|
-| Kill | 50 |
-| Double kill bonus | +25 |
-| Triple kill bonus | +75 |
-| Mega kill (5+) bonus | +150 |
-| 1st place | 500 |
-| 2nd place | 400 |
-| 3rd place | 325 |
-| 4th place | 275 |
-| 5th place | 225 |
-| 6th–31st | decreasing curve |
-| 32nd+ | 10 |
-| Team 1st | 1 000 |
-| Team 2nd | 600 |
-| Team 3rd | 300 |
-| Team 4th | 100 |
-
-### Bingo
-
-| Action | Points |
-|---|---|
-| Complete a square | 25 |
-| Complete a line | 100 per team member |
-
-### Block Party
-
-Uses its own placement curve instead of the global one above (base score
-minus a per-place step, floored at a minimum):
-
-| Action | Points |
-|---|---|
-| Placement | `250 − (place × 10)`, minimum 25 |
-| Last-team-standing bonus | +150 (team) |
-
-### Speed Build
-
-Fully objective per-build score, no fixed point table — see
-`plugins/SpeedBuild/config.yml`: `accuracy% × 100` minus 2 per
-missing/incorrect block, plus up to 120 bonus for finishing under par time.
-
-All values are configurable in `plugins/KMCCore/points.yml` and each
-game's own `config.yml`.
+See [Points & scoring](#points--scoring); every amount is in `plugins/KMCCore/points.yml`.
 
 ---
 
@@ -1102,8 +1021,8 @@ Every command with its usage and permission is in [docs/COMMANDOS.md](docs/COMMA
 
 ### Per-game shortcuts
 
-Every game supports `start | stop | status | reload`, **except Block Party
-and Speed Build**, which don't have a `reload` subcommand yet (change their
+Every game supports `start | stop | status | reload`, **except Block
+Party**, which doesn't have a `reload` subcommand yet (change its
 `config.yml` and restart the plugin/server to apply edits):
 
 ```
@@ -1116,7 +1035,6 @@ and Speed Build**, which don't have a `reload` subcommand yet (change their
 /adventure      start | stop | status | reload
 /bingo          start | stop | status | reload
 /blockparty     start | stop | status              (no reload)
-/speedbuild     start | stop | status              (no reload)
 ```
 
 `reload` re-reads the per-game `config.yml` without restarting the server.
@@ -1362,16 +1280,16 @@ in that game's config.
 
 **One book for every point.** Every award — from any game, the legacy API included — is booked by
 `PointsManager` in the points ledger (`ledger.csv`): who, which game, why (kill, placement, bonus, ...),
-base amount, round multiplier, comeback bonus. Games should call
-`api.points().givePoints(uuid, amount, Reason, gameId)` (or the legacy `KMCApi.givePoints(uuid, amount, Reason, gameId)`).
+base amount, round multiplier, comeback bonus. Games report what happens (`pay(player, "<action>", times)`); the core pays when the game ends.
 
 | What | Where |
 |---|---|
 | Per game: top players, points per team with the biggest reasons, and a private "your game" card | after every game (automatic) |
-| Awards ceremony (MVP, most kills, game wins, most consistent, clutch, racer, parkour, teammate, team prizes) | end of the tournament |
+| Awards ceremony (MVP, most kills, game wins, most consistent, most improved, all-rounder, survivor, clutch, racer, parkour, teammate, team prizes; at most `awards-ceremony.max-awards` on stage) | end of the tournament |
 | Credits | after the awards |
 | Crowd rating (5 clickable stars + `/kmcfeedback <1-5> [comment]`) | after the Fan Favorite vote |
 | Personal statsbook (clickable contents, game by game, reasons, team, standings, awards, records) | handed out at the end |
+| Statistics for Excel, one row per player per game and totals per player (see [docs/STATISTIEKEN.md](docs/STATISTIEKEN.md)) | `plugins/KMCCore/statistics/per-game.csv` and `players.csv` |
 | Edition archive | `plugins/KMCCore/history/edition-<n>.yml` |
 | Season / all-time ranking | `/kmcseason [season|all]` |
 | Track records + your personal bests (Track Mastery) | `/kmctrack` |
@@ -1404,7 +1322,7 @@ Formula MC, Adventure Escape, Skybound Sprint and TGTTOS report sector times.
 ## Games & lobby (wave 4)
 
 ### Formula MC: qualifying, boost pads, power-ups, weather
-- **Qualifying** (`qualifying.*`, `/fmc quali on|off`): everyone drives one timed lap, the fastest starts on pole (+10 points).
+- **Qualifying** (`qualifying.*`, `/fmc quali on|off`): everyone drives one timed lap, the fastest starts on pole (a small extra).
 - **Boost pads**: `/fmc pad add` (selected gate) or any block of `boost.pad-material`.
 - **Item boxes** (`/fmc box add`): TURBO, SHIELD, BLIND (ink bomb), STUN (ice cannon), TRAP (a slick behind you) — right-click to
   use, rubber-banded odds. Whoever was hit cannot be hit again for `powerups.safe-seconds`.
@@ -1451,7 +1369,6 @@ Common to all of them:
 |---|---|---|---|
 | Knockout Kings | `knockout_kings` | `/knockout` | `pos1`+`pos2` then `platform`, `respawn add`, `killy` |
 | Crafting Countdown | `crafting_countdown` | `/craftcountdown` | `station add` (the delivery block you look at, one per team), `pile add <type>` (the block you look at); pile types, recipes (item-pool), orders and points in config |
-| Zone Zero | `zone_zero` | `/zonezero` | `pos1`+`pos2` then `zone add <id>` (2 or more zones spread over the map; all are open all game) |
 | Laser Logic | `laser_logic` | `/laser` (`/ll`) | `board add` (the lowest-x/z corner of a team's puzzle board, one per team); puzzles in config (`puzzle list`/`show`) |
 | Blockball | `blockball` | `/blockball` (`/bb`) | per field: `pos1`+`pos2` then `field add <id>`, `goal <id> a|b` (pos1+pos2 each), `ball <id>`, `fspawn <id> a|b`; `spawn add` = waiting spot |
 | Dungeon Draft | `dungeon_draft` | `/dungeon` (`/dd`) | `lane add` (origin block of a team's lane, one per team); rooms (`rooms:`), health, shop and points in config |
@@ -1540,7 +1457,7 @@ the places, champions and awards all use the same podium and camera. Without a p
 
 ## Opening ceremony
 
-`/kmcauto start` (menu) or `/kmcauto start force` (console) plays, about ten minutes with 20 games:
+`/kmcauto start` (menu) or `/kmcauto start force` (console) plays, about ten minutes with 18 games:
 
 1. **The lore** — the host tells how everybody crashed on the island, with camera work. There is one rescue plane, and only one team gets its seats.
 2. **Team showcase** — every team on the stage, with its colour, members and a shell in the team colour.
@@ -1566,10 +1483,39 @@ tournament with `/kmchost opening|rules|overview|teams|lineup|start`.
 | `team-showcase` | `kmc-teams` |
 | `game-lineup` | `kmc-games` |
 | `official-start` | `kmc-start`: keep the big shells going off around 10 s, because the countdown is always ten seconds |
-| `winner` | `kmc-winnaar`, in the colour of the champions |
 | `how-it-works`, `tournament-overview`, `game-card` | `kmc-kaart`, off by default |
 
 A show with `colors: teams` uses the colours of the teams that take part.
+
+---
+
+## Closing ceremony
+
+Starts by itself after the last game:
+
+1. **Night falls** — only for the players; the time of the world does not change. The host looks back on the tournament.
+2. **The score towers** — a tower of light per team climbs behind the stage. From the last place up to the fourth they stop one by one and get their name; the first three stay a secret.
+3. **The podium** — third, second and the champions. Each has its own show in the team colour, and the tower of the champions shoots into the sky.
+4. **Awards**, the wooden spoon and the **credits**, with the camera gliding past the towers.
+5. **The farewell** — the rescue plane takes the champions home with their name on a banner, followed by the last fireworks.
+6. Fan Favorite, feedback, the book and the reset.
+
+| What | Where |
+|---|---|
+| Towers, night, plane or camera on/off | `closing-stage` in `plugins/KMCCore/config.yml` |
+| Which show plays when, on/off, test | `/kmcopeningsceremony`, button "To the closing" |
+| Try a part | `/kmchost towers`, `third`, `second`, `champion`, `awards` or `farewell` |
+| Skip the current part | `/kmcauto skip` |
+| Your own camera | record a route called `closing`, `credits` or `farewell` with `/kmccamera` |
+
+| Moment | Show |
+|---|---|
+| `closing` | `kmc-slot` |
+| `third`, `second`, `winner` | `kmc-derde`, `kmc-tweede`, `kmc-winnaar`, in the colour of the team |
+| `mvp` | `kmc-mvp` |
+| `farewell` | `kmc-finale` |
+
+Without the Pyro Engine everything works, only without fireworks. Without a podium the towers stand behind the host, or else at the lobby.
 
 ---
 
@@ -1609,7 +1555,7 @@ Every command with its usage, aliases and permission: [docs/COMMANDOS.md](docs/C
 
 **An effect or a show.** Step by step with examples in [docs/PYRO-ONTWIKKELEN.md](docs/PYRO-ONTWIKKELEN.md).
 
-**A game.** Copy a small module that already works; `Bomberman` and `PyroPanic` are the clearest ones.
+**A game.** Copy a small module that already works; `PyroPanic` and `KnockoutKings` are the clearest ones.
 
 1. Add the module to `<modules>` in the root `pom.xml` and give it its own `pom.xml` and `plugin.yml` (`depend: [KMCCore, kmc-game-api]`).
 2. The plugin class extends `AbstractGamePlugin`: id, name, objective and scoring lines. That registers the game for voting, the ceremony, the host and the menus.

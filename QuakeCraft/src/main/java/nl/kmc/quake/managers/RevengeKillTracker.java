@@ -9,22 +9,6 @@ import java.util.concurrent.ConcurrentHashMap;
  * "revenge kills" — when you kill the same player who killed you
  * within a configurable time window.
  *
- * <p>Usage in {@link GameManager#handleHit(org.bukkit.entity.Player, org.bukkit.entity.Player, String)}:
- * <pre>
- *   // Before recording the kill:
- *   boolean isRevenge = revengeTracker.checkRevenge(
- *       shooter.getUniqueId(), target.getUniqueId(), windowMs);
- *
- *   // After recording the kill:
- *   revengeTracker.recordKill(target.getUniqueId(), shooter.getUniqueId());
- *
- *   if (isRevenge) {
- *       int bonus = config.getInt("points.revenge-kill-bonus", 25);
- *       api.givePoints(shooter.getUniqueId(), bonus);
- *       broadcast("&dREVENGE! &7" + shooter.getName() + " &epakte wraak!");
- *   }
- * </pre>
- *
  * <p>Lightweight — just two map entries per kill, no listener required.
  * The cleanup happens automatically (entries are overwritten on each
  * new kill, and we check timestamps so stale entries are ignored).

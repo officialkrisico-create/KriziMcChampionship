@@ -175,18 +175,16 @@ public class SimulationEngine {
         }
         Collections.shuffle(playerOrder, rng);
 
+        // The real scoring path: a pot for this game with a made-up order and made-up actions, shared out like after a real game.
+        var pm = plugin.getPointsManager();
+        plugin.getPointsLedger().beginGame(gameId, plugin.getTournamentManager().getCurrentRound());
+        pm.openPot(gameId);
+        var actions = nl.kmc.core.points.PointActions.all().stream().filter(a -> a.game().equals(gameId)).toList();
         for (int i = 0; i < playerOrder.size(); i++) {
             UUID uuid = playerOrder.get(i);
             int placement = i + 1;
-
-            // Real scoring path — same points.yml placement curve + round
-            // multiplier a real game's awardPlayerPlacement() call applies.
-            plugin.getPointsManager().awardPlayerPlacement(uuid, placement);
-
-            int kills = rng.nextInt(4); // 0-3 simulated kills
-            for (int k = 0; k < kills; k++) {
-                plugin.getPointsManager().awardKill(uuid);
-            }
+            for (var a : actions) if (rng.nextInt(3) == 0) pm.action(gameId, uuid, a.key(), 1);
+            for (int k = rng.nextInt(4); k > 0; k--) pm.recordKill(uuid, null, gameId);
 
             PlayerData pd = plugin.getPlayerDataManager().get(uuid);
             if (pd != null) {

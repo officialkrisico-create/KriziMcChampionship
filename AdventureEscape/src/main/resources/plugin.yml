@@ -2,7 +2,7 @@ name: AdventureEscape
 version: '${project.version}'
 main: nl.kmc.adventure.AdventureEscapePlugin
 api-version: '1.21'
-description: Ace Race style minigame for KMC tournament
+description: Adventure Escape style minigame for KMC tournament
 authors: [ KMC ]
 
 depend:

@@ -60,20 +60,13 @@ shop:                        # uitgeven aan het draft-menu, verdiend met kisten 
   heal-amount: 30
   revive-cost: 60
 
-points:
-  fast-bonus-percent: 15     # klaar met >= helft van de tijd over
-  boss-bonus: 100
-  run-complete: 100          # alle kamers gehaald
-  health-bonus: 50           # maximaal, naar rato van de overgebleven teamgezondheid
-  death-penalty-percent: 10  # alleen in INDIVIDUAL-modus, per dood
-
 rooms:
   - id: armory
     name: "Wapenkamer"
     description: "Een paar zombies bewaken de oude wapens."
     type: COMBAT
     difficulty: 1
-    reward: 100
+    purse: 10
     time-limit-seconds: 90
     risk: "Laag"
     at: [14, 0, 0]
@@ -91,7 +84,7 @@ rooms:
     description: "Spring over de stenen; vallen kost teamgezondheid."
     type: PARKOUR
     difficulty: 1
-    reward: 100
+    purse: 10
     time-limit-seconds: 80
     risk: "Laag"
     at: [28, 0, 0]
@@ -108,7 +101,7 @@ rooms:
     description: "Kisten vol munten, maar sommige zijn bevallen."
     type: TREASURE
     difficulty: 1
-    reward: 80
+    purse: 8
     time-limit-seconds: 70
     risk: "Gemiddeld"
     at: [42, 0, 0]
@@ -124,7 +117,7 @@ rooms:
     description: "Druk beide schakelaars in terwijl de vloer toeslaat."
     type: TRAP
     difficulty: 2
-    reward: 150
+    purse: 15
     time-limit-seconds: 80
     risk: "Hoog"
     at: [56, 0, 0]
@@ -139,7 +132,7 @@ rooms:
     description: "Onthoud de volgorde van de lichtjes en druk ze na."
     type: PUZZLE
     difficulty: 2
-    reward: 150
+    purse: 15
     time-limit-seconds: 100
     risk: "Gemiddeld"
     at: [70, 0, 0]
@@ -153,7 +146,7 @@ rooms:
     description: "Skeletten schieten vanaf de zijkanten."
     type: COMBAT
     difficulty: 2
-    reward: 150
+    purse: 15
     time-limit-seconds: 100
     risk: "Gemiddeld"
     at: [84, 0, 0]
@@ -171,7 +164,7 @@ rooms:
     description: "Een golf na een golf van het ondode volk."
     type: COMBAT
     difficulty: 3
-    reward: 220
+    purse: 22
     time-limit-seconds: 120
     risk: "Hoog"
     at: [98, 0, 0]
@@ -190,7 +183,7 @@ rooms:
     description: "Smalle stenen boven de diepte, met een tijdslimiet."
     type: PARKOUR
     difficulty: 3
-    reward: 200
+    purse: 20
     time-limit-seconds: 60
     risk: "Hoog"
     at: [112, 0, 0]
@@ -207,7 +200,7 @@ rooms:
     description: "De eindbaas van de dungeon."
     type: BOSS
     difficulty: 3
-    reward: 300
+    purse: 30
     time-limit-seconds: 150
     risk: "Zeer hoog"
     at: [126, 0, 0]
@@ -229,7 +222,7 @@ rooms:
     description: "Spinnen en grotspinnen, overal."
     type: COMBAT
     difficulty: 2
-    reward: 160
+    purse: 16
     time-limit-seconds: 100
     risk: "Gemiddeld"
     at: [140, 0, 0]
@@ -247,7 +240,7 @@ rooms:
     description: "Springen over eilandjes boven de lava."
     type: PARKOUR
     difficulty: 2
-    reward: 170
+    purse: 17
     time-limit-seconds: 70
     risk: "Hoog"
     at: [154, 0, 0]
@@ -264,7 +257,7 @@ rooms:
     description: "Zes kisten, drie ervan zijn bevallen. Hoeveel durf je open te maken?"
     type: TREASURE
     difficulty: 2
-    reward: 140
+    purse: 14
     time-limit-seconds: 80
     risk: "Hoog"
     at: [168, 0, 0]
@@ -280,7 +273,7 @@ rooms:
     description: "Drie schakelaars, drie dodelijke vloeren."
     type: TRAP
     difficulty: 3
-    reward: 220
+    purse: 22
     time-limit-seconds: 90
     risk: "Zeer hoog"
     at: [182, 0, 0]
@@ -296,7 +289,7 @@ rooms:
     description: "Vijf lichten en een lange reeks om te onthouden."
     type: PUZZLE
     difficulty: 3
-    reward: 210
+    purse: 21
     time-limit-seconds: 110
     risk: "Hoog"
     at: [196, 0, 0]
@@ -310,7 +303,7 @@ rooms:
     description: "Husks, strays en een heks in de hoek."
     type: COMBAT
     difficulty: 3
-    reward: 240
+    purse: 24
     time-limit-seconds: 130
     risk: "Zeer hoog"
     at: [210, 0, 0]
@@ -329,7 +322,7 @@ rooms:
     description: "Een woeste Ravager, met plunderaars als hulp."
     type: BOSS
     difficulty: 3
-    reward: 320
+    purse: 32
     time-limit-seconds: 150
     risk: "Zeer hoog"
     at: [224, 0, 0]

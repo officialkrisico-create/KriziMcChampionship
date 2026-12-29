@@ -1,7 +1,6 @@
 package nl.kmc.bingo.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.bingo.BingoPlugin;
@@ -31,9 +30,6 @@ import java.util.*;
  */
 public final class BingoGameManagerV2 extends BaseGameManager {
 
-    @Override protected boolean autoTeamPlacement() { return false; }        // this game pays the team placement itself
-
-
     private final BingoPlugin plugin;
 
     private BingoCard                   currentCard;
@@ -41,6 +37,11 @@ public final class BingoGameManagerV2 extends BaseGameManager {
     private final Set<UUID>             participants = new HashSet<>();
     /** squareIndex → how many teams have completed it (for "1e/2e/3e" ordinals). */
     private final Map<Integer, Integer> squareCompletions = new HashMap<>();
+
+    /** How many squares each player got, and the teams that already got the bonus for taking part together. */
+    private final Map<UUID, Integer> squaresBy = new HashMap<>();
+    private final Set<String> together = new HashSet<>();
+    private boolean anyLine;
 
     private BukkitTask gameTimerTask;
     private BossBar    bossBar;
@@ -57,6 +58,9 @@ public final class BingoGameManagerV2 extends BaseGameManager {
         teamStates.clear();
         participants.clear();
         squareCompletions.clear();
+        squaresBy.clear();
+        together.clear();
+        anyLine = false;
 
         long seed = System.currentTimeMillis();
         currentCard = plugin.getCardGenerator().generate(seed);
@@ -184,15 +188,12 @@ public final class BingoGameManagerV2 extends BaseGameManager {
             return diff != 0 ? diff : Integer.compare(b.getCompletedSquareCount(), a.getCompletedSquareCount());
         });
 
-        for (int i = 0; i < ranked.size(); i++) {
-            api.points().awardTeamPlacement(ranked.get(i).getTeamId(), i + 1, registration.getId());
-        }
+        api.points().rankTeams(registration.getId(), ranked.stream().map(TeamCardState::getTeamId).toList());
 
         Map<String, Integer> teamRankMap = new HashMap<>();
         for (int i = 0; i < ranked.size(); i++) teamRankMap.put(ranked.get(i).getTeamId(), i + 1);
 
         List<UUID> finishOrder = new ArrayList<>();
-        int playerRank = 1;
         for (TeamCardState ts : ranked) {
             List<UUID> teamMembers = new ArrayList<>();
             for (UUID uuid : participants) {
@@ -203,11 +204,9 @@ public final class BingoGameManagerV2 extends BaseGameManager {
                 finishOrder.add(uuid);
                 Player p = Bukkit.getPlayer(uuid);
                 String name = p != null ? p.getName() : uuid.toString();
-                api.points().awardPlayerPlacement(uuid, playerRank, participants.size(), registration.getId());
                 api.games().recordGameParticipation(uuid, name, registration.getId(),
                         teamRankMap.getOrDefault(ts.getTeamId(), 99) == 1);
             }
-            playerRank += teamMembers.size();
         }
 
         String winnerDesc = ranked.isEmpty() ? "No winner"
@@ -285,22 +284,30 @@ public final class BingoGameManagerV2 extends BaseGameManager {
 
     // ── Public API ────────────────────────────────────────────────────────────
 
-    /** Called when a player completes an objective (collect item, craft, etc.). */
-    public void onObjectiveCompleted(Player player, int squareIndex, BingoObjective objective) {
-        if (!getState().isRunning()) return;
-        var kmcTeam = plugin.getKmcCore().getTeamManager().getTeamByPlayer(player.getUniqueId());
-        if (kmcTeam == null) return;
-        TeamCardState ts = teamStates.get(kmcTeam.getId());
-        if (ts == null || ts.isCompleted(squareIndex)) return;
-
-        int prevLines = ts.getCompletedLineCount();
-        ts.addProgress(squareIndex, objective.getTargetAmount());
-
-        int squarePts = plugin.getConfig().getInt("points.per-square", 25);
-        api.points().givePoints(player.getUniqueId(), squarePts, PointAward.Reason.OBJECTIVE, registration.getId());
+    /** A team just completed a square of its card; {@code player} brought in the last item. */
+    private void onSquare(Player player, nl.kmc.core.domain.KMCTeam kmcTeam, TeamCardState ts, int squareIndex, int prevLines) {
+        BingoObjective objective = currentCard.get(squareIndex);
+        UUID by = player.getUniqueId();
+        List<UUID> crew = kmcTeam.getMembers().stream().filter(u -> Bukkit.getPlayer(u) != null).toList();
+        String game = registration.getId();
 
         // Ordinal: how manieth team completed THIS item (1e/2e/3e ...).
         int ordinal = squareCompletions.merge(squareIndex, 1, Integer::sum);
+        List<String> earned = new ArrayList<>(List.of("square"));
+        if (ordinal <= 3) earned.add("rank" + ordinal);
+        if (isHard(objective)) earned.add("hard");
+        if (remainingSeconds <= 60) earned.add("late");
+        int squarePts = 0;
+        for (String key : earned) { pay(by, key); squarePts += api.points().worth(game, key); }
+
+        squaresBy.merge(by, 1, Integer::sum);
+        if (crew.size() > 1 && crew.stream().allMatch(u -> squaresBy.getOrDefault(u, 0) >= 2) && together.add(kmcTeam.getId()))
+            api.points().teamAction(game, crew, "everyone", 1);
+        int last = BingoCard.TOTAL - 1, side = BingoCard.SIZE - 1;
+        int[] corners = {0, side, last - side, last};
+        if (Arrays.stream(corners).anyMatch(c -> c == squareIndex) && Arrays.stream(corners).allMatch(ts::isCompleted))
+            api.points().teamAction(game, crew, "corners", 1);
+
         for (Player rp : Bukkit.getOnlinePlayers()) {
             rp.sendMessage(api.tr(rp.getUniqueId(), "bingo.item-done", player.getName(),
                     kmcTeam.getColor() + kmcTeam.getDisplayName() + "§7", objective.getDisplayName(), ordinal, squarePts));
@@ -309,14 +316,18 @@ public final class BingoGameManagerV2 extends BaseGameManager {
         // Check for line completion (lines are recalculated automatically inside addProgress)
         int newLines = ts.getCompletedLineCount();
         if (newLines > prevLines) {
-            int linePts = plugin.getConfig().getInt("points.per-line", 100);
-            for (UUID memberId : kmcTeam.getMembers()) {
-                api.points().givePoints(memberId, linePts, PointAward.Reason.OBJECTIVE, registration.getId());
+            int lines = newLines - prevLines, linePts = api.points().worth(game, "line") * lines;
+            api.points().teamAction(game, crew, "line", lines);
+            if (!anyLine) {
+                anyLine = true;
+                api.points().teamAction(game, crew, "firstline", 1);
+                linePts += api.points().worth(game, "firstline");
             }
             tellKey("bingo.line", kmcTeam.getDisplayName(), linePts);
 
             // Check full card
             if (ts.getCompletedSquareCount() >= currentCard.getObjectives().length) {
+                api.points().teamAction(game, crew, "card", 1);
                 tellKey("bingo.full", kmcTeam.getDisplayName());
                 end();
                 return;
@@ -324,6 +335,11 @@ public final class BingoGameManagerV2 extends BaseGameManager {
         }
 
         updateBossBar();
+    }
+
+    /** Is this one of the items that take real work to get (card.hard)? */
+    public boolean isHard(BingoObjective objective) {
+        return plugin.getConfig().getStringList("card.hard").contains(objective.getMatchKey());
     }
 
     public BingoCard getCurrentCard() { return currentCard; }
@@ -365,14 +381,12 @@ public final class BingoGameManagerV2 extends BaseGameManager {
             nl.kmc.bingo.objectives.BingoObjective obj = currentCard.getObjectives()[idx];
             if (!(obj instanceof nl.kmc.bingo.objectives.CollectObjective co)) continue;
             int have = totals.getOrDefault(co.getTarget(), 0);
-            boolean wasComplete = ts.isCompleted(idx);
-            ts.setProgress(idx, have);
-            if (!wasComplete && ts.isCompleted(idx)) {
-                onObjectiveCompleted(
-                        org.bukkit.Bukkit.getPlayer(triggeredBy != null ? triggeredBy
-                                : team.getMembers().iterator().next()),
-                        idx, obj);
-            }
+            int lines = ts.getCompletedLineCount();
+            if (!ts.setProgress(idx, have)) continue;
+            Player by = triggeredBy != null ? Bukkit.getPlayer(triggeredBy) : null;
+            if (by == null) by = team.getMembers().stream().map(Bukkit::getPlayer).filter(Objects::nonNull).findFirst().orElse(null);
+            if (by != null) onSquare(by, team, ts, idx, lines);
+            if (!getState().isRunning()) return;                     // that was the full card
         }
     }
 

@@ -1,0 +1,8 @@
+# De derde plaats, in de kleur van het team: kort en warm (koper).
+launchers:
+  links: { x: -12, y: 0, z: 0 }
+  rechts: { x: 12, y: 0, z: 0 }
+timeline:
+  - { at: 0, effect: mine, launchers: [links, rechts], colors: teams }
+  - { at: 0.6s, effect: peony, launchers: [links, rechts], colors: "teams,orange", height: 30, size: 10 }
+  - { at: 2.4s, effect: willow, launchers: [links, rechts], height: 32, size: 10 }

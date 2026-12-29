@@ -10,6 +10,7 @@ import nl.kmc.kmccore.lang.Texts.Both;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.kmccore.models.PlayerData;
+import nl.kmc.kmccore.presentation.closing.ClosingStage;
 import nl.kmc.kmccore.util.MessageUtil;
 import org.bukkit.*;
 import org.bukkit.entity.Player;
@@ -80,6 +81,10 @@ public final class WinnerCeremony {
 
     // ── The host show ─────────────────────────────────────────────────────────
 
+    private boolean awardsFollow() {
+        return !demo && !EventEndSequence.lastAwards().isEmpty() && plugin.getConfig().getBoolean("awards-ceremony.enabled", true);
+    }
+
     private record MvpInfo(String name, String teamLabel, int count) { }
 
     private MvpInfo mvpInfo() {
@@ -138,7 +143,8 @@ public final class WinnerCeremony {
             parts.add(new nl.kmc.kmccore.host.HostManager.Part("champion-build", placeValues(champ, 1), null));
             parts.add(new nl.kmc.kmccore.host.HostManager.Part("champion-reveal", placeValues(champ, 1), () -> revealChampions(champ)));
         }
-        MvpInfo mvp = mvpInfo();
+        // the awards that follow have the MVP and the records: naming them here too gave two different MVPs in one evening
+        MvpInfo mvp = awardsFollow() ? null : mvpInfo();
         if (mvp != null) {
             Map<String, String> v = new HashMap<>();
             v.put("mvp_name", mvp.name());
@@ -155,7 +161,7 @@ public final class WinnerCeremony {
         if (kills != null) rv.put("record_kills", kills);
         if (wins != null) rv.put("record_wins", wins);
         if (streak != null) rv.put("record_streak", streak);
-        if (!rv.isEmpty()) parts.add(new nl.kmc.kmccore.host.HostManager.Part("records-script", rv, this::revealRecords));
+        if (!rv.isEmpty() && !awardsFollow()) parts.add(new nl.kmc.kmccore.host.HostManager.Part("records-script", rv, this::revealRecords));
         parts.add(new nl.kmc.kmccore.host.HostManager.Part("win-outro", new HashMap<>(), null));
 
         // the teams on the podium keep their own view; everybody else follows the host's camera
@@ -188,9 +194,9 @@ public final class WinnerCeremony {
                 List<Player> viewers = new ArrayList<>();
                 for (Player p : Bukkit.getOnlinePlayers()) if (!onPodium.contains(p.getUniqueId())) viewers.add(p);
                 int total = 3 + (standings.size() >= 3 ? pause : 0) + (standings.size() >= 2 ? pause : 0) + hold
-                        + plugin.getConfig().getInt("winner-ceremony.mvp-hold-seconds", 5)
-                        + plugin.getConfig().getInt("winner-ceremony.records-hold-seconds", 6);
-                podium.watch(viewers, total * 20);
+                        + (awardsFollow() ? 0 : plugin.getConfig().getInt("winner-ceremony.mvp-hold-seconds", 5)
+                        + plugin.getConfig().getInt("winner-ceremony.records-hold-seconds", 6));
+                podium.watch(viewers, total * 20, ClosingStage.towering());
             }
         } catch (Throwable t) { plugin.getLogger().warning("[KMC] Podium camera: " + t); }
 
@@ -205,6 +211,7 @@ public final class WinnerCeremony {
         schedule(champAt, () -> revealChampions(standings.get(0)));
         t += hold;
 
+        if (awardsFollow()) { schedule(t, this::finishNow); return; }
         long mvpAt = t;
         schedule(mvpAt, () -> { MvpInfo m = mvpInfo(); if (m != null) revealMvp(m); });
         t += plugin.getConfig().getInt("winner-ceremony.mvp-hold-seconds", 5);
@@ -219,6 +226,7 @@ public final class WinnerCeremony {
         try { plugin.getPodium().place(team, place); } catch (Throwable t) { plugin.getLogger().warning("[KMC] Podium: " + t); }
         try { if (!scripted && plugin.getHost() != null) plugin.getHost().onPlaceReveal(team, place); }
         catch (Throwable ignored) { }
+        ClosingStage.reveal(plugin, team, place);
         Both<String> label = both(() -> place == 3 ? t("§c§l🥉 DERDE PLAATS") : t("§7§l🥈 TWEEDE PLAATS"));
         broadcastBlock(label, both(() -> t("{0} §8— §e{1} punten", team.getColor() + team.getDisplayName(), team.getPoints())));
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -245,7 +253,12 @@ public final class WinnerCeremony {
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
             p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
         }
-        plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.WINNER, false, List.of(champ.getColor()));
+        ClosingStage.reveal(plugin, champ, 1);
+        if (awardsFollow()) {                                      // otherwise the MVP comes right after this, in front of the camera of the host
+            Set<UUID> onPodium = new HashSet<>();
+            plugin.getTournamentManager().getFinalStandings().stream().limit(3).forEach(t -> onPodium.addAll(t.getMembers()));
+            ClosingStage.watchChampions(plugin, onPodium, 20 * 16);
+        }
         try { nl.kmc.kmccore.presentation.TeamJingles.playNow(plugin, champ); }
         catch (Throwable ignored) { }
     }
@@ -306,6 +319,7 @@ public final class WinnerCeremony {
         finished = true;
         if (scripted) { try { plugin.getHost().cancelScript(SCRIPT_KEY); } catch (Throwable ignored) { } }
         cancelTasks();
+        ClosingStage.podiumOver(plugin);
         try { plugin.getPodium().finish(); } catch (Throwable ignored) { }
         if (active == this) active = null;
         if (onDone != null) try { onDone.run(); } catch (Throwable ignored) {}

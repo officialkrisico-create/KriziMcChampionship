@@ -61,6 +61,10 @@ public final class Racer {
     public long getSectorStartMs()         { return sectorStartMs; }
     public void setSectorStartMs(long ms)  { this.sectorStartMs = ms; }
     public void setLapStartMs(long ms)     { this.lapStartMs = ms; }
+    private boolean hitWall;
+    /** Hit a wall (or left the track) in this lap. */
+    public boolean hasHitWall()            { return hitWall; }
+    public void setHitWall(boolean hit)    { this.hitWall = hit; }
     public long getLastLapMs()             { return lastLapMs; }
     public long getBestLapMs()             { return bestLapMs; }
 
@@ -95,6 +99,7 @@ public final class Racer {
         nextCheckpoint = 0;
         lapsCompleted = 0;
         qualiLaps = 0;
+        hitWall = false;
         lastLapMs = -1;
         bestLapMs = -1;
         lapStartMs = 0;

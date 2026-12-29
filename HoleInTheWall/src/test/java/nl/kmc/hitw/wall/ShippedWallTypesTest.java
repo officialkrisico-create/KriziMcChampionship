@@ -51,6 +51,17 @@ class ShippedWallTypesTest {
     }
 
     @Test
+    void someWallsAreHardButNotMost() {
+        int hard = 0, all = 0;
+        for (String id : types.ids()) for (int seed = 0; seed < 10; seed++) {
+            WallShape w = types.build(id, ctx(seed, List.of("RED", "BLUE")));
+            all++;
+            if (w.openings(0, 18) == 1 && types.hard(w)) hard++;
+        }
+        assertTrue(hard > all / 10 && hard < all / 2, hard + " of " + all);
+    }
+
+    @Test
     void wallsAreTenToFifteenBlocksHighSoTheShapesShow() {
         for (String id : types.ids()) {
             WallTypeDef d = types.get(id);

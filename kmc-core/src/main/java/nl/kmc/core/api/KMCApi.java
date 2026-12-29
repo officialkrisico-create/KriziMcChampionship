@@ -7,7 +7,7 @@ package nl.kmc.core.api;
  * <pre>{@code
  * KMCApi api = KMCApiProvider.get();
  * api.teams().getTeamByPlayer(uuid).ifPresent(...);
- * api.points().givePoints(uuid, 50, PointAward.Reason.KILL, "skywars");
+ * api.points().action("team_skywars", uuid, "kill");
  * }</pre>
  */
 public interface KMCApi {

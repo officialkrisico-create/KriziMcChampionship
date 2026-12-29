@@ -34,12 +34,20 @@ public final class PlayerState {
     public void startRound() {
         alive = true; survivalMs = 0; placement = 0; wallsCleared = 0; milestoneFired = false; hasPrev = false;
         hitByWalls.clear();
+        wrongPlace.clear();
     }
 
     /** @return true the first time this wall hits the player (so feedback isn't repeated every tick) */
     public boolean markHitBy(int wallId) { return hitByWalls.add(wallId); }
 
     public boolean wasHitBy(int wallId) { return hitByWalls.contains(wallId); }
+
+    private final java.util.Map<Integer, Boolean> wrongPlace = new java.util.HashMap<>();
+
+    /** Remembers, once per wall, whether the player stood in the wrong place just before it came. */
+    public void judge(int wallId, java.util.function.BooleanSupplier wrong) { wrongPlace.computeIfAbsent(wallId, k -> wrong.getAsBoolean()); }
+
+    public boolean wasWrong(int wallId) { return wrongPlace.getOrDefault(wallId, false); }
 
     public void eliminate(long survivalMs, int placement) {
         this.alive = false; this.survivalMs = survivalMs; this.placement = placement;

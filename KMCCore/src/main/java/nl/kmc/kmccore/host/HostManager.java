@@ -152,6 +152,9 @@ public final class HostManager implements Listener {
     private boolean demoActive;
 
     /** Whether the host may speak by himself now (for the extras). */
+    /** The camera of a staged speech (stop it to take over the view). */
+    public static final String CAMERA_KEY = HostDirector.ROUTE_KEY;
+
     boolean mayAutoNow() { return mayAuto(); }
 
     /** A short free remark through the normal queue. */
@@ -1286,7 +1289,7 @@ public final class HostManager implements Listener {
 
     /** What {@code /kmchost <what>} can play: the parts of a tournament the host presents, for testing. */
     public static final List<String> DEMOS = List.of("lore", "opening", "rules", "overview", "teams", "lineup", "start",
-            "results", "standings", "third", "second", "champion", "mvp", "podium", "awards");
+            "results", "standings", "third", "second", "champion", "mvp", "podium", "awards", "towers", "farewell");
 
     /**
      * The host is about to present a test part: it steps onto the podium, where it stands during a real session
@@ -1315,6 +1318,7 @@ public final class HostManager implements Listener {
         if (a != null && a.isDemoStage()) a.skipDemoStage();
         if (nl.kmc.kmccore.tournament.WinnerCeremony.isDemo()) nl.kmc.kmccore.tournament.WinnerCeremony.skip();
         if (nl.kmc.kmccore.tournament.AwardsCeremony.isDemo()) nl.kmc.kmccore.tournament.AwardsCeremony.skip();
+        if (nl.kmc.kmccore.presentation.closing.ClosingStage.isDemo()) nl.kmc.kmccore.presentation.closing.ClosingStage.skip();
         skipAll();
         if (nl.kmc.kmccore.tournament.EventEndSequence.isRunning()) {
             if (admin != null) admin.sendMessage("§c[KMC] De eindceremonie loopt al; wacht tot die klaar is of sla hem over.");
@@ -1342,6 +1346,12 @@ public final class HostManager implements Listener {
             case "awards" -> {
                 demoBegin();
                 boolean ok = nl.kmc.kmccore.tournament.AwardsCeremony.demo(plugin, this::demoEnd);
+                if (!ok) demoEnd();
+                return ok;
+            }
+            case "towers", "farewell" -> {
+                demoBegin();
+                boolean ok = nl.kmc.kmccore.presentation.closing.ClosingStage.demo(plugin, w, this::demoEnd);
                 if (!ok) demoEnd();
                 return ok;
             }

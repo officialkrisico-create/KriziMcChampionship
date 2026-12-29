@@ -83,27 +83,6 @@ achievements:
     scope_game_id: quake_craft
     progress_target: 3
 
-  - id: speedbuild_champion
-    name: "Quick Builder"
-    description: "Win a game of Speed Build"
-    category: CHAMPIONSHIP
-    rarity: RARE
-    icon: BRICKS
-    hidden: false
-    trigger: GAME_WIN_SPECIFIC
-    scope_game_id: speed_build
-
-  - id: speedbuild_legend
-    name: "Master Architect"
-    description: "Win 3 games of Speed Build"
-    category: LEGENDARY
-    rarity: EPIC
-    icon: GOLDEN_PICKAXE
-    hidden: false
-    trigger: GAME_WIN_SPECIFIC
-    scope_game_id: speed_build
-    progress_target: 3
-
   - id: spleef_champion
     name: "Floor Breaker"
     description: "Win a game of Spleef"

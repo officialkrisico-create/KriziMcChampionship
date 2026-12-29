@@ -601,16 +601,12 @@ public class AutomationManager {
         if (stageBarTask != null) { stageBarTask.cancel(); stageBarTask = null; }
     }
 
-    /** Multiplier per round, from tournament.multipliers — a centred "ladder", four rounds per row. */
+    /** Multiplier per round — a centred "ladder", four rounds per row. */
     private java.util.Optional<List<String>> buildMultiplierLadderBlock() {
-        var sec = plugin.getConfig().getConfigurationSection("tournament.multipliers");
-        if (sec == null) return java.util.Optional.empty();
         int rounds = plugin.getTournamentManager().getTotalRounds();
         List<String> parts = new ArrayList<>();
         for (int r = 1; r <= rounds; r++) {
-            String key = String.valueOf(r);
-            if (!sec.isSet(key)) continue;
-            double m = sec.getDouble(key);
+            double m = plugin.getPointsManager().getMultiplierForRound(r);
             String shown = m == Math.rint(m) ? String.valueOf((int) m) : String.valueOf(m);
             parts.add(t("§8[§7RONDE §f{0}§8] §e§l{1}x", r, shown));
         }
@@ -1030,7 +1026,7 @@ public class AutomationManager {
             plugin.getPointsLedger().truncate(pg.ledgerEntries(), pg.ledgerHighlights(), pg.ledgerGameSeq());
             plugin.getTournamentManager().setRound(pg.round());
             plugin.getPointsManager().deactivateGoldenHour();
-            if (pg.goldenActive()) plugin.getPointsManager().activateGoldenHour(pg.goldenMultiplier());
+            if (pg.goldenActive()) plugin.getPointsManager().activateGoldenHour();
 
             gamesThisRound   = pg.gamesThisRound();
             gamesPlayedTotal = pg.gamesPlayedTotal();

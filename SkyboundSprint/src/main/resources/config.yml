@@ -7,8 +7,8 @@
 #   /sprint pos1 + pos2, then /sprint checkpoint add [number]    mandatory checkpoints 1, 2, 3 ... IN ORDER;
 #                                          your position becomes the respawn of that checkpoint
 #   /sprint pos1 + pos2, then /sprint finish
-#   /sprint shortcut add <id> [points]     optional zone on a risky route (pays once per runner)
-#   /sprint bonus add <id> [points]        optional collectible zone (pays once per runner)
+#   /sprint shortcut add <id>     optional zone on a risky route (pays once per runner)
+#   /sprint bonus add <id>        optional collectible zone (pays once per runner)
 #   /sprint pad add [h] [v] [cooldown]     stand on a block: it becomes a launch pad in the direction you look
 #   /sprint obstacle add sweeper           an arm that turns round the place where you stand
 #   /sprint obstacle add slider            a block that goes from pos1 to pos2 and back
@@ -39,17 +39,6 @@ games:
 game:
   # The run ends when everybody finished or this time is up.
   max-seconds: 600
-
-points:
-  # Placement points for FINISHERS only: first place gets placement-first, every next place placement-step less (min 0).
-  placement-first: 320
-  placement-step: 10
-  # Small extras that must not overpower the placement points; each pays once per runner per run.
-  checkpoint: 5
-  # The points of a shortcut / bonus zone are set per zone (/sprint shortcut add <id> <points>); this is the display value.
-  shortcut: 10
-  # Team placement on top of the player points (off: the players' points already count for the team).
-  team-placement: true
 
 penalty:
   # Added to the final time when a runner falls into the void or uses the return feather.

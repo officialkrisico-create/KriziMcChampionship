@@ -33,9 +33,7 @@ public final class SpleefPlugin extends AbstractGamePlugin {
     @Override protected String   objective()   { return "Blijf als laatste speler op de sneeuwvloer staan."; }
     @Override protected List<String> scoringLines() {
         return List.of(
-            "+" + getConfig().getInt("points.per-block", 2) + " ptn — Blok gebroken",
-            "+" + getConfig().getInt("points.per-elimination", 35) + " ptn — Eliminatie",
-            "+" + getConfig().getInt("points.living-while-someone-dies", 5) + " ptn — voor elke speler die valt terwijl jij leeft",
+            actionLine("drop"), actionLine("outlast"), actionLine("last"),
             placementLine()
         );
     }
@@ -80,22 +78,22 @@ public final class SpleefPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** /kmctest: a 29x29 snow floor in 3 layers (7 blocks apart) with 8 spawns on a ring above the top one. */
+    /** /kmctest: three floors of 39x39 (7 blocks apart) in a cave of ice, with 32 places to start; see {@link nl.kmc.spleef.managers.IceCave}. */
     @Override
     protected org.bukkit.Location buildTestArena(org.bukkit.entity.Player admin, org.bukkit.Location origin) {
         var w = origin.getWorld();
         var a = nl.kmc.game.api.TestArenaKit.anchor(origin);
         int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        int half = 14;
+        int half = nl.kmc.spleef.managers.IceCave.HALF;
+        var cave = new nl.kmc.spleef.managers.IceCave(a);
+        cave.build();
 
         arenaManager.setWorld(w);
         arenaManager.setLayerPos1(cx - half, y, cz - half);
         arenaManager.setLayerPos2(cx + half, y, cz + half);   // also sets the void level to y - 10
         arenaManager.setLayerCount(3, 7);                     // two more floors below: break through to the next one
-        arenaManager.clearPlayerSpawns();
-        for (var spawn : nl.kmc.game.api.TestArenaKit.ring(w, cx, y + 1, cz, 10, 8))
-            arenaManager.addPlayerSpawn(spawn);
         arenaManager.restoreFloor();
+        arenaManager.setPlayerSpawns(cave.sketch().spread(32, 1, 5, half - 2));
         return nl.kmc.game.api.TestArenaKit.stand(w, cx, y + 1, cz, 0);
     }
 

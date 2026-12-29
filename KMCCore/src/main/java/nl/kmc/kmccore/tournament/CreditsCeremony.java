@@ -2,6 +2,7 @@ package nl.kmc.kmccore.tournament;
 
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.KMCCore;
+import nl.kmc.kmccore.presentation.closing.ClosingStage;
 import nl.kmc.kmccore.scoring.PointsLedger;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
@@ -58,11 +59,11 @@ public final class CreditsCeremony {
         for (var e : ledger.all()) {
             if (e.teamOnly()) continue;
             totalPoints += e.points();
-            if ("KILL".equals(e.reason())) kills++;
         }
         int players = plugin.getPlayerDataManager().getLeaderboard().size();
+        for (var h : plugin.getPointsLedger().highlights()) if ("kill".equals(h.category())) kills += h.value();      // the same count as the awards
         final int fGames = games, fPoints = totalPoints, fKills = kills, fPlayers = players;
-        cards.add(new Card(p -> List.of(
+        cards.add(new Card(null, p -> List.of(
                 plugin.getLanguageManager().tr(p, "credits.numbers.title", plugin.getConfig().getString("tournament.name", "KMC"), edition),
                 plugin.getLanguageManager().tr(p, "credits.numbers.games", fGames),
                 plugin.getLanguageManager().tr(p, "credits.numbers.players", fPlayers),
@@ -72,7 +73,7 @@ public final class CreditsCeremony {
         // 2. Every team with its players, in final order.
         for (KMCTeam t : plugin.getTournamentManager().getFinalStandings()) {
             final KMCTeam team = t;
-            cards.add(new Card(p -> {
+            cards.add(new Card(team, p -> {
                 List<String> names = new ArrayList<>();
                 for (UUID u : team.getMembers()) {
                     var op = Bukkit.getOfflinePlayer(u);
@@ -88,7 +89,7 @@ public final class CreditsCeremony {
         List<String> thanks = plugin.getConfig().getStringList("credits.thanks");
         if (thanks.isEmpty()) thanks = List.of("&6&lBedankt voor het spelen!", "&7Tot het volgende KMC-event!");
         final List<String> fThanks = thanks;
-        cards.add(new Card(p -> {
+        cards.add(new Card(null, p -> {
             List<String> l = new ArrayList<>();
             nl.kmc.kmccore.lang.Texts.both(() -> fThanks.stream().map(nl.kmc.kmccore.lang.Texts::known).toList()).of(p)
                     .forEach(s -> l.add(org.bukkit.ChatColor.translateAlternateColorCodes('&', s)));
@@ -102,11 +103,13 @@ public final class CreditsCeremony {
             t += per;
         }
         schedule(t, this::finishNow);
+        ClosingStage.credits((int) t * 20);
     }
 
-    private record Card(java.util.function.Function<Player, List<String>> lines) {}
+    private record Card(KMCTeam team, java.util.function.Function<Player, List<String>> lines) {}
 
     private void show(Card c) {
+        if (c.team() != null) ClosingStage.salute(c.team());
         for (Player p : Bukkit.getOnlinePlayers()) {
             List<String> lines = c.lines().apply(p);
             if (lines.isEmpty()) continue;
@@ -124,6 +127,7 @@ public final class CreditsCeremony {
     private void finishNow() {
         if (finished) return;
         finished = true;
+        ClosingStage.creditsOver();
         tasks.forEach(t -> { if (t != null) t.cancel(); });
         tasks.clear();
         if (active == this) active = null;

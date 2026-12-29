@@ -59,6 +59,7 @@ public final class RacePowerups {
         long turboUntil, shieldUntil, stunUntil, padCooldownUntil;
         long safeUntil;             // just been hit: cannot be hit again
         long wakeSince, wakeCooldownUntil;
+        boolean slipped;
         double boostFrom, boostFactor = 1.3;
         int ticks;
     }
@@ -76,7 +77,11 @@ public final class RacePowerups {
     private final Map<Integer, ItemDisplay> boxEntities = new HashMap<>();
     private final Map<Integer, Long> boxRespawnAt = new HashMap<>();
 
-    public RacePowerups(FormulaMCPlugin plugin, Text text) {
+    /** Told about every boost pad somebody drives over. */
+    private final java.util.function.Consumer<UUID> onPad;
+
+    public RacePowerups(FormulaMCPlugin plugin, Text text, java.util.function.Consumer<UUID> onPad) {
+        this.onPad = onPad;
         this.plugin = plugin;
         this.text = text;
         this.itemKey = new NamespacedKey(plugin, "fmc_powerup");
@@ -195,6 +200,7 @@ public final class RacePowerups {
             s.padCooldownUntil = nowMs + 800;
             startBoost(r, s, nowMs, cfg().getDouble("boost.pad-seconds", 1.5), cfg().getDouble("boost.factor", 1.3));
             p.playSound(bl, Sound.ENTITY_FIREWORK_ROCKET_LAUNCH, 0.8f, 1.4f);
+            if (race) onPad.accept(r.getUuid());
         }
 
         // Never boat.getVelocity(): that is always 0 for a boat with a driver.
@@ -259,10 +265,19 @@ public final class RacePowerups {
         p.spawnParticle(Particle.CLOUD, me.clone().add(0, 0.6, 0), 2, 0.6, 0.2, 0.6, 0.02);
         if (nowMs - s.wakeSince < cfg().getDouble("slipstream.charge-seconds", 1.5) * 1000) return;
         s.wakeSince = 0;
+        s.slipped = true;
         s.wakeCooldownUntil = nowMs + (long) (cfg().getDouble("slipstream.cooldown-seconds", 5) * 1000);
         startBoost(r, s, nowMs, cfg().getDouble("slipstream.boost-seconds", 1.0), cfg().getDouble("slipstream.factor", 1.15));
         p.sendActionBar(net.kyori.adventure.text.Component.text(text.tr(p.getUniqueId(), "fmc.slipstream")));
         p.playSound(me, Sound.ENTITY_PHANTOM_FLAP, 0.8f, 1.6f);
+    }
+
+    /** Did this racer get a slipstream boost since the last time this was asked? */
+    public boolean takeSlipped(UUID id) {
+        State s = st(id);
+        boolean was = s.slipped;
+        s.slipped = false;
+        return was;
     }
 
     private boolean onPad(Location bl) {

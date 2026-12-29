@@ -1,46 +1,42 @@
 package nl.kmc.core.api;
 
-import nl.kmc.core.domain.PointAward;
-
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 /** Points and placement award surface for game modules. */
 public interface PointsApi {
 
     /**
-     * Awards points to a player (and propagates to their team).
-     * Fires {@link nl.kmc.core.event.PointsAwardedEvent} — cancelling it suppresses the award.
+     * A player did something that pays, see {@link nl.kmc.core.points.PointActions}. During the game this is only collected (and shown); at the end
+     * all actions together are converted to a fixed pot, so every game is worth the same.
      *
-     * @param uuid   target player
-     * @param amount base points (before multiplier)
-     * @param reason human-readable reason for audit trail
-     * @param gameId the awarding game's id
+     * @return the plain points of the action, 0 when it pays nothing
      */
-    void givePoints(UUID uuid, int amount, PointAward.Reason reason, String gameId);
+    int action(String gameId, UUID player, String key, int times);
 
-    /**
-     * Like {@link #givePoints} but returns the points that were actually credited (after the round
-     * multiplier and any comeback bonus). The default just forwards and reports the base amount.
-     */
-    default int awardPoints(UUID uuid, int amount, PointAward.Reason reason, String gameId) {
-        givePoints(uuid, amount, reason, gameId);
-        return amount;
-    }
+    default int action(String gameId, UUID player, String key) { return action(gameId, player, key, 1); }
 
-    /** Awards points directly to a team without attributing to a specific player. */
-    void giveTeamPoints(String teamId, int amount, PointAward.Reason reason, String gameId);
+    /** A team did something: the points are split over {@code who}. @return the plain points for the whole team */
+    int teamAction(String gameId, Collection<UUID> who, String key, int times);
 
-    /**
-     * Awards placement-based points from the points.yml curve.
-     *
-     * @param uuid      player
-     * @param placement 1-based rank
-     * @param totalPlayers total participants (used for relative bonus calc)
-     * @param gameId    awarding game
-     */
-    void awardPlayerPlacement(UUID uuid, int placement, int totalPlayers, String gameId);
+    /** What an action pays, for texts. */
+    int worth(String gameId, String key);
 
-    void awardTeamPlacement(String teamId, int placement, String gameId);
+    /** What a player earned with actions in the game that is being played. */
+    int earnedNow(UUID player);
+
+    /** A new game starts (not a next round of the same one). */
+    void beginGame(String gameId);
+
+    /** The order of a round, best first. Not for team games. Every round of the game counts the same. */
+    void rankRound(String gameId, List<UUID> bestFirst);
+
+    /** The end order of a team game, best first. */
+    void rankTeams(String gameId, List<String> bestFirst);
+
+    /** The game is over: places and actions become points. */
+    void settle(String gameId);
 
     /** Returns the active round multiplier. */
     double getCurrentMultiplier();

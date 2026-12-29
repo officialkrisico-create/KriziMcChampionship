@@ -26,6 +26,9 @@ public class RacerData {
     private long finishTimeMs = -1;
     private int  placement = -1;
     private boolean started;
+    private long previousLapMs;
+    private boolean fellThisLap;
+    private int placeAtLastLap;
 
     /** Checkpoints reached on the CURRENT lap (cleared after each lap). */
     private final Set<Integer> checkpointsThisLap = new HashSet<>();
@@ -59,6 +62,7 @@ public class RacerData {
         if (!started) return -1;
         long lapTime = now - currentLapStart;
         lapsCompleted++;
+        fellThisLap = false;
         if (bestLapMs == 0 || lapTime < bestLapMs) bestLapMs = lapTime;
         currentLapStart = now;
         sectorStart = 0;
@@ -67,6 +71,17 @@ public class RacerData {
         lastCheckpointIndex = 0;
         return lapTime;
     }
+
+    /** Sent back to a checkpoint: this lap is no longer a clean one. */
+    public void fell() { fellThisLap = true; }
+    public boolean fellThisLap() { return fellThisLap; }
+
+    /** Was this lap faster than the lap before it? */
+    public boolean faster(long lapMs) { boolean f = previousLapMs > 0 && lapMs < previousLapMs; previousLapMs = lapMs; return f; }
+
+    /** The place this racer had when the last lap began. */
+    public int getPlaceAtLastLap() { return placeAtLastLap; }
+    public void setPlaceAtLastLap(int place) { placeAtLastLap = place; }
 
     /** Time since the previous split (or the start of the lap) — and starts the next sector. */
     public long splitSector(long now) {

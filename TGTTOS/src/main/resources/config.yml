@@ -2,7 +2,7 @@
 # TGTTOS — Configuration
 # ================================================================
 # Multi-round race minigame. Each round picks one map from the pool;
-# players race from start to a finish region. Falling below a map's
+# players race from the start to the chickens in the finish box and hit one. Falling below a map's
 # configured void-y respawns them at their last checkpoint (or a start
 # spawn if they haven't reached one yet) — no elimination, no lost time
 # is charged beyond the fall itself (the race timer keeps running).
@@ -23,12 +23,24 @@ game:
   # a countdown starts for the remaining racers.
   finish-threshold-percent: 50
 
-  # Length of that countdown (seconds). 120 = "2 minutes to finish".
-  finish-countdown-seconds: 120
+  # Length of that countdown (seconds).
+  finish-countdown-seconds: 60
 
   # Safety cap: if NOBODY hits the 50% threshold, force the countdown after
   # this many seconds of racing so a map can never stall forever. 0 disables.
-  max-map-seconds: 300
+  max-map-seconds: 180
+
+  # A map ends for you when you hit a chicken: they stand in the finish box. false = running into the box is enough.
+  finish-chickens: true
+
+  # Everybody stands still on the start this long before each map: its name, what you get, 3-2-1.
+  map-intro-seconds: 5
+
+  # Every map can have its own kit (/tgttos editmap <id> kit none|bridge|wind|elytra|push|boat) and moving obstacles
+  # (/tgttos editmap <id> obstacle swing|spin|ring). How hard the push stick, the hammers and the rings hit:
+  push-stick-strength: 0.95
+  hammer-strength: 1.3
+  ring-boost: 1.7
 
   # Pre-game countdown
   countdown-seconds: 10
@@ -63,36 +75,6 @@ game:
   # recalculated every second (never sticks to someone who caught up).
   # Only kicks in with 3+ players still racing. Set to false to disable.
   rubber-banding: true
-
-points:
-  # Per-round placement (top 5 explicitly specified; 6th+ get "default").
-  # These are the actual internal map-score points — read live by the game.
-  round-placement:
-    1: 80
-    2: 70
-    3: 65
-    4: 60
-    5: 55
-    "default": 0
-
-  # When a TEAM finishes (all members racing this map have crossed the
-  # finish line), every member gets this bonus — keyed by which team was
-  # Nth to fully finish the round, not by placement of individual players.
-  # Only applies to players on a KMC tournament team; solo/unteamed players
-  # are unaffected. 1st team = 25 each, 2nd = 20, 3rd = 15, 4th = 10, 5th = 5, 6+ = 0.
-  team-finish-bonus:
-    1: 25
-    2: 20
-    3: 15
-    4: 10
-    5:  5
-    "default": 0
-
-  # Final per-game placement bonuses (kept for tournament integration).
-  first-place: 250
-  second-place: 150
-  third-place: 100
-  participation: 25
 
 # Maps (set via /tgttos commands)
 maps: {}

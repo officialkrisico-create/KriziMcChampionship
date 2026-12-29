@@ -16,7 +16,6 @@ import nl.kmc.adventure.managers.ArenaManager;
 import nl.kmc.adventure.managers.CheckpointManager;
 import nl.kmc.adventure.managers.EffectBlockManager;
 import nl.kmc.adventure.managers.RaceManager;
-import nl.kmc.adventure.managers.RaceScoreboard;
 import nl.kmc.adventure.managers.TrialKeyManager;
 import nl.kmc.kmccore.KMCCore;
 import nl.kmc.stats.service.StatisticsService;
@@ -36,7 +35,6 @@ public final class AdventureEscapePlugin extends JavaPlugin {
     private EffectBlockManager         effectBlockManager;
     private CheckpointManager          checkpointManager;
     private RaceManager                raceManager;
-    private RaceScoreboard             raceScoreboard;
     private TrialKeyManager            trialKeyManager;
     private OutOfBoundsListener        oobListener;
     private BlockStepListener          blockStepListener;
@@ -79,7 +77,6 @@ public final class AdventureEscapePlugin extends JavaPlugin {
         effectBlockManager = new EffectBlockManager(this);
         checkpointManager  = new CheckpointManager(this);
         raceManager        = new RaceManager(this);
-        raceScoreboard     = new RaceScoreboard(this);
         trialKeyManager    = new TrialKeyManager(this);
         oobListener        = new OutOfBoundsListener(this);
 
@@ -91,7 +88,7 @@ public final class AdventureEscapePlugin extends JavaPlugin {
         GameRegistration reg = GameRegistration.builder(GAME_ID, "Adventure Escape")
                 .icon(Material.MAP)
                 .minPlayers(2)
-                .description("Race zo snel mogelijk door een avonturenparcours met meerdere ronden.")
+                .description("Drie rondes over een circuit vol pads, vleugels en water: wie is er het eerst?")
                 .objective("Voltooi als eerste alle ronden — of kom het verst als de tijd om is.")
                 .build();
 
@@ -136,60 +133,24 @@ public final class AdventureEscapePlugin extends JavaPlugin {
         getLogger().info("Adventure Escape enabled!");
     }
 
-    /**
-     * /kmctest: a straight 121-block track (11 wide, glass side walls) with start line, three
-     * checkpoints, a finish line, 8 grid spawns, and a row of effect blocks to try out.
-     */
+    /** /kmctest: the KMC circuit, see {@link nl.kmc.adventure.managers.AceTrack}. */
     private org.bukkit.Location buildTestArena(org.bukkit.entity.Player admin, org.bukkit.Location origin) {
-        var w = origin.getWorld();
-        var a = nl.kmc.game.api.TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        int x0 = cx - 60, x1 = cx + 60;
-
-        nl.kmc.game.api.TestArenaKit.fill(w, x0 - 6, y, cz - 5, x1, y, cz + 5, Material.SMOOTH_STONE);
-        nl.kmc.game.api.TestArenaKit.fill(w, x0 - 6, y + 1, cz - 6, x1, y + 3, cz - 6, Material.GLASS);
-        nl.kmc.game.api.TestArenaKit.fill(w, x0 - 6, y + 1, cz + 6, x1, y + 3, cz + 6, Material.GLASS);
-        nl.kmc.game.api.TestArenaKit.fill(w, x0 - 7, y + 1, cz - 6, x0 - 7, y + 3, cz + 6, Material.GLASS);
-
-        int startX = x0 + 2, finishX = x1 - 2;
-        int[] cpX = {cx - 25, cx + 5, cx + 30};
-        nl.kmc.game.api.TestArenaKit.fill(w, startX, y, cz - 5, startX, y, cz + 5, Material.LIME_CONCRETE);
-        nl.kmc.game.api.TestArenaKit.fill(w, finishX, y, cz - 5, finishX, y, cz + 5, Material.BLACK_CONCRETE);
-        for (int x : cpX)
-            nl.kmc.game.api.TestArenaKit.fill(w, x, y, cz - 5, x, y, cz + 5, Material.YELLOW_CONCRETE);
-
-        // Effect blocks to try (materials as configured in config.yml).
-        Material[] fx = {
-                Material.WHITE_GLAZED_TERRACOTTA, Material.LIME_GLAZED_TERRACOTTA,
-                Material.CYAN_GLAZED_TERRACOTTA, Material.PURPLE_GLAZED_TERRACOTTA,
-                Material.ORANGE_GLAZED_TERRACOTTA, Material.LIGHT_BLUE_GLAZED_TERRACOTTA,
-                Material.BLUE_GLAZED_TERRACOTTA, Material.PINK_GLAZED_TERRACOTTA, Material.YELLOW_GLAZED_TERRACOTTA,
-                Material.MAGENTA_GLAZED_TERRACOTTA, Material.BLACK_GLAZED_TERRACOTTA};
-        for (int i = 0; i < fx.length; i++)
-            w.getBlockAt(cx - 45 + i * 2, y, cz).setType(fx[i], false);
-
-        arenaManager.setRaceWorld(w);
-        arenaManager.setLaps(1);
-        arenaManager.clearSpawns();
-        for (int i = 0; i < 8; i++)
-            arenaManager.addSpawn(nl.kmc.game.api.TestArenaKit.stand(w, x0 - 2 - (i / 4) * 2, y + 1, cz - 3 + (i % 4) * 2, -90));
-        arenaManager.setStartlinePos1(new org.bukkit.Location(w, startX, y, cz - 5));
-        arenaManager.setStartlinePos2(new org.bukkit.Location(w, startX, y + 3, cz + 5));
-        arenaManager.setFinishlinePos1(new org.bukkit.Location(w, finishX, y, cz - 5));
-        arenaManager.setFinishlinePos2(new org.bukkit.Location(w, finishX, y + 3, cz + 5));
-        arenaManager.clearCheckpoints();
-        for (int i = 0; i < cpX.length; i++)
-            arenaManager.addOrUpdateCheckpoint(i + 1,
-                    new org.bukkit.Location(w, cpX[i], y, cz - 5), new org.bukkit.Location(w, cpX[i], y + 3, cz + 5));
-        return nl.kmc.game.api.TestArenaKit.stand(w, x0 - 3, y + 1, cz, -90);
+        if (getConfig().get("effect-blocks.gray_trident") == null || effectBlockManager.getForMaterial(Material.GRAY_GLAZED_TERRACOTTA) == null) {
+            getConfig().set("effect-blocks.gray_trident.material", "GRAY_GLAZED_TERRACOTTA");         // a config from before the canal existed
+            getConfig().set("effect-blocks.gray_trident.duration", 15);
+            getConfig().set("effect-blocks.gray_trident.equipment", java.util.List.of("trident"));
+            getConfig().set("effect-blocks.gray_trident.message", "&3🔱 &lDRIETAND! &7(gebruik hem in het water)");
+            getConfig().set("effect-blocks.gray_trident.sound", "ITEM_TRIDENT_RETURN");
+            saveConfig();
+            effectBlockManager.load();
+        }
+        return new nl.kmc.adventure.managers.AceTrack(this, nl.kmc.game.api.TestArenaKit.anchor(origin)).build();
     }
 
     @Override
     public void onDisable() {
         if (gameManagerV2 != null && gameManagerV2.isRunning()) gameManagerV2.end();
         if (oobListener    != null) oobListener.stop();
-        if (raceManager    != null && gameManagerV2 == null) raceManager.forceStop();
-        if (raceScoreboard != null) raceScoreboard.cleanup();
     }
 
     public static AdventureEscapePlugin getInstance()             { return instance; }
@@ -198,7 +159,6 @@ public final class AdventureEscapePlugin extends JavaPlugin {
     public EffectBlockManager           getEffectBlockManager()   { return effectBlockManager; }
     public CheckpointManager            getCheckpointManager()    { return checkpointManager; }
     public RaceManager                  getRaceManager()          { return raceManager; }
-    public RaceScoreboard               getRaceScoreboard()       { return raceScoreboard; }
     public TrialKeyManager              getTrialKeyManager()      { return trialKeyManager; }
     public AdventureEscapeGameManagerV2 getGameManagerV2()        { return gameManagerV2; }
     public BlockStepListener            getBlockStepListener()    { return blockStepListener; }

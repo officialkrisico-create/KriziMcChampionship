@@ -312,8 +312,9 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         boolean uniqueWinner = survivors.size() == 1;
         for (PlayerState ps : players.values()) {
             int placement = ps.getPlacement();
-            ps.finishRound(cfg.pointsForPlacement(placement), placement == 1);
+            ps.finishRound(roundScore(placement, players.size()), placement == 1);
         }
+        if (uniqueWinner) pay(survivors.get(0).getUuid(), "last");
         if (uniqueWinner && startedAlive >= 3) {
             Player w = Bukkit.getPlayer(survivors.get(0).getUuid());
             if (w != null) fireObjective(w, GameObjectiveEvent.Type.LAST_STANDING);
@@ -328,6 +329,11 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             if (round >= cfg.rounds) end();
             else beginRound(round + 1);
         });
+    }
+
+    /** The score inside the game: 100 for the first place, in even steps down to 5. The sum of the rounds decides the end places. */
+    static int roundScore(int placement, int players) {
+        return players < 2 ? 100 : (int) Math.round(100 - 95.0 * (Math.min(placement, players) - 1) / (players - 1));
     }
 
     private void showResults(List<PlayerState> survivors) {
@@ -348,7 +354,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
                 String medal = ps.getPlacement() == 1 ? "§6§l#1" : ps.getPlacement() == 2 ? "§7§l#2"
                         : ps.getPlacement() == 3 ? "§c§l#3" : "§8#" + ps.getPlacement();
                 v.sendMessage("  " + medal + " §f" + ps.getName() + " §8— §a" + formatTime(ps.getSurvivalMs())
-                        + " §8(§e+" + cfg.pointsForPlacement(ps.getPlacement()) + "§8)");
+                        + " §8(§e+" + roundScore(ps.getPlacement(), players.size()) + "§8)");
             }
             if (sorted.size() > 8) v.sendMessage(api.tr(vid, "hitw.others", sorted.size() - 8));
             v.sendMessage(ChatLayout.rule('6'));
@@ -574,9 +580,14 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
     private void creditClearedWalls() {
         for (Wall w : walls.walls()) {
             if (!w.clearedPlatform || !creditedWalls.add(w.id)) continue;
+            boolean hard = w.shape.openings(0, arena.getLiveRadius()) == 1 && cfg.wallTypes.hard(w.shape);
             for (PlayerState ps : players.values()) {
                 if (!ps.isAlive() || ps.wasHitBy(w.id)) continue;   // a wall that hit you doesn't count as survived
                 ps.addWallCleared();
+                pay(ps.getUuid(), "wall");
+                if (ps.getWallsCleared() % 10 == 0) pay(ps.getUuid(), "streak10");
+                if (w.shape.hasGap() && ps.wasWrong(w.id)) pay(ps.getUuid(), "close");
+                if (hard) pay(ps.getUuid(), "hard");
                 if (!ps.isMilestoneFired() && ps.getWallsCleared() >= cfg.wallsMilestone) {
                     ps.markMilestoneFired();
                     Player p = Bukkit.getPlayer(ps.getUuid());
@@ -627,6 +638,10 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             double height = p.isSneaking() ? cfg.sneakHeight : cfg.standHeight;
             double px = ps.hasPrev() ? ps.getPrevX() : x, py = ps.hasPrev() ? ps.getPrevY() : y, pz = ps.hasPrev() ? ps.getPrevZ() : z;
             for (Wall w : walls.walls()) {
+                // half a second before the wall is here: standing in the wrong place then and getting through it pays extra
+                double sp = (x - cx) * Math.cos(w.alpha) + (z - cz) * Math.sin(w.alpha);
+                double away = (Math.abs(w.s - sp) - w.shape.thickness() / 2) / Math.max(0.01, currentSpeed * w.speedFactor * w.shape.speedAt(w.s));
+                if (away <= 0.5) ps.judge(w.id, () -> away > 0.25 && WallCollision.hits(w.shape, cx, cz, floor, sp, w.alpha, x, y, z, height, radius, team));
                 double minS = Math.min(w.prevS, w.s) - w.shape.thickness(), maxS = Math.max(w.prevS, w.s) + w.shape.thickness();
                 if (minS > arena.getLiveRadius() + 2 || maxS < -arena.getLiveRadius() - 2) continue;   // not over the platform
                 if (WallCollision.sweepHits(w.shape, cx, cz, floor, w.prevS, w.prevAlpha, w.s, w.alpha,
@@ -753,7 +768,6 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
         for (int i = 0; i < ranked.size(); i++) {
             PlayerState ps = ranked.get(i);
             finishOrder.add(ps.getUuid());
-            api.points().awardPlayerPlacement(ps.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(ps.getUuid(), ps.getName(), registration.getId(), i == 0);
             if (cfg.rounds >= 2 && ps.getRoundsPlayed() >= cfg.rounds && ps.getRoundsWon() >= cfg.rounds) {
                 Player p = Bukkit.getPlayer(ps.getUuid());

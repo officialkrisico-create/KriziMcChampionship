@@ -1,109 +1,226 @@
 # ============================================================
-#   KMC Core - Points Rewards Configuration
+#   KMC - alle punten                     (uitleg: docs/PUNTEN.md)
 #
-#   This file defines EVERY way players can earn points during
-#   the tournament. Multipliers from the current round apply on
-#   top of these base values UNLESS noted otherwise.
-#
-#   Game design note: kills are flat (no multiplier) so aggression
-#   is always valuable. Placement points ARE multiplied so later
-#   rounds become more decisive.
+#   Elke game verdeelt evenveel: ongeveer 8000 punten bij 32 spelers.
+#   Alles hieronder is bij x1; de multiplier van de ronde komt erbovenop.
 # ============================================================
+points-version: 2
 
-# -----------------------------------------------------------------------
-# KILL REWARDS
-# Flat points per kill — NOT multiplied by the round multiplier.
-# Applies to every game during the tournament.
-# -----------------------------------------------------------------------
-kills:
-  # Base points awarded per kill
-  per-kill: 50
+# Hoe het toernooi opbouwt: gelijke stappen van start naar end, en de laatste ronde is altijd last.
+multiplier:
+  start: 1.0
+  end: 2.5
+  last: 3.0
+  golden-extra: 0.5        # de gouden ronde: zoveel erbij, nooit boven last
 
-  # Set to true if you DO want kills to be multiplied by the round multiplier
-  apply-multiplier: false
+# Het laatste team krijgt dit extra, als het minstens min-gap punten achter de koploper staat.
+comeback:
+  enabled: true
+  bonus: 0.10
+  min-gap: 500
 
-# -----------------------------------------------------------------------
-# PLACEMENT REWARDS (outsurviving / finishing position)
-# These scale smoothly from position 1 down to a configurable max.
-# Round multiplier DOES apply to these.
-#
-# Formula: position 1 gets "first-place" points.
-# Position N gets: max(last-place, first-place - (position-1) * decrement)
-# This produces a smooth curve, e.g.:
-#   Pos 1  = 500
-#   Pos 2  = 485
-#   Pos 3  = 470
-#   ...
-#   Pos 32 = 35
-#   Pos 33+ = 10 (last-place floor)
-# -----------------------------------------------------------------------
+# Games waarin je voor jezelf speelt. Vanaf de 4e plek zakt het in gelijke stappen naar last.
 placement:
-  # Points for 1st place (before multiplier)
-  first-place: 500
+  top: [350, 310, 280]
+  fourth: 244
+  last: 20
 
-  # Floor — anyone placing below max-tracked-position gets this
-  last-place: 10
+# Per team, 1e tot en met 8e.
+team-bonus: [270, 230, 190, 160, 130, 100, 70, 50]          # boven op de punten van de spelers
+team-game: [1140, 960, 840, 760, 680, 620, 540, 420]        # teamgames: de spelers van het team delen dit
 
-  # How many positions to track with a decreasing curve.
-  # After this position everyone gets last-place points.
-  max-tracked-position: 32
+# Alle actiepunten van een game samen worden omgerekend naar deze pot.
+action-pot:
+  per-player: 62.5         # 32 spelers = 2000
+  max-player: 200          # per game
+  max-team: 500            # per teamgame
 
-  # Round multiplier applies
-  apply-multiplier: true
+# Kleine toernooiprijzen, zonder multiplier. 0 = uit.
+prizes:
+  allrounder: 100          # in 5 verschillende games bij de beste 10
+  climber: 25              # de grootste klimmer van de game, minstens 10 plekken
+  together: 60             # het hele team in de bovenste helft
+  giantkiller: 75          # het onderste team wint de game
+  prediction: 10           # goed voorspeld welk team wint
 
-  # Explicit overrides for specific positions (optional)
-  # These take priority over the smooth curve above.
-  overrides:
-    1: 500
-    2: 400
-    3: 325
-    4: 275
-    5: 225
-    6: 200
-    7: 175
-    8: 150
-    # Position 9-31 uses the smooth-curve formula
-    32: 10
-
-# -----------------------------------------------------------------------
-# TEAM REWARDS
-# Separate from player placement — these reward the whole team when
-# a team-game ends with their team on top.
-# -----------------------------------------------------------------------
-team-placement:
-  first-place: 1000
-  second-place: 600
-  third-place: 300
-  fourth-place: 100
-  apply-multiplier: true
-
-# -----------------------------------------------------------------------
-# GAME SCALE — the balance knob per game
-# Multiplies EVERYTHING a game pays (kills, objectives, placements, team bonuses) with this factor, so one game can
-# not be worth far more or less than the others. Games that are not listed pay 1.0. See docs/PUNTEN.md for what every
-# game pays now. Example: tnt_tag: 0.5 halves TNT Tag.
-# -----------------------------------------------------------------------
-game-scale:
-  block_party: 1.5       # winner ~450, no core placement: +50%
-  blockball: 1.3         # team games sat a third below the rest
-  zone_zero: 1.3
-
-# -----------------------------------------------------------------------
-# BONUS REWARDS (special events)
-# -----------------------------------------------------------------------
-bonus:
-  # Multi-kill streaks (in a single game)
-  double-kill:  25   # extra on top of kill reward
-  triple-kill:  75
-  mega-kill:   150   # 5+ kills
-  apply-multiplier: false
-
-# -----------------------------------------------------------------------
-# PENALTIES (optional — negative points)
-# Set to 0 to disable.
-# -----------------------------------------------------------------------
-penalties:
-  # Self-destruction (void, fall damage with no killer, etc.)
-  self-death: 0
-  # Leaving mid-game
-  leave-during-game: 0
+# Wat elke actie waard is. 0 = uit.
+actions:
+  hole_in_the_wall:
+    wall: 1            # muur overleefd
+    streak10: 3        # 10 muren op rij
+    last: 20           # laatste over
+    close: 3           # op het nippertje
+    hard: 3            # moeilijke muur
+  block_party:
+    floor: 2           # vloer overleefd
+    outlast: 4         # langer gebleven dan de rest
+    clutch: 3          # clutch
+    last: 15           # laatste over
+    early: 1           # als eerste op de kleur
+    event: 2           # chaos-event overleefd
+  spleef_teams:
+    drop: 8            # tegenstander laten vallen
+    outlast: 4         # langer gebleven dan de rest
+    blocks: 1          # 25 blokken gebroken
+    last: 20           # laatste over
+    top: 5             # laatste 5 op de bovenste laag
+    fallen: 3          # val overleefd
+  tnt_tag:
+    blast: 4           # ontploffing overleefd
+    tag: 1             # iemand getikt
+    late: 3            # late tik
+    buzzer: 5          # tik in de laatste seconde
+    last: 20           # laatste over
+    untouched: 2       # nooit getikt
+    twice: 5           # twee keer getikt en overleefd
+    event: 3           # event overleefd
+  pyro_panic:
+    round: 5           # ronde overleefd
+    gold: 8            # gouden ronde
+    survivor: 15       # nog op het dak
+    outlast: 4         # langer gebleven dan de rest
+    brave: 1           # tussen het gevaar
+    memory: 5          # geheugenronde
+    double: 4          # twee aanvallen tegelijk
+  chaos_carousel:
+    spin: 6            # draai overleefd
+    push: 15           # tegenstander eraf geduwd
+    survivor: 20       # nog op de carrousel
+    outlast: 4         # langer gebleven dan de rest
+    secret: 4          # geheime regel overleefd
+    three: 3           # drie regels tegelijk
+    back: 10           # terug na de jackpot
+    ghost: 3           # jouw regel was raak
+  knockout_kings:
+    knockout: 6        # tegenstander uitgeschakeld
+    assist: 2          # geholpen
+    hill: 1            # op de heuvel
+    late: 5            # laatste 30 seconden gehaald
+    win: 20            # ronde gewonnen
+    perfect: 8         # ronde zonder dood
+    king: 5            # koning uitgeschakeld
+    double: 5          # twee snel achter elkaar
+    comeback: 3        # gered en teruggeslagen
+  team_skywars:
+    kill: 8            # tegenstander uitgeschakeld
+    assist: 3          # geholpen
+    outlast: 4         # langer gebleven dan de rest
+    contract1: 5       # opdracht als eerste klaar
+    contract: 2        # opdracht klaar
+    last: 10           # laatste team over
+    first: 10          # eerste uitschakeling
+    middle: 5          # eerste kist in het midden
+    void: 3            # de diepte in geslagen
+  quake_craft:
+    kill: 2            # tegenstander uitgeschakeld
+    headshot: 1        # headshot
+    first: 10          # eerste uitschakeling
+    double: 3          # twee snel achter elkaar
+    triple: 6          # drie snel achter elkaar
+    streak5: 5         # 5 op rij
+    streak10: 15       # 10 op rij
+    revenge: 2         # wraak
+    bounty: 5          # premie verdiend
+    win: 20            # ronde gewonnen
+    far: 1             # raak van ver
+    air: 1             # raak vanuit de lucht
+  tgttos:
+    across: 10         # overkant gehaald
+    top1: 20           # 1e aan de overkant
+    top2: 15           # 2e aan de overkant
+    top3: 12           # 3e aan de overkant
+    top4: 10           # 4e aan de overkant
+    top5: 8            # 5e aan de overkant
+    team1: 25          # 1e team compleet
+    team2: 20          # 2e team compleet
+    team3: 15          # 3e team compleet
+    team4: 10          # 4e team compleet
+    team5: 5           # 5e team compleet
+    halfway: 3         # halverwege
+    knock: 4           # tegenstander eraf geslagen
+    clean: 5           # zonder te vallen
+    late: 3            # in de laatste 10 seconden
+  skybound_sprint:
+    checkpoint: 3      # checkpoint
+    shortcut: 8        # moeilijke route
+    bonus: 5           # bonusplek
+    finish: 8          # gefinisht
+    first: 5           # als eerste bij een checkpoint
+    clean: 1           # stuk zonder vallen
+    split: 10          # snelste stuk
+    few: 15            # hoogstens 3 keer gevallen
+  adventure_escape:
+    lap: 6             # ronde afgelegd
+    finish: 8          # gefinisht
+    fastest: 25        # snelste ronde
+    checkpoint: 1      # checkpoint
+    overtake: 1        # ingehaald
+    clean: 4           # ronde zonder vallen
+    faster: 3          # sneller dan je vorige ronde
+    lead: 8            # op kop na een ronde
+    charge: 6          # eindsprint
+  formula_mc:
+    lap: 5             # ronde gereden
+    grid1: 20          # startplek 1
+    grid2: 10          # startplek 2
+    grid3: 5           # startplek 3
+    fastest: 25        # snelste ronde
+    qualified: 4       # geldige kwalificatietijd
+    finish: 8          # gefinisht
+    gained: 3          # plekken gewonnen
+    boost: 1           # boostplaat
+    slipstream: 3      # ingehaald uit de slipstream
+    clean: 4           # ronde zonder muur
+    lead: 8            # op kop na een ronde
+    lastcorner: 5      # ingehaald in de laatste bocht
+  blockball:
+    win: 12            # wedstrijd gewonnen
+    goal: 5            # doelpunt
+    assist: 3          # assist
+    save: 2            # redding
+    decisive: 4        # beslissend doelpunt
+    long: 5            # doelpunt van eigen helft
+    cleansheet: 8      # geen doelpunt tegen
+    narrow: 4          # nipt verloren
+    motm: 4            # speler van de wedstrijd
+  laser_logic:
+    easy: 20           # makkelijke puzzel
+    medium: 35         # gemiddelde puzzel
+    hard: 55           # moeilijke puzzel
+    expert: 80         # expertpuzzel
+    first: 10          # als eerste team
+    nohint: 5          # zonder hint
+    fast: 8            # binnen de helft van de tijd
+    nohint3: 15        # drie op rij zonder hint
+    everyone: 5        # iedereen deed mee
+  dungeon_draft:
+    room: 35           # kamer gehaald
+    heavy: 45          # zware kamer gehaald
+    boss: 70           # eindbaas verslagen
+    route: 40          # hele route gehaald
+    fast: 5            # kamer snel gehaald
+    lives: 1           # gezondheid over
+    flawless: 5        # bijna geen schade
+    hardest: 8         # moeilijkste route
+    chest: 5           # verborgen kist
+    first: 6           # als eerste team
+  crafting_countdown:
+    order: 8           # bestelling klaar
+    value: 1           # waarde van de spullen
+    speed: 1           # snel klaar
+    streak: 1          # bestellingen op rij
+    first: 6           # als eerste team
+    golden: 20         # gouden bestelling
+    everyone: 4        # iedereen leverde in
+  bingo_teams:
+    square: 10         # vakje
+    rank1: 6           # 1e team met dit vakje
+    rank2: 4           # 2e team met dit vakje
+    rank3: 2           # 3e team met dit vakje
+    line: 30           # lijn vol
+    card: 120          # kaart vol
+    corners: 15        # vier hoeken
+    firstline: 25      # eerste lijn van de game
+    hard: 5            # moeilijk vakje
+    late: 3            # vakje in de laatste minuut
+    everyone: 15       # iedereen haalde 2 vakjes

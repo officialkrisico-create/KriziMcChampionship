@@ -46,6 +46,54 @@ public final class CeremonyCameras {
         return route;
     }
 
+    /** The score towers behind the stage: starts low in the middle and rises with them while it moves back. */
+    public static CameraRoute towers(Location stage, int ticks) {
+        CameraRoute route = new CameraRoute("closing", "the score towers");
+        int n = 4;
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            Location at = ahead(stage, 15 + 9 * t, 7 - 14 * t).add(0, 3 + 6 * t, 0);
+            route.addWaypoint(look(clear(at), ahead(stage, -9, 0).add(0, 3 + 5 * t, 0), i == 0 ? 1 : ticks / n));
+        }
+        return route;
+    }
+
+    /** The champions: close by at their name, and then quickly back and up so their tower shoots into view. */
+    public static CameraRoute champions(Location stage, int ticks) {
+        CameraRoute route = new CameraRoute("champions", "their tower shoots up");
+        double[][] at = {{8, 1, 2.6, 2.4}, {9, 0.5, 2.8, 3}, {27, -3, 8, 11}, {31, -9, 9, 12}, {34, -15, 10, 12}};     // forward, right, up, height it looks at
+        int[] when = {1, 22, 44, (ticks - 66) / 2, (ticks - 66) / 2};
+        for (int i = 0; i < at.length; i++) {
+            double[] a = at[i];
+            route.addWaypoint(look(clear(ahead(stage, a[0], a[1]).add(0, a[2], 0)), ahead(stage, i < 2 ? 0 : -6, 0).add(0, a[3], 0), when[i]));
+        }
+        return route;
+    }
+
+    /** One calm arc from the left to the right past the towers. */
+    public static CameraRoute credits(Location stage, int ticks) {
+        CameraRoute route = new CameraRoute("credits", "past the towers");
+        int n = 6;
+        Location middle = ahead(stage, -9, 0);
+        for (int i = 0; i <= n; i++) {
+            double a = Math.toRadians(-48 + 96.0 * i / n);
+            route.addWaypoint(look(clear(ahead(middle, Math.cos(a) * 32, Math.sin(a) * 32).add(0, 10, 0)), middle.clone().add(0, 9, 0), i == 0 ? 1 : ticks / n));
+        }
+        return route;
+    }
+
+    /** Wide enough for the plane, and then up with the last fireworks. */
+    public static CameraRoute farewell(Location stage, int ticks) {
+        CameraRoute route = new CameraRoute("farewell", "the last look at the sky");
+        int n = 5;
+        for (int i = 0; i <= n; i++) {
+            double t = i / (double) n;
+            Location at = ahead(stage, 24 + 22 * t, 8 - 16 * t).add(0, 5 + 13 * t, 0);
+            route.addWaypoint(look(clear(at), ahead(stage, -20, 0).add(0, 19 + 7 * t, 0), i == 0 ? 1 : ticks / n));
+        }
+        return route;
+    }
+
     /** One slow turn around an arena that starts wide and high and comes closer. */
     public static CameraRoute arena(String id, String description, Location center, double radius, double height, String title, String subtitle) {
         CameraRoute route = new CameraRoute(id, description);

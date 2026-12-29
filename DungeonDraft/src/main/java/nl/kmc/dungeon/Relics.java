@@ -19,7 +19,7 @@ public final class Relics {
         IRON_HEART("iron_heart"),       // +25 team health (and healed by that much)
         THICK_SKIN("thick_skin"),       // 15% less team damage
         SECOND_WIND("second_wind"),     // one extra revive
-        LUCKY_COIN("lucky_coin"),       // 15% more points per room
+        LUCKY_COIN("lucky_coin"),       // twice the coins from chests
         HOURGLASS("hourglass"),         // 20% more time in every room
         FEATHER("feather"),             // falls and the void cost half
         GREEDY_HANDS("greedy_hands");   // twice the coins from rooms
@@ -37,7 +37,7 @@ public final class Relics {
 
     public static final double IRON_HEART_HEALTH = 25;
     public static final double THICK_SKIN_FACTOR = 0.85;
-    public static final double LUCKY_COIN_FACTOR = 1.15;
+    public static final double LUCKY_COIN_FACTOR = 2.0;
     public static final double HOURGLASS_FACTOR = 1.2;
     public static final double FEATHER_FACTOR = 0.5;
     public static final double GREEDY_FACTOR = 2.0;
@@ -55,7 +55,7 @@ public final class Relics {
 
     public static double damageFactor(Collection<Relic> have) { return have.contains(Relic.THICK_SKIN) ? THICK_SKIN_FACTOR : 1.0; }
 
-    public static double rewardFactor(Collection<Relic> have) { return have.contains(Relic.LUCKY_COIN) ? LUCKY_COIN_FACTOR : 1.0; }
+    public static double chestFactor(Collection<Relic> have) { return have.contains(Relic.LUCKY_COIN) ? LUCKY_COIN_FACTOR : 1.0; }
 
     public static double timeFactor(Collection<Relic> have) { return have.contains(Relic.HOURGLASS) ? HOURGLASS_FACTOR : 1.0; }
 

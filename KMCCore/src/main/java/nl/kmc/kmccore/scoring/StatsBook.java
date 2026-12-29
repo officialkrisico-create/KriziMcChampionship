@@ -21,13 +21,17 @@ import org.bukkit.inventory.meta.BookMeta;
 import java.util.*;
 
 /**
- * The personal end-of-event book: a clickable table of contents and, per page, YOUR tournament —
- * final result, game by game, where the points came from, your team, the standings, the awards and
- * your track records. Built from the points ledger, in the reader's own language.
+ * The personal end-of-event book: a clickable table of contents and then YOUR tournament - final result, highlights, game by game, where the points
+ * came from, your team, the standings, the awards, your track records and everything you ever did in KMC. Built from the points ledger, in the
+ * reader's own language. A section that is too long for one page continues on the next, see {@link BookPages}.
  */
 public final class StatsBook {
 
-    private static final int GAMES_PER_PAGE = 6;
+    /** The title with its line, and the empty line with the link back. */
+    private static final int USED = 4;
+
+    /** One chapter: the key of its title and its blocks of text (a block is never cut in two). */
+    private record Section(String key, List<String> blocks) { }
 
     private StatsBook() {}
 
@@ -78,20 +82,31 @@ public final class StatsBook {
         List<GameInfo> played = new ArrayList<>();
         for (GameInfo g : ledger.games()) if (!ledger.forGame(g.seq()).isEmpty()) played.add(g);
 
-        // Page numbers first (the cover links to them).
-        int gamePages = Math.max(1, (int) Math.ceil(played.size() / (double) GAMES_PER_PAGE));
-        int pResult = 2, pGames = 3, pReasons = pGames + gamePages, pTeam = pReasons + 1,
-                pStand = pTeam + 1, pAwards = pStand + 1, pRecords = pAwards + 1;
+        List<Section> sections = new ArrayList<>(List.of(
+                new Section("result", result(plugin, lm, viewer, mine)),
+                new Section("best", best(plugin, lm, viewer, played)),
+                new Section("games", gameLines(plugin, lm, viewer, played)),
+                new Section("reasons", reasons(lm, viewer, mine)),
+                new Section("team", team(plugin, lm, viewer)),
+                new Section("standings", standings(plugin, lm, viewer)),
+                new Section("awards", awards(plugin, lm, viewer)),
+                new Section("records", records(plugin, lm, viewer)),
+                new Section("ever", ever(plugin, lm, viewer))));
 
+        // the text first, then the page numbers: the contents on the cover link to them
         List<Component> pages = new ArrayList<>();
-        pages.add(cover(plugin, lm, viewer, edition, pResult, pGames, pReasons, pTeam, pStand, pAwards, pRecords));
-        pages.add(result(plugin, lm, viewer, mine));
-        pages.addAll(gamePages(plugin, lm, viewer, played, gamePages));
-        pages.add(reasons(lm, viewer, mine));
-        pages.add(team(plugin, lm, viewer));
-        pages.add(standings(plugin, lm, viewer));
-        pages.add(awards(plugin, lm, viewer));
-        pages.add(records(plugin, lm, viewer));
+        Map<String, Integer> at = new LinkedHashMap<>();
+        for (Section s : sections) {
+            if (s.blocks().isEmpty()) continue;
+            String title = "§4§l" + lm.tr(viewer, "book.p." + s.key());
+            var parts = BookPages.split(s.blocks(), USED + BookPages.lines(title + " §89/9") - 1);       // a long title takes two lines
+            at.put(s.key(), pages.size() + 2);
+            for (int i = 0; i < parts.size(); i++) {
+                String more = parts.size() > 1 ? " §8" + (i + 1) + "/" + parts.size() : "";
+                pages.add(ld(title + more + "\n§8━━━━━━━━━━━━\n" + String.join("\n", parts.get(i))).append(back(lm, viewer)));
+            }
+        }
+        pages.add(0, cover(plugin, lm, viewer, edition, at));
 
         meta.addPages(pages.toArray(new Component[0]));
         book.setItemMeta(meta);
@@ -100,29 +115,24 @@ public final class StatsBook {
 
     // ── Pages ─────────────────────────────────────────────────────────────────
 
-    private static Component cover(KMCCore plugin, LanguageManager lm, Player v, int edition,
-                                   int pResult, int pGames, int pReasons, int pTeam, int pStand,
-                                   int pAwards, int pRecords) {
+    private static Component cover(KMCCore plugin, LanguageManager lm, Player v, int edition, Map<String, Integer> at) {
         KMCTeam team = plugin.getTeamManager().getTeamByPlayer(v.getUniqueId());
         KMCTeam champ = plugin.getTournamentManager().getFinalStandings().stream().findFirst().orElse(null);
         StringBuilder head = new StringBuilder();
         head.append("§4§lKMC #").append(edition).append("\n§0").append(v.getName()).append("\n");
         if (team != null) head.append("§0").append(strip(team.getDisplayName())).append("\n");
-        if (champ != null) head.append("§6★ §0").append(lm.tr(v, "book.champion", strip(champ.getDisplayName()))).append("\n");
-        head.append("\n§8").append(lm.tr(v, "book.contents")).append("\n");
+        if (champ != null) {
+            String line = "§6★ §0" + lm.tr(v, "book.champion", strip(champ.getDisplayName()));
+            head.append(BookPages.lines(line) == 1 ? line : "§6★ §0" + strip(champ.getDisplayName())).append("\n");
+        }
+        if (BookPages.lines(head.toString()) + at.size() < BookPages.LINES) head.append("\n");       // an empty line, when there is room for one
 
         Component page = ld(head.toString());
-        page = page.append(link(lm.tr(v, "book.p.result"), pResult));
-        page = page.append(link(lm.tr(v, "book.p.games"), pGames));
-        page = page.append(link(lm.tr(v, "book.p.reasons"), pReasons));
-        page = page.append(link(lm.tr(v, "book.p.team"), pTeam));
-        page = page.append(link(lm.tr(v, "book.p.standings"), pStand));
-        page = page.append(link(lm.tr(v, "book.p.awards"), pAwards));
-        page = page.append(link(lm.tr(v, "book.p.records"), pRecords));
+        for (var e : at.entrySet()) page = page.append(link(lm.tr(v, "book.p." + e.getKey()), e.getValue()));
         return page;
     }
 
-    private static Component result(KMCCore plugin, LanguageManager lm, Player v, List<Entry> mine) {
+    private static List<String> result(KMCCore plugin, LanguageManager lm, Player v, List<Entry> mine) {
         UUID me = v.getUniqueId();
         var board = plugin.getPlayerDataManager().getLeaderboard();
         int rank = 0;
@@ -134,149 +144,152 @@ public final class StatsBook {
         var teams = plugin.getTournamentManager().getFinalStandings();
         for (int i = 0; i < teams.size(); i++) if (team != null && teams.get(i).getId().equals(team.getId())) teamRank = i + 1;
         int[] medals = plugin.getTournamentDataStore().getMedals(me);
-        double kd = pd == null ? 0 : pd.getDeaths() == 0 ? pd.getKills() : (double) pd.getKills() / pd.getDeaths();
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("§4§l").append(lm.tr(v, "book.p.result")).append("\n§8━━━━━━━━━━━━\n");
-        sb.append("§0").append(lm.tr(v, "book.points")).append(": §4§l").append(points).append("\n");
-        sb.append("§0").append(lm.tr(v, "book.rank")).append(": §4#").append(rank).append("§8/").append(board.size()).append("\n");
-        if (team != null) sb.append("§0").append(lm.tr(v, "book.team-rank")).append(": §4#").append(teamRank)
-                .append("§8/").append(teams.size()).append("\n");
+        List<String> l = new ArrayList<>();
+        l.add("§0" + lm.tr(v, "book.points") + ": §4§l" + points);
+        if (rank > 0) l.add("§0" + lm.tr(v, "book.rank") + ": §4#" + rank + "§8/" + board.size());
+        if (team != null && teamRank > 0) l.add("§0" + lm.tr(v, "book.team-rank") + ": §4#" + teamRank + "§8/" + teams.size());
         if (pd != null) {
-            sb.append("§0Kills: §4").append(pd.getKills()).append(" §8(K/D ").append(String.format(Locale.ROOT, "%.2f", kd)).append(")\n");
-            sb.append("§0").append(lm.tr(v, "book.games-won")).append(": §4").append(pd.getWins())
-                    .append("§8/").append(pd.getGamesPlayed()).append("\n");
+            l.add("§0" + lm.tr(v, "book.kills") + ": §4" + pd.getKills());
+            l.add("§0" + lm.tr(v, "book.out") + ": §4" + pd.getDeaths());
+            l.add("§0" + lm.tr(v, "book.games-won") + ": §4" + pd.getWins() + "§8/" + pd.getGamesPlayed());
         }
-        sb.append("§0").append(lm.tr(v, "book.medals")).append(": §6").append(medals[0]).append("§8/§7").append(medals[1])
-                .append("§8/§c").append(medals[2]);
-        return ld(sb.toString()).append(back(lm, v));
+        l.add("§0" + lm.tr(v, "book.medals") + ": §6" + medals[0] + "§8/§7" + medals[1] + "§8/§c" + medals[2]);
+        return l;
     }
 
-    private static List<Component> gamePages(KMCCore plugin, LanguageManager lm, Player v,
-                                             List<GameInfo> played, int pageCount) {
-        var ledger = plugin.getPointsLedger();
-        UUID me = v.getUniqueId();
-        List<Component> out = new ArrayList<>();
-        for (int page = 0; page < pageCount; page++) {
-            StringBuilder sb = new StringBuilder();
-            sb.append("§4§l").append(lm.tr(v, "book.p.games")).append(pageCount > 1 ? " §8(" + (page + 1) + "/" + pageCount + ")" : "")
-                    .append("\n§8━━━━━━━━━━━━\n");
-            if (played.isEmpty()) sb.append("§8").append(lm.tr(v, "book.none"));
-            for (int i = page * GAMES_PER_PAGE; i < Math.min(played.size(), (page + 1) * GAMES_PER_PAGE); i++) {
-                GameInfo g = played.get(i);
-                List<Entry> es = ledger.forGame(g.seq());
-                var byPlayer = PointsLedger.byPlayer(es);
-                int pts = byPlayer.getOrDefault(me, 0);
-                int rank = 0, n = 0;
-                for (UUID id : byPlayer.keySet()) { n++; if (id.equals(me)) rank = n; }
-                var game = plugin.getGameManager().getGame(g.gameId());
-                String name = game != null ? game.getDisplayName() : String.valueOf(g.gameId());
-                sb.append("§0").append(i + 1).append(". §4").append(strip(name)).append("\n");
-                sb.append("   §0+").append(pts).append(" §8").append(lm.tr(v, "book.pts"));
-                if (rank > 0) sb.append(" §8· #").append(rank).append("/").append(n);
-                sb.append("\n");
-            }
-            out.add(ld(sb.toString()).append(back(lm, v)));
+    /** One player's result in one game, compared without the multiplier. */
+    private record Played(String name, int points, int base, int place, int players) { }
+
+    private static List<Played> played(KMCCore plugin, UUID me, List<GameInfo> games) {
+        List<Played> out = new ArrayList<>();
+        for (GameInfo g : games) {
+            var es = plugin.getPointsLedger().forGame(g.seq());
+            var byPlayer = PointsLedger.byPlayer(es);
+            int pts = byPlayer.getOrDefault(me, 0), base = 0;
+            for (Entry e : es) if (me.equals(e.player())) base += e.base();
+            int place = pts == 0 ? 0 : 1 + (int) byPlayer.values().stream().filter(p -> p > pts).count();
+            var game = plugin.getGameManager().getGame(g.gameId());
+            out.add(new Played(strip(game != null ? game.getDisplayName() : String.valueOf(g.gameId())), pts, base, place, byPlayer.size()));
         }
         return out;
     }
 
-    private static Component reasons(LanguageManager lm, Player v, List<Entry> mine) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("§4§l").append(lm.tr(v, "book.p.reasons")).append("\n§8━━━━━━━━━━━━\n");
-        var by = PointsLedger.byReason(mine);
-        int total = sum(mine);
-        if (by.isEmpty()) sb.append("§8").append(lm.tr(v, "book.none"));
-        int shown = 0;
-        for (var e : by.entrySet()) {
-            if (shown++ >= 9) break;
-            int pct = total > 0 ? Math.round(100f * e.getValue() / total) : 0;
-            sb.append("§0").append(ScoreReport.reasonLabel(lm, v, e.getKey())).append(": §4+").append(e.getValue())
-                    .append(" §8(").append(pct).append("%)\n");
+    private static List<String> best(KMCCore plugin, LanguageManager lm, Player v, List<GameInfo> games) {
+        UUID me = v.getUniqueId();
+        List<String> l = new ArrayList<>();
+        List<Played> mine = played(plugin, me, games).stream().filter(p -> p.points() > 0).toList();
+        if (mine.isEmpty()) return List.of("§8" + lm.tr(v, "book.none"));
+        Played top = mine.stream().max(Comparator.comparingInt(Played::base)).orElseThrow();
+        Played high = mine.stream().min(Comparator.comparingInt(Played::place)).orElseThrow();
+        l.add("§0" + lm.tr(v, "book.best-game") + "\n §4" + top.name() + " §8+" + top.base());
+        l.add("§0" + lm.tr(v, "book.best-place") + "\n §4#" + high.place() + " §8" + high.name());
+        l.add("§0" + lm.tr(v, "book.average-place") + ": §4" + String.format(Locale.ROOT, "%.1f", mine.stream().mapToInt(Played::place).average().orElse(0)));
+        int most = 0;
+        String where = "";
+        Map<String, Integer> times = new HashMap<>();
+        for (var h : plugin.getPointsLedger().highlights()) if (me.equals(h.player())) times.merge(h.category(), h.value(), Integer::sum);
+        for (GameInfo g : games) {
+            int k = plugin.getStatsHub() == null ? 0 : plugin.getStatsHub().count(g.seq(), "kill").getOrDefault(me, 0);
+            var game = plugin.getGameManager().getGame(g.gameId());
+            if (k > most) { most = k; where = strip(game != null ? game.getDisplayName() : g.gameId()); }
         }
-        if (!by.isEmpty()) sb.append("\n§0").append(lm.tr(v, "book.total")).append(": §4§l").append(total);
-        return ld(sb.toString()).append(back(lm, v));
+        if (most > 0) l.add("§0" + lm.tr(v, "book.most-kills") + "\n §4" + most + " §8" + where);
+        if (times.getOrDefault("clutch", 0) > 0) l.add("§0" + lm.tr(v, "book.clutches") + ": §4" + times.get("clutch"));
+        if (times.getOrDefault("game_mvp", 0) > 0) l.add("§0" + lm.tr(v, "book.game-mvp") + ": §4" + times.get("game_mvp") + "x");
+        return l;
     }
 
-    private static Component team(KMCCore plugin, LanguageManager lm, Player v) {
+    private static List<String> gameLines(KMCCore plugin, LanguageManager lm, Player v, List<GameInfo> games) {
+        List<String> l = new ArrayList<>();
+        int i = 0;
+        for (Played p : played(plugin, v.getUniqueId(), games))
+            l.add("§0" + ++i + ". §4" + p.name() + "\n  §0+" + p.points() + (p.place() > 0 ? " §8· #" + p.place() + "/" + p.players() : ""));
+        return l.isEmpty() ? List.of("§8" + lm.tr(v, "book.none")) : l;
+    }
+
+    private static List<String> reasons(LanguageManager lm, Player v, List<Entry> mine) {
+        var by = PointsLedger.byKind(mine);                          // per game there are many different actions: here only the kinds
+        if (by.isEmpty()) return List.of("§8" + lm.tr(v, "book.none"));
+        int total = sum(mine);
+        List<String> l = new ArrayList<>();
+        for (var e : by.entrySet())
+            l.add("§0" + ScoreReport.reasonLabel(lm, v, e.getKey()) + ": §4+" + e.getValue() + " §8" + (total > 0 ? Math.round(100f * e.getValue() / total) : 0) + "%");
+        l.add("§0" + lm.tr(v, "book.total") + ": §4§l" + total);
+        return l;
+    }
+
+    private static List<String> team(KMCCore plugin, LanguageManager lm, Player v) {
         KMCTeam team = plugin.getTeamManager().getTeamByPlayer(v.getUniqueId());
-        StringBuilder sb = new StringBuilder();
-        if (team == null) {
-            sb.append("§4§l").append(lm.tr(v, "book.p.team")).append("\n§8━━━━━━━━━━━━\n§8").append(lm.tr(v, "book.no-team"));
-            return ld(sb.toString()).append(back(lm, v));
-        }
-        sb.append("§4§l").append(strip(team.getDisplayName())).append("\n§8━━━━━━━━━━━━\n");
+        if (team == null) return List.of("§8" + lm.tr(v, "book.no-team"));
         List<PlayerData> members = new ArrayList<>();
         for (UUID u : team.getMembers()) {
             PlayerData pd = plugin.getPlayerDataManager().get(u);
             if (pd != null) members.add(pd);
         }
         members.sort((a, b) -> Integer.compare(b.getPoints(), a.getPoints()));
-        int total = Math.max(1, team.getPoints());
-        for (PlayerData pd : members) {
-            boolean you = pd.getUuid().equals(v.getUniqueId());
-            sb.append(you ? "§4§l" : "§0").append(pd.getName()).append("§8: §0").append(pd.getPoints())
-                    .append(" §8(").append(Math.round(100f * pd.getPoints() / total)).append("%)\n");
-        }
-        sb.append("\n§0").append(lm.tr(v, "book.total")).append(": §4§l").append(team.getPoints());
-        return ld(sb.toString()).append(back(lm, v));
+        int own = members.stream().mapToInt(PlayerData::getPoints).sum();
+        List<String> l = new ArrayList<>(List.of("§0§l" + strip(team.getDisplayName())));
+        for (PlayerData pd : members)
+            l.add((pd.getUuid().equals(v.getUniqueId()) ? "§4§l" : "§0") + pd.getName() + "\n  §0" + pd.getPoints() + " §8" + Math.round(100f * pd.getPoints() / Math.max(1, team.getPoints())) + "%");
+        if (team.getPoints() > own) l.add("§0" + lm.tr(v, "book.team-bonus") + ": §4" + (team.getPoints() - own));
+        l.add("§0" + lm.tr(v, "book.total") + ": §4§l" + team.getPoints());
+        return l;
     }
 
-    private static Component standings(KMCCore plugin, LanguageManager lm, Player v) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("§4§l").append(lm.tr(v, "book.p.standings")).append("\n§8━━━━━━━━━━━━\n");
+    private static List<String> standings(KMCCore plugin, LanguageManager lm, Player v) {
+        List<String> l = new ArrayList<>();
         var teams = plugin.getTournamentManager().getFinalStandings();
-        for (int i = 0; i < Math.min(8, teams.size()); i++) {
-            sb.append(i == 0 ? "§6★ " : "§8" + (i + 1) + ". ").append("§0").append(strip(teams.get(i).getDisplayName()))
-                    .append(" §8").append(teams.get(i).getPoints()).append("\n");
-        }
-        sb.append("\n§4").append(lm.tr(v, "book.top-players")).append("\n");
+        for (int i = 0; i < teams.size(); i++)
+            l.add((i == 0 ? "§6★ " : "§8" + (i + 1) + ". ") + "§0" + strip(teams.get(i).getDisplayName()) + " §8" + teams.get(i).getPoints());
         var board = plugin.getPlayerDataManager().getLeaderboard();
-        for (int i = 0; i < Math.min(5, board.size()); i++) {
+        for (int i = 0; i < Math.min(10, board.size()); i++) {
             boolean you = board.get(i).getUuid().equals(v.getUniqueId());
-            sb.append(you ? "§4§l" : "§0").append(i + 1).append(". ").append(board.get(i).getName())
-                    .append(" §8").append(board.get(i).getPoints()).append("\n");
+            l.add((i == 0 ? "\n§4" + lm.tr(v, "book.top-players") + "\n" : "") + (you ? "§4§l" : "§0") + (i + 1) + ". " + board.get(i).getName() + " §8" + board.get(i).getPoints());
         }
-        return ld(sb.toString()).append(back(lm, v));
+        return l.isEmpty() ? List.of("§8" + lm.tr(v, "book.none")) : l;
     }
 
-    private static Component awards(KMCCore plugin, LanguageManager lm, Player v) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("§4§l").append(lm.tr(v, "book.p.awards")).append("\n§8━━━━━━━━━━━━\n");
-        var all = EventEndSequence.lastAwards();
-        if (all.isEmpty()) sb.append("§8").append(lm.tr(v, "book.none"));
+    private static List<String> awards(KMCCore plugin, LanguageManager lm, Player v) {
         KMCTeam mine = plugin.getTeamManager().getTeamByPlayer(v.getUniqueId());
-        int shown = 0;
-        for (var a : all) {
-            if (shown++ >= 8) break;
-            boolean yours = a.teamAward() ? mine != null && mine.getId().equals(a.teamId())
-                    : v.getUniqueId().equals(a.player());
+        List<String> yours = new ArrayList<>(), others = new ArrayList<>();
+        for (var a : EventEndSequence.lastAwards()) {
+            boolean you = a.teamAward() ? mine != null && mine.getId().equals(a.teamId()) : v.getUniqueId().equals(a.player());
             KMCTeam t = a.teamId() != null ? plugin.getTeamManager().getTeam(a.teamId()) : null;
             String who = a.teamAward() ? (t != null ? strip(t.getDisplayName()) : "?") : String.valueOf(a.name());
-            sb.append(yours ? "§6★ " : "§8• ").append("§0")
-                    .append(strip(lm.tr(v, "awards." + a.id() + ".name"))).append("\n   ")
-                    .append(yours ? "§4§l" : "§0").append(who).append("\n");
+            // without the symbol in front: the font of a book does not have all of them
+            String name = strip(lm.tr(v, "awards." + a.id() + ".name")).replaceFirst("^[^\\p{L}\\p{N}]+", "");
+            (you ? yours : others).add((you ? "§6★ " : "§8• ") + "§0" + name + "\n  " + (you ? "§4§l" : "§0") + who);
         }
-        return ld(sb.toString()).append(back(lm, v));
+        yours.addAll(others);                                             // your own prizes first
+        return yours.isEmpty() ? List.of("§8" + lm.tr(v, "book.none")) : yours;
     }
 
-    private static Component records(KMCCore plugin, LanguageManager lm, Player v) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("§4§l").append(lm.tr(v, "book.p.records")).append("\n§8━━━━━━━━━━━━\n");
+    private static List<String> records(KMCCore plugin, LanguageManager lm, Player v) {
+        List<String> l = new ArrayList<>();
         var tr = plugin.getTrackRecords();
-        int shown = 0;
         for (String[] t : tr.tracks()) {
             long best = tr.best(t[0], t[1], 0, v.getUniqueId());
             if (best < 0) continue;
             var rec = tr.record(t[0], t[1], 0);
-            if (shown++ >= 6) break;
-            sb.append("§0").append(t[1]).append("\n   §4").append(TrackRecords.format(best));
-            if (rec != null && rec.millis() > 0 && rec.millis() != best)
-                sb.append(" §8(+").append(TrackRecords.format(best - rec.millis())).append(")");
-            sb.append("\n");
+            l.add("§0" + t[1] + "\n  §4" + TrackRecords.format(best)
+                    + (rec != null && rec.millis() > 0 && rec.millis() != best ? " §8(+" + TrackRecords.format(best - rec.millis()) + ")" : ""));
         }
-        if (shown == 0) sb.append("§8").append(lm.tr(v, "book.none"));
-        return ld(sb.toString()).append(back(lm, v));
+        return l;                                                         // no races, no page
+    }
+
+    /** Everything this player ever did in KMC, this tournament included. */
+    private static List<String> ever(KMCCore plugin, LanguageManager lm, Player v) {
+        var t = plugin.getStatsHub() == null ? null : plugin.getStatsHub().log.total(v.getUniqueId());
+        if (t == null) return List.of();
+        var best = plugin.getGameManager().getGame(t.bestGameId());
+        return List.of("§0" + lm.tr(v, "book.tournaments") + ": §4" + t.tournaments(),
+                "§0" + lm.tr(v, "book.games-played") + ": §4" + t.games(),
+                "§0" + lm.tr(v, "book.games-won") + ": §4" + t.wins(),
+                "§0" + lm.tr(v, "book.podiums") + ": §4" + t.podiums(),
+                "§0" + lm.tr(v, "book.average-place") + ": §4" + String.format(Locale.ROOT, "%.1f", t.averagePlace()),
+                "§0" + lm.tr(v, "book.kills") + ": §4" + t.kills(),
+                "§0" + lm.tr(v, "book.best-game") + "\n §4" + strip(best != null ? best.getDisplayName() : t.bestGameId()) + " §8+" + t.bestGame());
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

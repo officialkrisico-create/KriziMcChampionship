@@ -84,62 +84,6 @@ class ArcadeLogicTest {
         assertEquals(List.of(c, a), b.rankPlayers(List.of(a, c)));
     }
 
-    // ── CaptureMeter ──
-
-    @Test
-    void captureNeedsTheFullDurationWithOneTeam() {
-        CaptureMeter m = new CaptureMeter(5, 1);
-        for (int i = 0; i < 4; i++) assertNull(m.update(Set.of("red"), 1));
-        assertEquals(CaptureStatus.CAPTURING, m.status());
-        CaptureMeter.Change c = m.update(Set.of("red"), 1);
-        assertNotNull(c);
-        assertEquals("red", c.owner());
-        assertNull(c.previous());
-        assertEquals(CaptureStatus.CONTROLLED, m.status());
-    }
-
-    @Test
-    void contestedPausesTheMeter() {
-        CaptureMeter m = new CaptureMeter(5, 1);
-        m.update(Set.of("red"), 3);
-        assertEquals(CaptureStatus.CONTESTED, m.update(Set.of("red", "blue"), 10) == null ? m.status() : null);
-        double before = m.fraction();
-        m.update(Set.of("red", "blue"), 10);
-        assertEquals(before, m.fraction(), 1e-9);
-        // red alone again continues from where it was
-        assertNull(m.update(Set.of("red"), 1));
-        assertNotNull(m.update(Set.of("red"), 1));
-    }
-
-    @Test
-    void ownerStandingThereDoesNotRecapture() {
-        CaptureMeter m = new CaptureMeter(2, 1);
-        m.setOwner("red");
-        for (int i = 0; i < 10; i++) assertNull(m.update(Set.of("red"), 1));
-        assertEquals("red", m.owner());
-    }
-
-    @Test
-    void takeoverReportsPreviousOwner() {
-        CaptureMeter m = new CaptureMeter(2, 1);
-        m.setOwner("red");
-        m.update(Set.of("blue"), 1);
-        CaptureMeter.Change c = m.update(Set.of("blue"), 1);
-        assertEquals("blue", c.owner());
-        assertEquals("red", c.previous());
-    }
-
-    @Test
-    void progressDecaysWhenEmptyAndRestartsForAnotherTeam() {
-        CaptureMeter m = new CaptureMeter(10, 2);
-        m.update(Set.of("red"), 4);
-        m.update(Set.of(), 1);
-        assertTrue(m.fraction() < 0.4);
-        m.update(Set.of("blue"), 1);          // a different team starts from zero
-        assertEquals("blue", m.capturer());
-        assertEquals(0.1, m.fraction(), 1e-9);
-    }
-
     // ── TeamEnergy ──
 
     @Test

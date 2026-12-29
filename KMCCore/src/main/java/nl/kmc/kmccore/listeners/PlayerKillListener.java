@@ -27,9 +27,7 @@ public class PlayerKillListener implements Listener {
         if (killer.equals(event.getEntity())) return; // self-kill
 
         // Per-game handlers (e.g. SkyWars, Spleef) credit
-        // kills with their own per-game point values via givePoints().
-        // The set below lists games that take responsibility — the global
-        // award is suppressed for those so points don't double-count.
+        // kills themselves (api.games()): those are not counted here a second time.
         var active = plugin.getGameManager().getActiveGame();
         if (active != null) {
             switch (active.getId()) {
@@ -46,6 +44,6 @@ public class PlayerKillListener implements Listener {
             }
         }
 
-        plugin.getPointsManager().awardKill(killer.getUniqueId(), event.getEntity().getUniqueId());
+        plugin.getPointsManager().recordKill(killer.getUniqueId(), event.getEntity().getUniqueId(), active != null ? active.getId() : null);
     }
 }

@@ -1,0 +1,10 @@
+# De tweede plaats, in de kleur van het team: een stap groter dan de derde, met zilver.
+launchers:
+  links: { x: -16, y: 0, z: 0, lean: -4 }
+  midden: { x: 0, y: 0, z: 0 }
+  rechts: { x: 16, y: 0, z: 0, lean: 4 }
+timeline:
+  - { at: 0, effect: mine, launchers: all, colors: "teams,silver" }
+  - { at: 0.5s, choreo: symmetrical-volley, colors: teams, shots: 2 }
+  - { at: 2.8s, effect: chrysanthemum, launchers: [links, rechts], colors: "teams,white", height: 32, size: 11 }
+  - { at: 4s, effect: double-ring, launcher: midden, colors: "silver,teams", height: 38, size: 12 }

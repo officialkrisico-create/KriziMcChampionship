@@ -81,6 +81,7 @@ public class LineCrossListener implements Listener {
                 var res = racer.takeShortcut(shortcut.getFrom(), shortcut.getTo());
                 if (res == RacerData.ShortcutResult.TAKEN) {
                     checkpointCooldown.put(uuid, now + 1500);
+                    if (plugin.getGameManagerV2() != null) plugin.getGameManagerV2().onShortcut(player, shortcut.getFrom(), shortcut.getTo());
                     player.sendActionBar(net.kyori.adventure.text.Component.text(
                             lang(player, "ae.shortcut", shortcut.skipped(), shortcut.getTo())));
                     player.playSound(player.getLocation(), Sound.ENTITY_ENDER_DRAGON_FLAP, 0.8f, 1.4f);
@@ -99,14 +100,6 @@ public class LineCrossListener implements Listener {
             return;
         }
 
-        // ---- Start line ----
-        if (plugin.getArenaManager().isInStartline(to)) {
-            Long expire = startCooldown.get(uuid);
-            if (expire == null || now > expire) {
-                startCooldown.put(uuid, now + 2000);
-                plugin.getRaceManager().onPlayerCrossStart(player);
-            }
-        }
     }
 
     // ----------------------------------------------------------------
@@ -124,6 +117,7 @@ public class LineCrossListener implements Listener {
 
         switch (result) {
             case OK -> {
+                if (plugin.getGameManagerV2() != null) plugin.getGameManagerV2().onCheckpoint(player, cp.getIndex());
                 plugin.getCheckpointManager().markRaceCheckpoint(player);   // the latest one is where "terug" goes; also drops elytra + effects
                 long sector = rd.splitSector(System.currentTimeMillis());
                 if (sector > 0) {
@@ -161,6 +155,6 @@ public class LineCrossListener implements Listener {
             return;
         }
 
-        plugin.getRaceManager().onPlayerCrossFinish(player);
+        if (plugin.getGameManagerV2() != null) plugin.getGameManagerV2().onPlayerCrossFinish(player);
     }
 }

@@ -234,6 +234,8 @@ public class TrialKeyManager implements Listener {
             label = back.name() != null ? lm.tr(p, "ae.label-cp", back.name())
                     : back.index() > 0 ? lm.tr(p, "ae.label-cp", back.index()) : lm.tr(p, "ae.label-last");
         }
+        var rd = plugin.getRaceManager().getRacers().get(p.getUniqueId());
+        if (rd != null) rd.fell();
         plugin.getEffectBlockManager().clearTemporary(p);
         p.teleport(target);
         p.setVelocity(p.getVelocity().setX(0).setY(0).setZ(0));

@@ -30,7 +30,7 @@ import java.util.UUID;
  */
 public final class PodiumManager {
 
-    private static final String CAMERA_KEY = "winner-podium";
+    public static final String CAMERA_KEY = "winner-podium";
 
     private final KMCCore plugin;
     private final File file;
@@ -254,21 +254,25 @@ public final class PodiumManager {
     }
 
     /** Everybody who is not on the podium watches from in front of it, for {@code ticks} ticks. */
-    public void watch(Collection<? extends Player> viewers, int ticks) {
+    public void watch(Collection<? extends Player> viewers, int ticks) { watch(viewers, ticks, false); }
+
+    /** @param towers further away, so the score towers behind the stage are in view too */
+    public void watch(Collection<? extends Player> viewers, int ticks, boolean towers) {
         var cm = plugin.getCinematicManager();
         if (cm == null || !isSet() || viewers.isEmpty()) return;
         double r = Math.toRadians(center.getYaw());
         double fx = -Math.sin(r), fz = Math.cos(r);
         // the picture includes the host beside the podium, so the camera aims a little towards its side
         double sx = Math.cos(r) * hostSide() * 0.14, sz = Math.sin(r) * hostSide() * 0.14;
-        Location target = center.clone().add(sx, 2.2, sz);
-        Location far = center.clone().add(sx + fx * 14.5, 4.0, sz + fz * 14.5);
-        Location near = center.clone().add(sx + fx * 11, 3.2, sz + fz * 11);
+        double from = towers ? 25 : 14.5, to = towers ? 21 : 11;
+        Location target = center.clone().add(sx, towers ? 6 : 2.2, sz);
+        Location far = center.clone().add(sx + fx * from, towers ? 7 : 4.0, sz + fz * from);
+        Location near = center.clone().add(sx + fx * to, towers ? 6 : 3.2, sz + fz * to);
         far.setDirection(target.toVector().subtract(far.toVector()));
         near.setDirection(target.toVector().subtract(near.toVector()));
         CameraRoute route = new CameraRoute(CAMERA_KEY, "Winner podium");
-        route.addWaypoint(new CameraWaypoint(far, Math.max(20, ticks * 3 / 5), InterpolationType.SMOOTH, "", "", ""));
-        route.addWaypoint(new CameraWaypoint(near, Math.max(20, ticks * 2 / 5), InterpolationType.SMOOTH, "", "", ""));
+        route.addWaypoint(new CameraWaypoint(far, 1, InterpolationType.SMOOTH, "", "", ""));
+        route.addWaypoint(new CameraWaypoint(near, Math.max(20, ticks), InterpolationType.SMOOTH, "", "", ""));
         route.addWaypoint(new CameraWaypoint(near, 20, InterpolationType.SMOOTH, "", "", ""));
         cm.playRouteInstance(CAMERA_KEY, route, new ArrayList<>(viewers), false, null);
     }

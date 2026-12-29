@@ -113,11 +113,6 @@ public class SchematicManager {
         return pasteSchematic(schematicName, origin);
     }
 
-    /** The schematic as a WorldEdit clipboard (cached), or null when it cannot be read or WorldEdit is missing. */
-    public com.sk89q.worldedit.extent.clipboard.Clipboard loadClipboard(String schematicName) {
-        return worldEdit != null ? worldEdit.load(schematicName) : null;
-    }
-
     /** Clears the clipboard cache — call after schematic files change. */
     public void clearCache() {
         if (worldEdit != null) worldEdit.clearCache();

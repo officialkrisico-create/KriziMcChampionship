@@ -54,6 +54,7 @@ public class OutOfBoundsListener {
         CheckpointManager cm = plugin.getCheckpointManager();
         if (cm == null) return;
 
+        racers:
         for (UUID uuid : rm.getActiveRacerUuids()) {
             Player p = Bukkit.getPlayer(uuid);
             if (p == null || !p.isOnline()) continue;
@@ -66,7 +67,7 @@ public class OutOfBoundsListener {
                 for (OutOfBoundsBox box : cp.getOobBoxes()) {
                     if (box.contains(loc)) {
                         sendBack(p, cp, box.getName());
-                        return;  // one yank per tick per player is enough
+                        continue racers;                  // one box is enough for him, the others still get their turn
                     }
                 }
             }
@@ -77,11 +78,14 @@ public class OutOfBoundsListener {
         // Back to the checkpoint reached last (named or numbered); only when none was reached: this box's own respawn
         var back = plugin.getCheckpointManager().lastCheckpointTarget(p);
         Location target = back != null ? back.loc() : cp.getRespawn().clone().add(0.5, 0.1, 0.5);
+        var rd = plugin.getRaceManager().getRacers().get(p.getUniqueId());
+        if (rd != null) rd.fell();
         plugin.getEffectBlockManager().clearTemporary(p);
         p.teleport(target);
         p.setVelocity(p.getVelocity().setX(0).setY(0).setZ(0));
         p.setFallDistance(0f);
         p.playSound(p.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, 0.7f, 0.9f);
-        p.sendMessage(plugin.getKmcCore().getLanguageManager().tr(p, "ae.oob", cp.getName()));
+        p.sendMessage(plugin.getKmcCore().getLanguageManager().tr(p, "ae.oob", back == null ? plugin.getKmcCore().getLanguageManager().tr(p, "ae.label-start")
+                : plugin.getKmcCore().getLanguageManager().tr(p, "ae.label-cp", back.name() != null ? back.name() : back.index())));
     }
 }

@@ -3,8 +3,8 @@ package nl.kmc.game.api.arcade;
 import java.util.*;
 
 /**
- * Plain-Java building blocks shared by the arcade games (Knockout Kings, Crafting Countdown,
- * Zone Zero). Nothing in here touches Bukkit, so all of it is unit-tested.
+ * Plain-Java building blocks shared by the arcade games (such as Knockout Kings and
+ * Crafting Countdown). Nothing in here touches Bukkit, so all of it is unit-tested.
  */
 public final class ArcadeLogic {
 
@@ -155,81 +155,6 @@ public final class ArcadeLogic {
             });
             return out;
         }
-    }
-
-    // ── Capture meter ─────────────────────────────────────────────────────────
-
-    public enum CaptureStatus { NEUTRAL, CAPTURING, CONTROLLED, CONTESTED }
-
-    /**
-     * One capturable spot. The meter only runs while exactly one team is present and it is not the owner;
-     * with several teams present it pauses (contested); when nobody is there it decays.
-     */
-    public static final class CaptureMeter {
-
-        /** An ownership change; {@code previous} is null when the spot was neutral. */
-        public record Change(String owner, String previous) {}
-
-        private final double captureSeconds;
-        private final double decayPerSecond;
-        private String owner;
-        private String capturer;
-        private double progress;
-        private CaptureStatus status = CaptureStatus.NEUTRAL;
-
-        public CaptureMeter(double captureSeconds, double decayPerSecond) {
-            this.captureSeconds = Math.max(0.1, captureSeconds);
-            this.decayPerSecond = Math.max(0, decayPerSecond);
-        }
-
-        /**
-         * @param present ids of the teams that have a living player on the spot right now
-         * @param dt      seconds since the previous call
-         * @return the ownership change, or null
-         */
-        public Change update(Set<String> present, double dt) {
-            if (present.size() > 1) {
-                status = CaptureStatus.CONTESTED;
-                return null;
-            }
-            if (present.size() == 1) {
-                String team = present.iterator().next();
-                if (team.equals(owner)) {
-                    progress = 0;
-                    capturer = null;
-                    status = CaptureStatus.CONTROLLED;
-                    return null;
-                }
-                if (!team.equals(capturer)) { capturer = team; progress = 0; }
-                progress += dt;
-                status = CaptureStatus.CAPTURING;
-                if (progress >= captureSeconds) {
-                    String previous = owner;
-                    owner = team;
-                    capturer = null;
-                    progress = 0;
-                    status = CaptureStatus.CONTROLLED;
-                    return new Change(team, previous);
-                }
-                return null;
-            }
-            // nobody there
-            if (capturer != null) {
-                progress = Math.max(0, progress - decayPerSecond * dt);
-                if (progress == 0) capturer = null;
-            }
-            status = capturer != null ? CaptureStatus.CAPTURING : (owner != null ? CaptureStatus.CONTROLLED : CaptureStatus.NEUTRAL);
-            return null;
-        }
-
-        public void reset() { owner = null; capturer = null; progress = 0; status = CaptureStatus.NEUTRAL; }
-        public void setOwner(String team) { owner = team; capturer = null; progress = 0;
-            status = team != null ? CaptureStatus.CONTROLLED : CaptureStatus.NEUTRAL; }
-
-        public String owner() { return owner; }
-        public String capturer() { return capturer; }
-        public CaptureStatus status() { return status; }
-        public double fraction() { return Math.min(1, progress / captureSeconds); }
     }
 
     // ── Team energy ───────────────────────────────────────────────────────────

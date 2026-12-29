@@ -4,7 +4,6 @@ import net.kyori.adventure.text.Component;
 import nl.kmc.blockball.BallPhysics.Box;
 import nl.kmc.blockball.MatchLogic.*;
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.game.api.arcade.ArcadeGameManager;
 import nl.kmc.game.api.arcade.ArcadeLogic.Cooldowns;
@@ -80,6 +79,8 @@ public final class BlockballManager extends ArcadeGameManager {
         final Map<UUID, UUID> keeperVotes = new HashMap<>();   // voter -> chosen team mate
         long keeperDeadline;                        // the vote closes here
         boolean keepersSet;
+        final Map<UUID, double[]> kickedFrom = new HashMap<>();   // where somebody last played the ball
+        UUID ahead;                                 // who scored the goal that put a team in front
 
         Match(int id, FieldDef field, String a, String b, BallPhysics ball, MatchState state) {
             this.id = id; this.field = field; this.teamA = a; this.teamB = b; this.ball = ball; this.state = state;
@@ -247,12 +248,11 @@ public final class BlockballManager extends ArcadeGameManager {
     }
 
     private void byeFor(String team) {
-        int pts = cfgInt("points.bye", cfgInt("points.draw", 225));
-        awardShared("bb:bye:" + waveIndex + ":" + team, team, membersOf(team), pts, PointAward.Reason.OBJECTIVE, "match");
+        int pts = cfgInt("table.draw", 1);                     // no opponent counts as a draw in the table
         table.record(team, pts, 0, 0, false);
         for (UUID m : membersOf(team)) {
             Player p = Bukkit.getPlayer(m);
-            if (p != null) p.sendMessage(api.tr(m, "blockball.bye", pts));
+            if (p != null) p.sendMessage(api.tr(m, "blockball.bye"));
         }
     }
 
@@ -437,6 +437,7 @@ public final class BlockballManager extends ArcadeGameManager {
         m.ball.setSpin(Math.abs(curl) < cfgDouble("controls.curl-dead-zone", 0.15) ? 0 : curl);
 
         m.touches.touch(id.toString(), side, ticks, !kick);
+        m.kickedFrom.put(id, new double[]{m.ball.x, m.ball.z});
         PlayerStat s = m.stat(id);
         if (kick) s.shots++; else s.passes++;
         World w = p.getWorld();
@@ -468,7 +469,7 @@ public final class BlockballManager extends ArcadeGameManager {
     private void bookSave(Match m, Player p, UUID id) {
         m.stat(id).saves++;
         totals.computeIfAbsent(id, k -> new PlayerStat()).saves++;
-        award("save:" + m.id + ":" + ticks + ":" + id, id, cfgInt("points.save", 8), PointAward.Reason.OBJECTIVE, "save");
+        act("save:" + m.id + ":" + ticks + ":" + id, id, "save");
         p.sendTitle(api.tr(id, "blockball.keeper.save"), api.tr(id, "blockball.keeper.save-sub"), 0, 25, 8);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.6f);
         p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, m.ball.x, m.ball.y, m.ball.z, 10, 0.3, 0.3, 0.3, 0);
@@ -799,6 +800,14 @@ public final class BlockballManager extends ArcadeGameManager {
 
     // ── Goals and results ─────────────────────────────────────────────────────
 
+    /** Did the scorer play the ball from his own half? */
+    private boolean fromOwnHalf(Match m, UUID scorer, int side) {
+        double[] at = m.kickedFrom.get(scorer);
+        if (at == null) return false;
+        Region own = ownGoal(m, side), other = ownGoal(m, 1 - side);
+        return Math.hypot(at[0] - own.centerX(), at[1] - own.centerZ()) < Math.hypot(at[0] - other.centerX(), at[1] - other.centerZ());
+    }
+
     private void onGoal(Match m, int scoringSide) {
         m.goalLocked = true;
         m.ball.setFrozen(true);
@@ -813,18 +822,19 @@ public final class BlockballManager extends ArcadeGameManager {
             scorerName = nameOf(scorer);
             m.stat(scorer).goals++;
             totals.computeIfAbsent(scorer, k -> new PlayerStat()).goals++;
-            award("goal:" + m.id + ":" + m.state.goals[0] + "-" + m.state.goals[1] + ":" + scorer, scorer,
-                    cfgInt("points.goal", 10), PointAward.Reason.OBJECTIVE, "goal");
+            String goal = m.id + ":" + m.state.goals[0] + "-" + m.state.goals[1];
+            act("goal:" + goal, scorer, "goal");
+            if (fromOwnHalf(m, scorer, scoringSide)) act("long:" + goal, scorer, "long");
             reportObjective(scorer, null, nl.kmc.core.event.GameObjectiveEvent.Type.GOAL_SCORED);
         }
+        if (m.state.goals[scoringSide] - m.state.goals[1 - scoringSide] == 1) m.ahead = scorer;
         String assistName = null;
         if (c.assist() != null) {
             UUID as = UUID.fromString(c.assist());
             assistName = nameOf(as);
             m.stat(as).assists++;
             totals.computeIfAbsent(as, k -> new PlayerStat()).assists++;
-            award("assist:" + m.id + ":" + m.state.goals[0] + "-" + m.state.goals[1] + ":" + as, as,
-                    cfgInt("points.assist", 5), PointAward.Reason.ASSIST, "assist");
+            act("assist:" + m.id + ":" + m.state.goals[0] + "-" + m.state.goals[1], as, "assist");
         }
         String team = m.team(scoringSide);
         final String sn = scorerName, an = assistName;
@@ -858,6 +868,7 @@ public final class BlockballManager extends ArcadeGameManager {
     /** After a goal the last seconds of the ball are shown again, slowly, by a glowing copy of the ball with a trail. */
     private void startReplay(Match m, int scoringSide) {
         if (!cfgBool("replay.enabled", true) || m.trail.size() < 6 || arena.world() == null) return;
+        endReplay(m);
         List<BallTrail.Point> path = m.trail.snapshot();
         double speed = cfgDouble("replay.speed", 0.5);
         long dur = BallTrail.replayTicks(path.size(), STEP, speed);
@@ -909,15 +920,23 @@ public final class BlockballManager extends ArcadeGameManager {
         m.ended = true;
         m.holder = null;
         int ga = m.state.goals[0], gb = m.state.goals[1];
-        int win = cfgInt("points.win", 300), draw = cfgInt("points.draw", 225), loss = cfgInt("points.loss", 150);
+        int win = cfgInt("table.win", 3), draw = cfgInt("table.draw", 1), loss = cfgInt("table.loss", 0);
         boolean drawn = m.state.draw();
         int winner = m.state.winner();
         for (int side = 0; side < 2; side++) {
             String team = m.team(side);
             int pts = drawn ? draw : (winner == side ? win : loss);
-            awardShared("bb:match:" + m.id + ":" + team, team, membersOf(team), pts, PointAward.Reason.OBJECTIVE, "match");
+            String key = "bb:" + m.id + ":" + team;
+            int against = m.state.goals[1 - side], margin = against - m.state.goals[side];
+            Set<UUID> played = side == 0 ? m.sideA : m.sideB;
+            if (!drawn && winner == side) actTeam(key + ":win", team, played, "win");
+            if (against == 0) actTeam(key + ":clean", team, played, "cleansheet");
+            if (!drawn && winner != side && margin == 1) actTeam(key + ":narrow", team, played, "narrow");
             table.record(team, pts, m.state.goals[side], m.state.goals[1 - side], !drawn && winner == side);
         }
+        if (!drawn && m.ahead != null && m.sideOf(m.ahead) == winner) act("decisive:" + m.id, m.ahead, "decisive");
+        m.stats.entrySet().stream().filter(en -> value(en.getValue()) > 0).max(Comparator.comparingInt(en -> value(en.getValue())))
+                .ifPresent(en -> act("motm:" + m.id, en.getKey(), "motm"));
         for (UUID id : concat(m.sideA, m.sideB)) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
@@ -936,6 +955,8 @@ public final class BlockballManager extends ArcadeGameManager {
         for (Match o : matches) if (!o.ended) { allDone = false; break; }
         if (allDone) scheduleNext();
     }
+
+    private static int value(PlayerStat s) { return s.goals * 2 + s.assists + s.saves; }
 
     private void scheduleNext() {
         nextWaveAt = ticks + cfgInt("match.wave-gap-seconds", 6) * 20L;
@@ -979,7 +1000,7 @@ public final class BlockballManager extends ArcadeGameManager {
         }
         for (String t : activeTeams()) table.row(t);
         List<String> ranked = table.ranking();
-        awardTeamPlacements(ranked);
+        rankTeams(ranked);
         List<UUID> order = new ArrayList<>();
         for (String t : ranked) order.addAll(membersOf(t));
         for (Player v : Bukkit.getOnlinePlayers()) {
@@ -995,7 +1016,7 @@ public final class BlockballManager extends ArcadeGameManager {
         UUID mvp = null;
         int best = -1;
         for (var en : totals.entrySet()) {
-            int score = en.getValue().goals * 2 + en.getValue().assists + en.getValue().saves;
+            int score = value(en.getValue());
             if (score > best) { best = score; mvp = en.getKey(); }
         }
         String winner = ranked.isEmpty() ? "-" : teamName(ranked.get(0));

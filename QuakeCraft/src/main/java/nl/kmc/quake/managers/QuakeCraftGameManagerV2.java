@@ -1,7 +1,6 @@
 package nl.kmc.quake.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.quake.QuakeCraftPlugin;
@@ -461,7 +460,6 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         for (int i = 0; i < ranked.size(); i++) {
             PlayerState ps = ranked.get(i);
             finishOrder.add(ps.getUuid());
-            api.points().awardPlayerPlacement(ps.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(ps.getUuid(), ps.getName(), registration.getId(), i == 0);
             if (ps.getKills() > topKills) { topKills = ps.getKills(); mvpUuid = ps.getUuid(); mvpName = ps.getName(); }
         }
@@ -540,7 +538,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             return;
         }
 
-        long revengeWindowMs = plugin.getConfig().getLong("points.revenge-window-ms", 10000);
+        long revengeWindowMs = plugin.getConfig().getLong("game.revenge-window-ms", 10000);
         UUID prevKiller = lastKilledBy.get(shooter.getUniqueId());
         Long prevKilledAt = lastKilledAt.get(shooter.getUniqueId());
         boolean isRevenge = prevKiller != null && prevKiller.equals(target.getUniqueId())
@@ -557,10 +555,25 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         lastKilledBy.put(target.getUniqueId(), shooter.getUniqueId());
         lastKilledAt.put(target.getUniqueId(), System.currentTimeMillis());
 
-        int perKill  = plugin.getConfig().getInt("points.per-kill", 10);
-        int headPts  = plugin.getConfig().getInt("points.headshot", 12);
-        int award    = headshot ? headPts : perKill;
-        api.points().givePoints(shooter.getUniqueId(), award, PointAward.Reason.KILL, registration.getId());
+        final UUID me = shooter.getUniqueId();
+        int award = api.points().worth(registration.getId(), "kill") + (headshot ? api.points().worth(registration.getId(), "headshot") : 0);
+        pay(me, "kill");
+        if (headshot) pay(me, "headshot");
+        if (shooter.getWorld() == target.getWorld() && shooter.getLocation().distance(target.getLocation()) > 30) pay(me, "far");
+        if (!shooter.isOnGround()) pay(me, "air");
+        long now = System.currentTimeMillis();
+        int quick = now - lastKillAt.getOrDefault(me, 0L) <= 5000 ? quickKills.getOrDefault(me, 1) + 1 : 1;
+        lastKillAt.put(me, now);
+        quickKills.put(me, quick);
+        if (quick == 2) pay(me, "double");
+        if (quick == 3) pay(me, "triple");
+        if (shooterState.getCurrentStreak() == 5) pay(me, "streak5");
+        if (shooterState.getCurrentStreak() == 10) pay(me, "streak10");
+        if (!firstBlood) {
+            firstBlood = true;
+            pay(me, "first");
+            tellKey("qc.first-blood", shooter.getName());
+        }
         api.games().recordKill(shooter.getUniqueId(), target.getUniqueId(), registration.getId());
 
         // Hit/kill feed: "<shooter> heeft <target> geraakt met een <weapon>".
@@ -572,9 +585,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         }
 
         if (isRevenge) {
-            int revengeBonus = plugin.getConfig().getInt("points.revenge-kill-bonus", 25);
-            if (revengeBonus > 0)
-                api.points().givePoints(shooter.getUniqueId(), revengeBonus, PointAward.Reason.BONUS, registration.getId());
+            pay(shooter.getUniqueId(), "revenge");
             tellKey("qc.revenge", shooter.getName(), target.getName());
         }
 
@@ -621,10 +632,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         for (PlayerState ps : players.values()) top = Math.max(top, roundKills(ps));
         List<PlayerState> best = new ArrayList<>();
         for (PlayerState ps : players.values()) if (top > 0 && roundKills(ps) == top) best.add(ps);
-        int bonus = plugin.getConfig().getInt("points.round-win", 30);
-        for (PlayerState ps : best) {
-            if (bonus > 0) api.points().givePoints(ps.getUuid(), bonus, nl.kmc.core.domain.PointAward.Reason.BONUS, registration.getId());
-        }
+        int bonus = api.points().worth(registration.getId(), "win");
+        for (PlayerState ps : best) pay(ps.getUuid(), "win");
         String names = best.isEmpty() ? "-" : best.stream().map(PlayerState::getName).collect(java.util.stream.Collectors.joining(", "));
         for (Player p : participants()) {
             UUID id = p.getUniqueId();
@@ -638,6 +647,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     private void startNextRound() {
         round++;
+        firstBlood = false;
         remainingSeconds = roundSeconds();
         for (PlayerState ps : players.values()) roundBase.put(ps.getUuid(), ps.getKills());
         phase = MatchPhase.RUNNING;
@@ -799,10 +809,9 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         if (!cfg.getBoolean("bounty.enabled", true)) return;
         int min = cfg.getInt("bounty.min-streak", 3);
         target.setGlowing(false);
-        int reward = nl.kmc.quake.models.Bounty.reward(victimStreak, min, cfg.getInt("bounty.base-points", 20),
-                cfg.getInt("bounty.per-streak", 5), cfg.getInt("bounty.max-points", 80));
+        int reward = nl.kmc.quake.models.Bounty.active(victimStreak, min) ? api.points().worth(registration.getId(), "bounty") : 0;
         if (reward > 0) {
-            api.points().givePoints(shooter.getUniqueId(), reward, PointAward.Reason.BONUS, registration.getId());
+            pay(shooter.getUniqueId(), "bounty");
             for (Player rp : Bukkit.getOnlinePlayers())
                 rp.sendMessage(api.tr(rp.getUniqueId(), "qc.bounty.claimed", shooter.getName(), target.getName(), reward));
             shooter.playSound(shooter.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 1f, 0.8f);
@@ -813,6 +822,10 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
                 rp.sendMessage(api.tr(rp.getUniqueId(), "qc.bounty.set", shooter.getName(), min));
         }
     }
+
+    private boolean firstBlood;                                    // somebody already made the first kill of this round
+    private final Map<UUID, Long> lastKillAt = new HashMap<>();
+    private final Map<UUID, Integer> quickKills = new HashMap<>();
 
     private void clearBountyGlow() {
         for (UUID id : players.keySet()) {
@@ -829,19 +842,15 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         if (!rewards.contains(key)) return;
         var section = rewards.getConfigurationSection(key);
         if (section == null) return;
-        int bonusPoints = section.getInt("bonus-points", 0);
-        if (bonusPoints > 0)
-            api.points().givePoints(shooter.getUniqueId(), bonusPoints, PointAward.Reason.BONUS, registration.getId());
         String msg = section.getString("message", "");
         String langKey = "qc.streak." + key;
-        final String pointsTag = bonusPoints > 0 ? " §6(+" + bonusPoints + ")" : "";
         for (Player rp : Bukkit.getOnlinePlayers()) {
             // Language file first (nl/en); the config message is the fallback for streaks without a key.
             String text = api.tr(rp.getUniqueId(), langKey, shooter.getName());
             if (text.equals(langKey)) text = ChatColor.translateAlternateColorCodes('&',
                     msg.replace("{player}", shooter.getName()));
             if (!text.isBlank()) {
-                rp.sendMessage(text + pointsTag);
+                rp.sendMessage(text);
                 rp.sendActionBar(net.kyori.adventure.text.Component.text(text));
             }
         }

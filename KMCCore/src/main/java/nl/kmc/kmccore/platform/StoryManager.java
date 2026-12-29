@@ -61,7 +61,9 @@ public final class StoryManager implements Listener {
     public void onTournamentEnd(TournamentEndEvent e) {
         if (!on() || e.getWinningTeam() == null) return;
         KMCTeam w = e.getWinningTeam();
-        broadcast("story.champion", w.getColor() + w.getDisplayName() + "§7", e.getEventNumber());
+        String name = w.getColor() + w.getDisplayName() + "§7";
+        int number = e.getEventNumber();
+        nl.kmc.kmccore.tournament.EventEndSequence.afterPodium(() -> broadcast("story.champion", name, number));
     }
 
     // ── Chapters ──────────────────────────────────────────────────────────────

@@ -1,0 +1,11 @@
+# De MVP: een ster van vuur, met een gouden zon links en rechts.
+launchers:
+  links: { x: -15, y: 0, z: 0 }
+  midden: { x: 0, y: 0, z: 0 }
+  rechts: { x: 15, y: 0, z: 0 }
+timeline:
+  - { at: 0, effect: mine, launcher: midden, colors: gold }
+  - { at: 0.2s, effect: comet, launchers: [links, rechts], height: 26, colors: teams }
+  - { at: 0.6s, effect: star, launcher: midden, colors: gold, height: 38, size: 13 }
+  - { at: 2.5s, effect: chrysanthemum, launchers: [links, rechts], colors: "teams,gold", height: 32, size: 11 }
+  - { at: 4s, effect: brocade-crown, launcher: midden, height: 40, size: 13 }

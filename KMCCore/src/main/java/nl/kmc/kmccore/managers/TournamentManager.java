@@ -132,8 +132,8 @@ public class TournamentManager {
      */
     public void revealGoldenHourIfDue() {
         if (goldenRound == null || currentRound != goldenRound) return;
-        double multiplier = plugin.getConfig().getDouble("golden-hour.multiplier", 2.0);
-        plugin.getPointsManager().activateGoldenHour(multiplier);
+        plugin.getPointsManager().activateGoldenHour();
+        double multiplier = plugin.getPointsManager().getCurrentMultiplier();
         goldenRound = null; // one-shot — never trigger again this tournament
 
         Bukkit.broadcastMessage(MessageUtil.color("&e&m                                        "));
@@ -160,7 +160,6 @@ public class TournamentManager {
      * then resets points and stats.
      */
     public void endTournament() {
-        try { plugin.getDiscordHook().postTournamentEnd(); } catch (Throwable ignored) { }   // before the points are reset
         active = false;
         goldenRound = null;
         plugin.getPointsManager().deactivateGoldenHour();
@@ -170,6 +169,8 @@ public class TournamentManager {
         var standings = getFinalStandings();                    // before the reset, so the listeners still see the scores
         new nl.kmc.core.event.TournamentEndEvent(eventNumber, standings.isEmpty() ? null : standings.get(0)).callEvent();
         nl.kmc.kmccore.tournament.EventEndSequence.run(plugin, eventNumber, () -> {
+            // only now: before the podium it would give away the winner; the points are still there
+            try { plugin.getDiscordHook().postTournamentEnd(); } catch (Throwable ignored) { }
             plugin.getDatabaseManager().resetAll(false);
             plugin.getTeamManager().resetScores();
             plugin.getPlayerDataManager().resetSeasonStats();

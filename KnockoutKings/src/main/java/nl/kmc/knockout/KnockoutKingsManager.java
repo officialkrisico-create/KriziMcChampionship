@@ -1,7 +1,6 @@
 package nl.kmc.knockout;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.game.api.arcade.ArcadeGameManager;
 import nl.kmc.game.api.arcade.ArcadeLogic.Region;
@@ -226,17 +225,9 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             RoundStats s = stats.getOrDefault(id, new RoundStats());
             if (s.kills == bestKills && s.deaths == bestDeaths && bestKills >= 0) winners.add(id);
         }
-        int bonus = cfg.getInt("points.round-winner", 40);
-        boolean share = "SHARE".equalsIgnoreCase(cfg.getString("game.tie-mode", "ALL")) && winners.size() > 1;
-        int each = share ? Math.max(1, bonus / winners.size()) : bonus;
-        for (UUID id : winners) award("rw:" + round + ":" + id, id, each, PointAward.Reason.OBJECTIVE, "round-winner");
-
+        for (UUID id : winners) act("rw:" + round + ":" + id, id, "win");
         // perfect round: played the whole round without going down
-        int perfect = cfg.getInt("points.perfect-round", 15);
-        for (UUID id : in) {
-            RoundStats s = stats.getOrDefault(id, new RoundStats());
-            if (s.deaths == 0) award("perfect:" + round + ":" + id, id, perfect, PointAward.Reason.BONUS, "perfect-round");
-        }
+        for (UUID id : in) if (stats.getOrDefault(id, new RoundStats()).deaths == 0) act("perfect:" + round + ":" + id, id, "perfect");
 
         // everybody back in the game for the next round / the end
         for (UUID id : in) {
@@ -272,11 +263,10 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         powerupStep();
         if (!survive30Done && left <= 30 * 20L) {
             survive30Done = true;
-            int pts = gamePlugin.getConfig().getInt("points.survive-until-last-30", 20);
             for (UUID id : players) {
                 RoundStats s = stats.get(id);
                 if (isActive(id) && s != null && s.deaths == 0)
-                    award("s30:" + round + ":" + id, id, pts, PointAward.Reason.SURVIVAL_BONUS, "survive");
+                    act("s30:" + round + ":" + id, id, "late");
             }
         }
 
@@ -288,6 +278,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             Player p = Bukkit.getPlayer(id);
             Location l = p.getLocation();
             boolean outside = !plat.containsXZ(l.getX(), l.getZ()) && l.getY() < plat.maxY() + 0.5;
+            if (ticks - lastHitTick.getOrDefault(id, -1000L) < 40 && !plat.containsXZ(l.getX() + Math.signum(l.getX() - plat.centerX()), l.getZ() + Math.signum(l.getZ() - plat.centerZ()))) nearEdge.put(id, ticks);
             if (l.getY() < killY || (outside && !isProtected(id))) out.add(p);
         }
         for (Player p : out) eliminate(p);
@@ -326,6 +317,9 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         int sd = gamePlugin.getConfig().getInt("game.sudden-death-seconds", 15);
         return sd > 0 && phaseEndTick - ticks <= sd * 20L;
     }
+
+    /** When somebody last held the hill, last knocked somebody off, and was last hit to the very edge without falling. */
+    private final Map<UUID, Long> lastHolding = new HashMap<>(), lastKnockout = new HashMap<>(), nearEdge = new HashMap<>();
 
     // ── Hits, eliminations ────────────────────────────────────────────────────
 
@@ -384,8 +378,11 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             if (paid.size() >= farmMax) {
                 log.warning("[KnockoutKings] farm limit: " + nameOf(killer) + " > " + nameOf(v)
                         + " (" + paid.size() + " paid within " + (farmWindow / 20) + "s) — no points");
-            } else if (award("elim:" + key, killer, cfg.getInt("points.elimination", 15),
-                    PointAward.Reason.KILL, "elimination")) {
+            } else if (act("elim:" + key, killer, "knockout")) {
+                if (now - lastHolding.getOrDefault(v, -1000L) <= 80) act("king:" + key, killer, "king");
+                if (now - lastKnockout.getOrDefault(killer, -1000L) <= 100) act("double:" + key, killer, "double");
+                lastKnockout.put(killer, now);
+                if (isActive(killer) && now - nearEdge.getOrDefault(killer, -1000L) <= 100 && now - nearEdge.getOrDefault(killer, -1000L) > 10) act("comeback:" + key, killer, "comeback");
                 paid.add(now);
                 stats.computeIfAbsent(killer, k -> new RoundStats()).kills++;
                 Player kp = Bukkit.getPlayer(killer);
@@ -399,8 +396,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
                 UUID helper = en.getKey();
                 if (helper.equals(killer) || helper.equals(v) || !isParticipant(helper)) continue;
                 if (ticks - en.getValue() > aw * 20L) continue;
-                if (award("assist:" + key + ":" + helper, helper, cfg.getInt("points.assist", 5),
-                        PointAward.Reason.ASSIST, "assist")) {
+                if (act("assist:" + key + ":" + helper, helper, "assist")) {
                     stats.computeIfAbsent(helper, k -> new RoundStats()).assists++;
                 }
             }
@@ -592,13 +588,12 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             UUID id = p.getUniqueId();
             hillHolder = id;
             var cfg = gamePlugin.getConfig();
-            int pts = cfg.getInt("points.hill-per-second", 2);
-            int cap = cfg.getInt("points.hill-max-per-round", 60);
-            int paid = hillPaid.getOrDefault(id, 0);
-            if (pts > 0 && (cap <= 0 || paid + pts <= cap)) {
-                award("hill:" + round + ":" + id + ":" + (ticks / 20), id, pts, PointAward.Reason.OBJECTIVE, "hill");
-                hillPaid.put(id, paid + pts);
-                actionBar(p, api.tr(id, "knockout.hill.holding", pts));
+            lastHolding.put(id, ticks);
+            // one point per two seconds, at most hill.max-per-round of them
+            int held = hillPaid.merge(id, 1, Integer::sum);
+            if (held % 2 == 0 && held / 2 <= Math.max(1, cfg.getInt("hill.max-per-round", 15))) {
+                act("hill:" + round + ":" + id + ":" + held, id, "hill");
+                actionBar(p, api.tr(id, "knockout.hill.holding", held / 2));
             }
         } else if (hillContested) {
             for (Player p : on) actionBar(p, api.tr(p.getUniqueId(), "knockout.hill.contested"));
@@ -712,9 +707,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
     protected Result finishGame() {
         clearModifier();
         List<UUID> order = book.rankPlayers(players);
-        awardPlayerPlacements(order);
         List<String> teams = book.rankTeams(activeTeams());
-        awardTeamPlacements(teams);
 
         for (Player v : Bukkit.getOnlinePlayers()) {
             UUID vid = v.getUniqueId();

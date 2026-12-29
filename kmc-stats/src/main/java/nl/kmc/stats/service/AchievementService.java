@@ -78,6 +78,11 @@ public final class AchievementService implements AchievementApi, Listener {
     /** Tournament-scoped eliminations: uuid → count */
     private final Map<UUID, Integer> tournamentElims   = new ConcurrentHashMap<>();
 
+    /** Says when the winners may be named; right away unless the core says otherwise. */
+    private java.util.function.Consumer<Runnable> afterPodium = Runnable::run;
+
+    public void setAfterPodium(java.util.function.Consumer<Runnable> when) { afterPodium = when; }
+
     public AchievementService(JavaPlugin plugin, AchievementStore store, java.util.function.IntSupplier eventNumber) {
         this.plugin   = plugin;
         this.store    = store;
@@ -276,8 +281,11 @@ public final class AchievementService implements AchievementApi, Listener {
             var best = nl.kmc.core.api.KMCApiProvider.isAvailable()
                     ? nl.kmc.core.api.KMCApiProvider.get().stats().getPlayerLeaderboard(1) : List.<nl.kmc.core.domain.KMCPlayer>of();
             UUID mvp = best.isEmpty() ? null : best.get(0).getUuid();
-            for (UUID member : event.getWinningTeam().getMembers()) onTournamentWin(member, false);
-            if (mvp != null) for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.TOURNAMENT_MVP)) tryUnlock(Bukkit.getPlayer(mvp), mvp, def);
+            List<UUID> winners = List.copyOf(event.getWinningTeam().getMembers());
+            afterPodium.accept(() -> {                                  // these name the winners, so they wait for the podium
+                for (UUID member : winners) onTournamentWin(member, false);
+                if (mvp != null) for (AchievementDefinition def : catalog.getByTrigger(AchievementTrigger.TOURNAMENT_MVP)) tryUnlock(Bukkit.getPlayer(mvp), mvp, def);
+            });
         }
 
         // Reset tournament-scoped state

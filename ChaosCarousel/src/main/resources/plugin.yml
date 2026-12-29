@@ -1,0 +1,19 @@
+name: ChaosCarousel
+version: 1.0.0
+main: nl.kmc.chaos.ChaosPlugin
+api-version: '1.21'
+authors: [KMC]
+depend: [KMCCore, kmc-game-api]
+description: Chaos Carousel - a turning arena where a wheel keeps changing the rules
+
+commands:
+  chaos:
+    description: Chaos Carousel control + setup
+    aliases: [carousel]
+    usage: /chaos <start|stop|status|validate|world|disc|rule|rules>
+    permission: chaos.admin
+
+permissions:
+  chaos.admin:
+    description: Chaos Carousel admin commands
+    default: op

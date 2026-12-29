@@ -297,6 +297,9 @@ commands:
     permission: kmc.stats
     aliases: [goal, goals]
 
+  kmcpredict:
+    description: Predict which team wins the game that is about to start
+    usage: /kmcpredict <team>
   kmcheatmap:
     description: Points heatmap of the tournament (teams x games)
     usage: /kmcheatmap

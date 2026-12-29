@@ -1,7 +1,6 @@
 package nl.kmc.dungeon;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.dungeon.DungeonConfig.*;
 import nl.kmc.dungeon.DungeonLogic.*;
 import nl.kmc.game.api.GamePlayerUtil;
@@ -95,6 +94,10 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         long nextAttack, strikeAt;
         Location strikeAtLoc;
         boolean addsSummoned;
+        // for the points
+        double healthAtStart;
+        int deathsAtStart;
+        boolean hardest;                      // the hardest of the rooms the team could pick from
     }
 
     private static final class Run {
@@ -108,7 +111,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         final Set<Relics.Relic> relics = new LinkedHashSet<>();
         RoomRun room;
         Option current;
-        int currency, roomsDone, bosses, chests, deaths, points, bonus, highest, revivesUsed;
+        int currency, roomsDone, bosses, chests, deaths, highest, revivesUsed;
         long start, finishedAt;
     }
 
@@ -121,6 +124,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
 
     private final DungeonDraftPlugin plugin;
     private final Map<String, Run> runs = new LinkedHashMap<>();
+    private final Map<Integer, String> firstDone = new HashMap<>();        // room number -> first team to clear it
     private final TemporaryBlocks blocks = new TemporaryBlocks();
     private final Map<Long, String[]> interactive = new HashMap<>();     // block key -> {team, kind, index}
     private List<RoomDef> pool = new ArrayList<>();
@@ -211,6 +215,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
     @Override
     protected void prepareGame() {
         runs.clear();
+        firstDone.clear();
         interactive.clear();
         mobKey = new NamespacedKey(gamePlugin, "dd_mob");
         pool = loadRooms().rooms;
@@ -347,7 +352,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
             List<String> lore = new ArrayList<>();
             lore.add("§7" + api.tr(id, "dungeon.type." + def.type().name().toLowerCase(Locale.ROOT)));
             lore.add("§7" + api.tr(id, "dungeon.difficulty", "★".repeat(def.difficulty()) + "§8" + "★".repeat(3 - def.difficulty())));
-            lore.add("§7" + api.tr(id, "dungeon.reward", DungeonLogic.roomReward(def.reward(), o.modifier())));
+            lore.add("§7" + api.tr(id, "dungeon.reward", api.points().worth(registration.getId(), roomKey(def)) * roomTimes(o.modifier())));
             lore.add("§7" + api.tr(id, "dungeon.risk", def.risk()));
             if (o.modifier() != Modifier.NONE)
                 lore.add("§d✦ " + api.tr(id, "dungeon.mod." + o.modifier().name().toLowerCase(Locale.ROOT)));
@@ -509,6 +514,10 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         if (opt.modifier() == Modifier.REDUCED_TIME) limit = Math.max(20, limit * 3 / 4);
         if (limit > 0) limit = (int) Math.round(limit * Relics.timeFactor(r.relics));
         room.limit = limit > 0 ? limit * 20L : 0;
+        room.healthAtStart = r.health.fraction();
+        room.deathsAtStart = r.deaths;
+        room.hardest = r.draft != null && r.draft.options.stream().allMatch(o -> o.room().difficulty() <= def.difficulty())
+                && r.draft.options.stream().anyMatch(o -> o.room().difficulty() < def.difficulty());
         r.room = room;
         r.current = opt;
         r.used.add(def.id());
@@ -906,7 +915,8 @@ public final class DungeonDraftManager extends ArcadeGameManager {
                     if (shared()) damageTeam(r, DungeonConfig.dbl(m.get("trap-damage"), 12));
                     for (Player mm : teamPlayers(r)) mm.sendMessage(api.tr(mm.getUniqueId(), "dungeon.treasure.trapped", p.getName()));
                 } else {
-                    int coins = DungeonConfig.num(m.get("coins"), 15);
+                    int coins = (int) Math.round(DungeonConfig.num(m.get("coins"), 15) * Relics.chestFactor(r.relics));
+                    act("chest:" + r.team + ":" + r.roomNumber + ":" + k, id, "chest");
                     r.currency += coins;
                     r.chests++;
                     p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.5f);
@@ -980,23 +990,22 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         room.complete = true;
         RoomDef def = room.def;
         long used = ticks - room.started;
-        int reward = (int) Math.round(DungeonLogic.roomReward(def.reward(), room.mod) * Relics.rewardFactor(r.relics));
-        int bonus = 0;
-        if (room.limit > 0 && DungeonLogic.timeLeftFraction(room.limit, used) >= 0.5)
-            bonus = Math.round(reward * cfgInt("points.fast-bonus-percent", 15) / 100f);
-        if (!shared()) reward = Math.max(0, reward - reward * cfgInt("points.death-penalty-percent", 10) * Math.min(5, countDeathsThisRoom(r)) / 100);
-        if (def.type() == RoomType.BOSS) { r.bosses++; bonus += cfgInt("points.boss-bonus", 100); }
-
-        String key = "dd:" + r.team + ":" + r.roomNumber + ":" + def.id();
+        if (def.type() == RoomType.BOSS) r.bosses++;
+        String key = "dd:" + r.team + ":" + r.roomNumber, core = roomKey(def);
         List<UUID> crew = membersOf(r.team);
-        awardShared(key + ":room", r.team, crew, reward, PointAward.Reason.OBJECTIVE, "room");
-        awardShared(key + ":bonus", r.team, crew, bonus, PointAward.Reason.BONUS, "bonus");
+        int times = roomTimes(room.mod);
+        actTeam(key, r.team, crew, core, times);
+        List<String> extras = new ArrayList<>();
+        if (firstDone.putIfAbsent(r.roomNumber, r.team) == null) extras.add("first");
+        if (room.limit > 0 && DungeonLogic.timeLeftFraction(room.limit, used) >= 0.5) extras.add("fast");
+        if (shared() ? r.health.fraction() >= room.healthAtStart - 0.15 : r.deaths == room.deathsAtStart) extras.add("flawless");
+        if (room.hardest) extras.add("hardest");
+        int reward = api.points().worth(registration.getId(), core) * times, bonus = 0;
+        for (String x : extras) if (actTeam(key + ":" + x, r.team, crew, x)) bonus += api.points().worth(registration.getId(), x);
         reportObjective(null, r.team, def.type() == RoomType.BOSS ? nl.kmc.core.event.GameObjectiveEvent.Type.BOSS_KILLED
                 : nl.kmc.core.event.GameObjectiveEvent.Type.ROOM_CLEARED);
-        r.points += reward;
-        r.bonus += bonus;
         r.roomsDone++;
-        r.currency += Math.max(0, (int) Math.round(reward / 10 * Relics.coinFactor(r.relics)));
+        r.currency += Math.max(0, (int) Math.round(DungeonLogic.roomReward(def.purse(), room.mod) * Relics.coinFactor(r.relics)));
         if (room.mod == Modifier.HEAL) r.health.heal(r.health.max() * 0.2);
         cleanupRoom(r, room);
 
@@ -1012,7 +1021,10 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         }, 60L);
     }
 
-    private int countDeathsThisRoom(Run r) { return r.deaths; }
+    /** What clearing a room of this kind pays (points.yml). */
+    private static String roomKey(RoomDef def) { return def.type() == RoomType.BOSS ? "boss" : def.difficulty() >= 3 ? "heavy" : "room"; }
+
+    private static int roomTimes(Modifier m) { return m == Modifier.DOUBLE_REWARD ? 2 : 1; }
 
     private void timeoutRoom(Run r, RoomRun room) {
         if (room.complete) return;
@@ -1041,10 +1053,8 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         r.finishedAt = ticks;
         r.draft = null;
         if (completed && r.roomsDone >= totalRooms()) {
-            int bonus = cfgInt("points.run-complete", 100);
-            int hp = (int) Math.round(r.health.fraction() * cfgInt("points.health-bonus", 50));
-            awardShared("dd:" + r.team + ":run", r.team, membersOf(r.team), bonus + hp, PointAward.Reason.BONUS, "run");
-            r.bonus += bonus + hp;
+            actTeam("dd:" + r.team + ":route", r.team, membersOf(r.team), "route");
+            actTeam("dd:" + r.team + ":lives", r.team, membersOf(r.team), "lives", (int) Math.round(r.health.fraction() * 20));
         }
         Location lobby = lobbyOf(r.lane);
         int slot = 0;
@@ -1118,7 +1128,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
             }
         }
         List<String> ranked = book.rankTeams(runs.keySet());
-        awardTeamPlacements(ranked);
+        rankTeams(ranked);
         List<UUID> order = new ArrayList<>();
         for (String t : ranked) order.addAll(membersOf(t));
         for (Player v : Bukkit.getOnlinePlayers()) {

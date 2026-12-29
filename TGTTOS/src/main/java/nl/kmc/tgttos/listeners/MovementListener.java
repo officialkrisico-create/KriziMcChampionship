@@ -2,8 +2,6 @@ package nl.kmc.tgttos.listeners;
 
 import nl.kmc.tgttos.TGTTOSPlugin;
 import nl.kmc.tgttos.managers.TGTTOSGameManagerV2;
-import nl.kmc.tgttos.models.Map;
-import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -35,20 +33,7 @@ public class MovementListener implements Listener {
             && event.getFrom().getZ() == event.getTo().getZ()) return;                  // only looked around
         Player p = event.getPlayer();
         if (gm.getRunnersMap().get(p.getUniqueId()) == null) return;
-        if (gm.getRunnersMap().get(p.getUniqueId()).isCurrentRoundFinished()) return;
-
-        Map map = gm.getCurrentMap();
-        if (map == null) return;
-        Location to = event.getTo();
-
-        // The whole step counts, not only where it ended: a fast player cannot jump over a line.
-        boolean near = event.getFrom().getWorld() == to.getWorld() && event.getFrom().distanceSquared(to) < 64;
-        Location from = near ? event.getFrom() : to;
-        int cpIndex = map.checkpointCrossed(from, to);
-        if (cpIndex >= 0) gm.onPlayerReachCheckpoint(p, cpIndex);
-        double at = map.finishCrossed(from, to);
-        if (at >= 0) { gm.onCrossedFinish(p, at); return; }
-        if (map.isBelowVoid(to)) gm.onPlayerFellInVoid(p);
+        gm.onMoved(p, event.getFrom(), event.getTo());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)

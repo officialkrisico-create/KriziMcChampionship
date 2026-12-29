@@ -2,7 +2,6 @@ package nl.kmc.game.api.arcade;
 
 import nl.kmc.core.domain.GameRegistration;
 import nl.kmc.core.domain.KMCTeam;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.game.api.arcade.ArcadeLogic.OnceGuard;
 import nl.kmc.game.api.arcade.ArcadeLogic.ScoreBook;
@@ -391,68 +390,38 @@ public abstract class ArcadeGameManager extends BaseGameManager {
     // ── Scoring ───────────────────────────────────────────────────────────────
 
     /**
-     * The most a game may pay out, so one game can never swamp the tournament: `points.max-per-player` and
-     * `points.max-per-team` in the game's config (0 or missing = no limit). Only what is earned in play counts (this
-     * book); the end-of-game placement points come on top.
+     * A player did something that pays (see points.yml, actions). {@code once} = a key that makes it count only once in this run, or null.
+     * The score book of the game gets the same plain points, so the standings in the game follow the same rules.
      */
-    private int capPoints(String team, UUID player, int points) {
-        if (points <= 0) return points;
-        var cfg = gamePlugin.getConfig();
-        int perPlayer = cfg.getInt("points.max-per-player", 0), perTeam = cfg.getInt("points.max-per-team", 0);
-        if (perPlayer > 0 && player != null) points = Math.min(points, perPlayer - book.player(player));
-        if (perTeam > 0 && team != null && !team.startsWith("solo_")) points = Math.min(points, perTeam - book.team(team));
-        return Math.max(0, points);
-    }
+    @Override protected void pay(UUID player, String action, int times) { act(null, player, action, times); }
 
-    /** Gives a player points once per {@code key}. The player's team gets them through the normal KMC rules. */
-    @Override protected boolean autoTeamPlacement() { return false; }        // the arcade games pay the team placement themselves
+    protected final boolean act(String once, UUID player, String action) { return act(once, player, action, 1); }
 
-    protected final boolean award(String key, UUID player, int points, PointAward.Reason reason, String category) {
-        if (points == 0 || player == null) return false;
-        String k = key == null ? null : runId + ":" + key;
+    protected final boolean act(String once, UUID player, String action, int times) {
+        if (player == null) return false;
         String team = teamId(player);
-        points = capPoints(team, player, points);
-        if (points == 0) return false;
-        if (!book.add(k, player, team, category, points)) return false;
-        api.points().givePoints(player, points, reason, registration.getId());
+        int points = api.points().worth(registration.getId(), action) * times;
+        if (points <= 0 || !book.add(once == null ? null : runId + ":" + once, player, team, action, points)) return false;
+        api.points().action(registration.getId(), player, action, times);
         return true;
     }
 
-    /** Gives a team points once per {@code key} (objective points that belong to nobody in particular). */
-    protected final boolean awardTeam(String key, String team, int points, PointAward.Reason reason, String category) {
-        if (points == 0 || team == null || team.startsWith("solo_")) {
-            if (team != null && team.startsWith("solo_") && points != 0) {
-                // a player without a team: book it for him so the HUD and the result stay right
-                List<UUID> m = membersOf(team);
-                if (!m.isEmpty()) return award(key, m.get(0), points, reason, category);
-            }
-            return false;
-        }
-        String k = key == null ? null : runId + ":" + key;
-        points = capPoints(team, null, points);
-        if (points == 0) return false;
-        if (!book.add(k, null, team, category, points)) return false;
-        api.points().giveTeamPoints(team, points, reason, registration.getId());
+    /** A team did something that pays: split over the players who did it, or over the whole team when {@code who} is empty. */
+    protected final boolean actTeam(String once, String team, Collection<UUID> who, String action) { return actTeam(once, team, who, action, 1); }
+
+    protected final boolean actTeam(String once, String team, Collection<UUID> who, String action, int times) {
+        if (team == null) return false;
+        List<UUID> did = new ArrayList<>();
+        if (who != null) for (UUID id : who) if (isParticipant(id) && !did.contains(id)) did.add(id);
+        if (did.isEmpty()) did.addAll(membersOf(team));
+        int points = api.points().worth(registration.getId(), action) * times;
+        if (did.isEmpty() || points <= 0 || !book.add(once == null ? null : runId + ":" + once, null, team, action, points)) return false;
+        api.points().teamAction(registration.getId(), did, action, times);
         return true;
     }
 
-    /**
-     * What a team has really been credited in this game (round multiplier and comeback bonus included): the
-     * same number the tab list and the score report show. In a dry run nothing is booked, so the raw score
-     * book is used.
-     */
-    protected final int shownTeamPoints(String team) {
-        if (!nl.kmc.core.DryRun.active()) {
-            try {
-                var ledger = nl.kmc.kmccore.KMCCore.getInstance().getPointsLedger();
-                if (ledger != null) {
-                    return nl.kmc.kmccore.scoring.PointsLedger.byTeam(ledger.forGame(ledger.lastGameSeq()))
-                            .getOrDefault(team, 0);
-                }
-            } catch (Throwable ignored) { }
-        }
-        return book.team(team);
-    }
+    /** What a team earned in this game so far, in plain points. */
+    protected final int shownTeamPoints(String team) { return book.team(team); }
 
     /**
      * Tells the rest of KMC that a player reached a game objective (achievements, the host's live
@@ -473,42 +442,8 @@ public abstract class ArcadeGameManager extends BaseGameManager {
         } catch (Throwable ignored) { }
     }
 
-    /**
-     * Team points that were earned by specific players: the points are split over them (a player gets
-     * his share as his own points, which also counts for the team), so the one who did the work is seen.
-     * Falls back to a plain team award when nobody is named.
-     */
-    protected final boolean awardShared(String key, String team, Collection<UUID> contributors, int points,
-                                        PointAward.Reason reason, String category) {
-        List<UUID> who = new ArrayList<>();
-        if (contributors != null) for (UUID id : contributors) if (isParticipant(id) && !who.contains(id)) who.add(id);
-        if (who.isEmpty()) return awardTeam(key, team, points, reason, category);
-        if (points <= 0) return false;
-        int base = points / who.size(), rest = points % who.size();
-        boolean any = false;
-        for (int i = 0; i < who.size(); i++) {
-            int share = base + (i < rest ? 1 : 0);
-            if (share <= 0) continue;
-            any |= award(key == null ? null : key + "#" + who.get(i), who.get(i), share, reason, category);
-        }
-        return any;
-    }
-
-    /** Standard end-of-game team placement points (skipped for solo players). */
-    protected final void awardTeamPlacements(List<String> rankedTeams) {
-        if (!gamePlugin.getConfig().getBoolean("points.team-placement", true)) return;
-        int place = 1;
-        for (String t : rankedTeams) {
-            if (!t.startsWith("solo_")) api.points().awardTeamPlacement(t, place, registration.getId());
-            place++;
-        }
-    }
-
-    protected final void awardPlayerPlacements(List<UUID> ranked) {
-        if (!gamePlugin.getConfig().getBoolean("points.placement-curve", false)) return;
-        for (int i = 0; i < ranked.size(); i++)
-            api.points().awardPlayerPlacement(ranked.get(i), i + 1, ranked.size(), registration.getId());
-    }
+    /** The end order of a team game. */
+    protected final void rankTeams(List<String> bestFirst) { api.points().rankTeams(registration.getId(), bestFirst.stream().filter(t -> !t.startsWith("solo_")).toList()); }
 
     // ── Boss bar / messages ───────────────────────────────────────────────────
 

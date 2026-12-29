@@ -1,7 +1,6 @@
 package nl.kmc.spleef.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.spleef.SpleefPlugin;
 import nl.kmc.spleef.models.PlayerState;
@@ -102,6 +101,10 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
 
     private void beginDigging() {
         floorLive = true;
+        outlastBegin(players.size());
+        onLayer.clear();
+        fellAt.clear();
+        topPaid = false;
         remainingSeconds = plugin.getConfig().getInt("game.max-duration-seconds", 300);
 
         for (UUID id : players.keySet()) {
@@ -229,7 +232,6 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
         for (int i = 0; i < ranked.size(); i++) {
             PlayerState ps = ranked.get(i);
             finishOrder.add(ps.getUuid());
-            api.points().awardPlayerPlacement(ps.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(ps.getUuid(), ps.getName(), registration.getId(), i == 0);
             if (ps.getBlocksBroken() > topBlocks) {
                 topBlocks = ps.getBlocksBroken(); mvpUuid = ps.getUuid(); mvpName = ps.getName();
@@ -375,9 +377,9 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
 
     public void onBlockBroken(UUID breaker) {
         PlayerState ps = players.get(breaker);
-        if (ps != null) ps.incrementBlocksBroken();
-        int pts = plugin.getConfig().getInt("points.per-block", 2);
-        if (pts > 0) api.points().givePoints(breaker, pts, PointAward.Reason.OBJECTIVE, registration.getId());
+        if (ps == null) return;
+        ps.incrementBlocksBroken();
+        if (ps.getBlocksBroken() % 25 == 0) pay(breaker, "blocks");
     }
 
     public void eliminate(Player p, String reason) {
@@ -403,19 +405,13 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
                 && !killerUuid.equals(p.getUniqueId())) {
             PlayerState ks = players.get(killerUuid);
             if (ks != null) ks.incrementKills();
-            api.points().givePoints(killerUuid,
-                    plugin.getConfig().getInt("points.per-elimination", 35),
-                    PointAward.Reason.KILL, registration.getId());
+            pay(killerUuid, "drop");
             api.games().recordKill(killerUuid, p.getUniqueId(), registration.getId());
         }
 
-        // Survival bonus
-        int bonus = plugin.getConfig().getInt("points.living-while-someone-dies", 5);
-        if (bonus > 0) {
-            players.values().stream()
-                .filter(s -> s.isAlive() && !s.getUuid().equals(p.getUniqueId()))
-                .forEach(s -> api.points().givePoints(s.getUuid(), bonus, PointAward.Reason.SURVIVAL_BONUS, registration.getId()));
-        }
+        List<UUID> left = players.values().stream().filter(PlayerState::isAlive).map(PlayerState::getUuid).toList();
+        outlast("outlast", left);
+        if (left.size() == 1) pay(left.get(0), "last");
 
         long alive = players.values().stream().filter(PlayerState::isAlive).count();
         if (alive <= 1) end();
@@ -439,7 +435,30 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
             Player p = Bukkit.getPlayer(uuid);
             if (p == null || nl.kmc.core.Ghosts.isOut(p)) continue;
             if (p.getLocation().getY() < voidY) eliminate(p, "game.reason.void");
+            else watchLayers(p);
         }
+        if (topPaid || onLayer.size() < 6 || players.values().stream().filter(PlayerState::isAlive).anyMatch(ps -> !onLayer.containsKey(ps.getUuid()))) return;
+        List<UUID> top = players.values().stream().filter(ps -> ps.isAlive() && onLayer.get(ps.getUuid()) == 0).map(PlayerState::getUuid).toList();
+        if (top.size() > 5) return;                                      // the last five on the top layer
+        topPaid = true;
+        for (UUID id : top) pay(id, "top");
+    }
+
+    /** The layer everybody is on (0 = top), and when somebody fell to it. */
+    private final Map<UUID, Integer> onLayer = new HashMap<>();
+    private final Map<UUID, Long> fellAt = new HashMap<>();
+    private boolean topPaid;
+
+    private void watchLayers(Player p) {
+        var layers = plugin.getArenaManager().getArena().getLayers();
+        double y = p.getLocation().getY();
+        int now = 0;
+        while (now < layers.size() - 1 && y < layers.get(now).getYLevel()) now++;
+        Integer was = onLayer.put(p.getUniqueId(), now);
+        long ms = System.currentTimeMillis();
+        if (was != null && now > was) fellAt.put(p.getUniqueId(), ms);
+        Long since = fellAt.get(p.getUniqueId());
+        if (since != null && ms - since >= 20_000) { fellAt.remove(p.getUniqueId()); pay(p.getUniqueId(), "fallen"); }
     }
 
     private void updateBossBar() {

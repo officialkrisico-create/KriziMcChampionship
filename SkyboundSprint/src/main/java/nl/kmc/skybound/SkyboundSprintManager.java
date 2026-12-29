@@ -1,7 +1,6 @@
 package nl.kmc.skybound;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.game.api.arcade.ArcadeGameManager;
 import nl.kmc.game.api.arcade.ArenaConfig;
@@ -39,6 +38,10 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
     private final Map<UUID, Long> hintAt = new HashMap<>();
     private final Map<UUID, Long> returnReady = new HashMap<>();
     private final Map<UUID, Long> splitStart = new HashMap<>();
+    /** The penalty somebody had when his stretch began: the same at the end means he did not fall. */
+    private final Map<UUID, Long> cleanFrom = new HashMap<>();
+    private record Split(UUID who, long ticks) { }
+    private final Map<Integer, Split> fastest = new HashMap<>();
     private List<Progress> ranking = List.of();
     private long durationTicks;
     private NamespacedKey backKey;
@@ -86,6 +89,8 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         hintAt.clear();
         returnReady.clear();
         splitStart.clear();
+        cleanFrom.clear();
+        fastest.clear();
         lastAt.clear();
         safeUntil.clear();
         ranking = List.of();
@@ -141,9 +146,9 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
             }
 
             for (var z : course.shortcuts)
-                if (z.region().contains(l.getX(), l.getY(), l.getZ()) && pr.takeShortcut(z.id())) optional(p, "shortcut", "sprint.shortcut", z.id(), z.points());
+                if (z.region().contains(l.getX(), l.getY(), l.getZ()) && pr.takeShortcut(z.id())) optional(p, "shortcut", "sprint.shortcut", z.id());
             for (var z : course.bonuses)
-                if (z.region().contains(l.getX(), l.getY(), l.getZ()) && pr.takeBonus(z.id())) optional(p, "bonus", "sprint.bonus", z.id(), z.points());
+                if (z.region().contains(l.getX(), l.getY(), l.getZ()) && pr.takeBonus(z.id())) optional(p, "bonus", "sprint.bonus", z.id());
 
             if (course.finish.contains(l.getX(), l.getY(), l.getZ())) tryFinish(p, pr, total);
         }
@@ -192,8 +197,10 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
     private void reached(Player p, Progress pr, int index, int total) {
         UUID id = p.getUniqueId();
         if (pr.reach(index, ticks) != Reach.OK) return;
-        int pts = gamePlugin.getConfig().getInt("points.checkpoint", 5);
-        award("cp:" + id + ":" + index, id, pts, PointAward.Reason.OBJECTIVE, "checkpoint");
+        act("cp:" + id + ":" + index, id, "checkpoint");
+        act("first:" + index, id, "first");
+        section(pr, index);
+        api.games().recordHighlight(id, "parkour", 1, registration.getId());
         long from = splitStart.getOrDefault(id, 0L);
         long splitMs = (ticks - from) * 50L;
         long bestMs = -1;
@@ -245,6 +252,9 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         if (!pr.finish(ticks, total)) return;
         finishOrder.add(id);
         refreshRanking();
+        section(pr, total + 1);
+        act("finish:" + id, id, "finish");
+        if (pr.falls() <= 3) act("few:" + id, id, "few");
         int place = placeOf(id);
         String time = RaceLogic.clock(pr.finalTicks());
         try {
@@ -261,12 +271,21 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
         p.sendTitle(tr(id, "sprint.finish.title", place), tr(id, "sprint.finish.sub", time), 5, 50, 15);
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         p.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, p.getLocation().add(0, 1, 0), 40, 0.5, 0.8, 0.5, 0.3);
-        nl.kmc.core.Ghosts.apply(p);          // finished: float on and watch the others
+        nl.kmc.core.Ghosts.finished(p);          // finished: float on and watch the others
     }
 
-    private void optional(Player p, String category, String key, String zoneId, int pts) {
+    /** The stretch up to checkpoint {@code index} is done: a point when it went without falling, and its time may be the fastest. */
+    private void section(Progress pr, int index) {
+        if (pr.penaltyTicks() == cleanFrom.getOrDefault(pr.id, 0L)) act("clean:" + pr.id + ":" + index, pr.id, "clean");
+        cleanFrom.put(pr.id, pr.penaltyTicks());
+        long took = ticks - splitStart.getOrDefault(pr.id, 0L);
+        fastest.merge(index, new Split(pr.id, took), (a, b) -> b.ticks() < a.ticks() ? b : a);
+    }
+
+    private void optional(Player p, String category, String key, String zoneId) {
         UUID id = p.getUniqueId();
-        award(category + ":" + id + ":" + zoneId, id, pts, PointAward.Reason.BONUS, category);
+        act(category + ":" + id + ":" + zoneId, id, category);
+        int pts = api.points().worth(registration.getId(), category);
         actionBar(p, tr(id, key, pts));
         p.sendMessage(tr(id, key, pts));
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, category.equals("shortcut") ? 1.6f : 1.2f);
@@ -382,17 +401,11 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
     @Override
     protected Result finishGame() {
         refreshRanking();
-        var cfg = gamePlugin.getConfig();
-        int first = cfg.getInt("points.placement-first", 320), step = cfg.getInt("points.placement-step", 10);
+        fastest.forEach((index, s) -> act("split:" + index, s.who(), "split"));
         List<UUID> order = new ArrayList<>();
-        int place = 0;
         for (Progress pr : ranking) {
-            place++;
             order.add(pr.id);
-            if (!pr.finished()) continue;              // no placement points without a finish
-            award("place:" + pr.id, pr.id, RaceLogic.placementPoints(RaceLogic.place(ranking, place - 1), first, step), PointAward.Reason.PLACEMENT, "placement");
         }
-        awardTeamPlacements(book.rankTeams(activeTeams()));
 
         for (Player v : Bukkit.getOnlinePlayers()) {
             UUID vid = v.getUniqueId();

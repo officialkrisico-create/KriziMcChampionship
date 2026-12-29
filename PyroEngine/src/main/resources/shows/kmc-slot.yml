@@ -1,0 +1,10 @@
+# Het begin van de sluiting: stil en donker. Twee fonteinen gaan aan terwijl de scoretorens gaan groeien, daarna af en toe een vonk.
+launchers:
+  uiterst-links: { x: -26, y: 0, z: 0 }
+  links: { x: -14, y: 0, z: 0 }
+  rechts: { x: 14, y: 0, z: 0 }
+  uiterst-rechts: { x: 26, y: 0, z: 0 }
+timeline:
+  - { at: 0.5s, effect: comet, launchers: [links, rechts], height: 30, colors: silver }
+  - { at: 2s, effect: gerb, launchers: [uiterst-links, uiterst-rechts], duration: 160, colors: gold }
+  - { at: 6s, effect: falling-leaves, launchers: [links, rechts], height: 32, colors: gold }

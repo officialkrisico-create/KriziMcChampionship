@@ -1,7 +1,6 @@
 package nl.kmc.skywars.managers;
 
 import nl.kmc.core.domain.GameRegistration;
-import nl.kmc.core.domain.PointAward;
 import nl.kmc.game.api.*;
 import nl.kmc.skywars.util.ShrinkingRingRenderer;
 import nl.kmc.skywars.SkyWarsPlugin;
@@ -30,9 +29,6 @@ import java.util.*;
  *   onGameEnd()         → rank teams, award placement points, fireResult()
  */
 public final class SkyWarsGameManagerV2 extends BaseGameManager {
-
-    @Override protected boolean autoTeamPlacement() { return false; }        // this game pays the team placement itself
-
 
     private final SkyWarsPlugin plugin;
 
@@ -144,6 +140,9 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
     private void beginCombat() {
         combatLive = true;
+        firstBlood = false;
+        openedInMiddle.clear();
+        outlastBegin(stats.size());
         if (plugin.getKits() != null) for (UUID id : stats.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null) plugin.getKits().give(p); }
         gameStartMs    = System.currentTimeMillis();
         remainingSeconds = plugin.getConfig().getInt("game.max-duration-seconds", 600);
@@ -213,7 +212,6 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
                 rp.sendMessage("  " + medal + " " + t.getChatColor() + t.getDisplayName()
                         + " §8- " + api.tr(rp.getUniqueId(), "sw.result-line", countAlive(t), teamKills(t)));
             }
-            api.points().awardTeamPlacement(t.getId(), i + 1, registration.getId());
         }
 
         // Per-player placement
@@ -229,7 +227,6 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         for (int i = 0; i < ranked.size(); i++) {
             PlayerStats ps = ranked.get(i);
             finishOrder.add(ps.getUuid());
-            api.points().awardPlayerPlacement(ps.getUuid(), i + 1, ranked.size(), registration.getId());
             api.games().recordGameParticipation(ps.getUuid(), ps.getName(), registration.getId(), i == 0);
         }
 
@@ -372,18 +369,15 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             PlayerStats ks = stats.get(killer.getUniqueId());
             if (ks != null) ks.incrementKills();
             contracts.onKill(killer);
-            int killPts = plugin.getConfig().getInt("points.per-kill", 50);
-
             UUID assistId = assistTracker.getAssist(victim.getUniqueId());
-            double assistFraction = plugin.getConfig().getDouble("points.assist-fraction", 0.2);
-            var split = AssistTracker.split(killPts, assistId, assistFraction);
-
-            api.points().givePoints(killer.getUniqueId(), split.killerAmount(), PointAward.Reason.KILL, registration.getId());
-            if (assistId != null && split.assistAmount() > 0) {
-                api.points().givePoints(assistId, split.assistAmount(), PointAward.Reason.ASSIST, registration.getId());
+            pay(killer.getUniqueId(), "kill");
+            if (!firstBlood) { firstBlood = true; pay(killer.getUniqueId(), "first"); }
+            if ("game.reason.void".equals(reason)) pay(killer.getUniqueId(), "void");
+            if (assistId != null) {
+                pay(assistId, "assist");
                 Player assistPlayer = Bukkit.getPlayer(assistId);
                 if (assistPlayer != null)
-                    assistPlayer.sendMessage(api.tr(assistId, "game.assist", split.assistAmount(), victim.getName()));
+                    assistPlayer.sendMessage(api.tr(assistId, "game.assist", api.points().worth(registration.getId(), "assist"), victim.getName()));
             }
             assistTracker.clear(victim.getUniqueId());
 
@@ -399,14 +393,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         victim.sendTitle(api.tr(victim.getUniqueId(), "game.eliminated.title"),
                 "§7" + api.tr(victim.getUniqueId(), reason), 10, 50, 10);
 
-        // Survival bonus for still-alive players
-        int survivalBonus = plugin.getConfig().getInt("points.living-while-someone-dies", 5);
-        if (survivalBonus > 0) {
-            stats.values().stream()
-                .filter(s -> s.isAlive() && !s.getUuid().equals(victim.getUniqueId()))
-                .forEach(s -> api.points().givePoints(
-                    s.getUuid(), survivalBonus, PointAward.Reason.SURVIVAL_BONUS, registration.getId()));
-        }
+        outlast("outlast", stats.values().stream().filter(PlayerStats::isAlive).map(PlayerStats::getUuid).toList());
 
         checkWinCondition();
         updateBossBar();
@@ -416,7 +403,19 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
     public SupplyContracts contracts() { return contracts; }
 
-    void givePoints(UUID id, int points, PointAward.Reason why) { api.points().givePoints(id, points, why, registration.getId()); }
+    void payContract(UUID id, boolean first) { pay(id, first ? "contract1" : "contract"); }
+
+    int contractPoints(boolean first) { return api.points().worth(registration.getId(), first ? "contract1" : "contract"); }
+
+    private boolean firstBlood;
+    private final Set<org.bukkit.block.Block> openedInMiddle = new HashSet<>();
+
+    /** The first one to open a chest in the middle gets something for it: the first four chests of a round. */
+    public void onChestOpened(Player p, org.bukkit.block.Block b) {
+        PlayerStats ps = stats.get(p.getUniqueId());
+        var am = plugin.getArenaManager();
+        if (ps != null && ps.isAlive() && openedInMiddle.size() < 4 && SupplyContracts.within(b.getLocation(), am.getMiddleSpawn(), am.getMiddleRadius()) && openedInMiddle.add(b)) pay(p.getUniqueId(), "middle");
+    }
 
     public boolean isPvpAllowed() { return getState() == GameState.ACTIVE || deathmatchActive; }
 
@@ -586,6 +585,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     private void checkWinCondition() {
         Set<String> aliveTeams = new HashSet<>();
         stats.values().stream().filter(PlayerStats::isAlive).forEach(ps -> aliveTeams.add(ps.getTeamId()));
+        if (aliveTeams.size() == 1) for (PlayerStats ps : stats.values()) if (aliveTeams.contains(ps.getTeamId())) pay(ps.getUuid(), "last");
         if (aliveTeams.size() <= 1) end();
     }
 

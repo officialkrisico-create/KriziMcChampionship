@@ -52,6 +52,7 @@ public class EngagementModule implements PluginModule {
         if (useV2) {
             achievementServiceV2 = new AchievementService(plugin, plugin.getDatabaseManager().achievementStore(),
                     () -> plugin.getTournamentManager().getEventNumber());
+            achievementServiceV2.setAfterPodium(nl.kmc.kmccore.tournament.EventEndSequence::afterPodium);
             plugin.getServer().getPluginManager().registerEvents(achievementServiceV2, plugin);
             plugin.getLogger().info("[KMCCore] Achievement V2 service enabled — "
                     + achievementServiceV2.getAll().size() + " definition(s) loaded.");

@@ -93,16 +93,6 @@ public final class ConfigDoctorRun {
         String file = "KMCCore/config.yml";
 
         int rounds = cfg.getInt("tournament.total-rounds", 0);
-        ConfigurationSection mult = cfg.getConfigurationSection("tournament.multipliers");
-        if (rounds > 0 && mult != null) {
-            List<String> missing = new ArrayList<>();
-            for (int r = 1; r <= rounds; r++) if (!mult.contains(String.valueOf(r))) missing.add(String.valueOf(r));
-            if (!missing.isEmpty())
-                out.add(new Finding(file, "tournament.multipliers", Severity.WARN,
-                        "geen multiplier voor ronde " + String.join(", ", missing)
-                                + " (tournament.total-rounds is " + rounds + ")",
-                        "voeg die rondes toe, of verlaag total-rounds"));
-        }
         if (cfg.isSet("automation.mid-break.after-round") && rounds > 0) {
             int after = cfg.getInt("automation.mid-break.after-round");
             if (after < 1 || after >= rounds)
@@ -122,11 +112,6 @@ public final class ConfigDoctorRun {
                             "jar ontbreekt in plugins/ of het id is verkeerd gespeld"));
             }
         }
-        double golden = cfg.getDouble("golden-hour.multiplier", 2.0);
-        if (cfg.getBoolean("golden-hour.enabled", true) && golden < 1.0)
-            out.add(new Finding(file, "golden-hour.multiplier", Severity.WARN,
-                    "een golden hour met " + golden + "x verlaagt de punten", "gebruik 1.0 of hoger"));
-
         // host settings that only make sense together
         int close = cfg.getInt("host.leaderboard-announcements.close-gap", 150);
         int runaway = cfg.getInt("host.leaderboard-announcements.runaway-gap", 500);

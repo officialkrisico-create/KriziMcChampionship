@@ -116,6 +116,10 @@ pile-types:
     restock-amount: 4
 
 orders:
+  value-factor: 0.4          # the value of the ordered items x this = 5 to 30 points per order
+  par-seconds-per-item: 12.0 # an order done within its crafted items x this gets the full speed bonus (fades to 0 at twice that)
+  streak-window-seconds: 120 # an order must follow the previous one within this to continue the streak
+  golden-every-seconds: 120  # how often a golden order opens: the first team to finish any order gets it
   # Open orders per team at the same time. More than 1 lets a team work on several at once.
   active-per-team: 1
   # Never more than this of one item in one order.
@@ -169,16 +173,6 @@ item-pool:
   - { item: ANVIL,          tier: 4, min: 1,  max: 1,  value: 90.0, requires: [IRON_INGOT] }
   - { item: DIAMOND_CHESTPLATE, tier: 4, min: 1, max: 1, value: 100.0, requires: [DIAMOND] }
   - { item: EMERALD_BLOCK,  tier: 4, min: 1,  max: 1,  value: 80.0, requires: [EMERALD] }
-
-points:
-  base-per-order: 10         # for every completed order
-  per-value: 1.0             # multiplies quantity x item value
-  speed-bonus: 25            # at most, for an order done within the par time (fades to 0 at twice par)
-  par-seconds-per-item: 12.0 # par time = crafted items in the order x this
-  streak-per-step: 5         # for each order in a row after the first ...
-  streak-cap: 25             # ... up to this
-  streak-window-seconds: 120 # an order must follow the previous one within this to continue the streak
-  team-placement: true       # the usual KMC team placement bonus at the end
 
 arena:
   world: ""

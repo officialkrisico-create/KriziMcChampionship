@@ -56,6 +56,8 @@ block-party:
     preset-floor: []
 
   game:
+    # The time of day in the arena world during a game (18000 = midnight, so the lights of the club stand out); -1 = leave it alone.
+    fixed-time: 18000
     # Music from the resource pack (music.enabled in the KMCCore config, tracks from /kmcmusic pack build): one track per round, round after
     # round (the list repeats); the music stops when the floor vanishes. Empty list = no music.
     music:
@@ -142,20 +144,6 @@ block-party:
     base-chance: 0.22
     endgame-chance: 0.45
 
-  scoring:
-    # Flat bonus per round actually survived (not just placement).
-    survival-per-round: 10
-    # Placement tiers — checked top to bottom (1st/2nd/3rd are exact
-    # places; top-5 covers 4th-5th; top-10 covers 6th-10th; nothing below
-    # 10th gets a placement bonus, survival-per-round still applies).
-    first: 200
-    second: 150
-    third: 100
-    top-5: 50
-    top-10: 25
-    # Optional bonus for the last team with a player still alive.
-    last-team-bonus: 150
-    last-team-bonus-enabled: true
 
 countdown: 10
 grace-period: 5

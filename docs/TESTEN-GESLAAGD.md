@@ -8,7 +8,7 @@ Aantal: 214
 ## 0. Bouwen, deployen, opstarten
 
 - [V] `mvn test` → alle tests groen.
-- [V] WorldEdit staat in `plugins/` (nodig voor Speed Build, schematics).
+- [V] WorldEdit staat in `plugins/` (nodig voor schematics).
 - [V] Server herstarten (niet `/reload`) → console zonder rode regels, elke plugin meldt "enabled".
 - [V] Heb je een eigen `plugins/KMCCore/host.yml`: het oude `kmc-lore`-blok verwijderd (of het bestand) en `/kmchost reload` gedaan.
 - [V] `plugins/KMCCore/config.yml` bevat `automation.games-per-round: 1` (een oude server houdt zijn oude waarde).

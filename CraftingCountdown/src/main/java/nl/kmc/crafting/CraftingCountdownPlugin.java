@@ -43,12 +43,8 @@ public final class CraftingCountdownPlugin extends AbstractGamePlugin {
 
     @Override
     protected List<String> scoringLines() {
-        var c = getConfig();
-        return List.of(
-                "+" + c.getInt("points.base-per-order", 10) + " ptn + de waarde van de gecrafte items — per voltooide bestelling",
-                "+" + c.getInt("points.speed-bonus", 25) + " ptn — snelheidsbonus voor een snelle bestelling",
-                "+" + c.getInt("points.streak-per-step", 5) + " ptn per bestelling in een reeks (max +" + c.getInt("points.streak-cap", 25) + ")",
-                "Punten zijn van de spelers die de items hebben ingeleverd");
+        return List.of(actionLine("order"), "Plus de waarde van de spullen, snelheid en bestellingen op rij", actionLine("golden"), actionLine("everyone"),
+                teamPlacementLine());
     }
 
     @Override

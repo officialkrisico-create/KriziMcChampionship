@@ -15,7 +15,7 @@ public final class DungeonLogic {
     public enum Modifier { NONE, DOUBLE_REWARD, REDUCED_TIME, EXTRA_WAVE, HEAL }
 
     /** A room as configured. {@code at} and {@code entry} are relative offsets; {@code params} is type specific. */
-    public record RoomDef(String id, String name, String description, RoomType type, int difficulty, int reward,
+    public record RoomDef(String id, String name, String description, RoomType type, int difficulty, int purse,
                           int timeLimitSeconds, String risk, int[] at, int[] entry, Map<String, Object> params) {}
 
     /** What the team is shown: a room, possibly with a modifier. */
@@ -138,7 +138,7 @@ public final class DungeonLogic {
 
     // ── Rewards ───────────────────────────────────────────────────────────────
 
-    /** Room reward after the modifier. A reduced-time room pays the same (it is harder), a double one pays 2x. */
+    /** The coins of a room after the modifier. A reduced-time room pays the same (it is harder), a double one pays 2x. */
     public static int roomReward(int base, Modifier m) {
         return m == Modifier.DOUBLE_REWARD ? base * 2 : base;
     }

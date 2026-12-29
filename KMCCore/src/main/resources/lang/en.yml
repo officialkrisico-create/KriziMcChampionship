@@ -198,6 +198,7 @@ sb:
     survival: "&7Survival"
     placement: "&7Placement &e#{0}"
   ae:
+    place: "&7Place &e{0}&7/{1}"
     your-laps: "&7Your laps &e{0}"
     finished: "&7Status &aFinished"
     busy: "&7Status &eRacing"
@@ -343,12 +344,10 @@ fmc:
   time-up: "&b[Formula MC] &eTime is up!"
   time-up-race: "&b[Formula MC] &eTime's up — race over!"
   fastest: "&b[Formula MC] &6⏱ Fastest lap: &e{0} &7({1}, +{2})"
-  team-avg: "&b[Formula MC] &6✦ {0} &7team average &e#{1} &8({2}) &e+{3} for the team"
   results: "&b&l═══ Formula MC — results ═══"
   best-lap: "&8(best lap {0})"
   checkpoint: "&b✔ Checkpoint {0}/{1}"
   lap: "&bLap {0}/{1} &7— &e{2}"
-  lap-points: "&7+{0} points for this lap (paid out at the end)"
   finished: "&b[Formula MC] &e{0} &bfinishes as &6#{1} &7({2})"
   grace: "&b[Formula MC] &7The others have &f{0}s &7left to finish!"
   back-on-track: "&e↩ Back on track"
@@ -454,16 +453,8 @@ flow:
 # ── Adventure Escape ──────────────────────────────────────────────────────────
 ae:
   shortcut: "&d⚡ Shortcut! &7{0} checkpoint(s) skipped, next: &e{1}"
-  race-start: "&6[Adventure Escape] &eThe race starts in &6{0} &eseconds!"
-  race-go: "&a&l[Adventure Escape] &eGO! &7Be the first over the finish line!"
-  race-time-up: "&c[Adventure Escape] &eTime is up!"
-  race-finish: "&6[Adventure Escape] &e{0} &bfinishes as &6#{1} &7({2})"
-  result-title: "&6&lAdventure Escape — Results"
-  result-line: "  {0} &f{1} &8- &e{2} points &8({3})"
-  result-dnf: "  &7DNF &f{0} &8- &e{1} points"
   fastest-lap: "&6&l⏱ Fastest lap: &e{0} &7({1}, +{2} bonus)"
-  team-avg: "&6&l✦ Team {0} &7team average #{1} &8({2} avg) &e+{3} for the team"
-  intro-sub: "&aRace through the puzzle route"
+  intro-sub: "&aThree laps, flat out"
   tut:
     "1": "&a&l» &fRun several laps of the course: whoever finishes all laps first wins."
     "2": "&a&l» &fHit the checkpoints in order; a lap only counts when you have them all."
@@ -480,7 +471,9 @@ ae:
   cp-order: "&c✘ Don't skip checkpoints! You must reach checkpoint {0} first."
   cp-missing: "&c✘ You are still missing {0} checkpoint(s)!"
   cp-named: "&a✔ Checkpoint reached: &e{0}"
-  oob: "&cOut of bounds! &7(Reset to {0})"
+  oob: "&cOff the track! &7(Back to {0})"
+  lap-title: "&e&lLAP {0}/{1}"
+  last-lap: "&c&lFINAL LAP!"
   cooldown: "&cCooldown: {0}s"
   no-respawn: "&cNo respawn location available."
   label-start: "the start of the race"
@@ -498,7 +491,7 @@ bingo:
     "4": "&e• &7The team with the most lines/squares wins!"
   go-sub: "&eComplete your card!"
   item-done: "&e{0} &7of {1} &7completed &b{2} &7as &6#{3}&7! &8(+{4} pts)"
-  line: "&6&l[Bingo] &e🟡 Team {0} &6completed a line! &8(+{1} each)"
+  line: "&6&l[Bingo] &e🟡 Team {0} &6completed a line! &8(+{1} for the team)"
   full: "&6&l[Bingo] &e🏆 Team {0} &6completed the FULL card!"
   no-team: "&cYou are not in a team!"
   no-game: "&cNo Bingo game is active!"
@@ -707,6 +700,7 @@ sprint:
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
+  first-blood: "&c⚔ &lFIRST BLOOD! &7by &e{0}"
   bounty:
     set: "&6&l☠ BOUNTY &e{0} &7is on a streak of &e{1}&7: kill them to claim the bounty!"
     claimed: "&6&l☠ &e{0} &7claimed the bounty of &e{1} &6(+{2})"
@@ -730,7 +724,6 @@ qc:
   hit: "&e{0} &7hit &e{1} &7with a &b{2}"
   revenge: "&d⚡ REVENGE! &7{0} &etook revenge on &7{1}&e!"
   spawn-protection: "&a🛡 Spawn protection"
-  bonus-points: "&a+{0} points"
   weapon:
     railgun: "Railgun"
     sniper: "Sniper"
@@ -745,51 +738,6 @@ qc:
     "5": "&6{0} &7is HOT! &6×5 &c(SPEED BOOST)"
     "7": "&c{0} &7is &c&lUNSTOPPABLE! &7×7"
     "10": "&4&l{0} &c&lDOMINATING! &7×10"
-
-# ── Speed Build ───────────────────────────────────────────────────────────────
-speedbuild:
-  intro-sub: "&eCopy the blueprints"
-  tut:
-    "1": "&e&lSPEED BUILD CHALLENGE"
-    "2": "&710 builds. Copy every &fblueprint &7as exactly as you can."
-    "3": "&aGreen wool &7= complete · &cRed wool &7= blueprint · &6Gold &7= done"
-    "4": "&7Score = accuracy + speed − mistakes. &8(100% objective)"
-  schematic-missing: "&c[SpeedBuild] Schematic missing: {0}"
-  build-line: "&e&l▶ Build {0}/10 &8— &f{1} &7(difficulty {2})"
-  build-title: "&e&lBUILD {0}"
-  copy-hint: "&7Copy the blueprint — click &aGreen wool &7when you are done."
-  scored: "&a✔ Build {0} scored &8— &f{1}% &7accurate, &6{2} pts &8(&7+{3} time, &c-{4} mistakes&8)"
-  score-sub: "&6+{0} pts"
-  all-done: "&6&l★ All 10 builds done! &7Click &6Gold &7to finish."
-  all-done-bar: "&6Click the gold block to submit your score."
-  finish-first: "&c[SpeedBuild] Finish all builds with the green wool first."
-  blueprint-shown: "&7Blueprint shown again."
-  sum:
-    title: "  &e&lSPEED BUILD — YOUR RESULT"
-    total: "  &7Total score: &6{0} pts"
-    accuracy: "  &7Avg. accuracy: &a{0}%"
-    best: "  &7Best build: &f{0} &8(&6{1} pts&8)"
-    worst: "  &7Weakest build: &f{0} &8(&6{1} pts&8)"
-    time: "  &7Total time: &f{0}s"
-  done:
-    title: "&6&lDONE!"
-    sub: "&e{0} points to your team"
-  sb:
-    spectator: "&7Spectator"
-    build: "&7Build: &e{0}&7/10"
-    score: "&7Score: &6{0}"
-    accuracy: "&7Avg. accuracy: &a{0}%"
-    done: "&aDone!"
-    building: "&7Building..."
-  btn:
-    complete: "&a&lCOMPLETE BUILD"
-    complete-lore: "&7Click to score and continue."
-    blueprint: "&c&lVIEW BLUEPRINT"
-    blueprint-lore: "&7Shows the schematic to build once more."
-    finish: "&6&lFINISH CHALLENGE"
-    finish-lore: "&7Finish and send your score to your team."
-  no-break: "&cYou can't break anything here!"
-  own-area: "&cOnly build in your own build area!"
 
 # ── Spleef ────────────────────────────────────────────────────────────────────
 spleef:
@@ -875,6 +823,20 @@ sw:
 
 # ── TGTTOS ────────────────────────────────────────────────────────────────────
 tgttos:
+  chicken: "&eHit a chicken to finish!"
+  kit:
+    none: "&fJust your legs: run and jump!"
+    bridge: "&fBuild your own bridge with wool!"
+    wind: "&fBlast yourself up with wind charges!"
+    elytra: "&fJump and glide through the rings!"
+    push: "&fPush the others off with your stick!"
+    boat: "&fRace your boat over the ice!"
+  item:
+    bridge: "§eBridge wool"
+    wind: "§bWind charge"
+    elytra: "§6Wings"
+    push: "§dPush stick"
+    boat: "§bBoat"
   missing-cp: "&cYou still need checkpoint {0}!"
   variant:
     backstep: "&c↩ Variant: BACKSTEP &7— a fall costs you a checkpoint!"
@@ -966,6 +928,22 @@ score:
     MEGA_KILL: "mega kill"
     MANUAL: "admin"
     OTHER: "other"
+    TEAM_SIZE: "smaller team"
+    PRIZE_ALLROUNDER: "all-rounder"
+    PRIZE_CLIMBER: "climber"
+    PRIZE_TOGETHER: "stronger together"
+    PRIZE_GIANTKILLER: "giant killer"
+    PRIZE_PREDICTION: "good prediction"
+
+prize:
+  won: "&6&l★ &eTournament prize: &6{0} &a+{1}"
+
+predict:
+  ask: "&6&l▌ &eWhich team wins this game? A good guess is &a+{0} &epoints:"
+  hover: "&7Click to predict"
+  closed: "&7You can not predict right now."
+  which: "&cClick on a team or type its name."
+  done: "&7Your prediction: {0}"
 
 ghost:
   title: "&4&lYOU DIED"
@@ -993,8 +971,8 @@ awards:
     value: "&e+{0} points per game"
   consistent:
     name: "&b&l≈ MOST CONSISTENT"
-    desc: "&7The fewest ups and downs between games."
-    value: "&e{0} spread"
+    desc: "&7Always good, never a bad game."
+    value: "&e{0}% difference between games"
   clutch:
     name: "&d&l⚡ BEST CLUTCH"
     desc: "&7Saved it at the very last moment."
@@ -1011,6 +989,26 @@ awards:
     name: "&9&l🤝 BEST TEAMMATE"
     desc: "&7Helped their team the most (assists, saves, support)."
     value: "&e{0} support points"
+  allrounder:
+    name: "&e&l◆ BEST ALL-ROUNDER"
+    desc: "&7Did well in every kind of game."
+    value: "&eaverage place {0}"
+  survivor:
+    name: "&2&l❤ GREATEST SURVIVOR"
+    desc: "&7The most points for outlasting the others."
+    value: "&e{0} survival points"
+  best_game:
+    name: "&6&l✦ BEST GAME OF THE NIGHT"
+    desc: "&7The largest share of all points in one game."
+    value: "&e{0}% of all points"
+  game_mvp:
+    name: "&e&l★ MOST OFTEN BEST PLAYER"
+    desc: "&7Named best player of a game the most times."
+    value: "&e{0} times"
+  gravity:
+    name: "&7&l☄ FRIEND OF GRAVITY"
+    desc: "&7Was knocked out the most. Better luck next time!"
+    value: "&eknocked out {0} times"
   team_wins:
     name: "&6&l🏆 MOST GAME WINS (TEAM)"
     desc: "&7The team that won the most games."
@@ -1018,7 +1016,7 @@ awards:
   team_consistent:
     name: "&b&l≈ MOST CONSISTENT TEAM"
     desc: "&7A solid score every game."
-    value: "&e{0} spread"
+    value: "&e{0}% difference between games"
   team_comeback:
     name: "&a&l📈 BIGGEST COMEBACK"
     desc: "&7Climbed the most places from the low point."
@@ -1047,8 +1045,10 @@ book:
   contents: "Contents"
   p:
     result: "Your result"
+    best: "Highlights"
+    ever: "All your tournaments"
     games: "Game by game"
-    reasons: "Where your points came from"
+    reasons: "Your points"
     team: "Your team"
     standings: "Standings"
     awards: "Awards"
@@ -1058,6 +1058,18 @@ book:
   team-rank: "Team"
   games-won: "Games won"
   medals: "Medals"
+  kills: "Kills"
+  out: "Knocked out"
+  best-game: "Best game"
+  best-place: "Highest place"
+  average-place: "Average place"
+  most-kills: "Most kills in a game"
+  clutches: "Clutches"
+  game-mvp: "Best player of a game"
+  team-bonus: "Team bonus"
+  tournaments: "Tournaments"
+  games-played: "Games played"
+  podiums: "Times in the top 3"
   none: "Nothing yet."
   pts: "pts"
   total: "Total"
@@ -1298,6 +1310,10 @@ crafting:
   final:
     title: "&c&lFINAL STRETCH"
     sub: "&7{0} seconds left — deliver everything!"
+  golden:
+    title: "&6&l★ GOLDEN ORDER ★"
+    sub: "&eThe first team to finish an order now gets +{0}"
+    won: "&6&l★ &e{0} &6takes the golden order!"
   results: "&6&l═══ Crafting Countdown — results ═══"
   result-line: "  &7#{0} {1} &8— &e{2} pts &8| &7{3} orders, {4} items, speed +{5}, streak +{6}"
   sb:
@@ -1349,7 +1365,7 @@ laser:
   foreign: "&cThis is another team's board."
   fixed: "&7This mirror is fixed."
   locked: "&7This mirror is locked until receiver &e{0} &7lights up."
-  solved: "&a&l✔ Puzzle {0} solved! &7base &f{1} &8+ &7first &f{2} &8+ &7no-hint &f{3} &8= &e&l{4} points &8({5}s)"
+  solved: "&a&l✔ Puzzle {0} solved! &7puzzle &f{1} &8+ &7extra &f{2} &8= &e&l{3} points &8({4}s)"
   solved-other: "&b[Laser] &e{0} &7solved puzzle &f{1}&7."
   timeout: "&b[Laser] &7Time is up for puzzle {0} — on to the next."
   sb:
@@ -1371,7 +1387,7 @@ blockball:
     "3": "&a&l» &fWalking into the ball pushes it too. Stay on the field: walking off brings you back."
     "4": "&a&l» &fA win, draw or loss earns points; goals and assists give a bonus."
   wave: "&a[Blockball] &7Round &f{0}&7/&f{1} &8— &f{2} &7matches at the same time."
-  bye: "&a[Blockball] &7Your team has no opponent this round: &e+{0} points&7."
+  bye: "&a[Blockball] &7Your team has no opponent this round. That counts as a draw."
   match:
     title: "&a&lMATCH"
     sub: "{0} &7vs {1}"
@@ -1431,7 +1447,7 @@ dungeon:
       desc: "One extra revive"
     lucky_coin:
       name: "Lucky Coin"
-      desc: "15% more points per room"
+      desc: "Twice the coins from chests"
     hourglass:
       name: "Hourglass"
       desc: "20% more time in every room"
@@ -1532,34 +1548,98 @@ dungeon:
     puzzle: "&7Puzzle &f{0}&7/&f{1}"
     boss: "&7Boss &c{0} HP"
 
-zonezero:
-  rot:
-    warn: "&d&l» &fZone &e{0}&f closes in &e{2}s&f, zone &a{1}&f is about to open!"
-    now: "&d&l» &fZone &c{0}&f is closed, zone &a{1}&f is open."
-  intro-sub: "&5Capture zones, own as many as you can"
-  tut:
-    "1": "&5&l» &fZones are spread over the whole map. They are open all round."
-    "2": "&5&l» &fCapture a zone by being the only team inside for 5 seconds: it stays yours until someone takes it."
-    "3": "&5&l» &fEvery zone you own pays points every second, and the more zones you own the more each one is worth."
-    "4": "&5&l» &fOwn every zone at once? You get a bonus on top."
-  start:
-    title: "&5&lCAPTURE THE ZONES"
-    sub: "&7{0} zones over the map"
-  payout: "&5+{0} points &8(&f{1} &7zones, &f{2}&7/s&8)"
-  captured: "&5[Zone Zero] &e{0} &7captures &f{1}&7!"
-  takeover: "&5[Zone Zero] &e{0} &7takes &f{1} &7from {2}&7!"
-  all: "&5[Zone Zero] &e{0} &7owns every zone at once!"
-  results: "&5&l═══ Zone Zero — results ═══"
-  sb:
-    time: "&7Time &f{0}"
-    mine: "&7Your zones &a{0}&7/&f{1} &8(&e{2}&7/s&8)"
-    team: "{0} &f{1} &8(&e{2}&7/s&8)"
-
 killfeed:
   line: "&c☠ &7{0} &8← &e{1}"
   env: "&c☠ &7{0} &8was eliminated"
   streak-tag: " &6🔥 {0}"
   streak: "&6🔥 &e{0} &6is on a &c{1}&6-kill streak!"
+
+chaos:
+  intro-sub: "&dThe rules will not stay the same"
+  tut:
+    "1": "&d&l» &fYou stand on a turning carousel. Do not fall off: whoever falls is out."
+    "2": "&d&l» &fAbove you hangs the wheel. It keeps choosing a new rule, and you get a few seconds to prepare."
+    "3": "&d&l» &fFirst there is one rule, later two and then three at once. You may push opponents."
+    "4": "&d&l» &fAre you out? Use the keys 1, 2 and 3 to choose which rule the others get."
+  phase:
+    "1": { title: "&a&lWARM-UP", sub: "&7One rule at a time" }
+    "2": { title: "&6&lCHAOS", sub: "&7Two rules at once" }
+    "3": { title: "&c&lOVERLOAD", sub: "&7Three rules, and the edge falls away" }
+    "4": { title: "&4&lFINALE", sub: "&7There is no stopping it now" }
+  taunt:
+    "1": "&d&oThe wheel: &f&oWhat shall we do this time?"
+    "2": "&d&oThe wheel: &f&oStill standing? I can fix that."
+    "3": "&d&oThe wheel: &f&oRules are made to be changed!"
+    "4": "&d&oThe wheel: &f&oNot getting dizzy, are you?"
+    "5": "&d&oThe wheel: &f&oThis round is on the house!"
+    "6": "&d&oThe wheel: &f&oI am making this up as I go."
+    "7": "&d&oThe wheel: &f&oI always wanted to try this one."
+    "8": "&d&oThe wheel: &f&oKeep your arms inside the ride!"
+  rule:
+    low-gravity: { name: "&b&lLow gravity", sub: "&7Jump high and float, but steer in time" }
+    heavy: { name: "&8&lHeavy as lead", sub: "&7You hardly leave the ground" }
+    tiny: { name: "&a&lTiny", sub: "&7Everybody is a mouse" }
+    giant: { name: "&2&lGiants", sub: "&7Everybody is twice as big" }
+    fast: { name: "&f&lSuper fast", sub: "&7You run faster than you think" }
+    reversed: { name: "&c&lReversed controls", sub: "&7Left is right and forwards is backwards" }
+    bouncy: { name: "&a&lBouncy balls", sub: "&7You keep bouncing by yourself" }
+    slide: { name: "&6&lSliding floor", sub: "&7The outer tiles slide in and out" }
+    trapdoors: { name: "&6&lTrapdoors", sub: "&7Blinking tiles swing open" }
+    ice: { name: "&b&lIce floor", sub: "&7There are no brakes" }
+    trampoline: { name: "&a&lTrampolines", sub: "&7Slime tiles shoot you into the air" }
+    wave: { name: "&9&lWaves", sub: "&7The wave from the middle throws you up" }
+    safe-color: { name: "&e&lSafe colour", sub: "&7Look at the wheel: only that colour stays" }
+    hole: { name: "&8&lTravelling hole", sub: "&7The hole moves around, the black tiles are next" }
+    faster: { name: "&c&lRunaway", sub: "&7The carousel turns much faster" }
+    flip: { name: "&e&lBack and forth", sub: "&7At every bell it turns the other way" }
+    rings: { name: "&d&lLoose rings", sub: "&7Every ring turns its own way" }
+    tower: { name: "&6&lThe tower", sub: "&7Get out of the middle: it is coming up" }
+    wind: { name: "&f&lGusts of wind", sub: "&7Watch the streaks: that is where it blows" }
+    arms: { name: "&c&lSweeping arms", sub: "&7Jump over the arms" }
+    hammer: { name: "&7&lThe giant hammer", sub: "&7Get away from the shadow" }
+    ball: { name: "&4&lThe rolling ball", sub: "&7Get off the red lane" }
+    meteors: { name: "&6&lMeteors", sub: "&7Where a spot grows, one will land" }
+    black-hole: { name: "&5&lBlack hole", sub: "&7The middle sucks you in" }
+    no-jump: { name: "&c&lDo not jump", sub: "&7Whoever jumps, flies off" }
+    keep-moving: { name: "&c&lDo not stand still", sub: "&7Whoever stands still, flies off" }
+    no-sprint: { name: "&c&lDo not sprint", sub: "&7Whoever sprints, flies off" }
+    eye: { name: "&4&lDo not look at the wheel", sub: "&7When its eyes are red, look away" }
+    apart: { name: "&e&lKeep your distance", sub: "&7Get too close and you get a shock" }
+    swap: { name: "&5&lSwap places", sub: "&7Everybody keeps swapping places" }
+    double-push: { name: "&6&lHard pushes", sub: "&7A hit pushes twice as far" }
+    chained: { name: "&7&lChained", sub: "&7You are tied to somebody else" }
+    magnet: { name: "&d&lThe magnet", sub: "&7One player pulls everybody in" }
+    same-look: { name: "&6&lAll the same", sub: "&7Friend or foe? You push your own team too" }
+    liar: { name: "&5&lThe wheel lies", sub: "&7The wheel lies! Do exactly the opposite" }
+    secret: { name: "&8&l???", sub: "&7Nobody knows which rule this is" }
+  lie: " &5(a lie!)"
+  colour:
+    "0": "&c&l■ RED ■"
+    "1": "&e&l■ YELLOW ■"
+    "2": "&a&l■ GREEN ■"
+    "3": "&b&l■ BLUE ■"
+  broke:
+    title: "&c&lFORBIDDEN!"
+    no-jump: "&7You jumped"
+    keep-moving: "&7You stood still"
+    no-sprint: "&7You sprinted"
+    eye: "&7You looked at the wheel"
+    liar: "&7You believed the wheel"
+  swap: "&5Swapping places in &f{0}"
+  chained: "&7You are tied to &e{0}"
+  magnet: "&d{0} &7is the magnet"
+  vote: "&fChoose the next rule:"
+  voted: "&7Those who are out chose: {0}"
+  jackpot: "&6&l★ JACKPOT! &fThe wheel is in a good mood: &a{0} &fplayers come back!"
+  out: "&c☠ &e{0} &7fell off the carousel because of {1}&7. &8{2} left"
+  edge: "the edge"
+  results: "&d&l═══ Chaos Carousel — results ═══"
+  result: "&7{0}. &f{1} &7— survived {2} rules"
+  your-fate: "&dYou survived &f{0} &drules. Knocked out by: {1}"
+  sb:
+    phase: "&7{0}"
+    alive: "&7Left &a{0}&7/&f{1}"
+    survived: "&7Rules survived &d{0}"
 
 pyropanic:
   intro-sub: "&6The colour tells where it will hit"
@@ -1593,36 +1673,6 @@ pyropanic:
     alive: "&7Left &a{0}&7/&f{1}"
     roof: "&7Roof &f{0} x {0}"
     survived: "&7You survived &6{0}"
-
-bomberman:
-  intro-sub: "&cDrop bombs, be the last one standing"
-  tut:
-    "1": "&c&l» &fRight-click with the fire charge to drop a bomb; it goes off after about 3 seconds."
-    "2": "&c&l» &fThe flames form a cross: pillars stop them, crates break. Anyone in a flame is out."
-    "3": "&c&l» &fCrates drop powerups: extra bomb, bigger range, more speed."
-    "4": "&c&l» &fThe last team standing wins!"
-  item: "&c&lBOMB &7(right-click)"
-  no-bombs: "&cAll your bombs are already down ({0})"
-  pick:
-    bomb: "&e💣 Extra bomb! &7You can now drop {0} bombs"
-    fire: "&6🔥 Bigger range! &7Your bomb now reaches {1} cells"
-    speed: "&b⚡ Faster!"
-    shield: "&9🛡 Shield! &7You survive one flame"
-    pierce: "&d➶ Piercing bomb! &7Your next bomb burns through crates"
-  shield-broke: "&9🛡 Your shield took the flame!"
-  out: "&c☠ &e{0} &7was blown up"
-  out-by: "&c☠ &e{0} &7was blown up by &e{1}"
-  results: "&c&l═══ Bomberman — results ═══"
-  result:
-    alive: "&a{0}. &f{1} &7— still alive, {2} blown up, {3} crates"
-    out: "&7{0}. &f{1} &7— {2} blown up, {3} crates"
-  sb:
-    time: "&7Time &f{0}"
-    alive: "&7Left &a{0}&7/&f{1}"
-    stats: "&7Bombs &e{0} &7· range &6{1}"
-    kills: "&7Blown up &c{0} &7· crates &f{1}"
-    top-alive: "&a{0} &c{1}"
-    top-out: "&8{0} &c{1}"
 
 # ── Statistics across tournaments: rankings and records per game, friends, goals, compare, heatmap, export ──
 sx:
@@ -1701,3 +1751,185 @@ fanfavorite:
   none: "&7No votes for Fan Favorite, so there is no winner."
   winner: "  &e{0} &7— &f{1} vote(s)"
   chosen: "&7The players have chosen!"
+
+# ── Puntenacties (points.yml: actions) ──
+act:
+  hole_in_the_wall:
+    wall: "wall survived"
+    streak10: "10 walls in a row"
+    last: "last one standing"
+    close: "just in time"
+    hard: "hard wall"
+  block_party:
+    floor: "floor survived"
+    outlast: "outlasted the others"
+    clutch: "clutch"
+    last: "last one standing"
+    early: "first on the colour"
+    event: "chaos event survived"
+  spleef_teams:
+    drop: "opponent dropped"
+    outlast: "outlasted the others"
+    blocks: "25 blocks broken"
+    last: "last one standing"
+    top: "last 5 on the top layer"
+    fallen: "survived a fall"
+  tnt_tag:
+    blast: "blast survived"
+    tag: "tagged somebody"
+    late: "late tag"
+    buzzer: "last-second tag"
+    last: "last one standing"
+    untouched: "never tagged"
+    twice: "tagged twice and survived"
+    event: "event survived"
+  pyro_panic:
+    round: "round survived"
+    gold: "gold round"
+    survivor: "still on the roof"
+    outlast: "outlasted the others"
+    brave: "surrounded by danger"
+    memory: "memory round"
+    double: "two attacks at once"
+  chaos_carousel:
+    spin: "spin survived"
+    push: "opponent pushed off"
+    survivor: "still on the carousel"
+    outlast: "outlasted the others"
+    secret: "secret rule survived"
+    three: "three rules at once"
+    back: "back after the jackpot"
+    ghost: "your rule struck"
+  knockout_kings:
+    knockout: "opponent knocked out"
+    assist: "assist"
+    hill: "on the hill"
+    late: "reached the last 30 seconds"
+    win: "round won"
+    perfect: "round without dying"
+    king: "king knocked out"
+    double: "two in a row"
+    comeback: "saved and struck back"
+  team_skywars:
+    kill: "opponent knocked out"
+    assist: "assist"
+    outlast: "outlasted the others"
+    contract1: "first to finish the contract"
+    contract: "contract done"
+    last: "last team standing"
+    first: "first blood"
+    middle: "first chest in the middle"
+    void: "knocked into the void"
+  quake_craft:
+    kill: "opponent knocked out"
+    headshot: "headshot"
+    first: "first blood"
+    double: "double kill"
+    triple: "triple kill"
+    streak5: "5 in a row"
+    streak10: "10 in a row"
+    revenge: "revenge"
+    bounty: "bounty collected"
+    win: "round won"
+    far: "long shot"
+    air: "mid-air shot"
+  tgttos:
+    across: "made it across"
+    top1: "1st across"
+    top2: "2nd across"
+    top3: "3rd across"
+    top4: "4th across"
+    top5: "5th across"
+    team1: "1st full team"
+    team2: "2nd full team"
+    team3: "3rd full team"
+    team4: "4th full team"
+    team5: "5th full team"
+    halfway: "halfway"
+    knock: "opponent knocked off"
+    clean: "without falling"
+    late: "in the last 10 seconds"
+  skybound_sprint:
+    checkpoint: "checkpoint"
+    shortcut: "hard route"
+    bonus: "bonus spot"
+    finish: "finished"
+    first: "first at a checkpoint"
+    clean: "section without falling"
+    split: "fastest section"
+    few: "fell 3 times at most"
+  adventure_escape:
+    lap: "lap done"
+    finish: "finished"
+    fastest: "fastest lap"
+    checkpoint: "checkpoint"
+    overtake: "overtaken"
+    clean: "lap without falling"
+    faster: "faster than your last lap"
+    lead: "leading after a lap"
+    charge: "final charge"
+  formula_mc:
+    lap: "lap driven"
+    grid1: "grid place 1"
+    grid2: "grid place 2"
+    grid3: "grid place 3"
+    fastest: "fastest lap"
+    qualified: "valid qualifying time"
+    finish: "finished"
+    gained: "places gained"
+    boost: "boost pad"
+    slipstream: "slipstream overtake"
+    clean: "lap without a wall"
+    lead: "leading after a lap"
+    lastcorner: "overtake in the last corner"
+  blockball:
+    win: "match won"
+    goal: "goal"
+    assist: "assist"
+    save: "save"
+    decisive: "decisive goal"
+    long: "goal from the own half"
+    cleansheet: "clean sheet"
+    narrow: "narrow defeat"
+    motm: "player of the match"
+  laser_logic:
+    easy: "easy puzzle"
+    medium: "medium puzzle"
+    hard: "hard puzzle"
+    expert: "expert puzzle"
+    first: "first team"
+    nohint: "without a hint"
+    fast: "within half the time"
+    nohint3: "three in a row without a hint"
+    everyone: "everybody took part"
+  dungeon_draft:
+    room: "room cleared"
+    heavy: "heavy room cleared"
+    boss: "boss defeated"
+    route: "full route completed"
+    fast: "fast room"
+    lives: "health left"
+    flawless: "hardly any damage"
+    hardest: "hardest route"
+    chest: "hidden chest"
+    first: "first team"
+  crafting_countdown:
+    order: "order done"
+    value: "value of the goods"
+    speed: "speed"
+    streak: "orders in a row"
+    first: "first team"
+    golden: "golden order"
+    everyone: "everybody delivered"
+  bingo_teams:
+    square: "square"
+    rank1: "1st team on this square"
+    rank2: "2nd team on this square"
+    rank3: "3rd team on this square"
+    line: "line complete"
+    card: "card complete"
+    corners: "four corners"
+    firstline: "first line of the game"
+    hard: "hard square"
+    late: "square in the last minute"
+    everyone: "everybody got 2 squares"

@@ -37,11 +37,8 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
     @Override protected String description() { return "Race zo snel mogelijk door een zwevend parkourparcours vol checkpoints, shortcuts en launch pads."; }
     @Override protected String objective() { return "Haal alle checkpoints in volgorde en finish zo snel mogelijk."; }
     @Override protected List<String> scoringLines() {
-        var c = getConfig();
-        return List.of("+" + c.getInt("points.placement-first", 320) + " ptn — 1e plaats, elke plek " + c.getInt("points.placement-step", 10) + " minder",
-                "+" + c.getInt("points.checkpoint", 5) + " ptn — elk checkpoint",
-                "+" + c.getInt("points.shortcut", 10) + " ptn — shortcut / bonuszone",
-                "Vallen kost " + c.getInt("penalty.void-seconds", 5) + " s");
+        return List.of(actionLine("checkpoint"), actionLine("shortcut"), actionLine("bonus"), actionLine("split"), placementLine(),
+                "Vallen kost " + getConfig().getInt("penalty.void-seconds", 5) + " s");
     }
 
     @Override
@@ -194,17 +191,12 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
             switch (act) {
                 case "add" -> {
                     if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return; }
-                    if (a.length < 3) { err(s, "Gebruik: /" + label + " " + (path.equals("shortcuts") ? "shortcut" : "bonus") + " add <id> [punten]"); return; }
+                    if (a.length < 3) { err(s, "Gebruik: /" + label + " " + (path.equals("shortcuts") ? "shortcut" : "bonus") + " add <id>"); return; }
                     Location[] sel = arena.selection(p);
                     if (sel == null) { err(s, "Zet eerst /" + label + " pos1 en pos2."); return; }
                     arena.setRegion(path + "." + a[2], sel[0], sel[1]);
-                    int pts = 10;
-                    if (a.length > 3) {
-                        try { pts = Math.max(0, Integer.parseInt(a[3])); } catch (NumberFormatException e) { err(s, "De punten zijn geen getal."); return; }
-                    }
-                    getConfig().set("arena." + path + "." + a[2] + ".points", pts);
                     saveConfig();
-                    ok(s, a[2] + " gezet (" + pts + " ptn, eenmalig per speler).");
+                    ok(s, a[2] + " gezet (telt één keer per speler).");
                 }
                 case "remove" -> {
                     if (a.length < 3) { err(s, "Geef een id."); return; }
@@ -214,7 +206,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                 default -> {
                     var zs = arena.regions(path);
                     if (zs.isEmpty()) s.sendMessage("§7Geen zones.");
-                    zs.forEach((id, r) -> s.sendMessage("§7- §f" + id + " §8(" + getConfig().getInt("arena." + path + "." + id + ".points", 10) + " ptn)"));
+                    zs.forEach((id, r) -> s.sendMessage("§7- §f" + id));
                 }
             }
         }
@@ -325,11 +317,11 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
         Location a = TestArenaKit.anchor(origin);
         int cz = a.getBlockZ(), y = a.getBlockY(), x0 = a.getBlockX() - 50;
 
-        TestArenaKit.fill(w, x0 - 3, y - 14, cz - 18, x0 + 104, y + 14, cz + 10, Material.AIR);
+        TestArenaKit.fill(w, x0 - 14, y - 14, cz - 18, x0 + 104, y + 14, cz + 10, Material.AIR);
         Material white = Material.WHITE_CONCRETE, grey = Material.LIGHT_GRAY_CONCRETE, stone = Material.CYAN_CONCRETE;
 
         // start
-        TestArenaKit.fill(w, x0, y, cz - 3, x0 + 6, y, cz + 3, Material.LIME_CONCRETE);
+        TestArenaKit.fill(w, x0 - 12, y, cz - 6, x0 + 6, y, cz + 6, Material.LIME_CONCRETE);      // room for eight teams of four
         // CP1 and the two routes to CP2
         TestArenaKit.fill(w, x0 + 10, y, cz - 2, x0 + 15, y, cz + 2, white);
         TestArenaKit.fill(w, x0 + 16, y, cz - 9, x0 + 18, y, cz - 2, grey);          // safe: detour north
@@ -355,7 +347,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
         arena.setWorld(w);
         for (String path : new String[]{"checkpoints", "cpspawn", "finish", "shortcuts", "bonuses", "pads", "obstacles", "void-y"}) arena.remove(path);
         arena.clearLocs("spawns");
-        for (int dz : new int[]{-2, 2}) for (int dx : new int[]{2, 4}) arena.addLoc("spawns", TestArenaKit.stand(w, x0 + dx + 0.5, y + 1, cz + dz + 0.5, -90));
+        for (int dx : new int[]{3, -2, -7, -10}) for (int dz : new int[]{-3, 3}) arena.addLoc("spawns", TestArenaKit.stand(w, x0 + dx, y + 1, cz + dz, -90));
 
         int[][] cps = {{x0 + 10, x0 + 15, cz - 2, cz + 2, y}, {x0 + 35, x0 + 40, cz - 3, cz + 3, y},
                 {x0 + 56, x0 + 61, cz - 3, cz + 3, y3}, {x0 + 73, x0 + 79, cz - 4, cz + 4, y3}};
@@ -366,9 +358,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
         }
         arena.setRegion("finish", new Location(w, x0 + 92, y3 + 1, cz - 2), new Location(w, x0 + 96, y3 + 4, cz + 2));
         arena.setRegion("shortcuts.stones", new Location(w, x0 + 23, y + 1, cz - 1), new Location(w, x0 + 25, y + 3, cz + 1));
-        getConfig().set("arena.shortcuts.stones.points", 10);
         arena.setRegion("bonuses.side", new Location(w, x0 + 24, y + 1, cz - 14), new Location(w, x0 + 26, y + 3, cz - 12));
-        getConfig().set("arena.bonuses.side.points", 10);
         String pad = "arena.pads.1";
         getConfig().set(pad + ".x", x0 + 61); getConfig().set(pad + ".y", y3); getConfig().set(pad + ".z", cz);
         getConfig().set(pad + ".yaw", -90.0); getConfig().set(pad + ".h", 1.4); getConfig().set(pad + ".v", 1.0); getConfig().set(pad + ".cooldown", 20);

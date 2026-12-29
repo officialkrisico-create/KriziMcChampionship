@@ -50,6 +50,22 @@ public record WallShape(String typeId, String displayName, String material, List
         return new WallShape(typeId, displayName, material, solids, halfWidth, thickness, speedMult, gapCenter, motion, v);
     }
 
+    /**
+     * How many separate openings there are between {@code -reach} and {@code reach} at walking height when the wall is at distance {@code s}.
+     * 0 = you have to jump over it or duck under it.
+     */
+    public int openings(double s, double reach) {
+        int n = 0;
+        boolean free = false;
+        for (double u = -reach; u <= reach; u += 0.25) {
+            boolean solid = false;
+            for (Rect r : solidsAt(s)) if (r.width() > 1e-6 && u >= r.u0() && u <= r.u1() && r.y0() < 1.5 && r.y1() > 0.5) { solid = true; break; }
+            if (!solid && !free) n++;
+            free = !solid;
+        }
+        return n;
+    }
+
     /** Highest point of any solid, above the platform surface — used to size displays/clearing. */
     public double maxHeight() {
         double h = 0;
