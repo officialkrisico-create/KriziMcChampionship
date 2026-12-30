@@ -28,6 +28,8 @@ public class ArenaManager {
         arena.setPlatformMaterial(Material.matchMaterial(cfg.getString("arena.platform-material", "SMOOTH_QUARTZ")));
         arena.setBorderMaterial(Material.matchMaterial(cfg.getString("arena.border-material", "RED_CONCRETE")));
 
+        arena.setPattern(cfg.getBoolean("arena.pattern", false));
+
         if (cfg.isSet("arena.center.x")) {
             arena.setCenter(cfg.getInt("arena.center.x"), cfg.getInt("arena.center.y"), cfg.getInt("arena.center.z"));
         }
@@ -72,6 +74,15 @@ public class ArenaManager {
     }
 
     public void setRadius(int r) { arena.setRadius(r); save(); }
+
+    /** The television studio of /kmctest, round the platform; the floor shows which side has which colour. */
+    public void buildStudio() {
+        Location middle = new Location(arena.getWorld(), arena.getCx(), arena.getCy(), arena.getCz());
+        new WallStudio(middle).build();
+        arena.setPattern(true);
+        plugin.getConfig().set("arena.pattern", true);
+        save();
+    }
 
     public void setSpectator(Location l) { arena.setSpectator(l); save(); }
 

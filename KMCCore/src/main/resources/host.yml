@@ -1185,6 +1185,7 @@ games:
       - "De laatste kamer is altijd de eindbaas."
     controls:
       - "Klik in het draft-menu om te stemmen."
+      - "Vecht met je zwaard en je boog; je pijlen raken nooit op."
     warnings:
       - "Is de teamgezondheid op en is er geen extra leven meer, dan is de run voorbij."
     duration: "ongeveer 12 minuten"

@@ -99,7 +99,7 @@ public final class ArenaWorldManager {
         w.setGameRule(org.bukkit.GameRules.SPAWN_MOBS, mobs);
         w.setGameRule(org.bukkit.GameRules.ADVANCE_TIME, false);
         w.setGameRule(org.bukkit.GameRules.ADVANCE_WEATHER, false);
-        w.setTime(cfgInt("time", 6000));
+        if (w.getFullTime() < 100) w.setTime(cfgInt("time", 6000));   // only a new world: an arena made for the night keeps its night
         w.setStorm(false);
         w.setThundering(false);
         try {

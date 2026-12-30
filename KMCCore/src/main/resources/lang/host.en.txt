@@ -239,6 +239,7 @@ Na elke kamer kiest het team de volgende kamer in het draft-menu. => After every
 Schade gaat van de gezamenlijke teamgezondheid af, met één extra leven. => Damage comes off the shared team health, with one extra life.
 De laatste kamer is altijd de eindbaas. => The last room is always the final boss.
 Klik in het draft-menu om te stemmen. => Click in the draft menu to vote.
+Vecht met je zwaard en je boog; je pijlen raken nooit op. => Fight with your sword and bow; your arrows never run out.
 Is de teamgezondheid op en is er geen extra leven meer, dan is de run voorbij. => When the team health is gone and there is no extra life left, the run is over.
 Wie haalt het einde? => Who makes it to the end?
 Race zo snel mogelijk door een zwevend parkourparcours in de lucht. => Race through a floating parkour course in the sky as fast as you can.

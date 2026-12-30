@@ -11,12 +11,19 @@
 # Or just: /kmctest pyro_panic   builds a complete test arena.
 # Which tiles are dangerous is decided by this plugin alone. PyroEngine only draws; without it the game still works.
 
+start-sequence:
+  # The camera that flies round the arena before the game
+  flyover-radius: 32
+  flyover-height: 20
+
 game:
   # easy, normal, hard or expert (see difficulties)
   difficulty: normal
   # The game always stops after this; who is still alive then shares the win
   max-seconds: 210
   end-when-one-team-left: true
+  # Somebody who loses his connection may come back once within this many seconds (0 = never); not when he was about to be hit
+  rejoin-seconds: 30
 
 roof:
   # Every round this many outer rings disappear, until this size is left

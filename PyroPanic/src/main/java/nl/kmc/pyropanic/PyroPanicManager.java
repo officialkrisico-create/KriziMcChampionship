@@ -129,6 +129,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         director = new Director(cfg.settings, cfg.waves, new Random().nextLong());
         alive.clear();
         alive.addAll(players);
+        returns.clear();
         out.clear();
         survived.clear();
         lastOut = -1;
@@ -145,7 +146,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
     @Override protected void beginPlay() {
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
-            if (p == null) { eliminate(id, false); continue; }
+            if (p == null || !isParticipant(id)) { returns.left(id, ticks, returnTicks(), false); eliminate(id, false); continue; }
             p.getInventory().clear();
             giveTeamHelmet(p);
             p.setGameMode(GameMode.ADVENTURE);
@@ -268,7 +269,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         for (int i = tiles.nextSetBit(0); i >= 0; i = tiles.nextSetBit(i + 1)) if (k++ % every == 0) world.spawnParticle(Particle.LAVA, tile(Roof.x(i), 0.2, Roof.z(i)), 2, 0.3, 0.1, 0.3, 0);
         for (UUID id : List.copyOf(alive)) {
             Player p = Bukkit.getPlayer(id);
-            if (p == null || !p.getWorld().equals(world)) continue;
+            if (p == null || !p.getWorld().equals(world) || isProtected(id)) continue;
             Location l = p.getLocation();
             int x = l.getBlockX() - cx, z = l.getBlockZ() - cz;
             if (Math.abs(x) <= fullHalf && Math.abs(z) <= fullHalf && l.getY() <= floorY + 1 + HIGHEST_JUMP && tiles.get(Roof.index(x, z))) eliminate(id, true);
@@ -330,7 +331,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         if (lastOut != ticks || out.isEmpty()) out.add(new ArrayList<>());
         lastOut = ticks;
         out.get(out.size() - 1).add(id);
-        Player p = Bukkit.getPlayer(id);
+        Player p = gone.contains(id) ? null : Bukkit.getPlayer(id);
         if (tell) for (Player v : Bukkit.getOnlinePlayers()) if (isParticipant(v.getUniqueId())) v.sendMessage(tr(v.getUniqueId(), "pyropanic.out", nameOf(id), alive.size()));
         if (p == null) return;
         world.spawnParticle(Particle.EXPLOSION, p.getLocation().add(0, 1, 0), 2);
@@ -339,7 +340,38 @@ public final class PyroPanicManager extends ArcadeGameManager {
         try { api.games().announceElimination(id, null, registration.getId()); } catch (Throwable ignored) { }
     }
 
-    @Override protected void onPlayerLeft(UUID id) { eliminate(id, true); }
+    /** Who may come back after a lost connection. */
+    private final nl.kmc.game.api.arcade.ReturnWindow returns = new nl.kmc.game.api.arcade.ReturnWindow();
+    private long returnTicks() { return gamePlugin.getConfig().getInt("game.rejoin-seconds", 30) * 20L; }
+
+    @Override protected void onPlayerLeft(UUID id) {
+        Player p = Bukkit.getPlayer(id);
+        if (alive.contains(id)) returns.left(id, ticks, returnTicks(), p == null || doomed(p.getLocation()));
+        eliminate(id, true);
+    }
+
+    /** Beside the roof, falling, or on a tile that is about to be hit. */
+    private boolean doomed(Location l) {
+        int x = l.getBlockX() - cx, z = l.getBlockZ() - cz;
+        if (Math.abs(x) > half || Math.abs(z) > half || l.getY() < floorY + 0.9) return true;
+        if (wave != null) for (Impact i : wave.impacts())
+            if (!i.fake() && shown.contains(i) && !done.contains(i) && i.tiles().get(Roof.index(x, z))) return true;
+        return false;
+    }
+
+    @Override protected Location respawnLocation(Player p) { return tile(0, 0, 0); }
+
+    /** Back in time after a lost connection: in the middle of the roof, safe for a moment. */
+    @Override protected boolean onPlayerReturn(Player p) {
+        UUID id = p.getUniqueId();
+        if (!returns.back(id, ticks)) return false;
+        out.forEach(g -> g.remove(id));
+        out.removeIf(List::isEmpty);
+        alive.add(id);
+        respawnNow(p);
+        giveTeamHelmet(p);
+        return true;
+    }
 
     @Override protected Result finishGame() {
         List<List<UUID>> groups = new ArrayList<>();

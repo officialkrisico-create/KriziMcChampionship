@@ -284,23 +284,16 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** Eight boards of 11 x 9 in two rows of four, each on its own platform. */
+    /** Eight boards of 11 x 9 in the bays of a laboratory in space ({@link PrismLab}). */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
-        Location a = TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        TestArenaKit.fill(w, cx - 40, y - 1, cz - 30, cx + 40, y + 8, cz + 30, Material.AIR);
-        TestArenaKit.platform(w, cx, y, cz, 38, 28, Material.SMOOTH_STONE);
-
+        var s = new PrismLab(TestArenaKit.anchor(origin)).build();
         arena.setWorld(w);
         arena.clearLocs("boards");
         arena.clearLocs("spawns");
-        for (int i = 0; i < 8; i++) {
-            int col = i % 4, row = i / 4;
-            int bx = cx - 36 + col * 19 + 4, bz = cz - 24 + row * 26;
-            arena.addLoc("boards", new Location(w, bx, y + 1, bz));
-        }
+        for (int[] b : PrismLab.BOARDS) arena.addLoc("boards", s.block(b[0], 1, b[1]).getLocation());
+        w.setTime(18000);
         return arena.locs("boards").get(0).clone().add(-2, 0, 4);
     }
 }

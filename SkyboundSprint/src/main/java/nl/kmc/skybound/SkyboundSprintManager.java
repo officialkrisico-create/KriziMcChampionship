@@ -71,12 +71,15 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
 
     @Override
     protected Location flyoverCenter() {
-        Location a = arena.loc("cpspawn.1");
-        var fin = arena.region("finish");
         World w = arena.world();
         if (w == null) return null;
-        if (fin == null) return a;
-        return new Location(w, fin.centerX(), fin.centerY() + 4, fin.centerZ());
+        // the middle of the whole course: that is also what the runners look at before the start
+        double x = 0, y = 0, z = 0;
+        int n = 0;
+        for (int i = 1; arena.loc("cpspawn." + i) != null; i++) { Location l = arena.loc("cpspawn." + i); x += l.getX(); y += l.getY(); z += l.getZ(); n++; }
+        var fin = arena.region("finish");
+        if (fin != null) { x += fin.centerX(); y += fin.centerY(); z += fin.centerZ(); n++; }
+        return n == 0 ? null : new Location(w, x / n, y / n + 4, z / n);
     }
 
     @Override
@@ -297,6 +300,27 @@ public final class SkyboundSprintManager extends ArcadeGameManager {
     private Location back(Progress pr) {
         List<Location> sp = spawnPoints();
         return course.respawnFor(pr.reached(), sp.isEmpty() ? null : sp.get(0));
+    }
+
+    @Override
+    protected Location respawnLocation(Player p) {
+        Progress pr = progress.get(p.getUniqueId());
+        Location l = pr == null ? null : back(pr);
+        return l != null ? l : super.respawnLocation(p);
+    }
+
+    /** Back after a lost connection: on from the last checkpoint. The clock ran on and this stretch does not count as clean. */
+    @Override
+    protected boolean onPlayerReturn(Player p) {
+        UUID id = p.getUniqueId();
+        Progress pr = progress.computeIfAbsent(id, Progress::new);
+        if (pr.finished()) return false;
+        cleanFrom.put(id, -1L);
+        respawnNow(p);
+        lastAt.remove(id);
+        safeUntil.put(id, ticks + 40);
+        p.getInventory().setItem(8, backItem(id));
+        return true;
     }
 
     private void fall(Player p, Progress pr) {

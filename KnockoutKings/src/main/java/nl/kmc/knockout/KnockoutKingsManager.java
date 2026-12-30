@@ -165,11 +165,13 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
 
         List<Location> spawns = arena.locs("spawns");
         int i = 0;
+        away.clear();
+        away.addAll(gone);
         for (UUID id : players) {
-            if (!isParticipant(id)) continue;
-            RoundStats rs = new RoundStats();
-            stats.put(id, rs);
+            stats.put(id, new RoundStats());             // also for who is away: he may come back during this round
             life.merge(id, 1, Integer::sum);
+            clearDown(id);
+            if (!isParticipant(id)) continue;
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
             respawnNowQuiet(p, spawns.get(i++ % spawns.size()));
@@ -195,6 +197,19 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         giveWeapon(p);
         protect(p.getUniqueId(), gamePlugin.getConfig().getInt("combat.spawn-protection-seconds", 3));
         applyModifierTo(p);
+    }
+
+    /** Who was away during (a part of) this round: that is no flawless round. */
+    private final Set<UUID> away = new HashSet<>();
+
+    /** Leaving right after a hit is no way to escape it: it counts as going down. */
+    @Override
+    protected void onPlayerLeft(UUID id) {
+        away.add(id);
+        Player p = Bukkit.getPlayer(id);
+        if (phase != Phase.ROUND || p == null || nl.kmc.core.Ghosts.isOut(p) || recentAttacker(id, 3) == null) return;
+        eliminate(p);
+        downWhileAway(id);
     }
 
     @Override
@@ -227,9 +242,10 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         }
         for (UUID id : winners) act("rw:" + round + ":" + id, id, "win");
         // perfect round: played the whole round without going down
-        for (UUID id : in) if (stats.getOrDefault(id, new RoundStats()).deaths == 0) act("perfect:" + round + ":" + id, id, "perfect");
+        for (UUID id : in) if (!away.contains(id) && stats.getOrDefault(id, new RoundStats()).deaths == 0) act("perfect:" + round + ":" + id, id, "perfect");
 
         // everybody back in the game for the next round / the end
+        for (UUID id : players) clearDown(id);
         for (UUID id : in) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) { p.getInventory().clear(); respawnNow(p); }
@@ -265,7 +281,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             survive30Done = true;
             for (UUID id : players) {
                 RoundStats s = stats.get(id);
-                if (isActive(id) && s != null && s.deaths == 0)
+                if (isActive(id) && !away.contains(id) && s != null && s.deaths == 0)
                     act("s30:" + round + ":" + id, id, "late");
             }
         }
@@ -277,7 +293,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
             if (!isActive(id)) continue;
             Player p = Bukkit.getPlayer(id);
             Location l = p.getLocation();
-            boolean outside = !plat.containsXZ(l.getX(), l.getZ()) && l.getY() < plat.maxY() + 0.5;
+            boolean outside = !plat.containsXZ(l.getX(), l.getZ()) && (l.getY() < plat.maxY() + 0.5 || ((org.bukkit.entity.Entity) p).isOnGround());   // or standing on something beside it
             if (ticks - lastHitTick.getOrDefault(id, -1000L) < 40 && !plat.containsXZ(l.getX() + Math.signum(l.getX() - plat.centerX()), l.getZ() + Math.signum(l.getZ() - plat.centerZ()))) nearEdge.put(id, ticks);
             if (l.getY() < killY || (outside && !isProtected(id))) out.add(p);
         }
@@ -666,7 +682,7 @@ public final class KnockoutKingsManager extends ArcadeGameManager {
         long warn = cfg.getInt("game.vanishing.warn-seconds", 2) * 20L;
         Bukkit.getScheduler().runTaskLater(gamePlugin, () -> {
             if (!live || phase != Phase.ROUND) return;
-            for (Block b : blocks) {
+            for (Block top : blocks) for (Block b = top; b.getY() >= killY; b = b.getRelative(0, -1, 0)) {   // a hole, not a pit: also what is below
                 if (b.getType().isAir()) continue;
                 removedBlocks.putIfAbsent(b.getLocation(), b.getBlockData());
                 b.setType(Material.AIR, false);

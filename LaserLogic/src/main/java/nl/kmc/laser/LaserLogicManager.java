@@ -349,6 +349,14 @@ public final class LaserLogicManager extends ArcadeGameManager {
         for (Player p : activePlayers()) giveHintItem(p);
     }
 
+    /** Back after a lost connection: at the team's own board again. */
+    @Override
+    protected boolean onPlayerReturn(Player p) {
+        respawnNow(p);
+        giveHintItem(p);
+        return true;
+    }
+
     private PuzzleDef nextDefinition(String team, TeamState ts, int number) {
         List<String> order = gamePlugin.getConfig().getStringList("game.progression");
         PuzzleDef.Difficulty want = PuzzleDef.Difficulty.EASY;

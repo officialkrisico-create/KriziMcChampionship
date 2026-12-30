@@ -27,6 +27,7 @@ start-sequence:
   intro-seconds: 3
   intro-subtitle: "Verzamel, craft en lever in"
   flyover-radius: 30
+  flyover-height: 16
   tutorial-seconds: 7
   countdown-seconds: 5
 

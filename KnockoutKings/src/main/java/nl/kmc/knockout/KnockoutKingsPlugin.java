@@ -114,16 +114,15 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** A 39x39 stone-brick platform in the sky (about 47 blocks per player with 32 players) with 32 start positions on two rings. */
+    /** The platform in the crater of a volcano ({@link VolcanoRing}) with 32 start positions on two rings. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
         int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        int half = 19;
-        TestArenaKit.fill(w, cx - half - 2, y - 1, cz - half - 2, cx + half + 2, y + 6, cz + half + 2, Material.AIR);
-        TestArenaKit.platform(w, cx, y, cz, half, half, Material.STONE_BRICKS);
-        TestArenaKit.platform(w, cx, y, cz, 3, 3, Material.GOLD_BLOCK);
+        int half = VolcanoRing.HALF;
+        new VolcanoRing(a).build();
+        w.setTime(18000);                                                 // the lava gives the light
 
         arena.setWorld(w);
         arena.setRegion("platform", new Location(w, cx - half, y, cz - half), new Location(w, cx + half, y, cz + half));

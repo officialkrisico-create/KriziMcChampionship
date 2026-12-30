@@ -257,6 +257,11 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             p.setFoodLevel(20);
             nl.kmc.game.api.GamePlayerUtil.teleportToLobby(p, lobby);
         }
+        Location mid = plugin.getArenaManager().getMiddleSpawn();
+        if (mid != null && mid.getWorld() != null)                // things on the ground would be loot in the next match
+            for (var item : mid.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class)) if (item.getLocation().distanceSquared(mid) < 150 * 150) item.remove();
+        int back = plugin.getMapMemory().restore();               // no bridges and holes in the next match
+        if (back > 0) log.info("[SkyWars] " + back + " blocks of the map put back.");
 
         stats.clear();
         teams.clear();

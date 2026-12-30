@@ -374,11 +374,29 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         // everybody stands around their own station
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
-            TeamState ts = teams.get(teamId(id));
-            if (p == null || ts == null) continue;
-            int slot = Math.max(0, membersOf(teamId(id)).indexOf(id)) + ts.sharedIndex * 4;
-            GamePlayerUtil.safeTeleport(p, spreadAround(stations.get(ts.station), slot));
+            if (p != null && teams.containsKey(teamId(id))) GamePlayerUtil.safeTeleport(p, startPlace(id));
         }
+    }
+
+    /** Around the delivery station of the player's own team. */
+    @Override
+    protected Location startPlace(UUID id) {
+        TeamState ts = teams.get(teamId(id));
+        if (ts == null) return super.startPlace(id);
+        int slot = Math.max(0, membersOf(teamId(id)).indexOf(id)) + ts.sharedIndex * 4;
+        return spreadAround(stations.get(ts.station), slot);
+    }
+
+    @Override protected Location respawnLocation(Player p) { return startPlace(p.getUniqueId()); }
+    @Override protected boolean keepsInventory() { return true; }
+
+    /** Back after a lost connection: at the station, with everything he was carrying. */
+    @Override
+    protected boolean onPlayerReturn(Player p) {
+        respawnNow(p);
+        p.setGameMode(GameMode.SURVIVAL);
+        giveTools(p);
+        return true;
     }
 
     @Override
@@ -916,6 +934,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                 at.setYaw((float) Math.toDegrees(a) + 90f);
                 try {
                     var ent = w.spawnEntity(at, kind.getKey());
+                    if (ent.getVehicle() != null) ent.getVehicle().remove();          // no chicken under a baby zombie, it would stay behind
+                    for (var rider : ent.getPassengers()) rider.remove();
                     if (!(ent instanceof org.bukkit.entity.LivingEntity le)) { ent.remove(); continue; }
                     le.setAI(false);                       // it stands where it is and does nothing (a creeper never blows up)
                     le.setSilent(true);

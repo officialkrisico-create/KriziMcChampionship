@@ -67,6 +67,7 @@ public final class QuakeCraftPlugin extends AbstractGamePlugin {
         var hall = new nl.kmc.quake.managers.GridArena(nl.kmc.game.api.TestArenaKit.anchor(origin));
         org.bukkit.Location view = hall.build();
         arenaManager.setAll(view.getWorld(), hall.spawns(), hall.powerups(), hall.pads(), 8.5, 0.3);
+        view.getWorld().setTime(18000);
         return view;
     }
 

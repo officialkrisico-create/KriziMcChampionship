@@ -165,42 +165,34 @@ public final class BlockballPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** Four fields side by side, so eight teams play as four simultaneous matches. */
+    /** Four fields, each a world of its own, in one stadium ({@link WorldsStadium}); who does not play watches from the deck in the middle. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
-        Location a = TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        TestArenaKit.fill(w, cx - 24, y - 1, cz - 60, cx + 24, y + 10, cz + 60, Material.AIR);
-        TestArenaKit.platform(w, cx, y, cz, 22, 58, Material.SMOOTH_STONE);
+        var s = new WorldsStadium(TestArenaKit.anchor(origin)).build();
 
         for (String k : List.of("fields", "goal_a", "goal_b", "ball", "spawns_a", "spawns_b")) arena.remove(k);
         arena.setWorld(w);
         arena.clearLocs("spawns");
-
-        int halfX = 14, halfZ = 8;                       // a field of 28 x 16 blocks
+        int hx = WorldsStadium.HALF_X, hz = WorldsStadium.HALF_Z;
         for (int i = 0; i < 4; i++) {
-            int fz = cz - 42 + i * 28;
+            int x = WorldsStadium.FIELDS[i][0], z = WorldsStadium.FIELDS[i][1];
             String id = "f" + (i + 1);
-            // floor and walls
-            TestArenaKit.platform(w, cx, y, fz, halfX, halfZ, i % 2 == 0 ? Material.GREEN_CONCRETE : Material.LIME_CONCRETE);
-            TestArenaKit.walls(w, cx, y + 1, fz, halfX + 1, halfZ + 1, 4, Material.GLASS);
-            Location lo = new Location(w, cx - halfX, y + 1, fz - halfZ + 0), hi = new Location(w, cx + halfX - 1, y + 6, fz + halfZ - 1);
-            arena.setRegion("fields." + id, lo, hi);
-            // goals: 3 deep, 8 wide, 3 high, painted in the team colours
-            TestArenaKit.platform(w, cx - halfX + 1, y, fz, 1, 4, Material.RED_CONCRETE);
-            TestArenaKit.platform(w, cx + halfX - 2, y, fz, 1, 4, Material.BLUE_CONCRETE);
-            arena.setRegion("goal_a." + id, new Location(w, cx - halfX, y + 1, fz - 4), new Location(w, cx - halfX + 2, y + 3, fz + 3));
-            arena.setRegion("goal_b." + id, new Location(w, cx + halfX - 3, y + 1, fz - 4), new Location(w, cx + halfX - 1, y + 3, fz + 3));
-            arena.setLoc("ball." + id, new Location(w, cx + 0.5, y + 1.5, fz + 0.5));
+            arena.setRegion("fields." + id, corner(s, x - hx, 1, z - hz), corner(s, x + hx, 6, z + hz));
+            arena.setRegion("goal_a." + id, corner(s, x - hx, 1, z - 4), corner(s, x - hx + 2, 3, z + 4));
+            arena.setRegion("goal_b." + id, corner(s, x + hx - 2, 1, z - 4), corner(s, x + hx, 3, z + 4));
+            arena.setLoc("ball." + id, s.at(x, 1.5, z));
             for (int k = 0; k < 4; k++) {
-                arena.addLoc("spawns_a." + id, TestArenaKit.stand(w, cx - 8, y + 1, fz - 3 + k * 2, -90f));
-                arena.addLoc("spawns_b." + id, TestArenaKit.stand(w, cx + 8, y + 1, fz - 3 + k * 2, 90f));
+                arena.addLoc("spawns_a." + id, faced(s.at(x - 8, 1, z - 3 + k * 2), -90f));
+                arena.addLoc("spawns_b." + id, faced(s.at(x + 8, 1, z - 3 + k * 2), 90f));
             }
         }
-        // the waiting spot for teams that are not playing
-        TestArenaKit.platform(w, cx, y, cz + 50, 8, 6, Material.QUARTZ_BLOCK);
-        arena.addLoc("spawns", TestArenaKit.stand(w, cx, y + 1, cz + 50, 180f));
+        for (Location l : s.spread(8, WorldsStadium.DECK + 1, 4, 6.5)) arena.addLoc("spawns", l);
+        w.setTime(18000);
         return arena.locs("spawns").get(0);
     }
+
+    private static Location corner(nl.kmc.game.api.ArenaSketch s, int x, int h, int z) { return s.block(x, h, z).getLocation(); }
+
+    private static Location faced(Location l, float yaw) { l.setYaw(yaw); return l; }
 }

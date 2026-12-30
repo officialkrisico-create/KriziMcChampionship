@@ -193,48 +193,37 @@ public final class CraftingCountdownPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /**
-     * A round plaza: eight delivery barrels on the rim (one per team) and six kinds of piles, two each, in
-     * an inner ring — each pile is a block of its kind so the arena is readable without holograms.
-     */
+    /** The face of a giant clock ({@link ClockTower}): a pile at every hour (six kinds, two of each, opposite each other) and eight stalls between them. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
-        Location a = TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        TestArenaKit.fill(w, cx - 32, y - 1, cz - 32, cx + 32, y + 8, cz + 32, Material.AIR);
-        TestArenaKit.platform(w, cx, y, cz, 30, 30, Material.SMOOTH_STONE);
+        var s = new ClockTower(TestArenaKit.anchor(origin)).build();
 
         arena.setWorld(w);
         arena.clearLocs("stations");
         arena.clearLocs("spawns");
         arena.remove("piles");
-
-        int teams = 8;
-        for (int i = 0; i < teams; i++) {
-            double ang = Math.PI * 2 * i / teams;
-            int sx = cx + (int) Math.round(Math.cos(ang) * 24), sz = cz + (int) Math.round(Math.sin(ang) * 24);
-            TestArenaKit.platform(w, sx, y, sz, 2, 2, i % 2 == 0 ? Material.WHITE_CONCRETE : Material.LIGHT_GRAY_CONCRETE);
-            w.getBlockAt(sx, y + 1, sz).setType(Material.BARREL, false);
-            w.getBlockAt(sx + (cx > sx ? 1 : -1), y + 1, sz).setType(Material.CRAFTING_TABLE, false);
-            arena.addLoc("stations", new Location(w, sx + 0.5, y + 1, sz + 0.5));
-            // a spot next to the barrel, facing the middle
-            double yaw = Math.toDegrees(Math.atan2(-(cx - sx), cz - sz));
-            arena.addLoc("spawns", TestArenaKit.stand(w, sx + (cx - sx) / 12.0 + 0.5, y + 1, sz + (cz - sz) / 12.0 + 0.5, (float) yaw));
+        for (int i = 0; i < 8; i++) {
+            int[] at = ClockTower.stall(i, ClockTower.STALLS), front = ClockTower.stall(i, ClockTower.STALLS - 3.4);
+            s.set(at[0], 1, at[1], Material.BARREL);
+            s.set(at[0] + (at[0] < 0 ? 1 : -1), 1, at[1], Material.CRAFTING_TABLE);
+            arena.addLoc("stations", s.at(at[0], 1, at[1]));
+            arena.addLoc("spawns", s.stand(front[0], 1, front[1]));
         }
 
         String[] types = {"wood", "mine", "farm", "mobs", "market", "rare"};
         Material[] blocks = {Material.OAK_LOG, Material.COBBLESTONE, Material.HAY_BLOCK, Material.BONE_BLOCK,
                 Material.BOOKSHELF, Material.DIAMOND_BLOCK};
-        int piles = types.length * 2;
-        for (int i = 0; i < piles; i++) {
-            double ang = Math.PI * 2 * i / piles + 0.2;
-            int px = cx + (int) Math.round(Math.cos(ang) * 13), pz = cz + (int) Math.round(Math.sin(ang) * 13);
-            int t = i % types.length;
-            TestArenaKit.platform(w, px, y, pz, 1, 1, Material.POLISHED_ANDESITE);
-            w.getBlockAt(px, y + 1, pz).setType(blocks[t], false);
-            arena.addLoc("piles." + types[t], new Location(w, px + 0.5, y + 1, pz + 0.5));
+        Material[] ground = {Material.BROWN_CONCRETE, Material.GRAY_CONCRETE, Material.LIME_CONCRETE, Material.RED_CONCRETE,
+                Material.ORANGE_CONCRETE, Material.LIGHT_BLUE_CONCRETE};
+        for (int hour = 1; hour <= 12; hour++) {
+            int[] at = ClockTower.hour(hour, ClockTower.PILES);
+            int t = hour % types.length;
+            s.disc(at[0], 0, at[1], 3.6, ground[t]);
+            s.set(at[0], 1, at[1], blocks[t]);
+            arena.addLoc("piles." + types[t], s.at(at[0], 1, at[1]));
         }
+        w.setTime(18000);
         return arena.locs("spawns").get(0);
     }
 }

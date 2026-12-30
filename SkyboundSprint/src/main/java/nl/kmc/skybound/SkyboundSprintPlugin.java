@@ -307,68 +307,67 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
     @Override protected boolean supportsTestArena() { return true; }
 
     /**
-     * A complete floating course along +X: start, CP1, a safe wide detour and a risky straight line of stepping
-     * stones (the shortcut) to CP2, a rising climb to CP3, a launch pad over a big gap to CP4, a bridge with gaps
-     * and the finish. A side platform holds a bonus zone.
+     * The course round the whale ({@link WhaleSky}): two straights with a turn in between and eight checkpoints. Both straights
+     * have a safe way round and a risky straight line; there are two launch pads, two balloons with a bonus and eleven obstacles.
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
-        int cz = a.getBlockZ(), y = a.getBlockY(), x0 = a.getBlockX() - 50;
+        var s = new WhaleSky(a).build();
+        int ax = a.getBlockX(), y = a.getBlockY(), az = a.getBlockZ();
 
-        TestArenaKit.fill(w, x0 - 14, y - 14, cz - 18, x0 + 104, y + 14, cz + 10, Material.AIR);
-        Material white = Material.WHITE_CONCRETE, grey = Material.LIGHT_GRAY_CONCRETE, stone = Material.CYAN_CONCRETE;
-
-        // start
-        TestArenaKit.fill(w, x0 - 12, y, cz - 6, x0 + 6, y, cz + 6, Material.LIME_CONCRETE);      // room for eight teams of four
-        // CP1 and the two routes to CP2
-        TestArenaKit.fill(w, x0 + 10, y, cz - 2, x0 + 15, y, cz + 2, white);
-        TestArenaKit.fill(w, x0 + 16, y, cz - 9, x0 + 18, y, cz - 2, grey);          // safe: detour north
-        TestArenaKit.fill(w, x0 + 16, y, cz - 9, x0 + 34, y, cz - 7, grey);
-        TestArenaKit.fill(w, x0 + 32, y, cz - 9, x0 + 34, y, cz - 2, grey);
-        for (int sx = x0 + 18; sx <= x0 + 33; sx += 3) TestArenaKit.fill(w, sx, y, cz, sx, y, cz, stone);   // risky: stepping stones
-        TestArenaKit.fill(w, x0 + 35, y, cz - 3, x0 + 40, y, cz + 3, white);          // CP2
-        TestArenaKit.fill(w, x0 + 24, y, cz - 14, x0 + 26, y, cz - 12, Material.YELLOW_CONCRETE);   // bonus platform
-        // climb to CP3
-        for (int i = 0; i < 4; i++) {
-            int px = x0 + 43 + i * 3;
-            TestArenaKit.fill(w, px, y + 1 + i, cz - 1, px + 1, y + 1 + i, cz, Material.ORANGE_CONCRETE);
-        }
-        int y3 = y + 5;
-        TestArenaKit.fill(w, x0 + 56, y3, cz - 3, x0 + 61, y3, cz + 3, white);          // CP3 with the launch pad on its edge
-        TestArenaKit.fill(w, x0 + 61, y3, cz, x0 + 61, y3, cz, Material.PURPLE_GLAZED_TERRACOTTA);
-        TestArenaKit.fill(w, x0 + 73, y3, cz - 4, x0 + 79, y3, cz + 4, white);          // CP4, 11 blocks further
-        // bridge with gaps and the finish
-        for (int bx = x0 + 80; bx <= x0 + 90; bx++) if (bx != x0 + 84 && bx != x0 + 87) TestArenaKit.fill(w, bx, y3, cz, bx, y3, cz, grey);
-        TestArenaKit.fill(w, x0 + 91, y3, cz - 3, x0 + 97, y3, cz + 3, Material.GOLD_BLOCK);
-
-        // ── configuration ──
         arena.setWorld(w);
         for (String path : new String[]{"checkpoints", "cpspawn", "finish", "shortcuts", "bonuses", "pads", "obstacles", "void-y"}) arena.remove(path);
         arena.clearLocs("spawns");
-        for (int dx : new int[]{3, -2, -7, -10}) for (int dz : new int[]{-3, 3}) arena.addLoc("spawns", TestArenaKit.stand(w, x0 + dx, y + 1, cz + dz, -90));
+        for (int x : new int[]{-49, -53, -57, -61}) for (int dz : new int[]{-3, 3}) arena.addLoc("spawns", TestArenaKit.stand(w, ax + x, y + 1, az + WhaleSky.OUT + dz, -90));
 
-        int[][] cps = {{x0 + 10, x0 + 15, cz - 2, cz + 2, y}, {x0 + 35, x0 + 40, cz - 3, cz + 3, y},
-                {x0 + 56, x0 + 61, cz - 3, cz + 3, y3}, {x0 + 73, x0 + 79, cz - 4, cz + 4, y3}};
-        for (int i = 0; i < cps.length; i++) {
-            int[] c = cps[i];
-            arena.setRegion("checkpoints." + (i + 1), new Location(w, c[0], c[4] + 1, c[2]), new Location(w, c[1], c[4] + 4, c[3]));
-            arena.setLoc("cpspawn." + (i + 1), TestArenaKit.stand(w, (c[0] + c[1]) / 2.0 + 0.5, c[4] + 1, (c[2] + c[3]) / 2.0 + 0.5, -90));
+        for (int i = 0; i < WhaleSky.CHECKPOINTS.length; i++) {
+            int[] c = WhaleSky.CHECKPOINTS[i];
+            arena.setRegion("checkpoints." + (i + 1), new Location(w, ax + c[0], y + c[4] + 1, az + c[2]), new Location(w, ax + c[1], y + c[4] + 4, az + c[3]));
+            arena.setLoc("cpspawn." + (i + 1), TestArenaKit.stand(w, ax + Math.floorDiv(c[0] + c[1], 2), y + c[4] + 1, az + Math.floorDiv(c[2] + c[3], 2), i < 4 ? -90 : i == 4 ? 0 : 90));
         }
-        arena.setRegion("finish", new Location(w, x0 + 92, y3 + 1, cz - 2), new Location(w, x0 + 96, y3 + 4, cz + 2));
-        arena.setRegion("shortcuts.stones", new Location(w, x0 + 23, y + 1, cz - 1), new Location(w, x0 + 25, y + 3, cz + 1));
-        arena.setRegion("bonuses.side", new Location(w, x0 + 24, y + 1, cz - 14), new Location(w, x0 + 26, y + 3, cz - 12));
-        String pad = "arena.pads.1";
-        getConfig().set(pad + ".x", x0 + 61); getConfig().set(pad + ".y", y3); getConfig().set(pad + ".z", cz);
-        getConfig().set(pad + ".yaw", -90.0); getConfig().set(pad + ".h", 1.4); getConfig().set(pad + ".v", 1.0); getConfig().set(pad + ".cooldown", 20);
-        // moving obstacles: an arm on the safe detour, a block across the bridge and a bridge tile that comes and goes
-        Object[][] obs = {{"1", "type", "sweeper", "x", x0 + 25.5, "y", y + 1.0, "z", cz - 7.5, "length", 1.6, "period", 3.0, "height", 0.5, "material", "red_concrete"},
-                {"2", "type", "slider", "x", x0 + 82.5, "y", y3 + 1.0, "z", cz - 2.5, "x2", x0 + 82.5, "y2", y3 + 1.0, "z2", cz + 3.5, "width", 1.0, "depth", 1.0, "height", 1.5, "period", 4.0, "material", "orange_concrete"},
-                {"3", "type", "blink", "x", x0 + 88.0, "y", (double) y3, "z", (double) cz, "x2", x0 + 88.0, "y2", (double) y3, "z2", (double) cz, "on", 3.0, "off", 1.0, "warn", 1.0}};
-        for (Object[] o : obs) for (int i = 1; i < o.length; i += 2) getConfig().set("arena.obstacles." + o[0] + "." + o[i], o[i + 1]);
+        arena.setRegion("finish", new Location(w, ax - 55, y + 1, az + 21), new Location(w, ax - 47, y + 4, az + 29));
+        arena.setRegion("shortcuts.clouds", new Location(w, ax - 29, y + 1, az - 21), new Location(w, ax - 27, y + 3, az - 19));
+        arena.setRegion("bonuses.balloon", new Location(w, ax - 28, y + 1, az - 34), new Location(w, ax - 26, y + 3, az - 32));
+        arena.setRegion("shortcuts.stones", new Location(w, ax + 26, y + 10, az + 24), new Location(w, ax + 28, y + 12, az + 26));
+        arena.setRegion("bonuses.pier", new Location(w, ax + 20, y + 10, az + 36), new Location(w, ax + 22, y + 12, az + 38));
+        pad("1", ax + 9, y + 5, az + WhaleSky.OUT, -90);
+        pad("2", ax + 10, y + 9, az + WhaleSky.BACK, 90);
+
+        slider("slider1", ax + 30.5, y + 6, az - 22.5, ax + 30.5, az - 16.5, 4.0);
+        blink("blink1", ax + 36, y + 5, az + WhaleSky.OUT, 0);
+        slider("slider2", ax + 41.0, y + 8, az + 1.0, ax + 48.0, az + 1.0, 4.5);
+        sweeper("arm1", ax - 26.5, y + 1, az - 27.5, 3.0);
+        sweeper("arm2", ax + 32.5, y + 10, az + 32.5, -3.2);
+        sweeper("arm3", ax + 22.5, y + 10, az + 32.5, 2.8);
+        blink("blink2", ax + 30, y + 9, az + WhaleSky.BACK, 0);
+        blink("blink3", ax + 24, y + 9, az + WhaleSky.BACK, 0.5);
+        slider("slider3", ax - 32.5, y + 1, az + 22.5, ax - 32.5, az + 28.5, 4.0);
+        slider("slider4", ax - 40.5, y + 1, az + 28.5, ax - 40.5, az + 22.5, 3.5);
+        blink("blink4", ax - 37, y, az + WhaleSky.BACK, 0.25);
         getConfig().set("arena.void-y", (double) (y - 12));
         saveConfig();
-        return TestArenaKit.stand(w, x0 + 3.5, y + 1, cz + 0.5, -90);
+        return s.at(-49, 1, WhaleSky.OUT);
+    }
+
+    private void pad(String id, int x, int y, int z, double yaw) {
+        set("pads." + id, "x", x, "y", y, "z", z, "yaw", yaw, "h", 1.4, "v", 1.0, "cooldown", 20);
+    }
+
+    private void slider(String id, double x, double y, double z, double x2, double z2, double period) {
+        set("obstacles." + id, "type", "slider", "x", x, "y", y, "z", z, "x2", x2, "y2", y, "z2", z2, "width", 1.0, "depth", 1.0, "height", 1.5, "period", period, "material", "orange_concrete");
+    }
+
+    private void sweeper(String id, double x, double y, double z, double period) {
+        set("obstacles." + id, "type", "sweeper", "x", x, "y", y, "z", z, "length", 1.6, "period", period, "height", 0.5, "material", "red_concrete");
+    }
+
+    private void blink(String id, double x, double y, double z, double phase) {
+        set("obstacles." + id, "type", "blink", "x", x, "y", y, "z", z, "x2", x, "y2", y, "z2", z, "on", 3.0, "off", 1.0, "warn", 1.0, "phase", phase);
+    }
+
+    private void set(String path, Object... values) {
+        for (int i = 0; i < values.length; i += 2) getConfig().set("arena." + path + "." + values[i], values[i + 1]);
     }
 }

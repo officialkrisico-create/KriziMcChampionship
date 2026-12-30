@@ -104,7 +104,7 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         stage = new Stage(p.world, p.x + 0.5, p.z + 0.5, p.floorY, disc, look("even", Material.PINK_CONCRETE), look("odd", Material.WHITE_CONCRETE), look("hub", Material.YELLOW_CONCRETE));
         rules = new RuleEngine(stage, rnd, 2 * Math.PI / (20 * Math.max(10, gamePlugin.getConfig().getDouble("game.turn-seconds", 40))), this);
         picker = new RulePicker(rnd, plugin.enabledRules());
-        alive.clear(); alive.addAll(players);
+        alive.clear(); alive.addAll(players); returns.clear();
         out.clear(); survived.clear(); hitAt.clear(); hitBy.clear(); fate.clear(); shoves.clear(); attackAt.clear(); pushedAt.clear(); votes.clear(); wanted.clear(); choosers.clear(); cameBack.clear(); chosen = null;
         lastOut = -1; cycle = 0; phase = 1; jackpotUsed = false; next = List.of(); options = List.of();
         stage.show();
@@ -115,7 +115,7 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
     @Override protected void beginPlay() {
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
-            if (p == null) { eliminate(id, false); continue; }
+            if (p == null || !isParticipant(id)) { returns.left(id, ticks, returnTicks(), false); eliminate(id, false); continue; }
             p.getInventory().clear();
             dress(p);
             p.setGameMode(GameMode.ADVENTURE);
@@ -338,19 +338,23 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         if (back.size() < 2) return;
         jackpotUsed = true;
         for (Player p : back) {
-            UUID id = p.getUniqueId();
-            out.forEach(g -> g.remove(id));
-            alive.add(id);
-            cameBack.put(id, cycle);
-            fate.remove(id);
-            hitBy.remove(id);
-            respawnNow(p);
-            dress(p);
+            cameBack.put(p.getUniqueId(), cycle);
+            backIn(p);
         }
-        out.removeIf(List::isEmpty);
         stage.world.playSound(stage.at(0, 5, 0), Sound.ITEM_TOTEM_USE, 2f, 1f);
         stage.world.spawnParticle(Particle.TOTEM_OF_UNDYING, stage.at(0, 5, 0), 200, 4, 2, 4, 0.5);
         for (Player p : audience()) p.sendMessage(tr(p, "chaos.jackpot", back.size()));
+    }
+
+    private void backIn(Player p) {
+        UUID id = p.getUniqueId();
+        out.forEach(g -> g.remove(id));
+        out.removeIf(List::isEmpty);
+        alive.add(id);
+        fate.remove(id);
+        hitBy.remove(id);
+        respawnNow(p);
+        dress(p);
     }
 
     private void eliminate(UUID id, boolean tell) {
@@ -372,6 +376,7 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         if (tell) for (Player v : audience()) v.sendMessage(tr(v, "chaos.out", nameOf(id), cause(v, id), alive.size()));
         if (p == null) return;
         RuleEngine.clean(p);
+        if (gone.contains(id)) return;
         p.teleport(faceCenter(stage.at(disc.radius * 0.7, 7, 0)));
         nl.kmc.core.Ghosts.apply(p);
         try { api.games().announceElimination(id, pusher, registration.getId()); } catch (Throwable ignored) { }
@@ -382,7 +387,24 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         return f.startsWith("@") ? "§e" + f.substring(1) : f.isEmpty() ? tr(viewer, "chaos.edge") : tr(viewer, "chaos.rule." + f + ".name");
     }
 
-    @Override protected void onPlayerLeft(UUID id) { eliminate(id, true); }
+    /** Who may come back after a lost connection. */
+    private final nl.kmc.game.api.arcade.ReturnWindow returns = new nl.kmc.game.api.arcade.ReturnWindow();
+    private long returnTicks() { return seconds("game.rejoin-seconds", 30); }
+
+    @Override protected void onPlayerLeft(UUID id) {
+        Player p = Bukkit.getPlayer(id);
+        // falling, or just pushed or flung: then leaving does not save him
+        boolean doomed = p == null || p.getLocation().getY() < stage.floorY + 0.9 || recentAttacker(id, 4) != null || disc.now - hitAt.getOrDefault(id, -1000) <= 80;
+        if (alive.contains(id)) returns.left(id, ticks, returnTicks(), doomed);
+        eliminate(id, true);
+    }
+
+    /** Back in time: near the middle, safe for a moment. Otherwise he watches and votes with the others who are out. */
+    @Override protected boolean onPlayerReturn(Player p) {
+        if (!returns.back(p.getUniqueId(), ticks)) return false;
+        backIn(p);
+        return true;
+    }
 
     // ── Pushing each other ────────────────────────────────────────────────────
 

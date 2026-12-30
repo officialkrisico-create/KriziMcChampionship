@@ -25,7 +25,8 @@ start-flow:
 start-sequence:
   intro-seconds: 3
   intro-subtitle: "Kies je route door de dungeon"
-  flyover-radius: 30
+  flyover-radius: 36
+  flyover-height: 22
   tutorial-seconds: 7
   countdown-seconds: 5
 
@@ -44,9 +45,13 @@ health:
   mode: SHARED               # SHARED (teampool) of INDIVIDUAL (gewone speler-schade + team-PvP)
   team-health: 100
   revives: 1                 # extra levens voor het team; daarna faalt de run
-  damage-factor: 2.5         # 1 hartje (2 schade) van een mob = 5 teamgezondheid
+  damage-factor: 1.25        # 1 hartje (2 schade) van een mob = 2,5 teamgezondheid
   timeout-damage: 15         # teamschade als een kamer niet binnen de tijd af is
   void-damage: 5             # teamschade als iemand in de void valt (hij wordt teruggezet)
+
+weapons:                     # iedereen krijgt deze wapens; ze slijten niet en de pijlen raken niet op (NONE = niet uitdelen)
+  sword: IRON_SWORD
+  bow: BOW
 
 relics:                      # na elke gehaalde kamer mag het team 1 van 3 relics kiezen (blijvende bonus voor de rest van de run)
   enabled: true

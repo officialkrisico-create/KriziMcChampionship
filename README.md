@@ -621,7 +621,7 @@ yourself. The fastest final time wins; checkpoints, shortcuts and bonuses give e
 /sprint voidy [y]    /sprint info    /sprint validate    /sprint start [dry]
 ```
 
-Test course: `/kmctest skybound_sprint` (two routes, climb, launch pad, bridge with gaps, bonus platform).
+Test course: `/kmctest skybound_sprint` builds a race round a flying whale (eight checkpoints, a safe and a risky route on both straights, two launch pads, two bonus balloons, eleven obstacles).
 
 ---
 
@@ -835,7 +835,7 @@ Setup (stand where it should be, each step is one command):
 /fmc reset                safe reset spot for stuck racers
 /fmc laps <n>             number of laps
 /fmc hazard add           selected gate = rough patch that slows boats down
-/fmc start                run it   (/kmctest formula_mc builds a test circuit)
+/fmc start                run it   (/kmctest formula_mc builds Neon City, a street circuit)
 ```
 
 Scoring: placement points by finish order (unfinished racers rank by laps → checkpoints → distance),
@@ -1364,6 +1364,9 @@ Common to all of them:
 - `/kmctest <gameId>` builds a test arena and configures the game in one go.
 - Every point goes through the normal KMC scoring (`api.points()`), keyed so a checkpoint/capture/bonus is paid once per run.
 - The game loop stands still while the tournament is paused; combat games respawn with spawn protection.
+- A player who loses his connection takes his place again when he is back (`onPlayerReturn(Player)`), also when he fell away during
+  the presentation. In Pyro Panic and Chaos Carousel that works once per game within `game.rejoin-seconds` (30), and not when he was
+  about to go out anyway (`ReturnWindow`). When he leaves, everything the game gave him is taken off, so nothing is left over.
 
 | Game | Id | Command | Setup (besides world + spawns) |
 |---|---|---|---|

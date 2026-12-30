@@ -63,63 +63,24 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
     @Override protected boolean supportsTestArena() { return true; }
 
     /**
-     * /kmctest: a rectangular ice circuit (track 8 wide, black walls), start line on the south straight,
-     * three checkpoints, a grid of 32 places (eight rows of four), 2 laps, item boxes, a boost pad, a rough patch and a step. Races run counter-clockwise.
+     * /kmctest: the street circuit through the neon city ({@link nl.kmc.formula.managers.CityCircuit}) as circuit "test": three
+     * laps, five checkpoints, a grid of 32 places, item boxes, two boost pads and a patch of rough ice.
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
-        World w = origin.getWorld();
-        Location a = TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-
-        // Outer 64 x 44, inner hole 48 x 28 → track width 8.
-        int ox = 32, oz = 22, ix = 24, iz = 14;
-        TestArenaKit.fill(w, cx - ox, y, cz - oz, cx + ox, y, cz + oz, Material.BLUE_ICE);
-        TestArenaKit.fill(w, cx - ix, y, cz - iz, cx + ix, y, cz + iz, Material.AIR);
-        // walls (3 high) on the outer and inner edge
-        TestArenaKit.fill(w, cx - ox - 1, y + 1, cz - oz - 1, cx + ox + 1, y + 3, cz - oz - 1, Material.BLACK_CONCRETE);
-        TestArenaKit.fill(w, cx - ox - 1, y + 1, cz + oz + 1, cx + ox + 1, y + 3, cz + oz + 1, Material.BLACK_CONCRETE);
-        TestArenaKit.fill(w, cx - ox - 1, y + 1, cz - oz - 1, cx - ox - 1, y + 3, cz + oz + 1, Material.BLACK_CONCRETE);
-        TestArenaKit.fill(w, cx + ox + 1, y + 1, cz - oz - 1, cx + ox + 1, y + 3, cz + oz + 1, Material.BLACK_CONCRETE);
-        // The inner walls run along the rim of the (air) infield — a floor-level block under each so they
-        // read as solid, and the track edge is sealed so a boat can never drop into the hole.
-        TestArenaKit.fill(w, cx - ix, y, cz - iz, cx + ix, y + 3, cz - iz, Material.BLACK_CONCRETE);
-        TestArenaKit.fill(w, cx - ix, y, cz + iz, cx + ix, y + 3, cz + iz, Material.BLACK_CONCRETE);
-        TestArenaKit.fill(w, cx - ix, y, cz - iz, cx - ix, y + 3, cz + iz, Material.BLACK_CONCRETE);
-        TestArenaKit.fill(w, cx + ix, y, cz - iz, cx + ix, y + 3, cz + iz, Material.BLACK_CONCRETE);
-        // start/finish stripe on the south straight at x = cx
-        TestArenaKit.fill(w, cx, y, cz + iz + 2, cx, y, cz + oz - 1, Material.WHITE_CONCRETE);
-
-        // West straight: a boost pad (packed ice), then a rough patch on the outer half. North straight: a step on the outer half.
-        TestArenaKit.fill(w, cx - ox, y, cz - 8, cx - ix - 1, y, cz - 6, Material.PACKED_ICE);
-        TestArenaKit.fill(w, cx - ox, y, cz + 6, cx - ox + 3, y, cz + 9, Material.SNOW_BLOCK);
-        TestArenaKit.fill(w, cx - 14, y + 1, cz - oz, cx - 8, y + 1, cz - oz + 3, Material.BLUE_ICE);
-
+        var city = new nl.kmc.formula.managers.CityCircuit(TestArenaKit.anchor(origin));
+        Location view = city.build();
+        World w = view.getWorld();
+        w.setTime(18000);
         Circuit c = circuitManager.get("test");
-        if (c == null) c = circuitManager.create("test", "Test Circuit", w);
-        c.setWorld(w);
-        c.setLaps(2);
-        c.getSpawns().clear();
-        // South straight runs east (+x, yaw -90). Four lanes, eight rows, behind the start line (x < cx); every next lane starts half a block further back.
-        for (int i = 0; i < 32; i++) {
-            int row = i / 4, lane = i % 4;
-            c.getSpawns().add(new Location(w, cx - 3.5 - row * 3.4 - lane * 0.5, y + 1, cz + iz + 2 + lane * 2, -90f, 0f));
-        }
-        c.setLine(new Gate(w.getName(), cx, y, cz + iz + 1, cx, y + 3, cz + oz));
-        c.getCheckpoints().clear();
-        c.getCheckpoints().add(new Gate(w.getName(), cx + ix + 1, y, cz, cx + ox, y + 3, cz));   // east straight
-        c.getCheckpoints().add(new Gate(w.getName(), cx, y, cz - oz, cx, y + 3, cz - iz - 1));   // north straight
-        c.getCheckpoints().add(new Gate(w.getName(), cx - ox, y, cz, cx - ix - 1, y + 3, cz));   // west straight
-        c.getBoostPads().clear();
-        c.getBoostPads().add(new Gate(w.getName(), cx - ox, y, cz - 8, cx - ix - 1, y + 3, cz - 6));
-        c.getHazards().clear();
-        c.getHazards().add(new Gate(w.getName(), cx - ox, y, cz + 6, cx - ox + 3, y + 3, cz + 9));
-        c.getItemBoxes().clear();
-        for (int i = 0; i < 3; i++) c.getItemBoxes().add(new Location(w, cx + ix + 2.5 + i * 2.5, y + 1, cz - 8 + 0.5));
-        c.setReset(new Location(w, cx - 8 + 0.5, y + 1, cz + iz + 5 + 0.5, -90f, 0f));
+        if (c == null) c = circuitManager.create("test", "Neon City", w);
+        c.setDisplayName("Neon City");
+        city.setUp(c);
         circuitManager.select("test");
         circuitManager.save();
-        return new Location(w, cx - 8 + 0.5, y + 4, cz + iz + 5 + 0.5, -90f, 20f);
+        view.setYaw(-90f);
+        view.setPitch(15f);
+        return view;
     }
 
     // ── Getters ───────────────────────────────────────────────────────────────

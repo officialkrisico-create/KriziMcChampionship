@@ -13,13 +13,18 @@ import org.bukkit.attribute.Attribute;
 import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.AbstractArrow;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.block.Action;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -28,6 +33,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -89,7 +95,9 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         long showUntil, nextStep;
         int showIndex;
         // boss
+        final Set<Chunk> held = new HashSet<>();   // kept loaded while the room is played
         LivingEntity boss;
+        boolean bossCame;
         BossBar bar;
         long nextAttack, strikeAt;
         Location strikeAtLoc;
@@ -197,7 +205,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         if (l.isEmpty()) return null;
         double x = 0, y = 0, z = 0;
         for (Location v : l) { x += v.getX(); y += v.getY(); z += v.getZ(); }
-        return new Location(l.get(0).getWorld(), x / l.size() + 30, y / l.size() + 14, z / l.size());
+        return new Location(l.get(0).getWorld(), x / l.size() + 14, y / l.size() + 14, z / l.size());        // just behind the lobbies
     }
 
     private World diffWorld;
@@ -208,6 +216,85 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         Run r = runs.get(teamId(p.getUniqueId()));
         if (r != null && r.stage == Stage.ROOM && r.room != null) return entryOf(r.room);
         return r != null ? lobbyOf(r.lane) : p.getLocation();
+    }
+
+    /** Back after a lost connection: with the team again, wherever it is now. */
+    @Override
+    protected boolean onPlayerReturn(Player p) {
+        respawnNow(p);
+        UUID id = p.getUniqueId();
+        Run r = runs.get(teamId(id));
+        if (r == null) return true;
+        if (r.stage == Stage.DRAFTING && r.draft != null && !r.draft.locked) openDraft(p, r);
+        if (r.stage != Stage.ROOM || r.room == null) return true;
+        RoomRun room = r.room;
+        if (room.bar != null) room.bar.addPlayer(p);
+        int cp = room.checkpoint.getOrDefault(id, -1);
+        List<int[]> cps = DungeonConfig.points(room.def.params().get("checkpoints"));
+        if (room.def.type() == RoomType.PARKOUR && cp >= 0 && cp < cps.size()) GamePlayerUtil.safeTeleport(p, abs(room, cps.get(cp)));
+        p.sendMessage(api.tr(id, "dungeon.room.enter", room.def.name(),
+                api.tr(id, "dungeon.room.goal." + room.def.type().name().toLowerCase(Locale.ROOT))));
+        return true;
+    }
+
+    // ── Weapons ───────────────────────────────────────────────────────────────
+
+    /** A sword and a bow that never runs out, for whoever still plays; they do not wear out and nobody can drop them. */
+    private void giveWeapons(Player p) {
+        Run r = runs.get(teamId(p.getUniqueId()));
+        if (r == null || r.stage == Stage.COMPLETED || r.stage == Stage.FAILED) return;
+        Material sword = weapon("weapons.sword", "IRON_SWORD"), bow = weapon("weapons.bow", "BOW");
+        if (sword != null) p.getInventory().setItem(0, weaponItem(p, sword, "dungeon.weapon.sword"));
+        if (bow != null) {
+            ItemStack b = weaponItem(p, bow, "dungeon.weapon.bow");
+            b.addUnsafeEnchantment(Enchantment.INFINITY, 1);
+            p.getInventory().setItem(1, b);
+            p.getInventory().setItem(8, named(Material.ARROW, api.tr(p.getUniqueId(), "dungeon.weapon.arrow")));
+        }
+    }
+
+    /** The configured item, or null for "none" (or a name that is no item). */
+    private Material weapon(String path, String def) {
+        Material m = Material.matchMaterial(gamePlugin.getConfig().getString(path, def));
+        return m != null && m.isItem() && !m.isAir() ? m : null;
+    }
+
+    private ItemStack weaponItem(Player p, Material m, String key) {
+        ItemStack it = named(m, api.tr(p.getUniqueId(), key));
+        ItemMeta meta = it.getItemMeta();
+        meta.setUnbreakable(true);
+        meta.addItemFlags(ItemFlag.HIDE_UNBREAKABLE, ItemFlag.HIDE_ENCHANTS);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    @Override protected void onRespawn(Player p) { giveWeapons(p); }
+
+    /** The player behind a hit: with the sword, or with an arrow. */
+    private static Player attackerOf(EntityDamageEvent e) {
+        if (!(e instanceof EntityDamageByEntityEvent be)) return null;
+        if (be.getDamager() instanceof Player p) return p;
+        return be.getDamager() instanceof Projectile pr && pr.getShooter() instanceof Player p ? p : null;
+    }
+
+    /** A team only fights the mobs of its own room, and nobody can hit them while they stand still in a pause. */
+    @EventHandler(ignoreCancelled = true)
+    public void onMobHit(EntityDamageEvent e) {
+        if (mobKey == null) return;
+        String tag = e.getEntity().getPersistentDataContainer().get(mobKey, PersistentDataType.STRING);
+        Player p = tag == null ? null : attackerOf(e);
+        if (p == null) return;
+        if (paused() || !live || !isActive(p.getUniqueId()) || !tag.startsWith(teamId(p.getUniqueId()) + ":")) e.setCancelled(true);
+    }
+
+    /** The arrows of a team (and of the mobs it fought) that still lie or fly around. */
+    private void removeArrows(Run r) {
+        if (r.lane.getWorld() == null) return;
+        for (AbstractArrow a : r.lane.getWorld().getEntitiesByClass(AbstractArrow.class)) {
+            if (!(a.getShooter() instanceof Entity s)) continue;
+            String tag = s.getPersistentDataContainer().get(mobKey, PersistentDataType.STRING);
+            if (s instanceof Player p ? r.team.equals(teamId(p.getUniqueId())) : tag != null && tag.startsWith(r.team + ":")) a.remove();
+        }
     }
 
     // ── Preparation / start ───────────────────────────────────────────────────
@@ -252,6 +339,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         pauseWatch = Bukkit.getScheduler().runTaskTimer(gamePlugin, this::watchPause, 10L, 10L);
         for (Run r : runs.values()) {
             r.start = ticks;
+            for (Player p : teamPlayers(r)) giveWeapons(p);
             startDraft(r);
         }
     }
@@ -535,7 +623,24 @@ public final class DungeonDraftManager extends ArcadeGameManager {
                     api.tr(id, "dungeon.room.goal." + def.type().name().toLowerCase(Locale.ROOT))));
             p.playSound(p.getLocation(), Sound.BLOCK_END_PORTAL_FRAME_FILL, 0.8f, 1f);
         }
+        holdChunks(room);
         setupRoom(r, room);
+    }
+
+    /**
+     * Keeps the room loaded: a mob in a part of the world that is not loaded (the team has only just been teleported,
+     * or everybody lost his connection) looks the same as a dead one, and would hand out the room for free.
+     */
+    private void holdChunks(RoomRun room) {
+        World w = room.origin.getWorld();
+        if (w == null) return;
+        int x = room.origin.getBlockX(), z = room.origin.getBlockZ();
+        for (int cx = (x - 4) >> 4; cx <= (x + 18) >> 4; cx++)
+            for (int cz = (z - 10) >> 4; cz <= (z + 10) >> 4; cz++) {
+                Chunk c = w.getChunkAt(cx, cz);
+                c.addPluginChunkTicket(gamePlugin);
+                room.held.add(c);
+            }
     }
 
     private void setupRoom(Run r, RoomRun room) {
@@ -593,7 +698,7 @@ public final class DungeonDraftManager extends ArcadeGameManager {
                 }
                 startShowing(room, 40);
             }
-            case BOSS -> spawnBoss(r, room);
+            case BOSS -> { /* tickBoss brings it in as soon as this part of the world is loaded */ }
         }
     }
 
@@ -684,6 +789,9 @@ public final class DungeonDraftManager extends ArcadeGameManager {
         if (w == null) return null;
         var e = w.spawnEntity(at, type);
         if (!(e instanceof LivingEntity le)) { e.remove(); return null; }
+        // a baby zombie on a chicken, a skeleton on a spider: nobody counts the extra animal and it would stay behind
+        if (e.getVehicle() != null) e.getVehicle().remove();
+        for (var rider : e.getPassengers()) rider.remove();
         double scale = healthScale * (1 + 0.25 * (room.def.difficulty() - 1));
         var attr = le.getAttribute(Attribute.MAX_HEALTH);
         if (attr != null) {
@@ -821,6 +929,12 @@ public final class DungeonDraftManager extends ArcadeGameManager {
     }
 
     private void tickBoss(Run r, RoomRun room) {
+        if (!room.bossCame) {
+            if (ticks - room.started < 20 || !room.held.stream().allMatch(Chunk::isEntitiesLoaded)) return;
+            room.bossCame = true;
+            spawnBoss(r, room);
+            return;
+        }
         LivingEntity b = room.boss;
         if (b == null || !b.isValid() || b.isDead()) { completeRoom(r, room); return; }
         Map<String, Object> m = room.def.params();
@@ -960,8 +1074,8 @@ public final class DungeonDraftManager extends ArcadeGameManager {
             return;
         }
         if (r.stage != Stage.ROOM || r.room == null) return;
-        if (e instanceof org.bukkit.event.entity.EntityDamageByEntityEvent be && be.getDamager() instanceof Player) return;
-        damageTeam(r, e.getFinalDamage() * cfgDouble("health.damage-factor", 2.5));
+        if (attackerOf(e) != null) return;        // a sword or arrow of a teammate costs nothing
+        damageTeam(r, e.getFinalDamage() * cfgDouble("health.damage-factor", 1.25));
     }
 
     private void damageTeam(Run r, double amount) {
@@ -1062,18 +1176,24 @@ public final class DungeonDraftManager extends ArcadeGameManager {
             if (p.getOpenInventory().getTopInventory().getHolder() instanceof DraftHolder) p.closeInventory();
             GamePlayerUtil.safeTeleport(p, spreadAround(lobby, slot++));
             p.setGameMode(GameMode.ADVENTURE);
+            p.getInventory().clear();
             p.sendTitle(api.tr(p.getUniqueId(), completed ? "dungeon.end.done" : "dungeon.end.failed"),
                     api.tr(p.getUniqueId(), "dungeon.end.sub", r.roomsDone), 5, 60, 15);
         }
     }
 
     private void cleanupRoom(Run r, RoomRun room) {
+        removeArrows(r);
         for (UUID id : new ArrayList<>(room.mobs)) {
             var e = Bukkit.getEntity(id);
             if (e != null) e.remove();
         }
         room.mobs.clear();
         room.pending.clear();
+        for (Chunk c : room.held)              // the room of the team next door may need the same chunk
+            if (runs.values().stream().noneMatch(o -> o.room != null && o.room != room && o.room.held.contains(c)))
+                c.removePluginChunkTicket(gamePlugin);
+        room.held.clear();
         if (room.boss != null && room.boss.isValid()) room.boss.remove();
         if (room.bar != null) { room.bar.removeAll(); room.bar = null; }
         interactive.values().removeIf(v -> v[0].equals(r.team));

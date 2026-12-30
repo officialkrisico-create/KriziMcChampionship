@@ -81,6 +81,7 @@ public class PlayerJoinQuitListener implements Listener {
         if (plugin.getArenaManager().getLobby() != null
                 && !plugin.getGameManager().isGameActive()) {
             plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
+                if (!player.isOnline() || nl.kmc.core.RunningGames.isParticipant(player.getUniqueId())) return;     // back in a game that was started by hand
                 player.teleport(plugin.getArenaManager().getLobby());
                 player.setGameMode(GameMode.ADVENTURE);
             }, 10L);
@@ -96,6 +97,7 @@ public class PlayerJoinQuitListener implements Listener {
     @EventHandler(priority = EventPriority.NORMAL)
     public void onQuit(PlayerQuitEvent event) {
         var player = event.getPlayer();
+        try { plugin.getCinematicManager().onPlayerQuit(player.getUniqueId()); } catch (Throwable ignored) { }    // else he is still "in the film" when he is back
         plugin.getPlayerDataManager().unload(player.getUniqueId());
         plugin.getScoreboardManager().onPlayerQuit(player);
         if (plugin.getAchievementServiceV2() != null)

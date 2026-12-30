@@ -65,6 +65,14 @@ public final class ArenaSketch {
         }
     }
 
+    /** A filled ball or egg around a point, with its own size in each direction. */
+    public void blob(double x, double h, double z, double rx, double rh, double rz, Material m) {
+        for (int a = (int) Math.floor(x - rx); a <= x + rx; a++) for (int b = (int) Math.floor(h - rh); b <= h + rh; b++) for (int c = (int) Math.floor(z - rz); c <= z + rz; c++) {
+            double p = (a - x) / rx, q = (b - h) / rh, r = (c - z) / rz;
+            if (p * p + q * q + r * r <= 1.02) set(a, b, c, m);
+        }
+    }
+
     /** A stair block; {@code up} is the side you climb towards, {@code hanging} puts it upside down. */
     public void stair(int x, int h, int z, Material m, BlockFace up, boolean hanging) {
         BlockData d = m.createBlockData();

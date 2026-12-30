@@ -195,9 +195,10 @@ public final class BlockballManager extends ArcadeGameManager {
     protected Location flyoverCenter() {
         List<FieldDef> f = loadFields(null);
         if (f.isEmpty()) return null;
-        Region r = f.get(0).bounds();
         World w = arena.world();
-        return w == null ? null : new Location(w, r.centerX(), r.maxY() + 8, r.centerZ());
+        double x = 0, y = 0, z = 0;                       // the middle of all fields
+        for (FieldDef d : f) { x += d.bounds().centerX(); y += d.bounds().maxY(); z += d.bounds().centerZ(); }
+        return w == null ? null : new Location(w, x / f.size(), y / f.size() + 8, z / f.size());
     }
 
     // ── Preparation / waves ───────────────────────────────────────────────────
@@ -307,6 +308,32 @@ public final class BlockballManager extends ArcadeGameManager {
             p.sendTitle(api.tr(id, "blockball.match.title"), api.tr(id, "blockball.match.sub",
                     teamName(a), teamName(b)), 5, 60, 10);
         }
+    }
+
+    @Override
+    protected Location respawnLocation(Player p) {
+        UUID id = p.getUniqueId();
+        Match m = matchOf.get(id);
+        if (m == null || m.ended) return super.respawnLocation(p);
+        List<Location> sp = m.sideOf(id) == 0 ? m.field.spawnsA() : m.field.spawnsB();
+        return sp.get(Math.abs(id.hashCode()) % sp.size());
+    }
+
+    /** Back after a lost connection: on the field again, also when the team's match began while he was away. */
+    @Override
+    protected boolean onPlayerReturn(Player p) {
+        UUID id = p.getUniqueId();
+        String team = teamId(id);
+        int perTeam = Math.max(1, cfgInt("match.players-per-team", 4));
+        if (!matchOf.containsKey(id)) for (Match m : matches) {
+            Set<UUID> side = m.ended ? null : team.equals(m.teamA) ? m.sideA : team.equals(m.teamB) ? m.sideB : null;
+            if (side == null || side.size() >= perTeam) continue;
+            side.add(id);
+            matchOf.put(id, m);
+            break;
+        }
+        respawnNow(p);
+        return true;
     }
 
     private static List<UUID> concat(Set<UUID> a, Set<UUID> b) {

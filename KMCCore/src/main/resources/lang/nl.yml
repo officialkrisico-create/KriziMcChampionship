@@ -113,6 +113,9 @@ scoreboard:
   your-points: "&b&lJouw Punten: &e{0}"
 
 game:
+  rejoin-start: "&aJe bent terug. De game begint zo, je doet gewoon mee."
+  rejoin-back: "&aJe bent terug en speelt verder!"
+  rejoin-other: "&e{0} &7is terug in de game."
   rejoin-ghost: "&7Je was weg tijdens de game en kijkt nu mee tot hij voorbij is."
   mvp-title: "&6&l★ MVP ★"
   mvp-sub: "&eJij was de MVP van deze game!"
@@ -1464,6 +1467,10 @@ dungeon:
     "3": "&5&l» &fSchade gaat van de gezamenlijke teamgezondheid af. Is die op, dan is de run voorbij."
     "4": "&5&l» &fMunten uit kisten en kamers geef je uit aan genezing of een extra leven. Laatste kamer: de baas!"
   foreign: "&cDit is de baan van een ander team."
+  weapon:
+    sword: "&f&lZwaard"
+    bow: "&f&lBoog"
+    arrow: "&7Raakt nooit op"
   draft:
     title: "&5Kies je volgende kamer"
     header: "&dKamer {0}/{1} &8| &7nog &f{2}s"

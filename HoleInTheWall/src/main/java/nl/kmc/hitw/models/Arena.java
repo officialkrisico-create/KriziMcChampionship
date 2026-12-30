@@ -26,6 +26,8 @@ public final class Arena {
     private Material platformMaterial = Material.SMOOTH_QUARTZ;
     private Material borderMaterial   = Material.RED_CONCRETE;
     private boolean centerSet;
+    /** Rings on the floor, and a compass in the colours of the sides. */
+    private boolean pattern;
 
     public World getWorld()            { return world; }
     public void  setWorld(World w)     { this.world = w; }
@@ -41,6 +43,8 @@ public final class Arena {
     public Location getSpectatorRaw()       { return spectator == null ? null : spectator.clone(); }
     public void  setPlatformMaterial(Material m) { if (m != null) this.platformMaterial = m; }
     public void  setBorderMaterial(Material m)   { if (m != null) this.borderMaterial = m; }
+
+    public void  setPattern(boolean on)          { this.pattern = on; }
 
     public boolean isReady() { return world != null && centerSet; }
 
@@ -91,9 +95,17 @@ public final class Arena {
                 double d = Math.sqrt(dx * dx + dz * dz);
                 if (d > radius + 0.3) continue;
                 boolean border = d >= radius - 1.0;
-                world.getBlockAt(cx + dx, cy, cz + dz).setType(border ? borderMaterial : platformMaterial, false);
+                world.getBlockAt(cx + dx, cy, cz + dz).setType(border ? borderMaterial : pattern ? tile(dx, dz, d) : platformMaterial, false);
             }
         }
+    }
+
+    /** Blue points south, red west, green north and yellow east, as in walls.side-names. */
+    private Material tile(int dx, int dz, double d) {
+        if (d < 1.5) return Material.SEA_LANTERN;
+        if (Math.min(Math.abs(dx), Math.abs(dz)) <= (d < 5.5 ? 1 : 0) && d < 7.5)
+            return Math.abs(dx) > Math.abs(dz) ? dx > 0 ? Material.YELLOW_CONCRETE : Material.RED_CONCRETE : dz > 0 ? Material.BLUE_CONCRETE : Material.LIME_CONCRETE;
+        return d >= 8.5 && d < 9.5 || d >= 13 && d < 14 ? Material.LIGHT_GRAY_CONCRETE : platformMaterial;
     }
 
     /** The edge that is about to fall (everything outside {@code to}) blinks. */

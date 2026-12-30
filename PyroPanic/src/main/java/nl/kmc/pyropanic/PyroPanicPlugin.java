@@ -107,19 +107,14 @@ public final class PyroPanicPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** A 31x31 roof (about 30 tiles per player with 32 players) on top of a building, with four launchers around it. */
+    /** A 31x31 roof (about 30 tiles per player with 32 players) above an old Dutch city on New Year's Eve, with four launchers around it; see {@link CanalCity}. */
     @Override protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
         int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY(), h = 15;
-        TestArenaKit.fill(w, cx - h - 9, y - 14, cz - h - 9, cx + h + 9, y + 12, cz + h + 9, Material.AIR);
-        TestArenaKit.platform(w, cx, y, cz, h, h, Material.GRAY_CONCRETE);
-        TestArenaKit.walls(w, cx, y - 14, cz, 2, 2, 8, Material.DEEPSLATE_BRICKS);                    // the top of the tower, far below: falling is out
-        for (int s = 0; s < 4; s++) {
-            int dx = (int) Math.round(-Math.sin(Math.PI / 2 * s)) * (h + 6), dz = (int) Math.round(Math.cos(Math.PI / 2 * s)) * (h + 6);
-            TestArenaKit.platform(w, cx + dx, y, cz + dz, 1, 1, Material.POLISHED_BLACKSTONE);
-            w.getBlockAt(cx + dx, y + 1, cz + dz).setType(Material.REDSTONE_LAMP, false);
-        }
+        new CanalCity(a, h).build();
+        for (int x = -h; x <= h; x++) for (int z = -h; z <= h; z++) w.getBlockAt(cx + x, y, cz + z).setType((x + z & 1) == 0 ? Material.GRAY_CONCRETE : Material.LIGHT_GRAY_CONCRETE, false);
+        w.setTime(18000);
         arena.setWorld(w);
         arena.setRegion("roof", new Location(w, cx - h, y + 1, cz - h), new Location(w, cx + h, y + 1, cz + h));
         return new Location(w, cx + 0.5, y + 1, cz + 0.5);

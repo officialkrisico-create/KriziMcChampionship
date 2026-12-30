@@ -8,6 +8,11 @@
 #   /chaos rules                 all rules; /chaos rule <name> makes one come at the next turn of the wheel (to try it out)
 # Or just: /kmctest chaos_carousel   builds a complete test arena.
 
+start-sequence:
+  # The camera that flies round the arena before the game
+  flyover-radius: 27
+  flyover-height: 13
+
 game:
   # One full turn of the floor takes this long
   turn-seconds: 40
@@ -22,6 +27,8 @@ game:
   finale-from: 11
   # What happens when you do something forbidden: fling (you are thrown outwards) or out (you are out at once)
   forbidden: fling
+  # Somebody who loses his connection may come back once within this many seconds (0 = never); not when he was falling or just pushed
+  rejoin-seconds: 30
   # How hard players push each other
   push: 0.5
   # Chance per turn of the wheel that everybody who is out comes back; at most once a game

@@ -20,7 +20,8 @@ start-flow:
 start-sequence:
   intro-seconds: 3
   intro-subtitle: "Ontwijk de muren — spring, sneak of loop door het gat"
-  flyover-radius: 26
+  flyover-radius: 32
+  flyover-height: 14
   tutorial-seconds: 8
   countdown-seconds: 5
   #tutorial-messages: ["Eigen regel 1", "Eigen regel 2"]  # overrides the built-in lines
@@ -37,6 +38,7 @@ games:
 arena:
   radius: 18
   platform-material: SMOOTH_QUARTZ
+  pattern: false                     # rings on the floor and a compass in the colours of the sides (the arena of /kmctest turns it on)
   border-material: RED_CONCRETE      # the outer ring, so the edge is clearly visible
 
 # ----------------------------------------------------------------------

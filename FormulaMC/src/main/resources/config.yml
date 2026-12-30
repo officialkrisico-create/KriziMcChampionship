@@ -121,7 +121,8 @@ start-flow:
 start-sequence:
   intro-seconds: 3
   intro-subtitle: "Race over het ijs — eerste over de streep wint"
-  flyover-radius: 30
+  flyover-radius: 60
+  flyover-height: 55
   tutorial-seconds: 6
   countdown-seconds: 5
 

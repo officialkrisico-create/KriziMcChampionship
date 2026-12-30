@@ -30,7 +30,8 @@ start-flow:
 start-sequence:
   intro-seconds: 3
   intro-subtitle: "Schop de bal in het doel"
-  flyover-radius: 30
+  flyover-radius: 34
+  flyover-height: 10
   tutorial-seconds: 8
   countdown-seconds: 5
 

@@ -105,12 +105,12 @@ public final class ChaosPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** The floor itself is drawn by the game; the test arena only needs room and the plain floor of an empty arena. */
+    /** The floor itself is drawn by the game; round it comes the room of a giant child, see {@link ToyRoom}. */
     @Override protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
         int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY(), r = 19;   // about 35 blocks per player with 32 players
-        TestArenaKit.fill(w, cx - r - 5, y - 6, cz - r - 5, cx + r + 5, y + 14, cz + r + 5, Material.AIR);
+        new ToyRoom(a).build();
         arena.setWorld(w);
         disc(w, cx, y + 1, cz, r);
         manager.idleFloor();

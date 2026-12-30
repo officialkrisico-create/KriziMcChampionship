@@ -724,6 +724,12 @@ public abstract class BaseGameManager implements Listener {
         }
     }
 
+    /** True when the game itself decides what happens to this player when he comes back (then he is not made a ghost here). */
+    protected boolean handlesReturn(UUID id) { return false; }
+
+    /** Somebody who was not online when the participants were counted plays after all. */
+    protected final void addParticipant(UUID id) { if (!participants.contains(id)) participants.add(id); }
+
     /** Players who left in the middle of the game and have no snapshot to come back to: they come back as a ghost. */
     private final Set<UUID> leftDuringGame = new HashSet<>();
 
@@ -734,7 +740,7 @@ public abstract class BaseGameManager implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onPlayerRejoin(PlayerJoinEvent event) {
         Player p = event.getPlayer();
-        if (!leftDuringGame.remove(p.getUniqueId())) return;
+        if (!leftDuringGame.remove(p.getUniqueId()) || handlesReturn(p.getUniqueId())) return;
         if (state == GameState.IDLE || state == GameState.ENDED) return;
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!p.isOnline() || state == GameState.IDLE || state == GameState.ENDED) return;

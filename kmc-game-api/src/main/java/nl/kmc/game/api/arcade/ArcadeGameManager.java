@@ -20,6 +20,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.ItemStack;
@@ -72,6 +73,8 @@ public abstract class ArcadeGameManager extends BaseGameManager {
     private final Map<UUID, Long> lastAttackTick = new HashMap<>();
     /** Place of a player within his team (0, 1, 2 ...): decides where he stands around the team's spawn. */
     private final Map<UUID, Integer> slotOf = new HashMap<>();
+    /** What the players who are away were carrying (see {@link #keepsInventory}). */
+    private final Map<UUID, ItemStack[]> bags = new HashMap<>();
 
     protected ArcadeGameManager(JavaPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
         super(plugin, reg, stats);
@@ -113,7 +116,17 @@ public abstract class ArcadeGameManager extends BaseGameManager {
     protected void onPlayerDown(Player victim, UUID killer) { }
     /** Return true to handle a hit yourself (the base class then ignores it). */
     protected boolean onPlayerHit(Player attacker, Player victim, EntityDamageByEntityEvent e) { return false; }
+    /** Somebody lost his connection while the game was live (he is in {@link #gone} already). */
     protected void onPlayerLeft(UUID id) { }
+    /**
+     * Somebody who lost his connection is back while the game is live. By default he plays on from his respawn place.
+     * Return false when he is out: then he watches as a ghost until the game is over.
+     */
+    protected boolean onPlayerReturn(Player p) { respawnNow(p); return true; }
+    /** True when a player who comes back gets back what he was carrying. */
+    protected boolean keepsInventory() { return false; }
+    /** Where a player stands before the game starts. */
+    protected Location startPlace(UUID id) { return spawnLocationFor(id); }
     protected boolean allowBlockChange(Player p, org.bukkit.block.Block b) { return false; }
 
     // ── Lifecycle ─────────────────────────────────────────────────────────────
@@ -127,6 +140,7 @@ public abstract class ArcadeGameManager extends BaseGameManager {
         players.clear();
         teamOf.clear();
         gone.clear();
+        bags.clear();
         deadUntil.clear();
         protectedUntil.clear();
         lastAttacker.clear();
@@ -167,11 +181,10 @@ public abstract class ArcadeGameManager extends BaseGameManager {
 
         prepareGame();
 
-        List<Player> parts = new ArrayList<>(online);
         startFlow = new StandardStartFlow(gamePlugin, api, registration.getId(),
                 () -> getState().isRunning(), this::broadcast,
                 new StandardStartFlow.Callbacks() {
-                    @Override public List<Player> participants() { return parts; }
+                    @Override public List<Player> participants() { return present(); }
                     @Override public String introTitle() { return titleColored(); }
                     @Override public String introSubtitle() { return introSubKey(); }
                     @Override public List<String> defaultTutorialMessages() { return tutorialKeys(); }
@@ -179,6 +192,16 @@ public abstract class ArcadeGameManager extends BaseGameManager {
                     @Override public void onFinished() { beginLive(); }
                 });
         startFlow.prepareAndFreeze();
+    }
+
+    /** Every participant who is here now; somebody who fell away and came back during the presentation belongs to it again. */
+    private List<Player> present() {
+        List<Player> out = new ArrayList<>();
+        for (UUID id : players) {
+            Player p = Bukkit.getPlayer(id);
+            if (p != null && !gone.contains(id)) out.add(p);
+        }
+        return out;
     }
 
     /** The team's spawn point (teams are spread over the spawns) with each member on his own spot around it. */
@@ -306,6 +329,7 @@ public abstract class ArcadeGameManager extends BaseGameManager {
             GamePlayerUtil.teleportToLobby(p, lobby);
         }
         players.clear();
+        bags.clear();
         deadUntil.clear();
         protectedUntil.clear();
 
@@ -567,13 +591,19 @@ public abstract class ArcadeGameManager extends BaseGameManager {
         if (deadUntil.isEmpty()) return;
         for (Iterator<Map.Entry<UUID, Long>> it = deadUntil.entrySet().iterator(); it.hasNext(); ) {
             var en = it.next();
-            if (ticks < en.getValue()) continue;
+            if (ticks < en.getValue() || gone.contains(en.getKey())) continue;      // who is away waits until he is back
             it.remove();
             Player p = Bukkit.getPlayer(en.getKey());
             if (p == null || !isParticipant(en.getKey())) continue;
             respawnNow(p);
         }
     }
+
+    /** He went down by leaving: when he is back he first has to wait like everybody else. */
+    protected final void downWhileAway(UUID id) { deadUntil.put(id, ticks + respawnSeconds() * 20L); }
+
+    /** Forgets that somebody is down (a new round starts). */
+    protected final void clearDown(UUID id) { deadUntil.remove(id); }
 
     /** Brings a player back (also used by games that respawn without the PvP flow). */
     protected final void respawnNow(Player p) {
@@ -650,11 +680,63 @@ public abstract class ArcadeGameManager extends BaseGameManager {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void arcadeQuit(PlayerQuitEvent e) {
-        UUID id = e.getPlayer().getUniqueId();
-        if (!getState().isRunning() || !players.contains(id) || gone.contains(id)) return;
-        gone.add(id);
-        deadUntil.remove(id);
-        try { onPlayerLeft(id); } catch (Throwable t) { log.warning("onPlayerLeft failed: " + t); }
+        Player p = e.getPlayer();
+        UUID id = p.getUniqueId();
+        if (!getState().isRunning() || !players.contains(id) || !gone.add(id)) return;
+        if (live) {
+            try { onPlayerLeft(id); } catch (Throwable t) { log.warning("onPlayerLeft failed: " + t); }
+            if (keepsInventory()) bags.put(id, p.getInventory().getContents());
+        }
+        // he takes nothing of this game with him: he may only be back when it is over
+        try {
+            GamePlayerUtil.resetPlayer(p);
+            nl.kmc.core.Ghosts.clear(p);
+        } catch (Throwable t) { log.warning("resetting " + p.getName() + " failed: " + t); }
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void arcadeJoin(PlayerJoinEvent e) {
+        Player p = e.getPlayer();
+        UUID id = p.getUniqueId();
+        if (!getState().isRunning() || !gone.contains(id)) return;
+        String run = runId;
+        Bukkit.getScheduler().runTaskLater(gamePlugin, () -> {
+            if (p.isOnline() && getState().isRunning() && run.equals(runId) && gone.contains(id)) bringBack(p);
+        }, 5L);
+    }
+
+    @Override protected boolean handlesReturn(UUID id) { return players.contains(id); }
+
+    /** Somebody who lost his connection is back: he takes his place again, or he watches when he is out. */
+    private void bringBack(Player p) {
+        UUID id = p.getUniqueId();
+        gone.remove(id);
+        addParticipant(id);
+        GamePlayerUtil.resetPlayer(p);
+        nl.kmc.core.Ghosts.clear(p);
+        if (bossBar != null) bossBar.addPlayer(p);
+        if (!live) {                                            // still the presentation: he waits with the others
+            GamePlayerUtil.safeTeleport(p, startPlace(id));
+            GamePlayerUtil.freezePlayer(p, 20 * 60 * 10);
+            GamePlayerUtil.freezeJump(p, 20 * 60 * 10);
+            p.sendMessage(tr(id, "game.rejoin-start"));
+            return;
+        }
+        ItemStack[] bag = bags.remove(id);
+        if (bag != null) p.getInventory().setContents(bag);
+        boolean waits = deadUntil.getOrDefault(id, 0L) > ticks, plays = waits;
+        if (!waits) {
+            deadUntil.remove(id);
+            try { plays = onPlayerReturn(p); }
+            catch (Throwable t) { log.severe("onPlayerReturn failed: " + t); t.printStackTrace(); }
+        }
+        if (waits || !plays) {
+            GamePlayerUtil.safeTeleport(p, respawnLocation(p));
+            nl.kmc.core.Ghosts.finished(p);                     // no death screen: he only watches
+        }
+        p.sendMessage(tr(id, plays ? "game.rejoin-back" : "game.rejoin-ghost"));
+        if (plays) for (Player v : present()) if (v != p) v.sendMessage(tr(v.getUniqueId(), "game.rejoin-other", p.getName()));
+        log.info(p.getName() + " is back" + (plays ? "." : " and watches."));
     }
 
     // ── Base-class plumbing ───────────────────────────────────────────────────

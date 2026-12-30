@@ -40,7 +40,7 @@ class LangFilesTest {
         onlyEn.removeAll(nl);
         // everything added with the per-player language work must be complete in both; older keys that only exist in one language are reported
         // by name so they can be filled in, but only the keys of the sections below make the test fail
-        for (String prefix : new String[]{"auto.", "parkour.", "winner.", "killfeed.", "chaos.rule.", "hitw.orb.", "hitw.charged", "game.rejoin-ghost",
+        for (String prefix : new String[]{"auto.", "parkour.", "winner.", "killfeed.", "chaos.rule.", "hitw.orb.", "hitw.charged", "game.rejoin-",
                 "game.mvp-", "tnt.use-powerup-first", "tnt.shield-", "qc.shield-", "qc.killcam", "ae.race-", "ae.result-", "ae.fastest-lap",
                 "sprint.split"}) {
             for (String k : onlyNl) assertFalse(k.startsWith(prefix), "missing in en.yml: " + k);

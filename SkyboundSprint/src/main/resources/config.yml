@@ -27,7 +27,8 @@ start-flow:
 start-sequence:
   intro-seconds: 3
   intro-subtitle: "Race door de wolken, kies je route"
-  flyover-radius: 30
+  flyover-radius: 46
+  flyover-height: 16
   tutorial-seconds: 8
   countdown-seconds: 5
 

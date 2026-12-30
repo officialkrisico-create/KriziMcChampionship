@@ -9,7 +9,6 @@
         <module name="KnockoutKings" />
         <module name="kmc-game-api" />
         <module name="nms-stubs" />
-        <module name="Bomberman" />
         <module name="KMCCore" />
         <module name="kmc-stats" />
         <module name="LaserLogic" />
@@ -17,6 +16,7 @@
         <module name="Blockball" />
         <module name="kmc-core" />
         <module name="SkyboundSprint" />
+        <module name="ChaosCarousel" />
         <module name="Bingo" />
         <module name="BlockParty" />
         <module name="FormulaMC" />
@@ -28,13 +28,12 @@
         <module name="TNTTag" />
         <module name="PyroEngine" />
         <module name="CraftingCountdown" />
-        <module name="SpeedBuild" />
         <module name="TGTTOS" />
-        <module name="ZoneZero" />
         <module name="DungeonDraft" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>
+      <module name="Bomberman" target="21" />
       <module name="CoreCharge" target="21" />
       <module name="CrownControl" target="21" />
       <module name="FactoryFrenzy" target="21" />
@@ -47,7 +46,9 @@
       <module name="ParkourWarrior" target="21" />
       <module name="RisingInferno" target="21" />
       <module name="RocketRush" target="21" />
+      <module name="SpeedBuild" target="21" />
       <module name="TheBridge" target="21" />
+      <module name="ZoneZero" target="21" />
     </bytecodeTargetLevel>
   </component>
 </project>

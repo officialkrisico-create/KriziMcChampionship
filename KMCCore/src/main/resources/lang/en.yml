@@ -113,6 +113,9 @@ scoreboard:
   your-points: "&b&lYour Points: &e{0}"
 
 game:
+  rejoin-start: "&aYou are back. The game is about to start and you are in it."
+  rejoin-back: "&aYou are back and playing on!"
+  rejoin-other: "&e{0} &7is back in the game."
   rejoin-ghost: "&7You were away during the game and are now watching until it is over."
   mvp-title: "&6&l★ MVP ★"
   mvp-sub: "&eYou were the MVP of this game!"
@@ -1464,6 +1467,10 @@ dungeon:
     "3": "&5&l» &fDamage comes off the shared team health. When it is gone, the run is over."
     "4": "&5&l» &fSpend coins from chests and rooms on healing or an extra life. Last room: the boss!"
   foreign: "&cThis is another team's lane."
+  weapon:
+    sword: "&f&lSword"
+    bow: "&f&lBow"
+    arrow: "&7Never runs out"
   draft:
     title: "&5Pick your next room"
     header: "&dRoom {0}/{1} &8| &f{2}s &7left"

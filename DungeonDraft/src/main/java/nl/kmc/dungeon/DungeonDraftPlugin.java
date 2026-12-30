@@ -140,48 +140,17 @@ public final class DungeonDraftPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /**
-     * Eight lanes side by side. The floor under every room is built from the room's {@code at} offset, so
-     * a fresh server can play a full run (the parkour rooms get stepping stones with gaps).
-     */
+    /** Eight lanes side by side in a castle ({@link DragonCastle}); every room is built at its {@code at} offset, so a full run can be played. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
-        Location a = TestArenaKit.anchor(origin);
-        int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY();
-        var rooms = manager.loadRooms().rooms;
-        int maxX = 14;
-        for (var r : rooms) if (r.at() != null) maxX = Math.max(maxX, r.at()[0] + 14);
-        int lanes = 8, spacing = 12;
-        int x0 = cx - maxX / 2;
-        int zTop = cz - lanes * spacing / 2;
-        TestArenaKit.fill(w, x0 - 3, y - 3, zTop - 8, x0 + maxX + 4, y + 14, zTop + lanes * spacing + 4, Material.AIR);
+        var castle = new DragonCastle(TestArenaKit.anchor(origin), manager.loadRooms().rooms);
+        castle.build();
         arena.setWorld(w);
         arena.clearLocs("lanes");
         arena.clearLocs("spawns");
-        for (int i = 0; i < lanes; i++) {
-            int lz = zTop + i * spacing + spacing / 2;
-            Material floor = i % 2 == 0 ? Material.DEEPSLATE_TILES : Material.POLISHED_DEEPSLATE;
-            // the lobby, where the team waits and drafts
-            TestArenaKit.fill(w, x0, y, lz - 4, x0 + 12, y, lz + 4, Material.POLISHED_ANDESITE);
-            for (var r : rooms) {
-                if (r.at() == null) continue;
-                int rx = x0 + r.at()[0], rz = lz + r.at()[2];
-                if (r.type() == DungeonLogic.RoomType.PARKOUR) {
-                    // stepping stones with gaps: start pad, two checkpoint islands and the finish
-                    TestArenaKit.fill(w, rx, y, rz - 2, rx + 2, y, rz + 2, floor);
-                    TestArenaKit.fill(w, rx + 3, y, rz - 2, rx + 5, y, rz + 2, Material.SMOOTH_STONE);
-                    TestArenaKit.fill(w, rx + 7, y, rz - 2, rx + 9, y, rz + 2, Material.SMOOTH_STONE);
-                    TestArenaKit.fill(w, rx + 11, y, rz - 2, rx + 12, y, rz + 2, Material.GOLD_BLOCK);
-                } else {
-                    TestArenaKit.fill(w, rx, y, rz - 4, rx + 12, y, rz + 4, floor);
-                    if (r.type() == DungeonLogic.RoomType.BOSS) {
-                        TestArenaKit.fill(w, rx, y + 1, rz - 4, rx, y + 3, rz + 4, Material.OBSIDIAN);
-                    }
-                }
-            }
-            arena.addLoc("lanes", new Location(w, x0, y + 1, lz));
-        }
+        for (int i = 0; i < DragonCastle.LANES; i++) arena.addLoc("lanes", castle.corner(i));
+        w.setTime(18000);
         return arena.locs("lanes").get(0).clone().add(6.5, 0, 0.5);
     }
 }

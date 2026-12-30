@@ -92,7 +92,7 @@ public final class HoleInTheWallPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** /kmctest: a radius-18 platform (about 32 blocks per player with 32 players) in the sky, centre set and built. */
+    /** /kmctest: a radius-18 platform (about 32 blocks per player with 32 players) in a television studio, see {@code WallStudio}. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         Location a = TestArenaKit.anchor(origin);
@@ -100,6 +100,7 @@ public final class HoleInTheWallPlugin extends AbstractGamePlugin {
         arenaManager.setCenter(new Location(a.getWorld(), a.getBlockX(), a.getBlockY() + 1, a.getBlockZ()));
         arenaManager.setRadius(18);
         arenaManager.setSpectator(null);
+        arenaManager.buildStudio();
         arenaManager.getArena().buildPlatform();
         return arenaManager.getArena().centerLocation();
     }
