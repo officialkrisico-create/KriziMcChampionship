@@ -206,6 +206,23 @@ public class SpleefListener implements Listener {
                 gm.giveSpecialShovel(p, shape, uses);
                 p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu." + kind, uses)));
             }
+            case "drill", "flame" -> {
+                boolean drill = kind.equals("drill");
+                var it = new org.bukkit.inventory.ItemStack(drill ? Material.LIGHTNING_ROD : Material.BLAZE_ROD);
+                var meta = it.getItemMeta();
+                meta.setDisplayName(lm.tr(p, drill ? "spleef.drill-name" : "spleef.flame-name"));
+                meta.setLore(java.util.List.of(lm.tr(p, drill ? "spleef.drill-use" : "spleef.flame-use")));
+                meta.getPersistentDataContainer().set(new org.bukkit.NamespacedKey(plugin, TOOL_KEY), org.bukkit.persistence.PersistentDataType.STRING, kind);
+                it.setItemMeta(meta);
+                p.getInventory().addItem(it);
+                if (!drill && gm.show() != null) gm.show().fuel(p);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, drill ? "spleef.pu.drill" : "spleef.pu.flame")));
+            }
+            case "skates" -> {
+                int s = cfg.getInt("powerups.skates-seconds", 10);
+                if (gm.show() != null) gm.show().skates(p, s * 20);
+                p.sendActionBar(net.kyori.adventure.text.Component.text(lm.tr(p, "spleef.pu.skates", s)));
+            }
             case "jump" -> {
                 int s = cfg.getInt("powerups.jump-seconds", 8);
                 effect(p, "jump_boost", s, 2);
@@ -215,7 +232,25 @@ public class SpleefListener implements Listener {
         }
     }
 
-    private static final String BOMB_KEY = "spleef_bomb";
+    private static final String BOMB_KEY = "spleef_bomb", TOOL_KEY = "spleef_tool";
+
+    /** Right-click with the drill or the flamethrower. Holding the button sends this again and again. */
+    @EventHandler(priority = EventPriority.HIGH)
+    public void onTool(PlayerInteractEvent event) {
+        if (event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !event.getAction().isRightClick()) return;
+        var item = event.getItem();
+        if (item == null || !item.hasItemMeta()) return;
+        String kind = item.getItemMeta().getPersistentDataContainer().get(new org.bukkit.NamespacedKey(plugin, TOOL_KEY), org.bukkit.persistence.PersistentDataType.STRING);
+        if (kind == null) return;
+        event.setCancelled(true);
+        SpleefGameManagerV2 gm = gm(); if (gm == null || !gm.isRunningGame() || !gm.isActivePhase() || gm.show() == null) return;
+        Player p = event.getPlayer();
+        PlayerState ps = gm.getPlayersMap().get(p.getUniqueId());
+        if (ps == null || !ps.isAlive()) return;
+        if (kind.equals("flame")) { if (!gm.show().burn(p)) item.setAmount(0); return; }
+        if (gm.show().drill(p)) item.setAmount(item.getAmount() - 1);
+        else p.sendActionBar(net.kyori.adventure.text.Component.text(plugin.getKmcCore().getLanguageManager().tr(p, "spleef.drill-no")));
+    }
 
     /** Right-click with the floor bomb: the floor block you look at (and its neighbours, 3x3 by default) is gone, except right under you. */
     @EventHandler(priority = EventPriority.HIGH)

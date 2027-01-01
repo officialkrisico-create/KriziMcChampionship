@@ -35,7 +35,8 @@ public class EngagementModule implements PluginModule {
 
         if (!useV2) {
             achievementManager = new AchievementManager(plugin);
-            plugin.getLogger().info("[KMCCore] Achievement system: V1 (legacy).");
+            plugin.getServer().getPluginManager().registerEvents(achievementManager, plugin);
+            plugin.getLogger().info("[KMCCore] Achievements: " + nl.kmc.kmccore.achievements.AchievementRegistry.count() + ".");
             // The advancement tab (L) works for V1 as well; registered a tick later, when the server is ready.
             plugin.getServer().getScheduler().runTask(plugin, () -> {
                 try { achievementManager.enableAdvancements(); }

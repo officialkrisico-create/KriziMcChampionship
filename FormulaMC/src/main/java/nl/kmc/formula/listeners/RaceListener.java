@@ -60,6 +60,7 @@ public final class RaceListener implements Listener {
                 && e.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK) return;
         if (e.getHand() != org.bukkit.inventory.EquipmentSlot.HAND) return;
         if (!gm.hasRacer(e.getPlayer().getUniqueId())) return;
+        if (gm.spray(e.getPlayer())) { e.setCancelled(true); return; }
         if (!gm.isPowerupItem(e.getItem())) return;
         e.setCancelled(true);
         gm.usePowerup(e.getPlayer());

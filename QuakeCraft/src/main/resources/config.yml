@@ -121,6 +121,7 @@ powerups:
     pellets: 5
     spread-degrees: 8
     max-range: 25
+    recoil: 0.75         # aim at the floor and you jump (0 = off)
   
   sniper:
     display-name: "&b&lSniper"
@@ -168,6 +169,7 @@ powerups:
     max-range: 60
     # Rocket travel speed (blocks per tick)
     projectile-speed: 1.2
+    recoil: 1.0
 
   grapple:
     display-name: "&a&lGrappling Hook"
@@ -502,3 +504,28 @@ sounds:
   rarity.legendary: "UI_TOAST_CHALLENGE_COMPLETE:1.0:1.0"
   rarity.epic:      "BLOCK_NOTE_BLOCK_BELL:0.7:1.2"
   rarity.rare:      "BLOCK_NOTE_BLOCK_BELL:0.7:1.4"
+
+# What there is to see and what happens in a round. Set a line to false to leave it out.
+show:
+  enabled: true
+  beams: true            # a shot keeps burning in the air for a moment
+  cubes: true            # who is hit falls apart into cubes of light
+  neon: true             # the name of who scored on the wall
+  pulses: true           # light runs through the floor to the fight
+  suit: true             # every hit in a row lights up a part of the suit; at five it is complete
+  voice: true            # big words for several hits
+  heat-per-shot: 0.2     # 1 = too hot to fire; normal fire never gets there, rapid fire does
+  events: true           # the train (twice), another colour with another rule, a glitch and darkness, once per round
+  rule-seconds: 30
+  glitch-seconds: 6
+  dark-seconds: 20
+
+# One round of the match is different.
+variants:
+  enabled: true
+  round: 2               # which one
+  list: [arsenal, cycles]   # arsenal: a new weapon after every hit; cycles: everybody on a light cycle
+  cycles:
+    seconds: 90
+    speed: 0.5           # blocks per tick
+    wall-pieces: 11      # how long the wall of light is (pieces of at most 6 blocks)

@@ -23,6 +23,9 @@ public final class Wall {
     public double s, prevS;
     public double alpha, prevAlpha;
 
+    /** Ticks since it appeared (real time: slow motion does not count). */
+    public int age;
+
     /** Set once the wall has fully passed over the platform (used to credit "walls survived"). */
     public boolean clearedPlatform;
 

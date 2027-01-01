@@ -42,7 +42,7 @@ class PointActionsTest {
         for (var a : PointActions.all()) assertEquals(a.points(), points.getInt("actions." + a.id()), a.id());
         assertEquals(ids, leaves(yaml("/lang/nl.yml"), "act"));
         assertEquals(ids, leaves(yaml("/lang/en.yml"), "act"));
-        assertEquals(18, PointActions.all().stream().map(PointActions.Action::game).distinct().count());
+        assertEquals(17, PointActions.all().stream().map(PointActions.Action::game).distinct().count());
     }
 
     /** An action nobody can ever get, or an action in the code that does not exist, would be a silent mistake. */

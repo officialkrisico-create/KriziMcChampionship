@@ -37,6 +37,10 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(ChatColor.RED + "V2 niet beschikbaar.");
                 }
             }
+            case "event" -> {
+                if (args.length < 2) { sender.sendMessage(ChatColor.RED + "Gebruik: /qc event <" + String.join("|", nl.kmc.quake.managers.QuakeCraftGameManagerV2.events()) + ">"); return true; }
+                if (plugin.getGameManagerV2() != null) sender.sendMessage(plugin.getGameManagerV2().forceEvent(args[1]));
+            }
             case "stop" -> {
                 if (plugin.getGameManagerV2() != null) plugin.getGameManagerV2().end();
                 sender.sendMessage(ChatColor.RED + "Game gestopt.");
@@ -204,7 +208,7 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
     }
 
     private void usage(CommandSender s) {
-        s.sendMessage(ChatColor.RED + "Gebruik: /qc <start|stop|setworld|setspawn|clearspawns"
+        s.sendMessage(ChatColor.RED + "Gebruik: /qc <start|stop|event|setworld|setspawn|clearspawns"
                 + "|setpowerup|removepowerup|clearpowerups|listpowerups"
                 + "|setjumppad|editjumppad|jumppadpresets|removejumppad|clearjumppads|listjumppads|status|reload>");
     }
@@ -212,12 +216,14 @@ public class QuakeCommand implements CommandExecutor, TabCompleter {
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] args) {
         if (args.length == 1)
-            return List.of("start","stop","setworld","setspawn","clearspawns",
+            return List.of("start","stop","event","setworld","setspawn","clearspawns",
                     "setpowerup","removepowerup","clearpowerups","listpowerups",
                     "setjumppad","editjumppad","jumppadpresets","removejumppad","clearjumppads","listjumppads",
                     "give","status","reload").stream()
                     .filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
+        if (args.length == 2 && args[0].equalsIgnoreCase("event"))
+            return nl.kmc.quake.managers.QuakeCraftGameManagerV2.events().stream().filter(n -> n.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         if (args.length == 2 && args[0].equalsIgnoreCase("give")) {
             List<String> names = new java.util.ArrayList<>();
             names.add("railgun");

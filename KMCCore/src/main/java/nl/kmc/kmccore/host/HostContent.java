@@ -36,7 +36,7 @@ public final class HostContent {
         warnings.clear();
         File f = new File(plugin.getDataFolder(), FILE);
         try {
-            if (!f.isFile()) plugin.saveResource(FILE, false);
+            nl.kmc.core.ShippedFiles.update(plugin, FILE);
         } catch (Throwable t) {
             warnings.add("could not write " + FILE + ": " + t.getMessage());
         }

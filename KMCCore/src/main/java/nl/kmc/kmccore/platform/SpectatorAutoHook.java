@@ -52,6 +52,7 @@ public final class SpectatorAutoHook implements Listener {
     public void onMode(PlayerGameModeChangeEvent e) {
         if (!plugin.getConfig().getBoolean("spectator-kit.enabled", true) || mgr() == null) return;
         Player p = e.getPlayer();
+        if (e.getNewGameMode() == GameMode.SPECTATOR && p.getScoreboardTags().contains("kmc_camera")) return;      // a game shows him something through a camera, he is not out
         boolean out = e.getNewGameMode() == GameMode.SPECTATOR
                 || (e.getNewGameMode() == GameMode.CREATIVE && Ghosts.isGhost(p));      // a ghost is out of the game too
         if (out) {

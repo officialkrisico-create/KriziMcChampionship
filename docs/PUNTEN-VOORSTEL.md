@@ -53,7 +53,7 @@ Vanaf de 4e plek zakt het steeds met 8. Met minder spelers worden de stappen gro
 | 7e team | 70 | 540 |
 | 8e team | 50 | 420 |
 
-Teamgames zijn Blockball, Laser Logic, Dungeon Draft, Crafting Countdown en Bingo. Daar vervangt de rechterkolom de plaatsing én de teambonus; de spelers van het team delen dat bedrag.
+Teamgames zijn Blockball, Laser Logic, Crafting Countdown en Bingo. Daar vervangt de rechterkolom de plaatsing én de teambonus; de spelers van het team delen dat bedrag.
 
 ## 3. Opbouw van het toernooi
 
@@ -332,24 +332,6 @@ Teamgame. Punten voor het team worden over de spelers verdeeld.
 | 🆕 Iedereen in het team heeft een spiegel geplaatst | – | 5 | 30 | 150 |
 | **Totaal** | | | | **1962** |
 
-### 5.16 Dungeon Draft
-
-Teamgame. Punten voor het team worden over de spelers verdeeld.
-
-| Waarmee | Nu | Voorstel | Hoe vaak | Samen |
-|---|---|--:|--:|--:|
-| Gewone kamer gehaald | 80 tot 170 | 35 | 20 | 700 |
-| Zware kamer gehaald | 200 tot 320 | 45 | 8 | 360 |
-| Eindbaas verslagen | extra 100 | 70 | 4 | 280 |
-| Hele route gehaald | 100 | 40 | 4 | 160 |
-| Kamer snel gehaald | 15% extra | 5 | 14 | 70 |
-| Levens over aan het eind, max. 20 | max. 50 | gem. 10 | 4 | 40 |
-| 🆕 Kamer gehaald zonder dat iemand neerging | – | 5 | 20 | 100 |
-| 🆕 De moeilijkste route gekozen en gehaald | – | 8 | 10 | 80 |
-| 🆕 Verborgen kist gevonden | – | 5 | 16 | 80 |
-| 🆕 Als eerste team klaar met kamer 1, 2, 3… | – | 6 | 5 | 30 |
-| **Totaal** | | | | **1900** |
-
 ### 5.17 Crafting Countdown
 
 Teamgame. Punten voor het team worden over de spelers verdeeld.
@@ -405,7 +387,6 @@ Dit is allemaal opgelost.
 | Formula MC: extra voor het beste team | 20 / 15 / 10 | De gewone teambonus vervangt dit |
 | Block Party: laatste team over | 150 | De gewone teambonus vervangt dit |
 | Blockball: gelijkspel, verlies of vrije ronde | 225 / 150 / 225 | De eindstand van de teams bepaalt dit al |
-| Dungeon Draft: aftrek per dood (als die stand aanstaat) | −10% | Je verliest nooit punten |
 | Alle andere games: standaard uitschakeling | 50 | Elke game heeft een eigen bedrag |
 
 ## 7. Hoe zeker is dit?

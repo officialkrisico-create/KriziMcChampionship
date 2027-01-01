@@ -18,11 +18,12 @@ abstract class Danger {
     private final List<BlockDisplay> parts = new ArrayList<>();
     private final Map<UUID, Integer> last = new HashMap<>();
     protected int t;
+    protected RuleEngine.Game game;
 
     Danger(Stage s, Random rnd) { this.s = s; this.rnd = rnd; }
 
     static Danger of(Rule r, Stage s, Random rnd) {
-        return switch (r) { case ARMS -> new Arms(s, rnd); case HAMMER -> new Hammer(s, rnd); case BALL -> new Ball(s, rnd); case METEORS -> new Meteors(s, rnd); default -> null; };
+        return switch (r) { case ARMS -> new Arms(s, rnd); case HAMMER -> new Hammer(s, rnd); case BALL -> new Ball(s, rnd); case METEORS -> new Meteors(s, rnd); case FLIPPERS -> new Toys.Flippers(s, rnd); case CANNONS -> new Toys.Cannons(s, rnd); case BOWLING -> new Toys.Bowling(s, rnd); default -> null; };
     }
 
     /** One tick; {@code players} are the ones still in the game. */
@@ -33,6 +34,8 @@ abstract class Danger {
     }); }
 
     protected abstract void move(List<Player> players, Hit hit);
+    /** Is it dangerous at this point of the edge now? The lamps there go red. */
+    boolean threatens(double x, double z) { return false; }
     void clear() { parts.forEach(BlockDisplay::remove); parts.clear(); }
 
     protected BlockDisplay part(Material m) { BlockDisplay d = s.box(m); parts.add(d); hide(d); return d; }
@@ -64,6 +67,7 @@ abstract class Danger {
         private final BlockDisplay bar = part(Material.RED_CONCRETE), bar2 = part(Material.WHITE_CONCRETE);
         private double a, w;
         Arms(Stage s, Random rnd) { super(s, rnd); a = rnd.nextDouble() * Math.PI; }
+        @Override boolean threatens(double x, double z) { return Math.abs(Math.cos(a) * z - Math.sin(a) * x) < 3.5; }
         @Override protected void move(List<Player> players, Hit hit) {
             double way = s.disc.speed[1] >= 0 ? -1 : 1;
             w = way * Math.min(0.03, t * 0.0005);
@@ -90,6 +94,7 @@ abstract class Danger {
         private final BlockDisplay shadow = part(Material.BLACK_CONCRETE), head = part(Material.IRON_BLOCK), handle = part(Material.STRIPPED_OAK_LOG);
         private double angle, r;
         Hammer(Stage s, Random rnd) { super(s, rnd); }
+        @Override boolean threatens(double x, double z) { return (t - 1) % EVERY < WARN && Math.hypot(x - Math.cos(angle) * r, z - Math.sin(angle) * r) < Math.max(6, s.disc.reach() - r + 3); }
         @Override protected void move(List<Player> players, Hit hit) {
             int k = (t - 1) % EVERY;
             if (k == 0) { double[] g = target(players, 0.75); angle = Math.atan2(g[1], g[0]); r = Math.hypot(g[0], g[1]); s.world.playSound(s.at(g[0], 2, g[1]), Sound.BLOCK_PISTON_EXTEND, 2f, 0.5f); }
@@ -121,6 +126,7 @@ abstract class Danger {
         private double a, side;
         private int since;
         Ball(Stage s, Random rnd) { super(s, rnd); }
+        @Override boolean threatens(double x, double z) { return Math.abs(-Math.sin(a) * x + Math.cos(a) * z - side) < 2.6; }
         @Override protected void move(List<Player> players, Hit hit) {
             double far = s.disc.radius + 7;
             if (since == 0) { a = rnd.nextDouble() * Math.PI * 2; side = (rnd.nextDouble() - 0.5) * s.disc.reach(); s.world.playSound(s.at(0, 2, 0), Sound.ENTITY_RAVAGER_ROAR, 2f, 0.6f); }
@@ -146,6 +152,7 @@ abstract class Danger {
         private static final class One { BlockDisplay rock, spot; double x, z; int at = -1; }
         private final List<One> all = new ArrayList<>();
         Meteors(Stage s, Random rnd) { super(s, rnd); for (int i = 0; i < 4; i++) { One o = new One(); o.rock = part(Material.MAGMA_BLOCK); o.spot = part(Material.BLACK_CONCRETE); all.add(o); } }
+        @Override boolean threatens(double x, double z) { for (One o : all) if (o.at >= 0 && Math.hypot(x - o.x, z - o.z) < 6) return true; return false; }
         @Override protected void move(List<Player> players, Hit hit) {
             if (t % EVERY == 1) for (One o : all) if (o.at < 0) { double[] g = target(players, 0.4); o.x = g[0]; o.z = g[1]; o.at = 0; s.world.playSound(s.at(o.x, 6, o.z), Sound.ENTITY_BLAZE_SHOOT, 1.5f, 0.5f); break; }
             for (One o : all) {

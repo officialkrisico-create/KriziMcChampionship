@@ -12,9 +12,8 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.*;
 
 /**
- * The end credits: the tournament in numbers, every team with its players, the champions and a thank-you,
- * shown one card at a time (title + chat) like a film roll. Texts per language ({@code credits.*}); the
- * thank-you lines come from {@code credits.thanks} in config.yml.
+ * The end credits: the tournament in numbers, one at a time (title + chat). The teams were just on the towers and the podium,
+ * and the thank-you comes at the very end ({@link ClosingStage#farewell}), so neither is here. Texts per language ({@code credits.*}).
  */
 public final class CreditsCeremony {
 
@@ -52,7 +51,6 @@ public final class CreditsCeremony {
         int per = Math.max(3, plugin.getConfig().getInt("credits.seconds-per-card", 5));
         List<Card> cards = new ArrayList<>();
 
-        // 1. The tournament in numbers.
         var ledger = plugin.getPointsLedger();
         int games = (int) ledger.games().stream().filter(g -> !ledger.forGame(g.seq()).isEmpty()).count();
         int totalPoints = 0, kills = 0;
@@ -62,61 +60,30 @@ public final class CreditsCeremony {
         }
         int players = plugin.getPlayerDataManager().getLeaderboard().size();
         for (var h : plugin.getPointsLedger().highlights()) if ("kill".equals(h.category())) kills += h.value();      // the same count as the awards
-        final int fGames = games, fPoints = totalPoints, fKills = kills, fPlayers = players;
-        cards.add(new Card(null, p -> List.of(
-                plugin.getLanguageManager().tr(p, "credits.numbers.title", plugin.getConfig().getString("tournament.name", "KMC"), edition),
-                plugin.getLanguageManager().tr(p, "credits.numbers.games", fGames),
-                plugin.getLanguageManager().tr(p, "credits.numbers.players", fPlayers),
-                plugin.getLanguageManager().tr(p, "credits.numbers.points", fPoints),
-                plugin.getLanguageManager().tr(p, "credits.numbers.kills", fKills))));
-
-        // 2. Every team with its players, in final order.
-        for (KMCTeam t : plugin.getTournamentManager().getFinalStandings()) {
-            final KMCTeam team = t;
-            cards.add(new Card(team, p -> {
-                List<String> names = new ArrayList<>();
-                for (UUID u : team.getMembers()) {
-                    var op = Bukkit.getOfflinePlayer(u);
-                    names.add(nl.kmc.kmccore.util.PlayerNames.orShort(u));
-                }
-                return List.of(team.getColor() + "§l" + team.getDisplayName(),
-                        "§7" + String.join("§8, §7", names),
-                        plugin.getLanguageManager().tr(p, "credits.team.points", team.getPoints()));
-            }));
-        }
-
-        // 3. The thank-you.
-        List<String> thanks = plugin.getConfig().getStringList("credits.thanks");
-        if (thanks.isEmpty()) thanks = List.of("&6&lBedankt voor het spelen!", "&7Tot het volgende KMC-event!");
-        final List<String> fThanks = thanks;
-        cards.add(new Card(null, p -> {
-            List<String> l = new ArrayList<>();
-            nl.kmc.kmccore.lang.Texts.both(() -> fThanks.stream().map(nl.kmc.kmccore.lang.Texts::known).toList()).of(p)
-                    .forEach(s -> l.add(org.bukkit.ChatColor.translateAlternateColorCodes('&', s)));
-            return l;
-        }));
-
+        for (var line : List.of(Map.entry("games", games), Map.entry("players", players), Map.entry("points", totalPoints), Map.entry("kills", kills)))
+            if (line.getValue() > 0) cards.add(new Card(plugin.getLanguageManager(), line.getKey(), line.getValue()));
         long t = 1;
-        for (Card c : cards) {
-            final Card card = c;
-            schedule(t, () -> show(card));
+        for (int i = 0; i < cards.size(); i++) {
+            int n = i;
+            schedule(t, () -> show(cards.get(n), n));
             t += per;
         }
         schedule(t, this::finishNow);
         ClosingStage.credits((int) t * 20);
     }
 
-    private record Card(KMCTeam team, java.util.function.Function<Player, List<String>> lines) {}
+    private record Card(nl.kmc.kmccore.lang.LanguageManager lang, String key, int value) { }
 
-    private void show(Card c) {
-        if (c.team() != null) ClosingStage.salute(c.team());
+    /** One number at a time, with a shell from one of the towers. */
+    private void show(Card c, int n) {
+        List<KMCTeam> teams = plugin.getTournamentManager().getFinalStandings();
+        if (!teams.isEmpty()) ClosingStage.salute(teams.get(n % teams.size()));
         for (Player p : Bukkit.getOnlinePlayers()) {
-            List<String> lines = c.lines().apply(p);
-            if (lines.isEmpty()) continue;
-            p.sendMessage("");
-            for (String l : lines) p.sendMessage("   " + l);
-            p.sendTitle(lines.get(0), lines.size() > 1 ? lines.get(1) : "", 8, 55, 10);
-            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.4f);
+            String head = c.lang.tr(p, "credits.numbers.title", plugin.getConfig().getString("tournament.name", "KMC"), edition), line = c.lang.tr(p, "credits.numbers." + c.key, c.value);
+            if (n == 0) { p.sendMessage(""); p.sendMessage("   " + head); }
+            p.sendMessage("   " + line);
+            p.sendTitle(line, head, n == 0 ? 8 : 0, 100, 10);
+            p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.7f, 1.1f + n * 0.15f);
         }
     }
 

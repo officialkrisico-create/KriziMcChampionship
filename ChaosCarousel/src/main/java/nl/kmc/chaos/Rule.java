@@ -25,17 +25,29 @@ enum Rule {
     WAVE("HEART_OF_THE_SEA", 1, Lock.FLOOR, Lock.JUMP),
     SAFE_COLOR("PAINTING", 1, Lock.LAW, Lock.FLOOR, Lock.PLACE, Lock.STEER, Lock.FORCE),
     HOLE("ENDER_EYE", 2, Lock.FLOOR, Lock.PLACE),
+    CAKE("CAKE", 1, Lock.FLOOR, Lock.SPIN),
+    PIANO("NOTE_BLOCK", 1, Lock.FLOOR),
+    DONUT("COOKIE", 1, Lock.FLOOR, Lock.PLACE),
+    /** The floor is gone behind you. */
+    VANISH("PHANTOM_MEMBRANE", 1, Lock.FLOOR, Lock.PLACE),
     // the arena
     FASTER("FIREWORK_ROCKET", 1, Lock.SPIN),
     FLIP("RECOVERY_COMPASS", 1, Lock.SPIN),
     RINGS("MUSIC_DISC_CAT", 1, Lock.SPIN),
     TOWER("LADDER", 2, Lock.FLOOR, Lock.PLACE),
+    SPIRAL("QUARTZ_STAIRS", 2, Lock.FLOOR, Lock.PLACE, Lock.JUMP, Lock.SPIN, Lock.DANGER, Lock.GRAVITY, Lock.FORCE),
+    TWIN("MUSIC_DISC_BLOCKS", 2, Lock.FLOOR, Lock.PLACE),
+    /** Everybody falls up to a second disc. */
+    SKYFALL("SHULKER_SHELL", 2, Lock.FLOOR, Lock.PLACE, Lock.JUMP, Lock.SPIN, Lock.DANGER, Lock.GRAVITY, Lock.FORCE),
     // danger
     WIND("WIND_CHARGE", 1, Lock.FORCE),
     ARMS("BLAZE_ROD", 1, Lock.DANGER, Lock.JUMP),
     HAMMER("MACE", 1, Lock.DANGER),
     BALL("MAGMA_CREAM", 1, Lock.DANGER),
     METEORS("FIRE_CHARGE", 1, Lock.DANGER),
+    FLIPPERS("LEVER", 1, Lock.DANGER, Lock.JUMP),
+    CANNONS("TNT", 1, Lock.DANGER),
+    BOWLING("COAL_BLOCK", 1, Lock.DANGER, Lock.LOOK),
     BLACK_HOLE("CRYING_OBSIDIAN", 2, Lock.FORCE, Lock.FLOOR, Lock.STEER),
     // forbidden
     NO_JUMP("RABBIT_FOOT", 1, Lock.LAW, Lock.JUMP),
@@ -49,6 +61,7 @@ enum Rule {
     CHAINED("LEAD", 1, Lock.FORCE, Lock.PLACE),
     MAGNET("LODESTONE", 1, Lock.FORCE),
     SAME_LOOK("ARMOR_STAND", 1, Lock.LOOK),
+    COPIES("PLAYER_HEAD", 1, Lock.LOOK),
     // deceit
     LIAR("MAP", 2, Lock.LAW, Lock.JUMP, Lock.FLOOR, Lock.DANGER, Lock.FORCE, Lock.STEER, Lock.GRAVITY),
     /** Another rule, but nobody is told which. */
@@ -69,6 +82,8 @@ enum Rule {
 
     /** The item on the wheel. */
     String icon() { return icon; }
+    /** Comes by less often than the others. */
+    boolean rare() { return this == SKYFALL; }
     String id() { return name().toLowerCase(Locale.ROOT).replace('_', '-'); }
 
     boolean fitsWith(Rule o) {

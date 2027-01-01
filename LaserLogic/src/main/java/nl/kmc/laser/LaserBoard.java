@@ -8,7 +8,7 @@ import java.util.*;
  */
 public final class LaserBoard {
 
-    public enum Type { EMPTY, WALL, EMITTER, MIRROR, SPLITTER, ABSORBER, FILTER, RECEIVER, MIXER, TELEPORTER }
+    public enum Type { EMPTY, WALL, EMITTER, MIRROR, SPLITTER, ABSORBER, FILTER, RECEIVER, MIXER, TELEPORTER, PRISM, GATE }
 
     /** The four directions a beam can travel in. */
     public enum Dir {
@@ -49,7 +49,7 @@ public final class LaserBoard {
         public String id;                  // mirrors and receivers have an id
         public String pair;                // teleporter: two teleporters with the same pair name belong together
         // mixer: dir = the way the mixed beam leaves it
-        public String unlockedBy;          // mirror: only turnable while this receiver is active
+        public String unlockedBy;          // mirror: only turnable while this receiver is active; gate: open while it is
         public String needColor;           // receiver: required beam colour (null = any)
         public Dir needDir;                // receiver: required travel direction (null = any)
 
@@ -123,6 +123,8 @@ public final class LaserBoard {
                         case RECEIVER -> ch = 'R';
                         case MIXER -> ch = 'M';
                         case TELEPORTER -> ch = 'T';
+                        case PRISM -> ch = 'P';
+                        case GATE -> ch = 'G';
                         case MIRROR -> ch = c.slash ? '/' : '\\';
                         case EMITTER -> ch = switch (c.dir) { case N -> '^'; case E -> '>'; case S -> 'v'; case W -> '<'; };
                         default -> { }

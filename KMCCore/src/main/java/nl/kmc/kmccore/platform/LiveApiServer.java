@@ -213,7 +213,8 @@ public final class LiveApiServer {
         }
 
         sb.append("\"teams\":[");
-        List<KMCTeam> teams = plugin.getTeamManager().getTeamsSortedByPoints();
+        boolean secret = plugin.getTournamentManager().resultsSecret();           // the stream must not know it before the players do
+        List<KMCTeam> teams = secret ? List.copyOf(plugin.getTeamManager().getTeamsInOrder()) : plugin.getTeamManager().getTeamsSortedByPoints();
         for (int i = 0; i < teams.size(); i++) {
             KMCTeam t = teams.get(i);
             if (i > 0) sb.append(',');
@@ -222,7 +223,7 @@ public final class LiveApiServer {
             kv(sb, "id", t.getId()).append(',');
             kv(sb, "name", t.getDisplayName()).append(',');
             kv(sb, "color", hex(t.getColor())).append(',');
-            kv(sb, "points", t.getPoints()).append(',');
+            kv(sb, "points", secret ? 0 : t.getPoints()).append(',');
             kv(sb, "gamePoints", gameTeam.getOrDefault(t.getId(), 0)).append(',');
             sb.append("\"members\":[");
             boolean first = true;
@@ -235,7 +236,7 @@ public final class LiveApiServer {
             sb.append("]}");
         }
         sb.append("],\"players\":[");
-        List<PlayerData> board = plugin.getPlayerDataManager().getLeaderboard();
+        List<PlayerData> board = secret ? List.of() : plugin.getPlayerDataManager().getLeaderboard();
         for (int i = 0; i < Math.min(10, board.size()); i++) {
             PlayerData pd = board.get(i);
             if (i > 0) sb.append(',');
@@ -248,7 +249,7 @@ public final class LiveApiServer {
             sb.append('}');
         }
         sb.append("],\"history\":");
-        history(sb, ledger);
+        history(sb, secret ? null : ledger);
         sb.append(",\"events\":[");
         var clips = plugin.getClipMarkers();
         if (clips != null) {

@@ -180,6 +180,7 @@ public final class StatsHub {
         var lm = plugin.getLanguageManager();
         Player p = Bukkit.getPlayer(id);
         if (o != null && o.gameRecord() && o.previousRecord() > 0) {
+            if (plugin.getLivingLobby() != null) plugin.getLivingLobby().onRecord();
             for (Player v : Bukkit.getOnlinePlayers())
                 v.sendMessage(lm.tr(v, "sx.new-record", gameName, name, pts, o.previousRecord(),
                         o.previousHolder() == null ? "" : " " + lm.tr(v, "sx.by", o.previousHolder())));

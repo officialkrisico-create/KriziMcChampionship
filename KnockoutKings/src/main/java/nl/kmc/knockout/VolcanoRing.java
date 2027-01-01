@@ -30,13 +30,13 @@ final class VolcanoRing {
         s.clear(OUT, LAKE - 6, 36);
         crater();
         platform();
-        for (int t = 0; t < 4; t++) { chain(s.turn(t)); face(s.turn(t)); }
+        for (int t = 0; t < 4; t++) { bumper(s.turn(t)); chain(s.turn(t)); face(s.turn(t)); }
         spikes();
     }
 
     // ── The platform ──────────────────────────────────────────────────────────
 
-    /** Flat on top (nothing to hide behind), rough below. The cracks are glass with light under it: they never burn anybody. */
+    /** Flat on top but for four rubber posts, rough below. The cracks are glass with light under it: they never burn anybody. */
     private void platform() {
         for (int x = -HALF; x <= HALF; x++) for (int z = -HALF; z <= HALF; z++) {
             int m = Math.max(Math.abs(x), Math.abs(z));
@@ -50,6 +50,12 @@ final class VolcanoRing {
             double deep = (1 - Math.pow(m / (double) HALF, 2)) * 5 + noise.noise(x / 4.0, z / 4.0) * 1.5;
             for (int h = 2; h < deep + 1; h++) s.set(x, -h, z, noise.noise(x / 5.0, h, z / 5.0) > 0.55 ? SHROOMLIGHT : h % 3 == 0 ? BASALT : BLACKSTONE);
         }
+    }
+
+    /** A rubber post: whoever is knocked against it bounces off. */
+    private static void bumper(ArenaSketch q) {
+        q.box(-1, 1, 13, 0, 3, 14, SLIME_BLOCK);
+        q.box(-1, 4, 13, 0, 4, 14, LIME_CONCRETE);
     }
 
     /** A chain of links as big as a player, from a corner of the platform up to the edge of the crater. */

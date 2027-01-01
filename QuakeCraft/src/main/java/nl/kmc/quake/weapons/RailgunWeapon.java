@@ -23,6 +23,10 @@ public final class RailgunWeapon {
 
     public static boolean fireBase(QuakeCraftPlugin plugin, Player shooter, PlayerState state) {
         long cd = plugin.getConfig().getLong("game.railgun-cooldown-ms", 1500);
+        if (state.heat().jammed(System.currentTimeMillis())) {
+            shooter.playSound(shooter.getLocation(), Sound.BLOCK_FIRE_EXTINGUISH, 0.5f, 1.6f);
+            return false;
+        }
         if (!state.canShoot(cd)) {
             long remaining = state.msUntilNextShot(cd);
             shooter.sendActionBar(net.kyori.adventure.text.Component.text(
@@ -35,6 +39,10 @@ public final class RailgunWeapon {
         fireRay(plugin, shooter, range, "railgun",
                 shooter.getEyeLocation().getDirection(), Particle.CRIT);
         playShot(shooter, Sound.ENTITY_ARROW_SHOOT, 1.0f, 1.6f);
+        if (state.heat().shot(System.currentTimeMillis(), plugin.getConfig().getDouble("show.heat-per-shot", 0.2))) {
+            shooter.getWorld().playSound(shooter.getLocation(), Sound.BLOCK_LAVA_EXTINGUISH, 1f, 0.8f);
+            shooter.getWorld().spawnParticle(Particle.CAMPFIRE_COSY_SMOKE, shooter.getEyeLocation(), 12, 0.3, 0.2, 0.3, 0.02);
+        }
         return true;
     }
 
@@ -121,7 +129,13 @@ public final class RailgunWeapon {
         if (world == null) return;
 
         // Slight forward offset so the tracer doesn't start INSIDE the player
-        Location rayStart = origin.clone().add(direction.clone().multiply(0.5));
+        ray(plugin, shooter, origin.clone().add(direction.clone().multiply(0.5)), origin, range, reason, direction, tracerParticle, false);
+    }
+
+    private static void ray(QuakeCraftPlugin plugin, Player shooter, Location rayStart, Location eyes, double range,
+                            String reason, Vector direction, Particle tracerParticle, boolean bounced) {
+        World world = rayStart.getWorld();
+        var gm = plugin.getGameManagerV2();
 
         RayTraceResult result = world.rayTrace(
                 rayStart, direction, range,
@@ -137,11 +151,12 @@ public final class RailgunWeapon {
             actualRange = result.getHitPosition().distance(rayStart.toVector());
         }
 
-        // Draw the tracer particle line — every 0.5 blocks
-        for (double d = 0; d < actualRange; d += 0.5) {
+        // The ray itself burns on in the air; the particles only show which weapon it was.
+        for (double d = 0; d < actualRange; d += 2) {
             Location point = rayStart.clone().add(direction.clone().multiply(d));
             world.spawnParticle(tracerParticle, point, 1, 0, 0, 0, 0);
         }
+        if (gm != null) gm.beam(shooter, bounced ? rayStart : eyes, rayStart.clone().add(direction.clone().multiply(actualRange)), !bounced, reason);
 
         // Hit point splash effect
         if (result != null && result.getHitPosition() != null) {
@@ -163,6 +178,10 @@ public final class RailgunWeapon {
                 // Shot absorbed by a hologram decoy — it pops, no kill.
                 plugin.getDecoyManager().popDecoy(hitEntity, shooter);
             }
+        } else if (!bounced && gm != null && gm.bounces() && result != null && result.getHitBlockFace() != null && range - actualRange > 3) {
+            Vector n = result.getHitBlockFace().getDirection();                            // the walls are mirrors for a while
+            Vector on = direction.clone().subtract(n.clone().multiply(2 * direction.dot(n))).normalize();
+            ray(plugin, shooter, result.getHitPosition().add(n.multiply(0.05)).toLocation(world), eyes, range - actualRange, reason, on, tracerParticle, true);
         }
     }
 

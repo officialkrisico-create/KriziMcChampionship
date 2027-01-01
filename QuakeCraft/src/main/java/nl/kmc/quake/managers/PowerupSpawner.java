@@ -72,7 +72,7 @@ public class PowerupSpawner {
 
     private void tick() {
         var gm = plugin.getGameManagerV2();
-        if (gm == null || !gm.isPlaying()) return;                    // round break or paused: nothing appears, no time passes
+        if (gm == null || !gm.isPlaying() || gm.onCycles()) return;                    // round break or paused: nothing appears, no time passes
         clock += STEP;
         var cfg = plugin.getConfig();
         int warn = Math.max(0, cfg.getInt("powerup-spawning.warning-seconds", 3)) * 20;

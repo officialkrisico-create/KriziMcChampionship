@@ -6,9 +6,12 @@ import nl.kmc.kmccore.lang.Texts.Both;
 import nl.kmc.kmccore.presentation.CeremonyCameras;
 import nl.kmc.kmccore.presentation.CeremonyFireworks.Moment;
 import nl.kmc.kmccore.presentation.Confetti;
+import nl.kmc.kmccore.presentation.NightSky;
 import nl.kmc.kmccore.presentation.camera.CameraRoute;
+import nl.kmc.kmccore.presentation.closing.ScoreTowers.Climber;
 import nl.kmc.kmccore.util.MessageUtil;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -21,19 +24,19 @@ import java.util.Set;
 import java.util.UUID;
 
 import static nl.kmc.kmccore.lang.Texts.both;
+import static nl.kmc.kmccore.lang.Texts.known;
 import static nl.kmc.kmccore.lang.Texts.t;
 
 /**
- * Everything around the podium that makes the end of the tournament as big as the opening: night falls, a tower of light per team climbs behind
- * the stage until only three secrets are left, the podium lights those up one by one, and at the very end the plane takes the champions home
- * under the last fireworks. Needs nothing but the stage (else the host, else the lobby); without the Pyro Engine only the fireworks are missing.
+ * Everything around the podium that makes the end of the tournament as big as the opening: night falls, the ten best players climb behind the
+ * stage as towers of light until only three secrets are left and those get their names too, then the teams do the same but leave their three
+ * secrets to the podium, and at the very end the plane takes the champions home under the last fireworks. Needs nothing but the stage (else the host, else the lobby); without the Pyro Engine only the fireworks are missing.
  * Settings: {@code closing-stage} in config.yml.
  */
 public final class ClosingStage {
 
-    private static final String TOWERS = "closing-towers", CREDITS = "closing-credits", CHAMPIONS = "closing-champions", FAREWELL = "closing-farewell";
-    private static final long NIGHT = 18000;
-    private static final int NIGHTFALL = 100, FIREWORK_TICKS = 640;
+    private static final String TOWERS = "closing-towers", PLAYERS = "closing-players", CREDITS = "closing-credits", CHAMPIONS = "closing-champions", FAREWELL = "closing-farewell";
+    private static final int FIREWORK_TICKS = 640, TOP = 10;
 
     private static ClosingStage active;
 
@@ -42,8 +45,11 @@ public final class ClosingStage {
     private final Location stage;
     private final List<KMCTeam> standings;
     private final List<BukkitTask> tasks = new ArrayList<>(), partTasks = new ArrayList<>();
-    private final Set<UUID> dark = new HashSet<>();
+    private NightSky night;
+    /** Of the players or of the teams, whoever is on; {@link #climbers} are the ones on it. */
     private ScoreTowers towers;
+    private List<Climber> climbers = List.of();
+    private boolean teamsUp;
     private RescuePlane plane;
     private Runnable partDone, demoEnd;
 
@@ -54,13 +60,29 @@ public final class ClosingStage {
         this.standings = plugin.getTournamentManager().getFinalStandings().stream().filter(t -> !t.getMembers().isEmpty() || t.getPoints() > 0).toList();
     }
 
+    private static List<Climber> teams(List<KMCTeam> standings) { return standings.stream().map(Climber::of).toList(); }
+
+    /** The best players of the tournament, at most ten, in the colours of their team. */
+    private static List<Climber> bestPlayers(KMCCore plugin) {
+        return plugin.getPlayerDataManager().getLeaderboard().stream().filter(p -> p.getPoints() > 0).limit(TOP).map(p -> {
+            KMCTeam t = plugin.getTeamManager().getTeamByPlayer(p.getUuid());
+            return new Climber(p.getUuid().toString(), p.getName(), t == null || t.getColor() == null ? ChatColor.WHITE : t.getColor(), p.getPoints(), p.getUuid());
+        }).toList();
+    }
+
+    /** Will the best player be named on a tower? Then nobody else has to name an MVP. */
+    public static boolean showsPlayers(KMCCore plugin) {
+        ClosingStage s = active != null ? active : new ClosingStage(plugin, false);
+        return s.on("players") && bestPlayers(plugin).size() >= 2;
+    }
+
     /** Opens the stage for the end of a tournament (and tidies one that is still there). */
     public static void open(KMCCore plugin) { open(plugin, false); }
 
     private static void open(KMCCore plugin, boolean demo) {
         close();
         active = new ClosingStage(plugin, demo);
-        if (active.on("night")) active.nightfall();
+        if (active.on("night")) active.night = NightSky.fall(plugin, active.stage.getWorld());
     }
 
     /** Takes everything away again: towers, plane, night and cameras. */
@@ -70,7 +92,7 @@ public final class ClosingStage {
         if (s == null) return;
         s.endPart();
         s.tasks.forEach(BukkitTask::cancel);
-        s.day();
+        if (s.night != null) s.night.day();
         if (s.towers != null) s.towers.remove();
     }
 
@@ -81,15 +103,16 @@ public final class ClosingStage {
 
     // ── A test run ──────────────────────────────────────────────────────────
 
-    /** {@code /kmchost towers|farewell}: one part with the teams as they stand now. @return false when there is nothing to show */
+    /** {@code /kmchost players|towers|farewell}: one part with the points as they stand now. @return false when there is nothing to show */
     public static boolean demo(KMCCore plugin, String part, Runnable done) {
         open(plugin, true);
         ClosingStage s = active;
         Runnable end = () -> { if (active == s) close(); done.run(); };
         s.demoEnd = end;
-        if (s.standings.isEmpty() || !s.on(part)) { close(); return false; }
-        if (part.equals("towers")) towers(() -> s.finale(end));
-        else { s.build(true); farewell(end); }
+        if ((part.equals("players") ? bestPlayers(plugin).size() < 2 : s.standings.isEmpty()) || !s.on(part)) { close(); return false; }
+        if (part.equals("players")) players(end);
+        else if (part.equals("towers")) towers(() -> s.finale(end));
+        else { s.build(teams(s.standings)); s.teamsUp = true; s.climbers.forEach(c -> s.towers.reveal(c, false)); farewell(end); }
         return true;
     }
 
@@ -114,82 +137,119 @@ public final class ClosingStage {
         return true;
     }
 
-    // ── Night ───────────────────────────────────────────────────────────────
+    // ── The towers ──────────────────────────────────────────────────────────
 
-    /** Only the sky the players see changes; the time of the world stays as it is. */
-    private void nightfall() {
-        long from = stage.getWorld().getTime() % 24000, way = Math.floorMod(NIGHT - from, 24000L);
-        int[] t = {0};
-        tasks.add(Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            t[0]++;
-            if (t[0] > NIGHTFALL && t[0] % 20 != 0) return;
-            double part = Math.min(1, t[0] / (double) NIGHTFALL);
-            for (Player p : stage.getWorld().getPlayers()) if (t[0] <= NIGHTFALL || !dark.contains(p.getUniqueId())) {
-                p.setPlayerTime((from + Math.round(way * part)) % 24000, false);
-                dark.add(p.getUniqueId());
-            }
-        }, 1, 1));
+    private void build(List<Climber> who) {
+        if (towers != null) towers.remove();
+        climbers = who;
+        out.clear();
+        towers = new ScoreTowers(who, stage, Math.max(6, plugin.getConfig().getDouble("closing-stage.towers-behind", 9)));
     }
 
-    private void day() {
-        for (UUID u : dark) { Player p = Bukkit.getPlayer(u); if (p != null) p.resetPlayerTime(); }
-        dark.clear();
-    }
-
-    // ── The score towers ────────────────────────────────────────────────────
-
-    private void build(boolean finished) {
-        if (towers != null) return;
-        towers = new ScoreTowers(standings, stage, Math.max(6, plugin.getConfig().getDouble("closing-stage.towers-behind", 9)));
-        if (finished) standings.forEach(t -> towers.reveal(t, false));
-    }
-
-    /** The race of the towers: from the last team up to the fourth everybody gets a place, the first three stay a secret. */
+    /** The race of the teams: from the last one up to the fourth everybody gets a place, the first three stay a secret for the podium. */
     public static void towers(Runnable done) {
         ClosingStage s = active;
         if (s == null || !s.on("towers") || s.standings.size() < 2 || Bukkit.getOnlinePlayers().isEmpty()) { done.run(); return; }
-        s.race(done);
+        s.teamsUp = true;
+        s.speak("top-teams");
+        s.race(teams(s.standings), both(() -> t("&6&lDE TEAMS")), both(() -> t("&7Wie vliegt er naar huis?")),
+                both(() -> s.standings.size() > 3 ? t("&eNog drie teams over") : t("&eWie staat waar?")), () -> s.finishPart(done), 80);
+        s.partDone = () -> { s.settle(); s.finishPart(done); };
     }
 
-    private void race(Runnable done) {
-        build(false);
+    /** The race of the best players; here the three secrets are told at once and the first one is the MVP of the tournament. */
+    public static void players(Runnable done) {
+        ClosingStage s = active;
+        List<Climber> best = s == null ? List.of() : bestPlayers(s.plugin);
+        if (s == null || !s.on("players") || best.size() < 2 || Bukkit.getOnlinePlayers().isEmpty()) { done.run(); return; }
+        Runnable away = () -> { if (s.towers != null) s.towers.remove(); s.towers = null; s.finishPart(done); };
+        s.speak("top-players");
+        int end = s.race(best, both(() -> t("&b&lTOP {0} SPELERS", best.size())), both(() -> t("&7Wie haalde de meeste punten?")),
+                both(() -> t("&eNog drie namen")), () -> { }, 0);
+        s.partDone = away;
+        long at = end + 90L;
+        for (int place = Math.min(3, best.size()); place >= 1; place--) {
+            int p = place;
+            if (p == 1) for (int i = 0; i < 16; i++) { int n = i; s.part(at + i * 4L, () -> sound(Sound.BLOCK_NOTE_BLOCK_SNARE, 0.3f + n * 0.04f, 0.8f + n * 0.04f)); }
+            if (p == 1) at += 70;
+            s.part(at, () -> s.unveil(p));
+            at += p == 1 ? 170 : 75;
+        }
+        s.part(at, () -> { s.towers.sink(30); sound(Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.8f); });
+        s.part(at + 32, away);
+    }
+
+    /** One of the best three players gets his name. */
+    private void unveil(int place) {
+        Climber c = climbers.get(place - 1);
+        towers.reveal(c, place > 1);
+        line(place, c);
+        title(both(() -> place == 1 ? t("&b&l★ MVP VAN HET TOERNOOI ★") : place == 2 ? t("&7&lTWEEDE SPELER") : t("&c&lDERDE SPELER")),
+                both(() -> t("{0} &8— &e{1} punten", c.label(), c.points())), place == 1 ? 120 : 50);
+        sound(place == 1 ? Sound.UI_TOAST_CHALLENGE_COMPLETE : Sound.BLOCK_NOTE_BLOCK_BELL, 1f, place == 1 ? 1.1f : 1.4f - place * 0.1f);
+        if (place > 1) return;
+        plugin.getCeremonyFireworks().play(Moment.MVP, false, List.of(c.color()));
+        Player p = c.head() == null ? null : Bukkit.getPlayer(c.head());
+        if (p != null) partTasks.add(Confetti.shower(plugin, p::getLocation, 3, 120));
+    }
+
+    /**
+     * Everybody starts to climb at the same speed; whoever stops gets a name, until three are left.
+     *
+     * @return the tick at which those three stop; {@code after} runs {@code hold} ticks later
+     */
+    private int race(List<Climber> who, Both<String> top, Both<String> sub, Both<String> left, Runnable after, int hold) {
+        build(who);
         TowerPlan plan = towers.plan;
         int end = plan.end();
-        plugin.getCeremonyFireworks().play(Moment.CLOSING);
-        camera(TOWERS, "closing", CeremonyCameras.towers(stage, end + 90));
-        title(both(() -> t("&6&lDE EINDSTAND")), both(() -> t("&7Wie blijft er over?")), 60);
+        boolean players = !teamsUp;
+        if (!players) plugin.getCeremonyFireworks().play(Moment.CLOSING);
+        camera(players ? PLAYERS : TOWERS, players ? "players" : "closing",
+                players ? CeremonyCameras.players(stage, end, 510) : CeremonyCameras.towers(stage, end + 90));
+        title(top, sub, 60);
         part(TowerPlan.START, towers::grow);
         for (int i = 0; TowerPlan.START + i * 5 < end; i++) {
             float pitch = 0.5f + 1.4f * i * 5 / end;
             part(TowerPlan.START + i * 5L, () -> sound(Sound.BLOCK_NOTE_BLOCK_BASEDRUM, 0.5f, pitch));
         }
-        for (int place = standings.size(); place > TowerPlan.MYSTERY; place--) {
+        for (int place = who.size(); place > TowerPlan.MYSTERY; place--) {
             int p = place;
             part(plan.stop(place), () -> dropOut(p, true));
         }
         part(end, () -> {
             towers.mystery();
-            title(both(() -> "&6&l? ? ?"), both(() -> standings.size() > 3 ? t("&eNog drie teams over") : t("&eWie staat waar?")), 60);
+            title(both(() -> "&6&l? ? ?"), left, 60);
             sound(Sound.BLOCK_BELL_RESONATE, 1f, 0.8f);
             sound(Sound.BLOCK_BEACON_ACTIVATE, 1f, 0.7f);
         });
-        partDone = () -> {                                                        // skipped, or simply over: everything stands as it should
-            for (int place = standings.size(); place > TowerPlan.MYSTERY; place--) dropOut(place, false);
-            towers.mystery();
-            finishPart(done);
-        };
-        part(end + 80L, partDone);
+        part(end + (long) hold, after);
+        return end;
+    }
+
+    /** Skipped: everything stands as it should. */
+    private void settle() {
+        for (int place = climbers.size(); place > TowerPlan.MYSTERY; place--) dropOut(place, false);
+        towers.mystery();
     }
 
     private final Set<Integer> out = new HashSet<>();
 
     private void dropOut(int place, boolean show) {
         if (!out.add(place)) return;
-        KMCTeam team = standings.get(place - 1);
-        towers.reveal(team, show);
-        for (Player p : Bukkit.getOnlinePlayers())
-            p.sendMessage(both(() -> t("  §7{0}e  {1} §8- §e{2} punten", place, team.getColor() + "§l" + team.getDisplayName(), team.getPoints())).of(p));
-        if (show) sound(Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 0.7f + 0.8f * (standings.size() - place) / standings.size());
+        Climber c = climbers.get(place - 1);
+        towers.reveal(c, show);
+        line(place, c);
+        if (show) sound(Sound.BLOCK_NOTE_BLOCK_BELL, 1f, 0.7f + 0.8f * (climbers.size() - place) / climbers.size());
+    }
+
+    private static void line(int place, Climber c) {
+        for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(both(() -> t("  §7{0}e  {1} §8- §e{2} punten", place, c.label(), c.points())).of(p));
+    }
+
+    /** What the host says with it, when there is one. */
+    private void speak(String dialogue) {
+        try { if (plugin.getHost() != null) plugin.getHost().onClosing(dialogue, demo); }
+        catch (RuntimeException e) { plugin.getLogger().warning("[KMC] Host bij " + dialogue + ": " + e); }
     }
 
     /** True while the towers stand behind the stage (a camera that looks at the podium then has to show them too). */
@@ -204,7 +264,7 @@ public final class ClosingStage {
 
     private void reveal(KMCTeam team, int place) {
         if (towers == null) return;
-        towers.reveal(team, place > 1);
+        towers.reveal(Climber.of(team), place > 1);
         if (place != 1) return;
         Location top = plugin.getPodium().isSet() ? plugin.getPodium().spot(1) : stage.clone();
         tasks.add(Confetti.shower(plugin, () -> top, 3, 300));
@@ -239,7 +299,7 @@ public final class ClosingStage {
     public static void creditsOver() { if (active != null) active.stop(CREDITS, "credits"); }
 
     /** A team is on screen: a shell in its colour from its own tower. */
-    public static void salute(KMCTeam team) { if (active != null && active.towers != null) active.towers.salute(team); }
+    public static void salute(KMCTeam team) { if (active != null && active.towers != null) active.towers.salute(team.getId()); }
 
     // ── The farewell ────────────────────────────────────────────────────────
 
@@ -265,11 +325,13 @@ public final class ClosingStage {
         part(80, () -> title(both(() -> name), both(() -> t("&fvliegt naar huis")), 80));
         part(fly, () -> { quiet(); plugin.getCeremonyFireworks().play(Moment.FAREWELL); });
         part(end - 130L, () -> {
-            String kmc = plugin.getConfig().getString("tournament.name", "KMC");
-            title(both(() -> "&6&l" + kmc), both(() -> t("&eBedankt voor het spelen. Tot de volgende!")), 110);
+            List<String> thanks = plugin.getConfig().getStringList("credits.thanks");        // the only goodbye of the evening
+            String first = thanks.isEmpty() ? "&6&lBedankt voor het spelen!" : thanks.get(0), then = thanks.size() < 2 ? "&7Tot het volgende KMC-event!" : thanks.get(1);
+            title(both(() -> known(first)), both(() -> known(then)), 110);
+            for (String l : thanks.stream().skip(2).toList()) for (Player p : Bukkit.getOnlinePlayers()) p.sendMessage(MessageUtil.color(both(() -> known(l)).of(p)));
             sound(Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         });
-        partDone = () -> { finishPart(() -> { day(); tasks.forEach(BukkitTask::cancel); tasks.clear(); done.run(); }); };
+        partDone = () -> { finishPart(() -> { if (night != null) night.day(); tasks.forEach(BukkitTask::cancel); tasks.clear(); done.run(); }); };
         part(end, partDone);
     }
 
@@ -288,6 +350,7 @@ public final class ClosingStage {
         partTasks.clear();
         if (plane != null) { plane.remove(); plane = null; quiet(); }
         stop(TOWERS, "closing");
+        stop(PLAYERS, "players");
         stop(CREDITS, "credits");
         podiumOver(plugin);
         stop(FAREWELL, "farewell");

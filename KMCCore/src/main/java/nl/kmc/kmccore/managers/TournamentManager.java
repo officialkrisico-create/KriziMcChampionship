@@ -159,7 +159,27 @@ public class TournamentManager {
      * favorite, feedback, statsbooks — see {@link nl.kmc.kmccore.tournament.EventEndSequence}) and only
      * then resets points and stats.
      */
+    private boolean revealing;
+
+    /**
+     * True from the start of the last game until everybody has seen the podium: until then nothing outside the ceremony itself may show
+     * points or places (sidebar, tab list, boss bar, NPCs, menus, commands, overlay).
+     */
+    public boolean resultsSecret() {
+        var auto = plugin.getAutomationManager();
+        return revealing || auto != null && auto.isLastGame();
+    }
+
+    /** @param on true when the end of the tournament begins, false once the podium has been shown (or the end was broken off) */
+    public void setRevealing(boolean on) {
+        if (revealing == on) return;
+        revealing = on;
+        plugin.getScoreboardManager().refreshAll();
+        plugin.getTabListManager().refreshAll();
+    }
+
     public void endTournament() {
+        setRevealing(true);
         active = false;
         goldenRound = null;
         plugin.getPointsManager().deactivateGoldenHour();
@@ -176,6 +196,7 @@ public class TournamentManager {
             plugin.getPlayerDataManager().resetSeasonStats();
             plugin.getGameManager().resetPlayedGames();
             currentRound = 1;
+            revealing = false;
             save();
 
             plugin.getScoreboardManager().refreshAll();

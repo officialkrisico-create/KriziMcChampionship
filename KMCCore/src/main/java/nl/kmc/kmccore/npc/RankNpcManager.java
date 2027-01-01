@@ -60,6 +60,23 @@ public final class RankNpcManager implements Listener {
         Bukkit.getScheduler().runTaskLater(plugin, this::sweepOrphans, 20L);   // leftovers of a reload or crash
     }
 
+    private Map<Integer, Location> ownSlots, ownTeamSlots;
+    private Location ownOwn;
+
+    /** Other places for the best players for a while, without changing or saving the real ones (null = the real ones again). */
+    public void lend(Map<Integer, Location> instead) {
+        for (int r : new ArrayList<>(slots.keySet())) removeSlotEntities(r);
+        for (int r : new ArrayList<>(teamSlots.keySet())) removeTeamEntities(r);
+        clearOwn();
+        if (ownSlots == null) { ownSlots = new TreeMap<>(slots); ownTeamSlots = new TreeMap<>(teamSlots); ownOwn = ownSpot; }
+        slots.clear();
+        teamSlots.clear();
+        ownSpot = null;
+        if (instead != null) slots.putAll(instead);
+        else { slots.putAll(ownSlots); teamSlots.putAll(ownTeamSlots); ownSpot = ownOwn; ownSlots = null; ownTeamSlots = null; ownOwn = null; }
+        refresh();
+    }
+
     // ── Setup ─────────────────────────────────────────────────────────────────
 
     public void setSlot(int rank, Location where) {
@@ -126,11 +143,12 @@ public final class RankNpcManager implements Listener {
 
     /** Brings every slot in line with the current ranking. Safe to call at any time. */
     public void refresh() {
+        if (plugin.getTournamentManager().resultsSecret()) return;          // they keep standing as they were
         List<PlayerData> board = plugin.getPlayerDataManager().getLeaderboard();
         for (var e : slots.entrySet()) {
             int rank = e.getKey();
             Location at = e.getValue();
-            if (at.getWorld() == null || !at.getChunk().isLoaded()) continue;
+            if (!watched(at)) continue;
             PlayerData pd = rank <= board.size() ? board.get(rank - 1) : null;
             try { renderSlot(rank, at, pd); }
             catch (Throwable t) { plugin.getLogger().fine("rank npc " + rank + ": " + t); }
@@ -139,12 +157,25 @@ public final class RankNpcManager implements Listener {
         refreshTeams();
     }
 
+    /**
+     * Somebody is close enough to see it. With nobody around the chunk sleeps and everything in it counts as not valid:
+     * it would be made again, and the old one would still be there, at every refresh.
+     */
+    private static boolean watched(Location at) {
+        if (at.getWorld() == null) return false;
+        for (Player p : at.getWorld().getPlayers()) {
+            Location l = p.getLocation();
+            if (Math.abs(l.getX() - at.getX()) < 64 && Math.abs(l.getZ() - at.getZ()) < 64) return true;
+        }
+        return false;
+    }
+
     private void refreshTeams() {
         if (teamSlots.isEmpty()) return;
         List<KMCTeam> ranking = plugin.getTeamManager().getTeamsSortedByPoints();
         for (var e : teamSlots.entrySet()) {
             Location at = e.getValue();
-            if (at.getWorld() == null || !at.getChunk().isLoaded()) continue;
+            if (!watched(at)) continue;
             KMCTeam team = e.getKey() <= ranking.size() ? ranking.get(e.getKey() - 1) : null;
             try { renderTeamSlot(e.getKey(), at, team); }
             catch (Throwable t) { plugin.getLogger().fine("team rank npc " + e.getKey() + ": " + t); }
@@ -154,7 +185,7 @@ public final class RankNpcManager implements Listener {
     private void renderTeamSlot(int rank, Location at, KMCTeam team) {
         Mannequin body = teamBodies.get(rank);
         TextDisplay label = teamLabels.get(rank);
-        if (body == null || !body.isValid()) {
+        if (body == null || body.isDead()) {
             body = at.getWorld().spawn(at, Mannequin.class, m -> {
                 m.setImmovable(true);
                 m.setGravity(false);
@@ -168,7 +199,7 @@ public final class RankNpcManager implements Listener {
             teamBodies.put(rank, body);
             teamShown.remove(rank);
         }
-        if (label == null || !label.isValid()) {
+        if (label == null || label.isDead()) {
             label = at.getWorld().spawn(at.clone().add(0, 2.35, 0), TextDisplay.class, d -> {
                 d.setBillboard(Display.Billboard.CENTER);
                 d.setPersistent(false);
@@ -217,7 +248,7 @@ public final class RankNpcManager implements Listener {
     private void renderSlot(int rank, Location at, PlayerData pd) {
         Mannequin body = bodies.get(rank);
         TextDisplay label = labels.get(rank);
-        if (body == null || !body.isValid()) {
+        if (body == null || body.isDead()) {
             body = at.getWorld().spawn(at, Mannequin.class, m -> {
                 m.setImmovable(true);
                 m.setGravity(false);
@@ -232,7 +263,7 @@ public final class RankNpcManager implements Listener {
             bodies.put(rank, body);
             shown.remove(rank);
         }
-        if (label == null || !label.isValid()) {
+        if (label == null || label.isDead()) {
             label = at.getWorld().spawn(at.clone().add(0, 2.35, 0), TextDisplay.class, d -> {
                 d.setBillboard(Display.Billboard.CENTER);
                 d.setPersistent(false);
@@ -282,9 +313,10 @@ public final class RankNpcManager implements Listener {
 
     private void refreshOwn(List<PlayerData> board) {
         if (ownSpot == null || ownSpot.getWorld() == null) { clearOwn(); return; }
+        if (!watched(ownSpot)) return;
         for (Player p : Bukkit.getOnlinePlayers()) {
             TextDisplay d = ownLabels.get(p.getUniqueId());
-            if (d == null || !d.isValid()) {
+            if (d == null || d.isDead()) {
                 d = ownSpot.getWorld().spawn(ownSpot, TextDisplay.class, t -> {
                     t.setBillboard(Display.Billboard.CENTER);
                     t.setPersistent(false);
@@ -463,6 +495,7 @@ public final class RankNpcManager implements Listener {
     }
 
     private void save() {
+        if (ownSlots != null) return;                                        // lent: the real places are in the file
         YamlConfiguration y = new YamlConfiguration();
         for (var e : slots.entrySet()) y.set("slots." + e.getKey(), e.getValue());
         if (ownSpot != null) y.set("own", ownSpot);

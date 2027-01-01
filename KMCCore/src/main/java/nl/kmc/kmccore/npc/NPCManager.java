@@ -171,6 +171,7 @@ public class NPCManager {
     private List<String> buildTopTeams() {
         List<String> lines = new ArrayList<>();
         lines.add("&6&l⚔ Top Teams ⚔");
+        if (plugin.getTournamentManager().resultsSecret()) { lines.add("&7? ? ?"); return lines; }
         List<KMCTeam> teams = plugin.getTeamManager().getTeamsSortedByPoints();
         int rank = 1;
         for (KMCTeam t : teams) {
@@ -185,6 +186,7 @@ public class NPCManager {
     private List<String> buildTopPlayers() {
         List<String> lines = new ArrayList<>();
         lines.add("&e&l★ Top Spelers ★");
+        if (plugin.getTournamentManager().resultsSecret()) { lines.add("&7? ? ?"); return lines; }
         List<PlayerData> players = plugin.getPlayerDataManager().getLeaderboard();
         int rank = 1;
         for (PlayerData pd : players) {

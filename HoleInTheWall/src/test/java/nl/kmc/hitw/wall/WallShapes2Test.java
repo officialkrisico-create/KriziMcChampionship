@@ -34,7 +34,7 @@ class WallShapes2Test {
         types.register(def("WINDOW", "WINDOW", 3.0, Map.of("sill", 0.7, "lintel", 3.2)));
         types.register(def("GROWING", "GROWING", 3.6, Map.of("start-scale", 0.0)));
         types.register(def("MIST", "HIDDEN", 3.2, Map.of("visible-within", 7.0)));
-        types.register(def("FLICKER", "HIDDEN", 3.0, Map.of("flicker-period", 1.1, "flicker-on", 0.55, "visible-within", 99.0)));
+        types.register(def("FLICKER", "HIDDEN", 3.0, Map.of("flicker-seconds", 1.0, "visible-within", 99.0)));
         types.register(def("NORMAL", "HOLES", 3.0, Map.of()));
         types.register(def("NARROW", "HOLES", 1.8, Map.of()));
         types.register(def("ARCH", "HOLES", 3.8, Map.of("arch", true)));
@@ -115,14 +115,15 @@ class WallShapes2Test {
     @Test
     void mistIsOnlyDrawnCloseByAndFlickerBlinksButBothStaySolid() {
         WallShape mist = types.build("MIST", ctx(5, 0));
-        assertFalse(mist.visibleAt(40));
-        assertFalse(mist.visibleAt(30));
-        assertTrue(mist.visibleAt(20));
+        assertFalse(mist.visibleAt(40, 0));
+        assertFalse(mist.visibleAt(30, 0));
+        assertTrue(mist.visibleAt(20, 0));
         assertTrue(WallCollision.hits(mist, 0, 0, 0, 40, 0, 40, 0, mist.gapCenter() + 5, 1.8, 0.3), "solid even when you cannot see it");
         WallShape flicker = types.build("FLICKER", ctx(5, 0));
-        boolean on = false, off = false;
-        for (double s = 0; s < 40; s += 0.1) { if (flicker.visibleAt(s)) on = true; else off = true; }
-        assertTrue(on && off);
+        for (int tick = 0; tick < 200; tick++)
+            assertEquals(tick / 20 % 2 == 0, flicker.visibleAt(40 - tick * 0.2, tick / 20.0), "a second on, a second off: tick " + tick);
+        types.register(def("OLD_FLICKER", "HIDDEN", 3.0, Map.of("flicker-period", 1.1, "flicker-on", 0.55, "visible-within", 99.0)));
+        assertFalse(types.build("OLD_FLICKER", ctx(5, 0)).visibleAt(20, 1.5), "an older config blinks per second too");
     }
 
     @Test

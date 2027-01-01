@@ -63,24 +63,32 @@ public final class FormulaMCPlugin extends AbstractGamePlugin {
     @Override protected boolean supportsTestArena() { return true; }
 
     /**
-     * /kmctest: the street circuit through the neon city ({@link nl.kmc.formula.managers.CityCircuit}) as circuit "test": three
-     * laps, five checkpoints, a grid of 32 places, item boxes, two boost pads and a patch of rough ice.
+     * /kmctest: three circuits beside each other. Zandvoort ({@link nl.kmc.formula.managers.Zandvoort}) is the one that is raced on; now and
+     * then it is the shopping mall ({@link nl.kmc.formula.managers.Mall}) or the neon city ({@link nl.kmc.formula.managers.CityCircuit}, id "test").
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
-        var city = new nl.kmc.formula.managers.CityCircuit(TestArenaKit.anchor(origin));
-        Location view = city.build();
-        World w = view.getWorld();
-        w.setTime(18000);
-        Circuit c = circuitManager.get("test");
-        if (c == null) c = circuitManager.create("test", "Neon City", w);
-        c.setDisplayName("Neon City");
-        city.setUp(c);
-        circuitManager.select("test");
+        World w = origin.getWorld();
+        var zandvoort = new nl.kmc.formula.managers.Zandvoort(TestArenaKit.anchor(origin));
+        Location view = zandvoort.build();
+        w.setTime(6000);
+        zandvoort.setUp(circuit("zandvoort", "Zandvoort", w));
+        var mall = new nl.kmc.formula.managers.Mall(TestArenaKit.anchor(origin.clone().add(260, 0, 0)));
+        mall.build();
+        mall.setUp(circuit("mall", "KMC Mall", w));
+        var city = new nl.kmc.formula.managers.CityCircuit(TestArenaKit.anchor(origin.clone().add(-270, 0, 0)));
+        city.build();
+        city.setUp(circuit("test", "Neon City", w));
+        circuitManager.select("zandvoort");
         circuitManager.save();
-        view.setYaw(-90f);
-        view.setPitch(15f);
         return view;
+    }
+
+    private Circuit circuit(String id, String name, World w) {
+        Circuit c = circuitManager.get(id);
+        if (c == null) c = circuitManager.create(id, name, w);
+        c.setDisplayName(name);
+        return c;
     }
 
     // ── Getters ───────────────────────────────────────────────────────────────

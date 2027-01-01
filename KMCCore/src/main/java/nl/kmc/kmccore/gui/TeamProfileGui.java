@@ -32,7 +32,9 @@ public final class TeamProfileGui extends Gui {
 
         ItemStack banner = plugin.getTeamEmblems().banner(team);
         ItemMeta bm = banner.getItemMeta();
-        bm.setLore(List.of("§7" + lm.tr(viewer, "teaminfo.members", team.getMembers().size())));
+        List<String> lore = new java.util.ArrayList<>(plugin.getTeamLogos().of(team).lines(team.getColor()));
+        lore.add("§7" + lm.tr(viewer, "teaminfo.members", team.getMembers().size()));
+        bm.setLore(lore);
         banner.setItemMeta(bm);
         set(4, banner);
 

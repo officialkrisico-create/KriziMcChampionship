@@ -164,6 +164,9 @@ public abstract class AbstractGamePlugin extends JavaPlugin {
      */
     protected boolean supportsTestArena() { return false; }
 
+    /** Where {@code /<game> tp} and {@code /kmctp} bring an admin when the game has no arena in the arena system; null = nowhere. */
+    protected org.bukkit.Location lookAround() { return null; }
+
     /**
      * Builds a test arena around {@code origin} (use {@link TestArenaKit}) and points the game's
      * own arena configuration at it.

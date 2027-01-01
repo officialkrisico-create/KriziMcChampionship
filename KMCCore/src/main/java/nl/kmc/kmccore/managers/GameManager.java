@@ -277,7 +277,7 @@ public class GameManager {
         int n = Math.max(0, plugin.getConfig().getInt("games.surprise-count", 0));
         if (n == 0) return;
         List<String> pool = new ArrayList<>();
-        for (KMCGame g : getEnabledGames()) pool.add(g.getId());
+        for (KMCGame g : VotePlan.playable(getEnabledGames(), getEnabledGames(), this::hasArena)) pool.add(g.getId());
         Collections.shuffle(pool);
         for (int i = 0; i < Math.min(n, pool.size()); i++) rolledSurprises.add(pool.get(i));
     }
@@ -306,9 +306,28 @@ public class GameManager {
                 .collect(Collectors.toList());
     }
 
+    /** The games that can be voted on or drawn: only those with a finished arena (see {@link VotePlan#playable}). */
+    public List<KMCGame> playableGames() {
+        return VotePlan.playable(getAvailableGames(), getEnabledGames(), this::hasArena);
+    }
+
+    private boolean hasArena(KMCGame g) { return plugin.getAutomationManager().isGameReady(g.getId()); }
+
+    private String reportedMissing = "";
+
+    /** Tells the admins which games cannot be voted on because their arena is not finished; only when that list has changed. */
+    private void reportGamesWithoutArena() {
+        String missing = getEnabledGames().stream().filter(g -> !hasArena(g)).map(KMCGame::getDisplayName).sorted().collect(Collectors.joining(", "));
+        if (missing.equals(reportedMissing)) return;
+        reportedMissing = missing;
+        if (missing.isEmpty()) return;
+        var lm = plugin.getLanguageManager();
+        for (Player p : Bukkit.getOnlinePlayers()) if (p.hasPermission("kmc.admin")) p.sendMessage(lm.tr(p, "vote.no-arena", missing));
+        Bukkit.getConsoleSender().sendMessage(lm.tr("nl", "vote.no-arena", missing));
+    }
+
     public KMCGame randomNextGame() {
-        List<KMCGame> pool = getAvailableGames();
-        if (pool.isEmpty()) pool = getEnabledGames();
+        List<KMCGame> pool = playableGames();
         if (pool.isEmpty()) return null;
         KMCGame chosen = pool.get(random.nextInt(pool.size()));
         nextGame = chosen;
@@ -338,8 +357,8 @@ public class GameManager {
 
         int durationSecs = plugin.getConfig().getInt("games.voting-duration", 30);
 
-        List<KMCGame> pool = new ArrayList<>(getAvailableGames());
-        if (pool.isEmpty()) pool = getEnabledGames();
+        List<KMCGame> pool = playableGames();
+        reportGamesWithoutArena();
         List<KMCGame> offered = VotePlan.options(pool, plugin.getConfig().getInt("games.voting-options", 5), lastChoice, random);
         String votePickerTeam = pickerTeam();
         vote = new nl.kmc.kmccore.voting.VoteBox(offered.stream().map(KMCGame::getId).toList(), votePickerTeam,
@@ -402,6 +421,7 @@ public class GameManager {
                 player.sendMessage(lm.tr(player, result == nl.kmc.kmccore.voting.VoteBox.Result.OK ? "vote.confirm" : "vote.changed", name));
                 player.playSound(player.getLocation(), org.bukkit.Sound.UI_BUTTON_CLICK, 0.6f, 1.4f);
                 nl.kmc.kmccore.voting.VoteGui.refreshAll();
+                plugin.achieve(a -> a.onVote(player.getUniqueId()));
                 return true;
             }
             case SAME -> { player.sendMessage(lm.tr(player, "vote.same", name)); return true; }

@@ -120,6 +120,12 @@ final class CanalCity {
         q.set(x + wide / 2, eaves + 2 + wide / 2, z, QUARTZ_BLOCK);
         q.set(x + wide / 2, eaves + 1, z - 1, STRIPPED_SPRUCE_LOG);          // the hoist beam
         q.set(x + wide / 2, eaves, z, OCHRE_FROGLIGHT);
+        if (z > 45 && (x + 37) % 2 == 0) {                                   // a balcony; a resident comes to stand on every structure void
+            q.box(x + 1, eaves - 4, z - 2, x + e - 1, eaves - 4, z - 1, SPRUCE_PLANKS);
+            q.box(x + 1, eaves - 3, z - 2, x + e - 1, eaves - 3, z - 2, SPRUCE_FENCE);
+            q.set(x + 2, eaves - 3, z - 1, STRUCTURE_VOID);
+            q.set(x + e - 2, eaves - 3, z - 1, STRUCTURE_VOID);
+        }
         for (int h = base + 4; h + 1 < eaves; h += 4) for (int i = 1; i < e; i += 2) {
             boolean lit = r.nextInt(5) < 3;
             q.box(x + i, h, z, x + i, h + 1, z, lit ? r.nextInt(6) == 0 ? PEARLESCENT_FROGLIGHT : OCHRE_FROGLIGHT : BLACK_STAINED_GLASS);

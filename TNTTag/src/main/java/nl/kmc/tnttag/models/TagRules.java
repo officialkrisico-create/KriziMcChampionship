@@ -33,6 +33,11 @@ public final class TagRules {
         return secondsLeft <= window ? bonus : 0;
     }
 
+    /** How many ticks there are between two heartbeats of somebody this far from the nearest bomb; 0 is silence. */
+    public static int heartbeat(double distance) {
+        return distance < 4 ? 6 : distance < 8 ? 10 : distance < 13 ? 16 : distance < 20 ? 26 : 0;
+    }
+
     /** The closest one within {@code range}, or null. */
     public static <T> T nearest(Collection<T> all, ToDoubleFunction<T> distance, double range) {
         T best = null;

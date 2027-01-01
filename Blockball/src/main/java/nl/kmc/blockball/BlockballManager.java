@@ -47,9 +47,9 @@ public final class BlockballManager extends ArcadeGameManager {
 
     // ── A match in progress ───────────────────────────────────────────────────
 
-    private static final class PlayerStat { int goals, assists, shots, passes, saves, catches; }
+    static final class PlayerStat { int goals, assists, shots, passes, saves, catches; }
 
-    private final class Match {
+    static final class Match {
         final int id;
         final FieldDef field;
         final String teamA, teamB;                  // teamB may be null (bye)
@@ -81,6 +81,14 @@ public final class BlockballManager extends ArcadeGameManager {
         boolean keepersSet;
         final Map<UUID, double[]> kickedFrom = new HashMap<>();   // where somebody last played the ball
         UUID ahead;                                 // who scored the goal that put a team in front
+        BallShow ballShow;
+        MatchShow show;
+        Cars cars;                                  // only in the variant with cars
+        Penalties pens;                             // only when it was still level after overtime
+        boolean shootout;
+        long slowUntil;                             // slow motion after an overhead kick
+        long darkAt = -1, darkUntil = -1;           // the power cut
+        final int[] behind = new int[2];            // the most goals a side was behind
 
         Match(int id, FieldDef field, String a, String b, BallPhysics ball, MatchState state) {
             this.id = id; this.field = field; this.teamA = a; this.teamB = b; this.ball = ball; this.state = state;
@@ -108,6 +116,16 @@ public final class BlockballManager extends ArcadeGameManager {
     private final Map<UUID, Long> sneakSince = new HashMap<>();
     private final Map<UUID, Double> yawTurn = new HashMap<>();             // how fast a player is turning (degrees per move), smoothed: a flick curls the ball
     private final Map<UUID, Integer> keeperStints = new HashMap<>();
+    private final Map<UUID, Long> sprinted = new HashMap<>();               // when somebody last sprinted
+    private final Map<UUID, Long> sliding = new HashMap<>();                // until when somebody slides
+    private final Map<UUID, Vector> slideWay = new HashMap<>();
+    private final List<Newspaper> papers = new ArrayList<>();
+    private final nl.kmc.kmccore.fx.Effects effects;
+    private Crowd crowd;
+    enum Variant { NORMAL, MIST, CARS }
+    private Variant variant = Variant.NORMAL;
+    private static final NamespacedKey SLOW = new NamespacedKey("blockball", "slow");
+    private final Boolean[] pushes = new Boolean[1];
     private long nextWaveAt = -1;
     private int matchCounter;
     private final java.util.Random rnd = new java.util.Random();
@@ -115,6 +133,7 @@ public final class BlockballManager extends ArcadeGameManager {
     public BlockballManager(BlockballPlugin plugin, GameRegistration reg, StatisticsService stats, ArenaConfig arena) {
         super(plugin, reg, stats, arena);
         this.plugin = plugin;
+        this.effects = new nl.kmc.kmccore.fx.Effects(plugin, () -> tournamentPaused());
     }
 
     // ── Config ────────────────────────────────────────────────────────────────
@@ -211,6 +230,10 @@ public final class BlockballManager extends ArcadeGameManager {
         totals.clear();
         cooldowns.clear();
         sneakSince.clear();
+        sprinted.clear();
+        turnedAt.clear();
+        endSlides();
+        variant = Variant.NORMAL;
         matchCounter = 0;
         waveIndex = -1;
         nextWaveAt = -1;
@@ -219,11 +242,34 @@ public final class BlockballManager extends ArcadeGameManager {
     }
 
     @Override
-    protected void beginPlay() { startWave(0); }
+    protected void beginPlay() {
+        World w = arena.world();
+        List<Location> seats = arena.locs("crowd");
+        if (w != null && !seats.isEmpty() && cfgBool("show.crowd", true)) {
+            Location mid = new Location(w, 0, 0, 0);
+            for (Location l : seats) mid.add(l.getX() / seats.size(), l.getY() / seats.size(), l.getZ() / seats.size());
+            crowd = new Crowd(seats, mid);
+            crowd.wave(null, 2);
+            crowd.sing(0);
+        }
+        startWave(0);
+    }
+
+    /** Every wave is an ordinary one, one in the mist, or one in small cars. */
+    private Variant pickVariant(int w) {
+        String f = gamePlugin.getConfig().getString("variants.force", "");
+        for (Variant v : Variant.values()) if (v.name().equalsIgnoreCase(f)) return v;
+        if (w == 0) return Variant.NORMAL;                                 // first everybody learns the ordinary game
+        int r = rnd.nextInt(100), cars = cfgInt("variants.cars-chance", 15);
+        return r < cars ? Variant.CARS : r < cars + cfgInt("variants.mist-chance", 15) ? Variant.MIST : Variant.NORMAL;
+    }
 
     private void startWave(int w) {
         waveIndex = w;
         nextWaveAt = -1;
+        papers.forEach(Newspaper::remove);
+        papers.clear();
+        variant = pickVariant(w);
         matches.removeIf(m -> m.ended);
         // everybody who is not playing waits at the waiting spot
         List<Location> wait = arena.locs("spawns");
@@ -242,8 +288,10 @@ public final class BlockballManager extends ArcadeGameManager {
             startMatch(fields.get(i % fields.size()), h.a(), h.b());
         }
         for (Player v : Bukkit.getOnlinePlayers()) {
-            if (isParticipant(v.getUniqueId()))
-                v.sendMessage(api.tr(v.getUniqueId(), "blockball.wave", w + 1, waves.size(), matches.size()));
+            if (!isParticipant(v.getUniqueId())) continue;
+            v.sendMessage(api.tr(v.getUniqueId(), "blockball.wave", w + 1, waves.size(), matches.size()));
+            if (variant == Variant.CARS) v.sendMessage(api.tr(v.getUniqueId(), "blockball.variant.cars"));
+            if (variant == Variant.MIST) v.sendMessage(api.tr(v.getUniqueId(), "blockball.variant.mist"));
         }
         if (matches.isEmpty()) scheduleNext();
     }
@@ -278,7 +326,7 @@ public final class BlockballManager extends ArcadeGameManager {
         Match m = new Match(++matchCounter, f, a, b, ball,
                 new MatchState(cfgInt("match.first-to", 3), cfgBool("match.overtime.enabled", true)));
         m.remaining = cfgInt("match.time-limit-seconds", 300) * 20L;
-        int voteSeconds = keeperVoteSeconds();
+        int voteSeconds = variant == Variant.CARS ? 0 : keeperVoteSeconds();
         m.keeperDeadline = ticks + voteSeconds * 20L;
         m.kickoffAt = m.keeperDeadline + cfgInt("match.kickoff-seconds", 4) * 20L;
         ball.setFrozen(true);
@@ -299,15 +347,65 @@ public final class BlockballManager extends ArcadeGameManager {
                 n++;
             }
         }
-        beginKeeperVote(m);
+        if (variant == Variant.CARS) {
+            m.keepersSet = true;                                             // nobody has hands in a car
+            List<Box> walls = BallPhysics.endZoneBlockers(fb, box(f.goalA()));
+            walls.addAll(BallPhysics.endZoneBlockers(fb, box(f.goalB())));
+            m.cars = new Cars(w, fb, walls);
+            for (UUID id : concat(m.sideA, m.sideB)) seat(m, id);
+        } else beginKeeperVote(m);
         spawnDisplay(m);
+        m.ballShow = new BallShow(w, ball);
+        m.show = new MatchShow(w, fb, m.goalA, m.goalB, paint(a), paint(b), effects);
+        if (cfgBool("show.banners", true)) m.show.banners(new String[]{teamName(a), teamName(b)});
+        if (cfgBool("show.entry-lights", true)) m.show.entry((int) Math.min(200, Math.max(60, m.kickoffAt - ticks)));
+        if (variant == Variant.MIST) m.show.mist();
+        if (rnd.nextInt(100) < cfgInt("show.power-cut-chance", 35)) m.darkAt = m.kickoffAt + 400 + rnd.nextInt(900);
         matches.add(m);
         for (UUID id : concat(m.sideA, m.sideB)) {
             Player p = Bukkit.getPlayer(id);
             if (p == null) continue;
-            p.sendTitle(api.tr(id, "blockball.match.title"), api.tr(id, "blockball.match.sub",
-                    teamName(a), teamName(b)), 5, 60, 10);
+            p.sendTitle(api.tr(id, variant == Variant.CARS ? "blockball.variant.cars-title" : variant == Variant.MIST ? "blockball.variant.mist-title" : "blockball.match.title"),
+                    api.tr(id, "blockball.match.sub", teamName(a), teamName(b)), 5, 60, 10);
         }
+    }
+
+    private Material paint(String team) { return nl.kmc.kmccore.fx.Boxes.concrete(teamColor(team)); }
+
+    /** In his own car, at his own place. */
+    private void seat(Match m, UUID id) {
+        Player p = Bukkit.getPlayer(id);
+        if (p != null && isActive(id)) m.cars.mount(p, paint(m.team(m.sideOf(id))), placeOf(m, id));
+    }
+
+    /** His own place on his own half. */
+    private Location placeOf(Match m, UUID id) {
+        boolean a = m.sideOf(id) == 0;
+        List<Location> sp = a ? m.field.spawnsA() : m.field.spawnsB();
+        int i = Math.max(0, new ArrayList<>(a ? m.sideA : m.sideB).indexOf(id));
+        return spreadAround(sp.get(i % sp.size()), i / sp.size());
+    }
+
+    /** One blast of the whistle for the start, two for a goal, three at the end. */
+    private void whistle(Match m, int times) {
+        World w = arena.world();
+        if (w == null || !cfgBool("show.whistle", true)) return;
+        Location at = new Location(w, m.field.bounds().centerX(), m.field.bounds().centerY(), m.field.bounds().centerZ());
+        for (int i = 0; i < times; i++) for (int k = 0; k < (i == times - 1 ? 6 : 3); k++) {
+            float pitch = k % 2 == 0 ? 1.9f : 1.75f;                         // the pea in a referee's whistle
+            effects.later(1 + i * 9 + k * 2, () -> w.playSound(at, Sound.BLOCK_NOTE_BLOCK_FLUTE, SoundCategory.RECORDS, 3f, pitch));
+        }
+    }
+
+    @Override
+    protected void onPlayerLeft(UUID id) {
+        Match m = matchOf.get(id);
+        Player p = Bukkit.getPlayer(id);
+        if (p != null) slow(p, false);
+        sliding.remove(id);
+        if (m == null) return;
+        if (m.cars != null) m.cars.remove(id);
+        if (m.pens != null) m.pens.gone(id);
     }
 
     @Override
@@ -333,6 +431,8 @@ public final class BlockballManager extends ArcadeGameManager {
             break;
         }
         respawnNow(p);
+        Match m = matchOf.get(id);
+        if (m != null && !m.ended && m.cars != null) seat(m, id);
         return true;
     }
 
@@ -385,12 +485,22 @@ public final class BlockballManager extends ArcadeGameManager {
         double d = e.getTo().getYaw() - e.getFrom().getYaw();
         while (d > 180) d -= 360;
         while (d < -180) d += 360;
-        yawTurn.merge(e.getPlayer().getUniqueId(), d * 0.5, (old, now) -> old * 0.5 + now);        // keeps a short memory of the turning
+        if (Math.abs(d) > 70) return;                                       // put down somewhere else, not turned
+        UUID id = e.getPlayer().getUniqueId();
+        yawTurn.put(id, turning(id) * 0.5 + d * 0.5);                        // keeps a short memory of the turning
+        turnedAt.put(id, ticks);
     }
+
+    /** How fast he is turning now; who stands still sends nothing, so an old turn is over. */
+    private double turning(UUID id) { return ticks - turnedAt.getOrDefault(id, -100L) > 4 ? 0 : yawTurn.getOrDefault(id, 0.0); }
+    private final Map<UUID, Long> turnedAt = new HashMap<>();
+
+    @EventHandler
+    public void onSprint(org.bukkit.event.player.PlayerToggleSprintEvent e) { sprinted.put(e.getPlayer().getUniqueId(), ticks); }
 
     @EventHandler
     public void onSneak(PlayerToggleSneakEvent e) {
-        if (e.isSneaking()) sneakSince.put(e.getPlayer().getUniqueId(), ticks);
+        if (e.isSneaking()) { sneakSince.put(e.getPlayer().getUniqueId(), ticks); slide(e.getPlayer()); }
         else sneakSince.remove(e.getPlayer().getUniqueId());
     }
 
@@ -410,8 +520,116 @@ public final class BlockballManager extends ArcadeGameManager {
         strike(p, m, left);
     }
 
+    // ── Sliding ───────────────────────────────────────────────────────────────
+
+    /** Sprint and then sneak: a slide that takes the ball along. */
+    private void slide(Player p) {
+        UUID id = p.getUniqueId();
+        Match m = matchOf.get(id);
+        if (!live || m == null || m.ended || m.cars != null || m.pens != null || !m.started || !isActive(id) || !cfgBool("tricks.slide", true)) return;
+        if (!p.isSprinting() && ticks - sprinted.getOrDefault(id, -100L) > 4 || !p.isOnGround() || !cooldowns.ready(id + ":slide", ticks)) return;
+        cooldowns.start(id + ":slide", ticks, cfgInt("tricks.slide-cooldown-ticks", 50));
+        Vector way = p.getLocation().getDirection().setY(0);
+        if (way.lengthSquared() < 1e-4) return;
+        way.normalize();
+        sliding.put(id, ticks + 14);
+        slideWay.put(id, way);
+        push(p, way.getX() * 0.85, 0.08, way.getZ() * 0.85);
+        p.setPose(org.bukkit.entity.Pose.SWIMMING, true);
+        p.getWorld().playSound(p.getLocation(), Sound.BLOCK_GRAVEL_BREAK, 0.9f, 0.8f);
+    }
+
+    /** A push that does not stop the movement he already has. */
+    private void push(Player p, double x, double y, double z) {
+        if (pushes[0] == null) pushes[0] = nl.kmc.kmccore.fx.Impulse.works(gamePlugin.getLogger());
+        if (pushes[0]) nl.kmc.kmccore.fx.Impulse.send(p, x, y, z); else p.setVelocity(p.getVelocity().add(new Vector(x, y, z)));
+    }
+
+    private void tickSlides() {
+        for (UUID id : List.copyOf(sliding.keySet())) {
+            Player p = Bukkit.getPlayer(id);
+            Match m = matchOf.get(id);
+            if (p == null || m == null || m.ended || ticks >= sliding.get(id) || !isActive(id)) { stand(id); continue; }
+            Location l = p.getLocation();
+            p.getWorld().spawnParticle(Particle.BLOCK, l, 5, 0.3, 0.05, 0.3, 0.05, l.clone().subtract(0, 0.5, 0).getBlock().getType().isAir() ? Material.DIRT.createBlockData() : l.clone().subtract(0, 0.5, 0).getBlock().getBlockData());
+            if (m.ball.frozen() || m.holder != null || Math.hypot(m.ball.x - l.getX(), m.ball.z - l.getZ()) > 1.9 || m.ball.y - l.getY() > 1.5) continue;
+            Vector way = slideWay.get(id);
+            hitBall(m, p, way.getX(), way.getZ(), cfgDouble("tricks.slide-power", 15), 1.6, 0, true);
+            stand(id);
+        }
+    }
+
+    private void stand(UUID id) {
+        sliding.remove(id);
+        slideWay.remove(id);
+        Player p = Bukkit.getPlayer(id);
+        if (p != null) p.setPose(org.bukkit.entity.Pose.STANDING, false);
+    }
+
+    private void endSlides() { for (UUID id : List.copyOf(sliding.keySet())) stand(id); }
+
+    // ── Slow motion ───────────────────────────────────────────────────────────
+
+    private static final org.bukkit.attribute.Attribute[] SLOWED = {org.bukkit.attribute.Attribute.MOVEMENT_SPEED, org.bukkit.attribute.Attribute.GRAVITY};
+
+    private void slow(Player p, boolean on) {
+        for (var what : SLOWED) {
+            var a = p.getAttribute(what);
+            if (a == null) continue;
+            a.removeModifier(SLOW);
+            if (on) a.addTransientModifier(new org.bukkit.attribute.AttributeModifier(SLOW, what == org.bukkit.attribute.Attribute.GRAVITY ? -0.9 : -0.6, org.bukkit.attribute.AttributeModifier.Operation.MULTIPLY_SCALAR_1));
+        }
+    }
+
+    private void slowMotion(Match m, boolean on) {
+        m.slowUntil = on ? ticks + cfgInt("tricks.slow-motion-ticks", 30) : 0;
+        for (UUID id : concat(m.sideA, m.sideB)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            slow(p, on);
+            if (on) p.playSound(p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 1.5f, 0.6f);
+        }
+    }
+
+    /** Everything that happens when somebody plays the ball: direction, curl, who it was, and his tail of light. */
+    private void hitBall(Match m, Player p, double dx, double dz, double power, double lift, double curl, boolean shot) {
+        UUID id = p.getUniqueId();
+        int side = m.sideOf(id);
+        if (cfgBool("tricks.one-two", true) && m.touches.oneTwo(id.toString(), side, ticks, cfgInt("tricks.one-two-seconds", 3) * 20L)) {
+            power *= cfgDouble("tricks.one-two-boost", 1.35);
+            UUID mate = UUID.fromString(m.touches.last().player());
+            for (UUID who : List.of(id, mate)) { Player q = Bukkit.getPlayer(who); if (q != null) actionBar(q, api.tr(who, "blockball.trick.one-two")); }
+            p.getWorld().playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_CHIME, 1f, 1.8f);
+            effects.shockwave(new Location(p.getWorld(), m.ball.x, m.field.bounds().minY() + 0.05, m.ball.z), 2.2, 10, paint(m.team(side)));
+        }
+        m.ball.kick(dx, dz, power, lift);
+        m.ball.setSpin(curl);
+        m.touches.touch(id.toString(), side, ticks, !shot);
+        m.kickedFrom.put(id, new double[]{m.ball.x, m.ball.z});
+        m.ballShow.touched(paint(m.team(side)));
+        if (m.pens != null) { m.pens.played(id); return; }
+        PlayerStat s = m.stat(id);
+        if (shot) s.shots++; else s.passes++;
+    }
+
+    /** The ball is too far away for his hands, but his arms grow: a dive at a shot on his goal. */
+    private boolean dive(Player p, Match m, int side, UUID id, double dist) {
+        if (!cfgBool("tricks.dive", true) || dist > cfgDouble("tricks.dive-reach", 5.2) || m.ball.y > p.getLocation().getY() + 3.4 || m.ball.speed() < 5 || !cooldowns.ready(id + ":dive", ticks)) return false;
+        Region g = ownGoal(m, side);
+        if (!KeeperLogic.headingTo(m.ball.x, m.ball.z, m.ball.vx, m.ball.vz, g.centerX(), g.centerZ())) return false;
+        cooldowns.start(id + ":dive", ticks, cfgInt("tricks.dive-cooldown-ticks", 60));
+        m.ballShow.dive(p, paint(m.team(side)));
+        Vector to = new Vector(m.ball.x - p.getLocation().getX(), 0, m.ball.z - p.getLocation().getZ());
+        if (to.lengthSquared() > 1e-4) { to.normalize(); push(p, to.getX() * 0.5, 0.25, to.getZ() * 0.5); }
+        p.getWorld().playSound(p.getLocation(), Sound.ITEM_TRIDENT_RIPTIDE_1, 0.8f, 1.5f);
+        actionBar(p, api.tr(id, "blockball.trick.dive"));
+        if (!tryCatch(p, m, side, id)) punch(p, m, side, id, p.getLocation().getDirection().setY(0));
+        return true;
+    }
+
     private void strike(Player p, Match m, boolean kick) {
         UUID id = p.getUniqueId();
+        if (m.cars != null || m.pens != null && !m.pens.may(id)) return;
         int side = m.sideOf(id);
         Location pl = p.getLocation();
         boolean keeper = isKeeper(m, id, side) && KeeperLogic.inZone(m.zone(side), pl.getX(), pl.getZ());
@@ -425,7 +643,7 @@ public final class BlockballManager extends ArcadeGameManager {
         double dx = m.ball.x - pl.getX(), dz = m.ball.z - pl.getZ();
         double dist = Math.hypot(dx, dz);
         double range = cfgDouble("controls.range", 2.6) + (keeper ? cfgDouble("keeper.reach-bonus", 1.4) : 0);
-        if (dist > range || Math.abs(m.ball.y - (pl.getY() + 0.9)) > 2.4) return;
+        if (dist > range || Math.abs(m.ball.y - (pl.getY() + 0.9)) > 2.4) { if (keeper) dive(p, m, side, id, dist); return; }
 
         Vector look = p.getEyeLocation().getDirection().setY(0);
         if (look.lengthSquared() < 1e-4) look = new Vector(-Math.sin(Math.toRadians(pl.getYaw())), 0, Math.cos(Math.toRadians(pl.getYaw())));
@@ -433,11 +651,15 @@ public final class BlockballManager extends ArcadeGameManager {
         // aim mostly where you look, a little towards the ball so a kick from the side still works
         Vector toBall = new Vector(dx, 0, dz);
         if (toBall.lengthSquared() > 1e-4) toBall.normalize();
-        if (dist > 0.4 && look.dot(toBall) < -0.2) return;                 // the ball is behind you
+        boolean behind = dist > 0.4 && look.dot(toBall) < -0.2;
+        float pitch = pl.getPitch();
+        Tricks.Trick trick = Tricks.pick(kick, m.ball.y - pl.getY(), !p.isOnGround(), pitch, behind);
+        if (behind && !(keeper ? trick == Tricks.Trick.OVERHEAD : cfgBool("tricks.enabled", true)) || trick == Tricks.Trick.NONE) return;
+        if (!cfgBool("tricks.enabled", true)) trick = kick ? Tricks.Trick.KICK : Tricks.Trick.PASS;
         Vector dir = look.clone().multiply(0.8).add(toBall.clone().multiply(0.2));
 
         // the keeper uses his hands inside his own area: right-click catches, left-click punches away
-        if (keeper) {
+        if (keeper && trick != Tricks.Trick.OVERHEAD) {
             if (!kick && tryCatch(p, m, side, id)) return;
             if (kick && punch(p, m, side, id, look)) return;
         }
@@ -455,18 +677,31 @@ public final class BlockballManager extends ArcadeGameManager {
         else if (charged) { power = cfgDouble("controls.shot-power", 20); lift = cfgDouble("controls.shot-lift", 4.5); }
         else { power = cfgDouble("controls.kick-power", 13); lift = cfgDouble("controls.kick-lift", 3.0); }
         // where you look decides the loft: up lifts the ball into the air, down keeps it on the floor
-        float pitch = pl.getPitch();
         if (pitch < 0) lift += (-pitch / 90.0) * cfgDouble("controls.pitch-lift", 9);
         else if (pitch > 15) lift *= 0.3;
-        m.ball.kick(dir.getX(), dir.getZ(), power, lift);
         // a shot that is flicked (turn the camera while you kick) curls: turning right curls to the right
-        double curl = kick && cfgBool("controls.curl-enabled", true) ? -yawTurn.getOrDefault(id, 0.0) * cfgDouble("controls.curl-per-degree", 0.12) : 0;
-        m.ball.setSpin(Math.abs(curl) < cfgDouble("controls.curl-dead-zone", 0.15) ? 0 : curl);
-
-        m.touches.touch(id.toString(), side, ticks, !kick);
-        m.kickedFrom.put(id, new double[]{m.ball.x, m.ball.z});
-        PlayerStat s = m.stat(id);
-        if (kick) s.shots++; else s.passes++;
+        var key2 = p.getCurrentInput();
+        double curl = kick && cfgBool("controls.curl-enabled", true) ? Tricks.curl(turning(id), (key2.isRight() ? 1 : 0) - (key2.isLeft() ? 1 : 0),
+                cfgDouble("controls.curl-per-degree", 0.12), cfgDouble("controls.curl-per-strafe", 1.1), cfgDouble("controls.curl-dead-zone", 0.15)) : 0;
+        switch (trick) {
+            case HEADER -> { power = cfgDouble("tricks.header-power", 15); lift = Tricks.headerLift(pitch); dir = look.clone(); curl = 0; }
+            case OVERHEAD -> { power = cfgDouble("tricks.overhead-power", 22); lift = 3; dir = look.clone().multiply(-1); curl = 0; }
+            case HEEL -> { power = cfgDouble("tricks.heel-power", 11); lift = 1; dir = look.clone().multiply(-1); curl = 0; }
+            case LOB -> { power = cfgDouble("tricks.lob-power", 9); lift = cfgDouble("tricks.lob-lift", 10.5); }
+            default -> { }
+        }
+        hitBall(m, p, dir.getX(), dir.getZ(), power, lift, curl, kick);
+        if (trick.ordinal() >= Tricks.Trick.LOB.ordinal()) actionBar(p, switch (trick) {
+            case LOB -> api.tr(id, "blockball.trick.lob");
+            case HEADER -> api.tr(id, "blockball.trick.header");
+            case OVERHEAD -> api.tr(id, "blockball.trick.overhead");
+            default -> api.tr(id, "blockball.trick.heel");
+        });
+        if (trick == Tricks.Trick.OVERHEAD) {
+            if (m.pens == null) slowMotion(m, true);
+            for (UUID o : concat(m.sideA, m.sideB)) { Player q = Bukkit.getPlayer(o); if (q != null) q.sendTitle(api.tr(o, "blockball.trick.overhead"), "§f" + p.getName(), 0, 24, 8); }
+            charged = true;
+        }
         World w = p.getWorld();
         w.playSound(pl, charged ? Sound.ENTITY_GENERIC_EXPLODE : Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK,
                 charged ? 0.5f : 0.7f, charged ? 1.6f : 1.2f);
@@ -494,9 +729,11 @@ public final class BlockballManager extends ArcadeGameManager {
     }
 
     private void bookSave(Match m, Player p, UUID id) {
-        m.stat(id).saves++;
-        totals.computeIfAbsent(id, k -> new PlayerStat()).saves++;
-        act("save:" + m.id + ":" + ticks + ":" + id, id, "save");
+        if (m.pens == null) {                                                // in a shoot-out nothing is paid per save
+            m.stat(id).saves++;
+            totals.computeIfAbsent(id, k -> new PlayerStat()).saves++;
+            act("save:" + m.id + ":" + ticks + ":" + id, id, "save");
+        }
         p.sendTitle(api.tr(id, "blockball.keeper.save"), api.tr(id, "blockball.keeper.save-sub"), 0, 25, 8);
         p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.6f);
         p.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, m.ball.x, m.ball.y, m.ball.z, 10, 0.3, 0.3, 0.3, 0);
@@ -698,6 +935,12 @@ public final class BlockballManager extends ArcadeGameManager {
     @Override
     protected void playTick() {
         double dt = STEP / 20.0;
+        tickSlides();
+        papers.removeIf(n -> !n.tick());
+        if (crowd != null) {
+            crowd.tick();
+            if (ticks % 900 == 0) { crowd.wave(null, 1); crowd.sing(rnd.nextInt(2)); }
+        }
         for (Match m : new ArrayList<>(matches)) if (!m.ended) tickMatch(m, dt);
 
         if (nextWaveAt > 0 && ticks >= nextWaveAt) {
@@ -714,6 +957,15 @@ public final class BlockballManager extends ArcadeGameManager {
 
     private void tickMatch(Match m, double dt) {
         if (!m.keepersSet && ticks >= m.keeperDeadline) assignKeepers(m);
+        m.show.tick();
+        if (m.pens != null) { tickPenalties(m, dt); return; }
+        if (m.slowUntil > 0) { if (ticks >= m.slowUntil) slowMotion(m, false); else dt *= cfgDouble("tricks.slow-motion-speed", 0.3); }
+        if (m.cars != null) m.cars.tick(STEP / 20.0, m.started && !m.goalLocked, m.ball, (p, h) -> {
+            hitBall(m, p, h[0], h[1], h[2], h[3], 0, h[2] > 9);
+            p.getWorld().playSound(p.getLocation(), Sound.ENTITY_PLAYER_ATTACK_KNOCKBACK, 0.8f, 0.7f);
+        });
+        if (m.started && m.darkAt > 0 && ticks >= m.darkAt && !m.goalLocked) powerCut(m, true);
+        if (m.darkUntil > 0 && ticks >= m.darkUntil) powerCut(m, false);
         // kick-off countdown
         if (ticks < m.kickoffAt) {
             if (!m.keepersSet) { updateDisplay(m, 0, null); return; }
@@ -731,6 +983,7 @@ public final class BlockballManager extends ArcadeGameManager {
         if (!m.started) {
             m.started = true;
             m.ball.setFrozen(false);
+            whistle(m, 1);
             for (UUID id : concat(m.sideA, m.sideB)) {
                 Player p = Bukkit.getPlayer(id);
                 if (p != null) p.sendTitle("§a§lGO!", "", 0, 20, 5);
@@ -741,7 +994,7 @@ public final class BlockballManager extends ArcadeGameManager {
         if (!m.goalLocked) {
             m.remaining -= STEP;
             if (m.holder != null) tickHold(m);
-            else dribble(m);
+            else if (m.cars == null) dribble(m);
             m.ball.step(dt);
             m.trail.record(m.ball.x, m.ball.y, m.ball.z);
         }
@@ -750,6 +1003,7 @@ public final class BlockballManager extends ArcadeGameManager {
         double travelled = Math.hypot(mx, mz);
         Vector axis = travelled > 1e-6 ? new Vector(mz, 0, -mx).normalize() : null;
         updateDisplay(m, travelled, axis);
+        m.ballShow.tick(cfgBool("show.ball-trail", true), cfgDouble("show.trail-from-speed", 12), cfgBool("show.landing-mark", true));
 
         // goal (exactly once: the lock stays until the ball is back on the centre spot)
         if (!m.goalLocked && !m.ended && m.holder == null) {
@@ -765,10 +1019,11 @@ public final class BlockballManager extends ArcadeGameManager {
             m.touches.clear();
             m.trail.clear();
             endReplay(m);
+            if (m.cars != null) for (UUID id : concat(m.sideA, m.sideB)) m.cars.home(id, placeOf(m, id));
         }
         // time
         if (!m.goalLocked && m.remaining <= 0 && !m.ended) {
-            if (m.state.timeUp()) finishMatch(m);
+            if (m.state.timeUp()) { if (!beginPenalties(m)) finishMatch(m); }
             else {
                 m.remaining = cfgInt("match.overtime.seconds", 60) * 20L;
                 for (UUID id : concat(m.sideA, m.sideB)) {
@@ -778,8 +1033,131 @@ public final class BlockballManager extends ArcadeGameManager {
             }
         }
         // keep the players on the field
-        if (ticks % 10 == 0 && !m.ended) keepOnField(m);
-        if (ticks % 20 == 0 && !m.ended) chargeEffects(m);
+        if (ticks % 10 == 0 && !m.ended && m.cars == null && m.pens == null) keepOnField(m);
+        if (ticks % 20 == 0 && !m.ended && m.cars == null) chargeEffects(m);
+    }
+
+    // ── The power cut ─────────────────────────────────────────────────────────
+
+    private void powerCut(Match m, boolean on) {
+        m.darkAt = -1;
+        m.darkUntil = on ? ticks + cfgInt("show.power-cut-seconds", 9) * 20L : -1;
+        m.show.dark(on);
+        if (m.display != null && m.display.isValid()) {
+            m.display.setBlock((on ? Material.SHROOMLIGHT : ballMaterial()).createBlockData());
+            m.display.setBrightness(on ? new org.bukkit.entity.Display.Brightness(15, 15) : null);
+            m.display.setGlowColorOverride(on ? Color.YELLOW : null);
+        }
+        for (UUID id : concat(m.sideA, m.sideB)) {
+            Player p = Bukkit.getPlayer(id);
+            if (p == null) continue;
+            if (!on) { p.removePotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS); continue; }
+            p.addPotionEffect(new org.bukkit.potion.PotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS, cfgInt("show.power-cut-seconds", 9) * 20, 0, false, false, false));
+            p.sendTitle(api.tr(id, "blockball.dark.title"), api.tr(id, "blockball.dark.sub"), 0, 40, 10);
+        }
+    }
+
+    private Material ballMaterial() {
+        Material mat = Material.matchMaterial(gamePlugin.getConfig().getString("ball.material", "WHITE_CONCRETE"));
+        return mat == null || !mat.isBlock() ? Material.WHITE_CONCRETE : mat;
+    }
+
+    // ── Penalties ─────────────────────────────────────────────────────────────
+
+    private boolean beginPenalties(Match m) {
+        World w = arena.world();
+        if (!m.state.draw() || !cfgBool("match.penalties.enabled", true) || m.teamB == null || w == null || matchPlayers(m, 0).isEmpty() || matchPlayers(m, 1).isEmpty()) return false;
+        m.shootout = true;
+        if (m.cars != null) { m.cars.clear(); m.cars = null; for (UUID id : concat(m.sideA, m.sideB)) { Player p = Bukkit.getPlayer(id); if (p != null) { p.setExp(0); GamePlayerUtil.safeTeleport(p, placeOf(m, id)); } } }
+        if (m.darkUntil > 0) powerCut(m, false);
+        m.darkAt = -1;
+        if (m.slowUntil > 0) slowMotion(m, false);
+        endSlides();
+        m.holder = null;
+        if (m.zoneA == null) { double depth = cfgDouble("keeper.zone-depth", 6); m.zoneA = KeeperLogic.zone(m.goalA, box(m.field.bounds()), depth); m.zoneB = KeeperLogic.zone(m.goalB, box(m.field.bounds()), depth); }
+        for (UUID id : concat(m.sideA, m.sideB)) { Player p = Bukkit.getPlayer(id); if (p != null) p.sendMessage(api.tr(id, "blockball.pens.chat")); }
+        m.pens = new Penalties(w, m.ball, m.goalA, m.goalB, new Penalties.Host() {
+            @Override public List<UUID> players(int side) { return matchPlayers(m, side); }
+            @Override public UUID keeper(int side) {
+                UUID k = side == 0 ? m.keeperA : m.keeperB;
+                List<UUID> l = matchPlayers(m, side);
+                if (k == null || !l.contains(k)) { k = l.isEmpty() ? null : l.get(0); if (side == 0) m.keeperA = k; else m.keeperB = k; }
+                return k;
+            }
+            @Override public void title(String key, int stay, Object... args) { for (UUID id : concat(m.sideA, m.sideB)) { Player p = Bukkit.getPlayer(id); if (p != null) p.sendTitle(api.tr(id, key + ".title", args), api.tr(id, key + ".sub", args), 2, stay, 5); } }
+            @Override public void whistle(int times) { BlockballManager.this.whistle(m, times); }
+            @Override public Location home(UUID id) { return placeOf(m, id); }
+        }, cfgInt("match.penalties.each", 3), cfgInt("match.penalties.most", 5));
+        return true;
+    }
+
+    private List<UUID> matchPlayers(Match m, int side) { return (side == 0 ? m.sideA : m.sideB).stream().filter(this::isParticipant).filter(id -> Bukkit.getPlayer(id) != null).toList(); }
+
+    private void tickPenalties(Match m, double dt) {
+        double ox = m.ball.x, oz = m.ball.z;
+        if (m.holder != null) tickHold(m);
+        boolean go = m.pens.tick(dt, m.holder != null);
+        if (m.pens.step() == Penalties.Step.RESULT) m.holder = null;
+        double mx = m.ball.x - ox, mz = m.ball.z - oz, far = Math.hypot(mx, mz);
+        updateDisplay(m, far > 3 ? 0 : far, far > 1e-6 ? new Vector(mz, 0, -mx).normalize() : null);
+        m.ballShow.tick(cfgBool("show.ball-trail", true), cfgDouble("show.trail-from-speed", 12), false);
+        if (go) return;
+        m.state.settle(m.pens.score.winner());
+        finishMatch(m);
+    }
+
+    /** /blockball show: a part of the show now, in every match. */
+    boolean demo(String what) {
+        boolean some = false;
+        for (Match m : matches) {
+            if (m.ended || m.pens != null || !m.started) continue;
+            some = true;
+            switch (what) {
+                case "season" -> m.show.next(1 + (m.show.season() == null ? 0 : m.show.season().ordinal() + 1), rnd.nextInt(2));
+                case "dark" -> powerCut(m, true);
+                case "slow" -> slowMotion(m, true);
+                case "penalties" -> { m.state.goals[0] = m.state.goals[1] = 0; if (!m.goalLocked) { m.state.timeUp(); m.state.timeUp(); if (!beginPenalties(m)) finishMatch(m); } }
+                default -> { }
+            }
+        }
+        if (what.equals("crowd") && crowd != null) { crowd.wave(null, 2); crowd.sing(rnd.nextInt(2)); some = true; }
+        return some;
+    }
+
+    private void news(Match m) {
+        World w = arena.world();
+        if (w == null || !cfgBool("show.newspaper", true)) return;
+        int win = m.state.winner(), ga = m.state.goals[0], gb = m.state.goals[1], up = win < 0 ? 0 : win;
+        UUID star = m.stats.entrySet().stream().filter(e -> value(e.getValue()) > 0).max(Comparator.comparingInt(e -> value(e.getValue()))).map(Map.Entry::getKey).orElse(null);
+        int most = m.stats.values().stream().mapToInt(s -> s.goals).max().orElse(0), saves = m.stats.values().stream().mapToInt(s -> s.saves).max().orElse(0);
+        Headlines.Head head = Headlines.pick(m.state.goals[up], m.state.goals[1 - up], win < 0, m.shootout, win < 0 ? 0 : m.behind[win], most, saves, m.state.overtime() && !m.shootout);
+        if (head == Headlines.Head.HATTRICK) star = best(m, s -> s.goals);
+        if (head == Headlines.Head.KEEPER) star = best(m, s -> s.saves);
+        String winner = ChatColor.stripColor(teamName(m.team(up))), loser = ChatColor.stripColor(teamName(m.team(1 - up))), who = star == null ? winner : nameOf(star);
+        String score = m.state.goals[up] + "-" + m.state.goals[1 - up] + (m.shootout && m.pens != null ? " (" + m.pens.score.goals(up) + "-" + m.pens.score.goals(1 - up) + ")" : "");
+        String key = "blockball.news." + head.name().toLowerCase(Locale.ROOT);
+        List<Player> readers = new ArrayList<>();
+        for (Player p : w.getPlayers()) readers.add(p);
+        papers.add(new Newspaper(gamePlugin, new Location(w, m.field.bounds().centerX(), m.field.bounds().minY() + 1.3, m.field.bounds().centerZ()), readers, p -> {
+            UUID id = p.getUniqueId();
+            return "§0§l" + api.tr(id, "blockball.paper") + "\n§8————————————\n§0§l" + api.tr(id, key + ".head", winner, loser, who) + "\n§8" + api.tr(id, key + ".text", winner, loser, who) + "\n§8————————————\n§0" + winner + " §4§l" + score + "§0 " + loser;
+        }));
+        for (UUID id : concat(m.sideA, m.sideB)) { Player p = Bukkit.getPlayer(id); if (p != null) p.sendMessage("§f📰 §l" + api.tr(id, key + ".head", winner, loser, who)); }
+    }
+
+    private static UUID best(Match m, java.util.function.ToIntFunction<PlayerStat> of) { return m.stats.entrySet().stream().max(Comparator.comparingInt(e -> of.applyAsInt(e.getValue()))).map(Map.Entry::getKey).orElse(null); }
+
+    /** Takes away everything that belongs to a match. */
+    private void tidy(Match m) {
+        endReplay(m);
+        if (m.display != null && m.display.isValid()) m.display.remove();
+        if (m.slowUntil > 0) slowMotion(m, false);
+        if (m.darkUntil > 0) for (UUID id : concat(m.sideA, m.sideB)) { Player p = Bukkit.getPlayer(id); if (p != null) p.removePotionEffect(org.bukkit.potion.PotionEffectType.DARKNESS); }
+        m.darkUntil = -1;
+        if (m.pens != null) m.pens.clear();
+        if (m.cars != null) { for (UUID id : concat(m.sideA, m.sideB)) { Player p = Bukkit.getPlayer(id); if (p != null) p.setExp(0); } m.cars.clear(); }
+        if (m.ballShow != null) m.ballShow.clear();
+        if (m.show != null) m.show.clear();
     }
 
     /** Walking into the ball gives it a light push away from you (and counts as a touch). */
@@ -841,6 +1219,12 @@ public final class BlockballManager extends ArcadeGameManager {
         m.resetAt = ticks + cfgInt("match.goal-reset-seconds", 3) * 20L;
         startReplay(m, scoringSide);
         if (!m.state.goal(scoringSide)) return;
+        m.behind[1 - scoringSide] = Math.max(m.behind[1 - scoringSide], m.state.goals[scoringSide] - m.state.goals[1 - scoringSide]);
+        if (m.slowUntil > 0) slowMotion(m, false);
+        if (m.darkUntil > 0) powerCut(m, false);
+        whistle(m, 2);
+        if (cfgBool("show.seasons", true)) m.show.next(m.state.goals[0] + m.state.goals[1], 1 - scoringSide);
+        if (crowd != null) { crowd.wave(paint(m.team(scoringSide)), 2); crowd.sing(rnd.nextInt(2)); }
         Credit c = m.touches.credit(scoringSide, ticks, cfgInt("match.assist-window-seconds", 6) * 20L);
         String scorerName = null;
         UUID scorer = null;
@@ -945,6 +1329,7 @@ public final class BlockballManager extends ArcadeGameManager {
         endReplay(m);
         if (m.ended) return;
         m.ended = true;
+        whistle(m, 3);
         m.holder = null;
         int ga = m.state.goals[0], gb = m.state.goals[1];
         int win = cfgInt("table.win", 3), draw = cfgInt("table.draw", 1), loss = cfgInt("table.loss", 0);
@@ -975,8 +1360,8 @@ public final class BlockballManager extends ArcadeGameManager {
             if (s != null && (id.equals(m.keeperA) || id.equals(m.keeperB)))
                 p.sendMessage(api.tr(id, "blockball.keeper.summary", s.saves, s.catches));
         }
-        if (m.display != null && m.display.isValid()) m.display.remove();
-        endReplay(m);
+        if (live) news(m);
+        tidy(m);
         for (UUID id : concat(m.sideA, m.sideB)) matchOf.remove(id);
         boolean allDone = true;
         for (Match o : matches) if (!o.ended) { allDone = false; break; }
@@ -1052,7 +1437,12 @@ public final class BlockballManager extends ArcadeGameManager {
 
     @Override
     protected void cleanupGame() {
-        for (Match m : matches) { if (m.display != null && m.display.isValid()) m.display.remove(); endReplay(m); }
+        for (Match m : matches) tidy(m);
+        papers.forEach(Newspaper::remove);
+        papers.clear();
+        if (crowd != null) { crowd.clear(); crowd = null; }
+        endSlides();
+        effects.clear();
         matches.clear();
         matchOf.clear();
         sneakSince.clear();

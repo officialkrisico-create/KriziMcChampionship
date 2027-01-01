@@ -103,7 +103,7 @@ public final class AutomationSetupGui extends Gui {
 
         boolean mid = cfg.getBoolean("automation.mid-break.enabled", true);
         button(SLOT_MIDBREAK, item(mid ? Material.CLOCK : Material.GRAY_DYE,
-                        t("&6&lHalverwege-pauze: {0}", (mid ? "&a" + cfg.getInt("automation.mid-break.seconds", 300) + "s" : t("&7uit"))),
+                        t("&6&lPauzes samen: {0}", (mid ? "&a" + cfg.getInt("automation.mid-break.seconds", 300) + "s" : t("&7uit"))),
                         t("&7Eén lange pauze halverwege het toernooi."),
                         t("&eKlik om te wisselen")),
                 p -> {

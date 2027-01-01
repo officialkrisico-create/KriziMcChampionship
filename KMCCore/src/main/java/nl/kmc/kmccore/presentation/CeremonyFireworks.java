@@ -30,7 +30,6 @@ public final class CeremonyFireworks {
     public enum Moment {
         OPENING      ("opening",             "Opening",          "Begin van de openingsceremonie",        "kmc-opening", true),
         HOW_IT_WORKS ("how-it-works",        "Zo werkt het",     "Start van de uitleg",                   "kmc-kaart",   false),
-        OVERVIEW     ("tournament-overview", "Rondes & punten",  "Start van het ronde-overzicht",         "kmc-kaart",   false),
         TEAM_SHOWCASE("team-showcase",       "Team-showcase",    "Start van de team-showcase",            "kmc-teams",   true),
         GAME_LINEUP  ("game-lineup",         "De games",         "Start van de game-line-up",             "kmc-games",   true),
         GAME_CARD    ("game-card",           "Per game-kaart",   "Bij elke game die getoond wordt",       "kmc-kaart",   false),
@@ -117,11 +116,15 @@ public final class CeremonyFireworks {
     }
 
     /** The middle of the launchers, looking at the audience; null = automatic, behind the stage. */
+    private boolean lent;
+    /** While the island is the lobby the places that were chosen in the real one do not count. */
+    public void lend(boolean on) { lent = on; }
+
     public Location getPlace() { return place == null ? null : place.clone(); }
     public void setPlace(Location l) { place = l == null ? null : l.clone(); save(); }
 
     /** The team-showcase podium: one spot per player (yaw = the way they face; the camera sits in front). */
-    public List<Location> getPodium() { return Collections.unmodifiableList(podium); }
+    public List<Location> getPodium() { return lent ? List.of() : Collections.unmodifiableList(podium); }
     public void addPodiumSpot(Location l) { podium.add(l.clone()); save(); }
     public void clearPodium() { podium.clear(); save(); }
 
@@ -142,7 +145,7 @@ public final class CeremonyFireworks {
 
     /** Where a show stands: the chosen place, or behind the stage. Its direction points at the audience. */
     public Location middle() {
-        if (place != null && place.getWorld() != null) return place.clone();
+        if (!lent && place != null && place.getWorld() != null) return place.clone();
         Location s = stage();
         return s == null ? null : CeremonyCameras.ahead(s, -BEHIND, 0);
     }

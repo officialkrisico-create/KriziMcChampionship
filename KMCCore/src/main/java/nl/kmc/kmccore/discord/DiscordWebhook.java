@@ -68,7 +68,7 @@ public class DiscordWebhook {
         String content = winner != null
                 ? String.format("🏆 **%s won** %s!", winner, displayName)
                 : String.format("⏹ %s ended (no winner)", displayName);
-        if (plugin.getConfig().getBoolean("discord.post.standings", true)) {
+        if (plugin.getConfig().getBoolean("discord.post.standings", true) && !plugin.getTournamentManager().resultsSecret()) {
             List<KMCTeam> teams = plugin.getTeamManager().getTeamsSortedByPoints();
             List<String> names = new java.util.ArrayList<>();
             List<Integer> points = new java.util.ArrayList<>();

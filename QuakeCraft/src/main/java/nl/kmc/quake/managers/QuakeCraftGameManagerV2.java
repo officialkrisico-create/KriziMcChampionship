@@ -5,6 +5,8 @@ import nl.kmc.game.api.*;
 import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.quake.QuakeCraftPlugin;
 import nl.kmc.quake.models.PlayerState;
+import nl.kmc.quake.models.RoundPlan.Rule;
+import nl.kmc.quake.models.RoundPlan.Variant;
 import nl.kmc.quake.util.TeamUtil;
 import nl.kmc.quake.util.WeaponFactory;
 import nl.kmc.stats.service.StatisticsService;
@@ -172,6 +174,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
                     api.tr(p.getUniqueId(), "qc.go-sub"), 0, 40, 10);
         }
         nl.kmc.quake.util.Sfx.playGlobal(plugin, "match.start", Sound.ENTITY_PLAYER_LEVELUP, 1f, 1.2f);
+        openShow();
 
         if (bossBar != null) { bossBar.setColor(BarColor.GREEN); }
         updateBossBar();
@@ -186,6 +189,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             remainingSeconds--;
             updateBossBar();
             ensureBaseSpeed();
+            showSecond();
             boolean last = round >= rounds();
             if (remainingSeconds <= 0) { if (!last) endRound(); else if (!tryOvertime()) end(); return; }
             if (checkKillTargetReached()) { if (last) end(); else endRound(); }
@@ -221,6 +225,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         }
 
         if (rounds() > 1) l.add(api.tr(id, "sb.quake.round", round, rounds()));
+        if (variant != Variant.NONE) l.add(api.tr(id, "qc.variant." + low(variant) + ".title"));
+        if (rule != null) l.add(api.tr(id, "qc.rule." + low(rule) + ".title"));
         l.add(api.tr(id, "sb.quake.time", String.format("%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)));
         l.add(api.tr(id, "sb.quake.first-to", killTarget));
         l.add("");
@@ -432,6 +438,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     @Override
     protected void onGameEnd() {
         clearBountyGlow();
+        closeShow();
         phase = MatchPhase.ENDING;
         cancelStartFlow();
         if (gameTimerTask != null) { gameTimerTask.cancel(); gameTimerTask = null; }
@@ -548,6 +555,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             lastKilledAt.remove(shooter.getUniqueId());
         }
 
+        Location fell = target.getLocation();
         final int victimStreak = targetState.getCurrentStreak();       // before the death resets it: the bounty depends on it
         shooterState.addKill();
         targetState.addDeath();
@@ -559,8 +567,13 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         int award = api.points().worth(registration.getId(), "kill") + (headshot ? api.points().worth(registration.getId(), "headshot") : 0);
         pay(me, "kill");
         if (headshot) pay(me, "headshot");
-        if (shooter.getWorld() == target.getWorld() && shooter.getLocation().distance(target.getLocation()) > 30) pay(me, "far");
-        if (!shooter.isOnGround()) pay(me, "air");
+        int metres = shooter.getWorld() == target.getWorld() ? (int) shooter.getLocation().distance(target.getLocation()) : 0;
+        int far = weapon.equals("cycle") ? 0 : farSteps(metres);                 // the further, the more: 30, 45 and 60 blocks
+        if (far > 0) {
+            pay(me, "far", far);
+            tell(shooter, "qc.far", metres, far * api.points().worth(registration.getId(), "far"));
+        }
+        if (!shooter.isOnGround() && !weapon.equals("cycle")) pay(me, "air");
         long now = System.currentTimeMillis();
         int quick = now - lastKillAt.getOrDefault(me, 0L) <= 5000 ? quickKills.getOrDefault(me, 1) + 1 : 1;
         lastKillAt.put(me, now);
@@ -596,6 +609,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
         nl.kmc.quake.util.Sfx.playTo(plugin, shooter, "kill.confirm", Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 2.0f);
         broadcast("§c☠ §7" + target.getName() + " §8← §e" + shooter.getName() + " §8(" + shooterState.getKills() + ") §6(+" + award + ")");
 
+        showHit(shooter, shooterState, fell, quick);
         respawnAfterDeath(target, shooter);
         checkKillstreak(shooter, shooterState);
         handleBounty(shooter, shooterState, target, victimStreak);
@@ -626,6 +640,8 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     private void endRound() {
         clearBountyGlow();
         if (phase != MatchPhase.RUNNING) return;
+        if (show != null) show.endRound();
+        if (cycles != null) { cycles.clear(); cycles = null; }
         phase = MatchPhase.ROUND_BREAK;
         breakLeft = Math.max(3, plugin.getConfig().getInt("game.round-break-seconds", 8));
         int top = 0;
@@ -648,7 +664,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     private void startNextRound() {
         round++;
         firstBlood = false;
-        remainingSeconds = roundSeconds();
+        planRound();
         for (PlayerState ps : players.values()) roundBase.put(ps.getUuid(), ps.getKills());
         phase = MatchPhase.RUNNING;
         for (UUID id : players.keySet()) {
@@ -692,6 +708,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     protected void onOvertimeStart(int seconds) {
         overtimeBaseKills = topKills();
         remainingSeconds = seconds;
+        moments = List.of();                                      // sudden death: no more surprises
         updateBossBar();
     }
 
@@ -699,6 +716,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
 
     /** The dead player watches the killer for a moment (game.killcam-seconds) before the respawn. */
     private void respawnAfterDeath(Player target, Player killer) {
+        if (cycles != null) cycles.remove(target);
         nl.kmc.core.Ghosts.apply(target);
         target.getInventory().clear();
         target.setHealth(20); target.setFoodLevel(20);
@@ -721,7 +739,7 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             }, 8L);
         }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (!getState().isRunning()) return;
+            if (!getState().isRunning() || phase == MatchPhase.POST_GAME) return;
             if (watching) { try { target.setSpectatorTarget(null); } catch (Throwable ignored) { } }
             // Respawn near a living teammate (or the team's home spawn) so teams
             // stay grouped instead of being scattered to opposite sides.
@@ -789,6 +807,13 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
     }
 
     private void giveBaseLoadout(Player p) {
+        if (onCycles()) {
+            if (cycles == null) cycles = new LightCycles(plugin);
+            if (phase == MatchPhase.RUNNING) cycles.mount(p, colourOf(p));
+            return;
+        }
+        PlayerState own = players.get(p.getUniqueId());
+        if (own != null) { own.heat().cold(); own.shownHeat = 0; }
         if (plugin.getConfig().getBoolean("game.give-base-railgun", true))
             p.getInventory().setItem(0, WeaponFactory.buildRailgun(plugin));
         if (plugin.getConfig().getBoolean("game.base-speed-boost", true)) {
@@ -855,6 +880,248 @@ public final class QuakeCraftGameManagerV2 extends BaseGameManager {
             }
         }
         shooter.playSound(shooter.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.9f, 1.2f);
+    }
+
+    // ── The show, the rules of the hall and the variants ──────────────────────
+
+    private QuakeShow show;
+    private LightCycles cycles;
+    private BukkitTask showTask;
+    private List<nl.kmc.quake.models.RoundPlan.Moment> moments = List.of();
+    private Variant variant = Variant.NONE;
+    private Rule rule;
+    private final Random rnd = new Random();
+    /** For the admin: the variant of the coming round. */
+    private Variant forced;
+
+    private static String low(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
+
+    /** One more step at 30, 45 and 60 blocks. */
+    static int farSteps(int metres) { return metres > 60 ? 3 : metres > 45 ? 2 : metres > 30 ? 1 : 0; }
+
+    private void tell(Player p, String key, Object... args) { p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), key, args))); }
+
+    private List<Player> living() {
+        List<Player> l = new ArrayList<>();
+        for (Player p : participants()) if (!nl.kmc.core.Ghosts.isOut(p)) l.add(p);
+        return l;
+    }
+
+    private Material colourOf(Player p) {
+        var t = plugin.getKmcCore().getTeamManager().getTeamByPlayer(p.getUniqueId());
+        return nl.kmc.kmccore.fx.Boxes.concrete(t == null ? ChatColor.AQUA : t.getColor());
+    }
+
+    private void openShow() {
+        closeShow();
+        planRound();
+        if (plugin.getConfig().getBoolean("show.enabled", true) && !plugin.getArenaManager().getSpawns().isEmpty())
+            show = new QuakeShow(plugin, () -> tournamentPaused(), this::living, plugin.getArenaManager().getSpawns());
+        for (Player p : participants()) giveBaseLoadout(p);          // the first round can be a special one too
+        final int[] n = {0};
+        showTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (tournamentPaused() || phase != MatchPhase.RUNNING) return;
+            if (cycles != null && ++n[0] % 2 == 0) cycles.tick();
+            if (Bukkit.getCurrentTick() % 4 == 0) heat();
+        }, 1, 1);
+    }
+
+    private void closeShow() {
+        if (showTask != null) { showTask.cancel(); showTask = null; }
+        if (cycles != null) { cycles.clear(); cycles = null; }
+        if (show != null) { show.clear(); show = null; }
+        endRule();
+        variant = Variant.NONE;
+        forced = null;
+        for (UUID id : players.keySet()) { Player p = Bukkit.getPlayer(id); if (p != null) { p.setExp(0); p.setLevel(0); } }
+    }
+
+    /** What kind of round it becomes and what happens in it. */
+    private void planRound() {
+        var c = plugin.getConfig();
+        variant = Variant.NONE;
+        if (forced != null) { variant = forced; forced = null; }
+        else if (c.getBoolean("variants.enabled", true) && rounds() > 1 && round == c.getInt("variants.round", 2)) {
+            List<Variant> l = new ArrayList<>();
+            for (String s : c.contains("variants.list") ? c.getStringList("variants.list") : List.of("arsenal", "cycles"))
+                try { l.add(Variant.valueOf(s.toUpperCase(Locale.ROOT))); } catch (IllegalArgumentException e) { plugin.getLogger().warning("variants.list: onbekend: " + s); }
+            if (!l.isEmpty()) variant = l.get(rnd.nextInt(l.size()));
+        }
+        remainingSeconds = variant == Variant.CYCLES ? Math.min(roundSeconds(), c.getInt("variants.cycles.seconds", 90)) : roundSeconds();
+        moments = c.getBoolean("show.events", true) ? nl.kmc.quake.models.RoundPlan.of(remainingSeconds, variant, rnd) : List.of();
+        planned = remainingSeconds;
+        if (variant != Variant.NONE) for (Player p : participants())
+            Bukkit.getScheduler().runTaskLater(plugin, () -> { if (variant != Variant.NONE && getState().isRunning()) title(p, "qc.variant." + low(variant)); }, 45);
+    }
+
+    private int planned;
+
+    private void title(Player p, String key) { p.sendTitle(api.tr(p.getUniqueId(), key + ".title"), api.tr(p.getUniqueId(), key + ".sub"), 4, 50, 12); }
+
+    private void showSecond() {
+        if (phase != MatchPhase.RUNNING || show == null) return;
+        for (var m : moments) if (m.second() == planned - remainingSeconds) happen(m.event(), null);
+        if (rule != null) for (Player p : living()) ruleEffect(p, rule);
+    }
+
+    private void happen(nl.kmc.quake.models.RoundPlan.Event e, Rule which) {
+        var c = plugin.getConfig();
+        switch (e) {
+            case TRAIN -> show.train();
+            case GLITCH -> show.glitch(c.getInt("show.glitch-seconds", 6) * 20);
+            case DARK -> show.dark(c.getInt("show.dark-seconds", 20) * 20);
+            case RULE -> {
+                if (rule != null) return;
+                rule = which != null ? which : Rule.values()[rnd.nextInt(Rule.values().length)];
+                if (rule == Rule.OVERDRIVE) players.values().forEach(s -> s.setOverdrive(true));
+                for (Player p : participants()) title(p, "qc.rule." + low(rule));
+                for (Player p : living()) ruleEffect(p, rule);
+                show.rule(rule, c.getInt("show.rule-seconds", 30) * 20, this::endRule);
+                return;
+            }
+        }
+        for (Player p : participants()) title(p, "qc.event." + low(e));
+    }
+
+    private void ruleEffect(Player p, Rule r) {
+        switch (r) {
+            case MOON -> { give(p, "jump_boost", 30, 3); give(p, "slow_falling", 30, 0); }
+            case OVERDRIVE -> give(p, "speed", 30, 3);
+            case EXPOSED -> give(p, "glowing", 30, 0);
+            case BOUNCE -> { }
+        }
+    }
+
+    private void give(Player p, String type, int ticks, int level) {
+        PotionEffectType t = effect(type);
+        if (t != null) p.addPotionEffect(new PotionEffect(t, ticks, level, true, false, false));
+    }
+
+    private void endRule() { rule = null; players.values().forEach(s -> s.setOverdrive(false)); }
+
+    public boolean bounces() { return rule == Rule.BOUNCE; }
+    public boolean onCycles() { return variant == Variant.CYCLES; }
+
+    /** A ray of a weapon, as light in the colour of the team. */
+    public void beam(Player shooter, Location from, Location to, boolean fromEyes, String weapon) {
+        if (show == null) return;
+        boolean big = weapon.equals("railgun") || weapon.equals("sniper");
+        show.beam(from, to, fromEyes, colourOf(shooter), weapon.equals("sniper") ? 0.16 : big ? 0.11 : 0.06, weapon.equals("sniper") ? 40 : big ? 26 : 12);
+    }
+
+    /** The blow of a heavy weapon pushes you back; aim at the floor and you jump. */
+    public void recoil(Player p, String weapon, double def) {
+        double power = plugin.getConfig().getDouble("powerups." + weapon + ".recoil", def);
+        if (power <= 0) return;
+        org.bukkit.util.Vector d = p.getEyeLocation().getDirection().multiply(-power);
+        nl.kmc.kmccore.fx.Impulse.send(p, d.getX(), d.getY(), d.getZ());
+        p.setFallDistance(0);
+    }
+
+    /** Thrown by something big. */
+    void launch(Player p, double x, double y, double z) { if (cycles == null || !cycles.bump(p)) nl.kmc.kmccore.fx.Impulse.send(p, x, y, z); }
+
+    /** A powerup weapon in the second slot. */
+    public void arm(Player p, PlayerState state, nl.kmc.quake.models.PowerupType type) {
+        int uses = plugin.getConfig().getInt("powerups." + type.getConfigKey() + ".uses", 1);
+        state.setActivePowerup(new nl.kmc.quake.models.ActivePowerup(type, uses));
+        p.getInventory().setItem(1, WeaponFactory.buildPowerup(plugin, type, uses));
+        p.getInventory().setHeldItemSlot(1);
+        p.sendActionBar(net.kyori.adventure.text.Component.text(ChatColor.YELLOW + "✦ " + type.name().replace('_', ' ') + " (" + uses + "x)"));
+        p.playSound(p.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.0f);
+    }
+
+    private static final List<nl.kmc.quake.models.PowerupType> ARSENAL = List.of(nl.kmc.quake.models.PowerupType.SHOTGUN, nl.kmc.quake.models.PowerupType.SNIPER, nl.kmc.quake.models.PowerupType.MACHINE_GUN,
+            nl.kmc.quake.models.PowerupType.BAZOOKA, nl.kmc.quake.models.PowerupType.GRENADE, nl.kmc.quake.models.PowerupType.AIRSTRIKE, nl.kmc.quake.models.PowerupType.PROXIMITY_MINE);
+
+    /** Everything there is to see after a hit, and the new weapon of the arsenal round. */
+    private void showHit(Player shooter, PlayerState state, Location fell, int quick) {
+        int streak = state.getCurrentStreak();
+        Material colour = colourOf(shooter);
+        if (variant == Variant.ARSENAL) {
+            var had = state.getActivePowerup();
+            List<nl.kmc.quake.models.PowerupType> l = new ArrayList<>(ARSENAL);
+            if (had != null) l.remove(had.getType());
+            var next = l.get(rnd.nextInt(l.size()));
+            Bukkit.getScheduler().runTask(plugin, () -> { if (isCombatEnabled() && variant == Variant.ARSENAL && !nl.kmc.core.Ghosts.isOut(shooter)) arm(shooter, state, next); });   // after the shot itself has been counted
+        }
+        if (!onCycles()) dress(shooter, colour, streak);
+        call(shooter, streak, quick);
+        if (show == null) return;
+        Player gone = fell.getNearbyPlayers(0.5).stream().filter(p -> !p.equals(shooter)).findFirst().orElse(null);
+        show.shatter(fell, gone == null ? Material.WHITE_CONCRETE : colourOf(gone), fell.toVector().subtract(shooter.getLocation().toVector()).lengthSquared() < 0.01 ? null : fell.toVector().subtract(shooter.getLocation().toVector()));
+        show.neon(shooter.getLocation(), fell, shooter.getName(), colour);
+        show.pulse(fell, colour);
+        if (streak == 5) show.suit(shooter, colour, () -> phase == MatchPhase.RUNNING && state.getCurrentStreak() >= 5);
+    }
+
+    /** With every hit in a row another part of the suit lights up. */
+    private void dress(Player p, Material colour, int streak) {
+        if (streak < 1 || streak > 5 || !plugin.getConfig().getBoolean("show.suit", true)) return;
+        Color c = Color.fromRGB(QuakeShow.rgb(colour));
+        Material[] what = {Material.LEATHER_BOOTS, Material.LEATHER_LEGGINGS, Material.LEATHER_CHESTPLATE, Material.LEATHER_HELMET};
+        org.bukkit.inventory.EquipmentSlot[] where = {org.bukkit.inventory.EquipmentSlot.FEET, org.bukkit.inventory.EquipmentSlot.LEGS, org.bukkit.inventory.EquipmentSlot.CHEST, org.bukkit.inventory.EquipmentSlot.HEAD};
+        for (int i = 0; i < Math.min(4, streak); i++) {
+            var item = new org.bukkit.inventory.ItemStack(what[i]);
+            item.editMeta(org.bukkit.inventory.meta.LeatherArmorMeta.class, m -> { m.setColor(c); m.setUnbreakable(true); if (streak == 5) m.setEnchantmentGlintOverride(true); });
+            p.getInventory().setItem(where[i], item);
+        }
+    }
+
+    /** The voice of the hall: big words for several hits in a short time and for a long row. */
+    private void call(Player shooter, int streak, int quick) {
+        String key = streak == 10 ? "streak10" : streak == 5 ? "streak5" : quick >= 4 ? "quad" : quick == 3 ? "triple" : quick == 2 ? "double" : null;
+        if (key == null || !plugin.getConfig().getBoolean("show.voice", true)) return;
+        boolean all = streak == 5 || streak == 10;
+        for (Player p : participants()) {
+            if (!all && !p.equals(shooter)) continue;
+            p.sendTitle(api.tr(p.getUniqueId(), "qc.call." + key), "§f" + shooter.getName(), 2, 24, 8);
+            p.playSound(p.getLocation(), Sound.ENTITY_WITHER_SPAWN, 0.35f, 1.9f);
+            float[] tune = all ? new float[]{0.7f, 0.94f, 1.05f, 1.41f} : new float[]{0.94f, 1.41f};
+            for (int i = 0; i < tune.length; i++) { float t = tune[i]; Bukkit.getScheduler().runTaskLater(plugin, () -> p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_DIDGERIDOO, 1.2f, t), 1 + i * 3L); }
+        }
+    }
+
+    /** The bar above the hotbar is the heat of the gun; the gun itself glows and smokes. */
+    private void heat() {
+        if (onCycles()) return;
+        long now = System.currentTimeMillis();
+        for (Player p : living()) {
+            PlayerState s = players.get(p.getUniqueId());
+            if (s == null) continue;
+            float level = (float) Math.min(0.999, s.heat().level(now));
+            if (Math.abs(p.getExp() - level) > 0.01) p.setExp(level);
+            int look = s.heat().look(now);
+            if (look > 0 && Bukkit.getCurrentTick() % 8 == 0) {
+                Location at = p.getEyeLocation();
+                at.add(at.getDirection().multiply(0.7)).add(at.getDirection().crossProduct(new org.bukkit.util.Vector(0, 1, 0)).multiply(0.35)).subtract(0, 0.3, 0);
+                p.getWorld().spawnParticle(look == 2 ? Particle.FLAME : Particle.SMOKE, at, look * 2, 0.05, 0.05, 0.05, 0.01);
+            }
+            if (look == s.shownHeat) continue;
+            s.shownHeat = look;
+            var gun = p.getInventory().getItem(0);
+            if (gun == null || !"RAILGUN".equals(WeaponFactory.getWeaponId(plugin, gun))) continue;
+            gun.editMeta(m -> { m.setItemModel(look == 0 ? null : NamespacedKey.minecraft(look == 1 ? "copper_hoe" : "netherite_hoe")); m.setEnchantmentGlintOverride(look == 2 ? true : null); });
+            p.getInventory().setItem(0, gun);
+        }
+    }
+
+    /** {@code /qc event <name>}: something of the show right now, or the kind of the next round. */
+    public String forceEvent(String what) {
+        if (!isCombatEnabled() || show == null) return "§cEr is geen ronde bezig.";
+        String w = what.toUpperCase(Locale.ROOT);
+        for (Variant v : Variant.values()) if (v.name().equals(w)) { forced = v; return "§aDe volgende ronde wordt: " + low(v); }
+        for (Rule r : Rule.values()) if (r.name().equals(w)) { if (rule != null) return "§7Er geldt al een regel."; happen(nl.kmc.quake.models.RoundPlan.Event.RULE, r); return "§aDe zaal verandert: " + low(r); }
+        for (var e : nl.kmc.quake.models.RoundPlan.Event.values()) if (e.name().equals(w)) { happen(e, null); return "§aGestart: " + low(e); }
+        return "§cKies uit: " + String.join(", ", events());
+    }
+
+    public static List<String> events() {
+        List<String> l = new ArrayList<>();
+        for (var e : nl.kmc.quake.models.RoundPlan.Event.values()) l.add(low(e));
+        for (Rule r : Rule.values()) l.add(low(r));
+        for (Variant v : Variant.values()) if (v != Variant.NONE) l.add(low(v));
+        return l;
     }
 
     private void updateBossBar() {

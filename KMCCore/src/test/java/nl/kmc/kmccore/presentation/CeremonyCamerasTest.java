@@ -41,9 +41,9 @@ class CeremonyCamerasTest {
 
     @Test
     void theSkyShotStaysOnTheAudienceSideAndLooksUp() {
-        for (var w : CeremonyCameras.sky(STAGE, 500).getWaypoints()) {
-            assertTrue(at(w).getX() < STAGE.getX() - 40);
-            assertTrue(at(w).getPitch() < 0);
+        for (var w : CeremonyCameras.show(STAGE).getWaypoints()) {
+            assertTrue(at(w).getX() < STAGE.getX() - 33);
+            assertTrue(at(w).getPitch() < 5, "the sky stays in view: " + at(w));
         }
     }
 

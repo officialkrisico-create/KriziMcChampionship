@@ -25,7 +25,7 @@ import java.util.UUID;
  */
 public class TeamCommand implements CommandExecutor, TabCompleter {
 
-    private static final List<String> PLAYER = List.of("list", "info", "invite", "accept", "leave", "captain");
+    private static final List<String> PLAYER = List.of("list", "info", "invite", "accept", "leave", "captain", "logo");
     private static final List<String> ADMIN = List.of("add", "remove", "move", "create", "edit", "delete");
 
     private final KMCCore plugin;
@@ -81,6 +81,7 @@ public class TeamCommand implements CommandExecutor, TabCompleter {
             case "invite" -> invite(sender, args);
             case "accept" -> accept(sender);
             case "leave" -> leave(sender);
+            case "logo" -> logo(sender, args);
             case "create" -> create(sender, args);
             case "edit" -> edit(sender, args);
             case "delete" -> delete(sender, args);
@@ -168,6 +169,17 @@ public class TeamCommand implements CommandExecutor, TabCompleter {
         add(p, p.getUniqueId(), p.getName(), t);
         if (!t.hasMember(p.getUniqueId())) return;
         for (UUID m : t.getMembers()) { Player o = Bukkit.getPlayer(m); if (o != null && o != p) say(o, "joined", p.getName()); }
+    }
+
+    /** The captain draws the logo of his team; an admin may draw or wipe that of any team. */
+    private void logo(CommandSender sender, String[] args) {
+        boolean admin = sender.hasPermission("kmc.team.admin");
+        KMCTeam t = args.length > 1 && admin ? team(sender, args[1]) : sender instanceof Player p ? plugin.getTeamManager().getTeamByPlayer(p.getUniqueId()) : null;
+        if (t == null) { if (args.length < 2 || !admin) say(sender, "no-team"); return; }
+        if (!admin && !t.isCaptain(((Player) sender).getUniqueId())) { say(sender, "captain-only"); return; }
+        if (args.length > 2 && args[2].equalsIgnoreCase("reset")) { plugin.getTeamLogos().set(t, null); say(sender, "logo-reset", name(t)); return; }
+        if (!(sender instanceof Player p)) { say(sender, "players-only"); return; }
+        new nl.kmc.kmccore.style.LogoGui(plugin, t).open(p);
     }
 
     private void leave(CommandSender sender) {
@@ -262,6 +274,8 @@ public class TeamCommand implements CommandExecutor, TabCompleter {
         return switch (sub + args.length) {
             case "add2", "remove2", "move2", "captain2", "invite2" -> Completions.players(last);
             case "add3", "move3", "info2", "delete2", "edit2" -> Completions.match(last, teams);
+            case "logo2" -> s.hasPermission("kmc.team.admin") ? Completions.match(last, teams) : List.of();
+            case "logo3" -> s.hasPermission("kmc.team.admin") ? Completions.match(last, List.of("reset")) : List.of();
             case "create3" -> Completions.match(last, colors());
             case "edit3" -> Completions.match(last, List.of("name", "color"));
             case "edit4" -> args[2].equalsIgnoreCase("color") ? Completions.match(last, colors()) : List.of();

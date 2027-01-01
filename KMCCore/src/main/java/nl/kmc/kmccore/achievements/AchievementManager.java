@@ -19,8 +19,8 @@ import java.util.logging.Level;
  * <p>Hooks into the game lifecycle:
  * <ul>
  *   <li>{@link #onKill(UUID, int)} — called when a player gets a kill</li>
- *   <li>{@link #onGameWin(UUID, String, long, boolean)} — when they finish 1st</li>
- *   <li>{@link #onGameEnd(UUID, String, int, boolean)} — when any game ends for them</li>
+ *   <li>{@link #onGameEnd(UUID, String, boolean)} — when any game ends for them, {@link #onGameWin(UUID, String)} when they won it</li>
+ *   <li>{@link #onAction(UUID, String, String, int)} — everything that pays points in a game</li>
  *   <li>{@link #onTournamentEnd(UUID, int, boolean)} — when a tournament finishes</li>
  *   <li>{@link #onTeamChat(UUID)}, {@link #onReadyCommand(UUID)}, etc. — misc counters</li>
  * </ul>
@@ -29,7 +29,7 @@ import java.util.logging.Level;
  * on the achievement_progress table, NOT on PlayerData (keeps the model
  * clean).
  */
-public class AchievementManager {
+public class AchievementManager implements org.bukkit.event.Listener {
 
     private final KMCCore plugin;
 
@@ -44,7 +44,7 @@ public class AchievementManager {
             String frame = switch (a.getRarity()) { case COMMON -> "task"; case RARE -> "goal"; default -> "challenge"; };
             String color = switch (a.getRarity()) { case COMMON -> "gray"; case RARE -> "aqua"; default -> "gold"; };
             entries.add(new nl.kmc.stats.achievement.AdvancementToasts.Entry(a.getId(), a.getName(), a.getDescription(),
-                    frame, color, a.getIcon(), false, a.getRarity().name(), a.getRarity().name()));
+                    frame, color, a.getIcon(), false, GameAchievements.isGame(a) ? "GAMES" : "TOERNOOI", a.getRarity().name()));
         }
         toasts.registerEntries(entries);
         nl.kmc.stats.achievement.AdvancementToasts.silenceVanilla();
@@ -178,7 +178,7 @@ public class AchievementManager {
 
     public void incrementProgress(UUID uuid, String aid, int delta) {
         Achievement a = AchievementRegistry.get(aid);
-        if (a == null || !a.isProgressBased()) return;
+        if (a == null || !a.isProgressBased() || nl.kmc.core.DryRun.active()) return;
         if (hasUnlocked(uuid, aid)) return;
 
         int current = getProgress(uuid, aid) + delta;
@@ -191,7 +191,9 @@ public class AchievementManager {
     }
 
     private void notifyUnlock(Player p, Achievement a) {
-        if (a.getRarity().broadcastOnUnlock()) {
+        // While the result is secret nobody hears how many points somebody has; he sees it himself.
+        boolean tells = a.getId().equals("high_scorer") && plugin.getTournamentManager().resultsSecret();
+        if (a.getRarity().broadcastOnUnlock() && !tells) {
             // Public broadcast — rare/legendary
             String prefix = a.getRarity() == Achievement.Rarity.LEGENDARY
                     ? ChatColor.GOLD + "" + ChatColor.BOLD + "★ LEGENDARY"
@@ -232,8 +234,54 @@ public class AchievementManager {
     // Event hooks (called by listeners / minigames)
     // ----------------------------------------------------------------
 
+    /** Kills in the game of now, and who was knocked out in it. */
+    private final Map<UUID, Integer> killsNow = new HashMap<>();
+    private final Set<UUID> outNow = new HashSet<>();
+
+    /** Games in which being knocked out does not end it, so winning without it means something. */
+    private static final Set<String> FIGHTS = Set.of("team_skywars", "quake_craft", "knockout_kings");
+    /** The action of each race that means: reached the end. */
+    private static final Set<String> FINISHES = Set.of("skybound_sprint.finish", "adventure_escape.finish", "formula_mc.finish", "tgttos.across");
+
+    @org.bukkit.event.EventHandler
+    public void gameStarts(nl.kmc.core.event.GameStartEvent e) { killsNow.clear(); outNow.clear(); }
+
+    /** Also after a game that was started on its own; a moment later, because the result is told around the same time. */
+    @org.bukkit.event.EventHandler
+    public void gameEnds(nl.kmc.core.event.GameEndEvent e) { Bukkit.getScheduler().runTaskLater(plugin, () -> { killsNow.clear(); outNow.clear(); }, 20L); }
+
+    @org.bukkit.event.EventHandler
+    public void tournamentStarts(nl.kmc.core.event.TournamentStartEvent e) { onTournamentStart(); }
+
+    @org.bukkit.event.EventHandler(ignoreCancelled = true)
+    public void kill(nl.kmc.core.event.KMCKillEvent e) {
+        outNow.add(e.getVictim().getUuid());
+        UUID k = e.getKiller().getUuid();
+        onKill(k, killsNow.merge(k, 1, Integer::sum));
+    }
+
+    @org.bukkit.event.EventHandler
+    public void out(nl.kmc.core.event.PlayerEliminatedEvent e) { outNow.add(e.getPlayer().getUniqueId()); }
+
+    @org.bukkit.event.EventHandler(priority = org.bukkit.event.EventPriority.MONITOR, ignoreCancelled = true)
+    public void points(nl.kmc.core.event.PointsAwardedEvent e) {
+        if (e.getAward().getPlayerUuid() != null) onPointsGained(e.getAward().getPlayerUuid(), e.getAward().getAmount());
+    }
+
+    /** Somebody did something that pays points in a game. */
+    public void onAction(UUID uuid, String gameId, String key, int times) {
+        if (FINISHES.contains(gameId + "." + key)) unlock(uuid, "first_finish");
+        String mine = GameAchievements.forAction(gameId, key);
+        if (mine != null) incrementProgress(uuid, mine, times);
+    }
+
+    /** A lap on the clock. */
+    public void onLap(UUID uuid, String gameId, long millis) {
+        if ("adventure_escape".equals(gameId) && millis > 0 && millis < 60_000L) unlock(uuid, "speedrunner");
+    }
+
     /** Called on every kill the player makes. */
-    public void onKill(UUID uuid, int killsThisGame) {
+    private void onKill(UUID uuid, int killsThisGame) {
         unlock(uuid, "first_blood");
         if (killsThisGame >= 3) unlock(uuid, "knockout");
         if (killsThisGame >= 5) unlock(uuid, "pentakill");
@@ -242,25 +290,18 @@ public class AchievementManager {
     /**
      * Called when a player wins (finishes 1st in) a single game.
      * @param gameId      game ID
-     * @param finishTimeMs how long the run took (for speedrunner check)
-     * @param noDeaths    true if the player didn't die during this game
      */
-    public void onGameWin(UUID uuid, String gameId, long finishTimeMs, boolean noDeaths) {
+    private void onGameWin(UUID uuid, String gameId) {
         unlock(uuid, "first_win");
+        unlock(uuid, GameAchievements.winId(gameId));
 
         // Win streak tracker
         int streak = currentWinStreak.getOrDefault(uuid, 0) + 1;
         currentWinStreak.put(uuid, streak);
         if (streak >= 3) unlock(uuid, "hat_trick");
 
-        // Speedrunner — AE under 60s
-        if (gameId.equalsIgnoreCase("adventure_escape") && finishTimeMs > 0
-                && finishTimeMs < 60_000L) {
-            unlock(uuid, "speedrunner");
-        }
-
-        // Untouchable — no deaths in this game
-        if (noDeaths) unlock(uuid, "untouchable");
+        // Untouchable — not knocked out in this game
+        if (FIGHTS.contains(gameId) && !outNow.contains(uuid)) unlock(uuid, "untouchable");
 
         // Decathlete progress — track distinct game wins
         PlayerData pd = plugin.getPlayerDataManager().get(uuid);
@@ -270,10 +311,9 @@ public class AchievementManager {
         }
     }
 
-    /** Called when a game ends (regardless of placement). */
-    public void onGameEnd(UUID uuid, String gameId, int placement, boolean isFinishGame) {
-        if (placement != 1) currentWinStreak.put(uuid, 0); // streak broken
-        if (isFinishGame && placement >= 1) unlock(uuid, "first_finish");
+    /** Called when a game ends, for everybody who played; the numbers of {@link PlayerData} are up to date. */
+    public void onGameEnd(UUID uuid, String gameId, boolean won) {
+        if (won) onGameWin(uuid, gameId); else currentWinStreak.put(uuid, 0); // streak broken
         incrementProgress(uuid, "participant");
         incrementProgress(uuid, "regular");
         incrementProgress(uuid, "veteran");
@@ -305,11 +345,11 @@ public class AchievementManager {
     }
 
     /** Called whenever a player gains points — tracks tournament total. */
-    public void onPointsGained(UUID uuid, int amount) {
+    private void onPointsGained(UUID uuid, int amount) {
         int total = tournamentPoints.getOrDefault(uuid, 0) + amount;
         tournamentPoints.put(uuid, total);
         if (total >= 100)  unlock(uuid, "century");
-        if (total >= 500)  unlock(uuid, "high_scorer");
+        if (total >= 2500) unlock(uuid, "high_scorer");
     }
 
     /** Hooks for misc unlocks. */

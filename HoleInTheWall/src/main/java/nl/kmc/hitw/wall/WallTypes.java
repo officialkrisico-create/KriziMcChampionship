@@ -113,8 +113,13 @@ public final class WallTypes {
     /** One of the type's {@code materials} (random per wall), else its {@code material}. */
     private static String materialOf(WallTypeDef def, WallBuildContext ctx) {
         List<String> mats = def.list("materials");
-        return mats.isEmpty() ? def.material() : mats.get(ctx.rnd().nextInt(mats.size()));
+        List<String> seen = mats.stream().filter(m -> !BLACK.equals(m)).toList();
+        if (!seen.isEmpty()) return seen.get(ctx.rnd().nextInt(seen.size()));
+        return BLACK.equals(def.material()) ? "GRAY_CONCRETE" : def.material();
     }
+
+    /** No wall is black: you hardly see it coming. An older config may still list it. */
+    private static final String BLACK = "BLACK_CONCRETE";
 
 
     // ── Moving, deep and team walls ──────────────────────────────────────────
@@ -233,7 +238,10 @@ public final class WallTypes {
         return new WallShape(def.id(), def.displayName(), materialOf(def, ctx), List.copyOf(solids), ctx.halfWidth(), t, def.speedMult(), c1);
     }
 
-    /** A tunnel of {@code slices} blocks deep with a few small bends: the gap shifts sideways from slice to slice. */
+    /**
+     * A tunnel of {@code slices} blocks deep with a few small bends: the gap shifts sideways from slice to slice. With {@code lanes: 2} a second
+     * tunnel runs beside it with the same bends, when the platform is wide enough for both.
+     */
     private static WallShape buildTunnel(WallTypeDef def, WallBuildContext ctx) {
         final double H = heightOf(def, ctx);
         int n = (int) Math.max(3, Math.round(num(def, "slices", 5)));
@@ -242,25 +250,38 @@ public final class WallTypes {
         double shift = num(def, "bend-shift", 1.1);
         double sliceDepth = Math.max(0.2, num(def, "slice-depth", 1.0)), spacing = Math.max(0, num(def, "spacing", 0.0)), step = sliceDepth + spacing;
         double c = GapPlacer.place(1, gap, ctx, GAP_SEPARATION).get(0);
+        double beside = 0;                                                    // where the second lane lies, seen from the first (0 = there is none)
+        if (num(def, "lanes", 1) >= 2) {
+            double d = gap + num(def, "lane-wall", 2.0), way = c > 0 ? -d : d;       // towards the middle first: there is the most room
+            if (Math.abs(clampCenter(c + way, gap, ctx) - (c + way)) < 1e-6) beside = way;
+        }
         Set<Integer> bendAt = new HashSet<>();
         while (bendAt.size() < bends) bendAt.add(1 + ctx.rnd().nextInt(n - 1));
         List<Rect> solids = new ArrayList<>();
-        double first = c, last = c;
+        double last = c;
         for (int i = 0; i < n; i++) {
             if (bendAt.contains(i)) {
                 double dir = ctx.rnd().nextBoolean() ? 1 : -1;
-                double next = clampCenter(c + dir * shift, gap, ctx);
-                if (Math.abs(next - c) < 0.3) next = clampCenter(c - dir * shift, gap, ctx);
+                double next = bend(c, dir * shift, beside, gap, ctx);
+                if (Math.abs(next - c) < 0.3) next = bend(c, -dir * shift, beside, gap, ctx);
                 c = next;
             }
-            for (Rect r : wallAround(ctx.halfWidth(), H, List.of(new double[]{c - gap / 2, c + gap / 2})))
+            List<double[]> gaps = new ArrayList<>(List.of(new double[]{c - gap / 2, c + gap / 2}));
+            if (beside != 0) gaps.add(beside > 0 ? 1 : 0, new double[]{c + beside - gap / 2, c + beside + gap / 2});
+            for (Rect r : wallAround(ctx.halfWidth(), H, gaps))
                 solids.add(r.depth(-n * step / 2.0 + i * step, -n * step / 2.0 + i * step + sliceDepth));
             last = c;
         }
         return new WallShape(def.id(), def.displayName(), materialOf(def, ctx), List.copyOf(solids), ctx.halfWidth(), n * step, def.speedMult(), last);
     }
 
-    /** A real gap and a fake one: the fake looks like a dark hole but is closed. */
+    /** The new centre of the first lane after a bend; both lanes stay within reach. */
+    private static double bend(double c, double by, double beside, double gap, WallBuildContext ctx) {
+        double next = clampCenter(c + by, gap, ctx);
+        return beside == 0 ? next : clampCenter(next + beside, gap, ctx) - beside;
+    }
+
+    /** A real gap and a fake one: the fake looks open but is shut with panes of glass. */
     private static WallShape buildFake(WallTypeDef def, WallBuildContext ctx) {
         final double H = heightOf(def, ctx);
         double gap = Math.max(MIN_GAP, def.gapWidth() * ctx.gapScale());
@@ -271,28 +292,51 @@ public final class WallTypes {
         List<double[]> gaps = new ArrayList<>(List.of(new double[]{real - gap / 2, real + gap / 2}, new double[]{fake - gap / 2, fake + gap / 2}));
         gaps.sort(Comparator.comparingDouble(g -> g[0]));
         List<Rect> solids = new ArrayList<>(wallAround(ctx.halfWidth(), H, gaps));
-        String dark = def.options().get("fake-material") instanceof String s ? s : "BLACK_CONCRETE";
-        solids.add(new Rect(fake - gap / 2, fake + gap / 2, 0, H).with(dark, null));
+        String pane = def.options().get("fake-material") instanceof String s && !BLACK.equals(s) ? s : "LIGHT_BLUE_STAINED_GLASS";
+        int panes = (int) Math.max(1, Math.round(H / gap));                   // about square, so the edges of the glass are not stretched
+        for (int i = 0; i < panes; i++)
+            solids.add(new Rect(fake - gap / 2, fake + gap / 2, H * i / panes, H * (i + 1) / panes).with(pane, null));
         solids.sort(Comparator.comparingDouble(Rect::u0));
         return new WallShape(def.id(), def.displayName(), materialOf(def, ctx), List.copyOf(solids), ctx.halfWidth(), def.thickness(),
                 def.speedMult(), real);
     }
 
-    /** Wide at the bottom and the top, narrow in the middle: a waist at the height of your body. */
+    /**
+     * A big hourglass cut out of a light panel: sand lies in the upper bulb, runs through the neck and makes a heap on the floor.
+     * You pass on the left or on the right of the heap; {@code waist} is the width of each of those two ways.
+     */
     private static WallShape buildHourglass(WallTypeDef def, WallBuildContext ctx) {
-        final double H = heightOf(def, ctx);
-        double gap = Math.max(MIN_GAP, def.gapWidth() * ctx.gapScale());
-        double waist = Math.max(MIN_GAP, num(def, "waist", 1.6) * Math.max(1.0, ctx.gapScale() * 0.9));
-        double c = GapPlacer.place(1, gap, ctx, GAP_SEPARATION).get(0);
-        double y1 = 0.9, y2 = 1.7, h = H;
-        List<Rect> solids = new ArrayList<>();
-        for (Rect r : wallAround(ctx.halfWidth(), y1, List.of(new double[]{c - gap / 2, c + gap / 2}))) solids.add(r);
-        for (Rect r : wallAround(ctx.halfWidth(), y2, List.of(new double[]{c - waist / 2, c + waist / 2})))
-            solids.add(new Rect(r.u0(), r.u1(), y1, y2));
-        for (Rect r : wallAround(ctx.halfWidth(), h, List.of(new double[]{c - gap / 2, c + gap / 2})))
-            solids.add(new Rect(r.u0(), r.u1(), y2, h));
+        final double H = Math.max(9.0, heightOf(def, ctx));
+        final String panel = "WHITE_CONCRETE", sand = "YELLOW_CONCRETE";
+        double heap = num(def, "heap", 1.8), neck = 0.9, rim = 0.5;
+        double way = Math.max(MIN_GAP, num(def, "waist", 1.7) * Math.max(1.0, ctx.gapScale() * 0.9));
+        way = Math.max(MIN_GAP, Math.min(way, (2 * ctx.maxAbsU() - 2 * rim - heap) / 2));          // on a small platform it still fits
+        double width = 2 * way + heap, box = width / 2 + rim, top = Math.min(H - 1.2, 11.0), mid = top / 2;
+        double c = GapPlacer.place(1, 2 * box, ctx, GAP_SEPARATION).get(0);
+        List<Rect> solids = new ArrayList<>(wallAround(ctx.halfWidth(), H, List.of(new double[]{c - box, c + box})));
+        solids.add(new Rect(c - box, c + box, top + rim, H));
+        solids.add(new Rect(c - box, c + box, top, top + rim).with(panel, null));
+        int rows = 14;
+        for (int i = 0; i < rows; i++) {
+            double y0 = top * i / rows, y1 = top * (i + 1) / rows, y = (y0 + y1) / 2, open = bulb(Math.abs(y - mid) / mid, neck, width) / 2;
+            solids.add(new Rect(c - box, c - open, y0, y1).with(panel, null));
+            solids.add(new Rect(c + open, c + box, y0, y1).with(panel, null));
+            if (y > mid && y < mid + top * 0.27) solids.add(new Rect(c - open, c + open, y0, y1).with(sand, null));      // what still has to run through
+        }
+        double high = 2.8;
+        for (int i = 0; i < 5; i++) {                                          // the heap: too high to jump over
+            double half = heap / 2 * Math.sqrt(1 - i / 5.0);
+            solids.add(new Rect(c - half, c + half, high * i / 5, high * (i + 1) / 5).with(sand, null));
+        }
+        solids.add(new Rect(c - 0.12, c + 0.12, high, mid).with(sand, null));
+        double side = (heap + way) / 2, near = Math.abs(c - side - ctx.anchorU()) <= Math.abs(c + side - ctx.anchorU()) ? c - side : c + side;
         return new WallShape(def.id(), def.displayName(), materialOf(def, ctx), List.copyOf(solids), ctx.halfWidth(), def.thickness(),
-                def.speedMult(), c);
+                def.speedMult(), near);
+    }
+
+    /** Width of the hourglass at {@code t}: 0 = the neck, 1 = the floor or the top; the last fifth is straight. */
+    private static double bulb(double t, double neck, double width) {
+        return neck + (width - neck) * Math.sin(Math.PI / 2 * Math.min(1, t * 1.25));
     }
 
     /** Colour gates: one gate per team, in the colour of the team; a gate only lets its own team through. */
@@ -453,12 +497,12 @@ public final class WallTypes {
     private static WallShape buildHidden(WallTypeDef def, WallBuildContext ctx) {
         WallShape base = buildHoles(def, ctx);
         final double r = ctx.platformRadius();
-        final double near = num(def, "visible-within", 7.0), period = num(def, "flicker-period", 0.0), on = num(def, "flicker-on", 0.6);
-        WallVisibility v = s -> {
+        final double near = num(def, "visible-within", 7.0);
+        // seconds on, seconds off; a config from before counted in blocks (flicker-period)
+        final double blink = num(def, "flicker-seconds", num(def, "flicker-period", 0.0) > 0 ? 1.0 : 0.0);
+        WallVisibility v = (s, age) -> {
             if (s > r + near) return false;                                // mist: nothing to see further away
-            if (period <= 0) return true;
-            double ph = ((s / period) % 1 + 1) % 1;
-            return ph < on;                                                // flicker: on for a part of every period
+            return blink <= 0 || (long) Math.floor(age / blink + 1e-6) % 2 == 0;       // flicker: starts visible, then off and on
         };
         return base.withVisibility(v);
     }
@@ -532,7 +576,7 @@ public final class WallTypes {
         }
         List<Rect> solids = new ArrayList<>();
         for (int i = 0; i < subs.size(); i++) solids.addAll(shifted(subs.get(i), ctx.spawnS(), 0, offset[i]));
-        WallVisibility vis = s -> { for (WallShape sub : subs) if (!sub.visibleAt(s)) return false; return true; };
+        WallVisibility vis = (s, age) -> { for (WallShape sub : subs) if (!sub.visibleAt(s, age)) return false; return true; };
         return new WallShape(def.id(), def.displayName(), subs.get(0).material(), List.copyOf(solids), ctx.halfWidth(), total, def.speedMult(),
                 gap, motion, vis);
     }
@@ -563,7 +607,7 @@ public final class WallTypes {
         }
         List<Rect> solids = new ArrayList<>(shifted(left, ctx.spawnS(), -reachShift, 0));
         solids.addAll(shifted(right, ctx.spawnS(), reachShift, 0));
-        WallVisibility vis = s -> left.visibleAt(s) && right.visibleAt(s);
+        WallVisibility vis = (s, age) -> left.visibleAt(s, age) && right.visibleAt(s, age);
         return new WallShape(def.id(), def.displayName(), left.material(), List.copyOf(solids), ctx.halfWidth(), t, def.speedMult(), gap, motion, vis);
     }
 

@@ -1,7 +1,7 @@
 # ================================================================
-# Skybound Sprint — a floating, multilevel parkour time trial
+# Skybound Sprint — an obstacle course above the mud, against the clock
 # ================================================================
-# Setup (or /kmctest skybound_sprint for a complete test course in the sky):
+# Setup (or /kmctest skybound_sprint for a complete course above a pool of mud):
 #   /sprint world
 #   /sprint spawn add                      start positions (teams are spread over them)
 #   /sprint pos1 + pos2, then /sprint checkpoint add [number]    mandatory checkpoints 1, 2, 3 ... IN ORDER;
@@ -13,8 +13,20 @@
 #   /sprint obstacle add sweeper           an arm that turns round the place where you stand
 #   /sprint obstacle add slider            a block that goes from pos1 to pos2 and back
 #   /sprint obstacle add blink             the blocks between pos1 and pos2 disappear and come back (red glass = almost gone)
+#   /sprint obstacle add punch             a fist that shoots out from pos1 (inside a wall) to pos2
+#   /sprint obstacle add ball              a big ball with its middle where you stand: land on top and you bounce on
+#   /sprint obstacle add hammer            a wrecking ball that hangs from the place where you stand
+#   /sprint obstacle add log               a rolling log from pos1 to pos2 (the middle of its top layer of blocks): its top carries you to the side
+#   /sprint obstacle add belt              a conveyor belt over the floor between pos1 and pos2, the way you look (strength = blocks per tick, arms = cones)
+#   /sprint obstacle add bridge            a swinging rope bridge from pos1 to pos2 (width, swing, strength)
+#   /sprint obstacle add seesaw            a plank from pos1 to pos2 that tips to the side where most people stand
+#   /sprint obstacle add stone             the blocks between pos1 and pos2 go into the wall you look at, and come back (on, off, warn)
+#   /sprint obstacle add door              a wall with doors from pos1 to pos2 (arms = how many, two wide with a post of one in between); you look the way people run
+#   /sprint obstacle add ring              a ring on a rope of length blocks that hangs from the place where you stand, and swings the way you look
+#   /sprint obstacle add trampoline        a row of trampolines (arms) from pos1 to pos2 of which one is slack; every on seconds another one
 #   /sprint obstacle set <nr> <key> <value>    period (seconds; negative = other way round), phase (0-1), length, arms (1 or 2),
-#                                          width, height, depth, strength (of the push), material, on / off / warn (blink, seconds)
+#                                          width, height, depth, strength (of the push), material, stripe (second
+#                                          colour), radius (ball, hammer), up (ball), swing and yaw (hammer, degrees), on / off / warn (blink, seconds)
 #   /sprint voidy [y]                      falling below this height = a fall (default: 12 below the course)
 #   /sprint validate | start [dry] | stop
 # ================================================================
@@ -26,7 +38,7 @@ start-flow:
   countdown: true
 start-sequence:
   intro-seconds: 3
-  intro-subtitle: "Race door de wolken, kies je route"
+  intro-subtitle: "Blijf uit de modder"
   flyover-radius: 46
   flyover-height: 16
   tutorial-seconds: 8
@@ -40,6 +52,20 @@ games:
 game:
   # The run ends when everybody finished or this time is up.
   max-seconds: 600
+  # How many checkpoints give points (spread over the course); a longer course is then not worth more. 0 = all of them.
+  paid-checkpoints: 7
+
+# Now and then something happens to the whole course: everything that moves goes the other way, or foam covers the floor.
+# /sprint event turn | foam does it right away.
+events:
+  enabled: true
+  first-seconds: 45
+  every-seconds: 50
+  foam-seconds: 14
+
+obstacles:
+  # Nobody hangs on a ring longer than this.
+  hang-seconds: 8
 
 penalty:
   # Added to the final time when a runner falls into the void or uses the return feather.
@@ -47,6 +73,8 @@ penalty:
   return-seconds: 3
   # How long a runner stands still after a respawn (ticks).
   respawn-freeze-ticks: 30
+  # How long somebody leaves a trail of mud after a fall.
+  muddy-seconds: 10
 
 kit:
   items: []

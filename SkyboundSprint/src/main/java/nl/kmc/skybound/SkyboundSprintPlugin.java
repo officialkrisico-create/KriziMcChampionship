@@ -34,7 +34,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
     @Override protected String displayName() { return "Skybound Sprint"; }
     @Override protected Material icon() { return Material.FEATHER; }
     @Override protected int minPlayers() { return 1; }
-    @Override protected String description() { return "Race zo snel mogelijk door een zwevend parkourparcours vol checkpoints, shortcuts en launch pads."; }
+    @Override protected String description() { return "Race over een knotsgekke stormbaan boven de modder: stuiterballen, vuisten, nepdeuren, ringen en een glijbaan van honderd blokken."; }
     @Override protected String objective() { return "Haal alle checkpoints in volgorde en finish zo snel mogelijk."; }
     @Override protected List<String> scoringLines() {
         return List.of(actionLine("checkpoint"), actionLine("shortcut"), actionLine("bonus"), actionLine("split"), placementLine(),
@@ -68,7 +68,7 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
         }
 
         @Override protected List<String> problems() { return SkyboundSprintPlugin.this.problems(); }
-        @Override protected List<String> extraSubs() { return List.of("finish", "checkpoint", "shortcut", "bonus", "pad", "obstacle", "voidy", "info"); }
+        @Override protected List<String> extraSubs() { return List.of("finish", "checkpoint", "shortcut", "bonus", "pad", "obstacle", "voidy", "info", "event"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
@@ -79,11 +79,12 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                     case "pad": return List.of("add", "remove", "list");
                     case "obstacle": return List.of("add", "set", "remove", "list");
                     case "voidy": return List.of("clear");
+                    case "event": return List.of("turn", "foam");
                     default: return List.of();
                 }
             }
             if (sub.equals("obstacle")) {
-                if (a.length == 3) return a[1].equalsIgnoreCase("add") ? List.of("sweeper", "slider", "blink") : obstacleIds();
+                if (a.length == 3) return a[1].equalsIgnoreCase("add") ? ObstacleField.TYPE_NAMES : obstacleIds();
                 if (a.length == 4 && a[1].equalsIgnoreCase("set")) return ObstacleField.KEYS;
                 return List.of();
             }
@@ -135,6 +136,9 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                     getConfig().set("arena.void-y", y);
                     saveConfig();
                     ok(s, "Wie lager dan Y=" + y + " komt, valt (tijdstraf + terug naar zijn checkpoint).");
+                }
+                case "event" -> {
+                    if (manager != null && manager.event(act)) ok(s, "Gestart: " + act + "."); else err(s, "Gebruik tijdens een spel: /" + label + " event <turn|foam>");
                 }
                 case "info" -> {
                     SprintCourse c = SprintCourse.load(arena, getConfig());
@@ -211,24 +215,29 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
             }
         }
 
+        /** Is it set between pos1 and pos2? The others stand where you are. */
+        private boolean blocks(Obstacle.Type t) { return switch (t) { case SWEEPER, BALL, HAMMER, RING -> false; default -> true; }; }
+
         private void obstacle(CommandSender s, String act, String[] a, String label) {
             switch (act) {
                 case "add" -> {
                     Obstacle.Type type = a.length > 2 ? Obstacle.Type.parse(a[2]) : null;
                     if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return; }
-                    if (type == null) { err(s, "Gebruik: /" + label + " obstacle add <sweeper|slider|blink>. Een sweeper draait om jouw plek; een slider gaat van pos1 naar pos2; blink laat de blokken tussen pos1 en pos2 verdwijnen."); return; }
+                    if (type == null) { err(s, "Gebruik: /" + label + " obstacle add <" + String.join("|", ObstacleField.TYPE_NAMES) + ">. Een sweeper draait om jouw plek, een ball staat op jouw plek en een hammer hangt eraan; een slider en een punch gaan van pos1 naar pos2; blink laat de blokken tussen pos1 en pos2 verdwijnen."); return; }
                     Location[] sel = arena.selection(p);
-                    if (type != Obstacle.Type.SWEEPER && sel == null) { err(s, "Zet eerst /" + label + " pos1 en pos2."); return; }
+                    if (blocks(type) && sel == null) { err(s, "Zet eerst /" + label + " pos1 en pos2."); return; }
                     int id = 1;
                     while (getConfig().isSet("arena.obstacles." + id)) id++;
                     String base = "arena.obstacles." + id + ".";
                     getConfig().set(base + "type", type.name().toLowerCase(Locale.ROOT));
-                    Location from = type == Obstacle.Type.SWEEPER ? p.getLocation() : sel[0];
-                    double half = type == Obstacle.Type.SLIDER ? 0.5 : 0;
+                    Location from = blocks(type) ? sel[0] : p.getLocation();
+                    boolean whole = type == Obstacle.Type.BLINK || type == Obstacle.Type.STONE || type == Obstacle.Type.BELT || type == Obstacle.Type.DOOR;
+                    double half = blocks(type) && !whole ? 0.5 : 0;
                     getConfig().set(base + "x", from.getX() + half); getConfig().set(base + "y", from.getY()); getConfig().set(base + "z", from.getZ() + half);
-                    if (type != Obstacle.Type.SWEEPER) {
+                    if (blocks(type)) {
                         getConfig().set(base + "x2", sel[1].getX() + half); getConfig().set(base + "y2", sel[1].getY()); getConfig().set(base + "z2", sel[1].getZ() + half);
                     }
+                    lineUp(type, base, p);
                     saveConfig();
                     ok(s, "Obstakel " + id + " gemaakt. Stel het bij met /" + label + " obstacle set " + id + " <" + String.join("|", ObstacleField.KEYS) + "> <waarde>.");
                     problems().stream().filter(t -> t.startsWith("obstakel ")).forEach(t -> err(s, t));
@@ -258,6 +267,29 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
                     }
                 }
             }
+        }
+
+        /** The new kinds lie along pos1 and pos2 and go the way you look. */
+        private void lineUp(Obstacle.Type type, String base, Player p) {
+            var c = getConfig();
+            double yaw = Math.floorMod(-Math.round(p.getLocation().getYaw() / 90f) * 90, 360);          // the yaw of the config: 0 = +z, 90 = +x
+            switch (type) {
+                case BELT -> {                                                          // pos1 and pos2 are blocks of the floor: the whole blocks count
+                    for (String k : new String[]{"x", "z"}) { double a = c.getDouble(base + k), b = c.getDouble(base + k + "2"); c.set(base + k, Math.min(a, b)); c.set(base + k + "2", Math.max(a, b) + 1); }
+                    c.set(base + "y", c.getDouble(base + "y") + 1); c.set(base + "y2", c.getDouble(base + "y2") + 1);
+                }
+                case LOG, BRIDGE, SEESAW -> {                                           // pos1 and pos2 are the first and the last block of its middle
+                    boolean z = Math.abs(c.getDouble(base + "z2") - c.getDouble(base + "z")) > Math.abs(c.getDouble(base + "x2") - c.getDouble(base + "x"));
+                    String k = z ? "z" : "x";
+                    double a = c.getDouble(base + k), b = c.getDouble(base + k + "2");
+                    c.set(base + k, Math.min(a, b) - 0.5); c.set(base + k + "2", Math.max(a, b) + 0.5);
+                    c.set(base + "y", c.getDouble(base + "y") + 1); c.set(base + "y2", c.getDouble(base + "y"));
+                }
+                case TRAMPOLINE -> { c.set(base + "y", c.getDouble(base + "y") + 1); c.set(base + "y2", c.getDouble(base + "y")); }
+                case DOOR, STONE, RING -> { }
+                default -> { return; }
+            }
+            c.set(base + "yaw", yaw);
         }
 
         private void pad(CommandSender s, String act, String[] a, String label) {
@@ -307,64 +339,121 @@ public final class SkyboundSprintPlugin extends AbstractGamePlugin {
     @Override protected boolean supportsTestArena() { return true; }
 
     /**
-     * The course round the whale ({@link WhaleSky}): two straights with a turn in between and eight checkpoints. Both straights
-     * have a safe way round and a risky straight line; there are two launch pads, two balloons with a bonus and eleven obstacles.
+     * The obstacle course above the mud ({@link WipeoutPark}): out over the balls, the fists and the sweepers, round the corner under the
+     * wrecking balls, back over the tiles, the slide and the rings; then the doors, the logs, the belt, the long arm and the bridges, the seesaw,
+     * the climbing wall, the trampolines and the slide of a hundred blocks. Sixteen checkpoints, two shortcuts and two bonuses.
      */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
-        var s = new WhaleSky(a).build();
-        int ax = a.getBlockX(), y = a.getBlockY(), az = a.getBlockZ();
+        var s = new WipeoutPark(a).build();
+        int ax = a.getBlockX(), y = a.getBlockY(), az = a.getBlockZ(), up = WipeoutPark.UP, back = WipeoutPark.BACK;
 
         arena.setWorld(w);
         for (String path : new String[]{"checkpoints", "cpspawn", "finish", "shortcuts", "bonuses", "pads", "obstacles", "void-y"}) arena.remove(path);
         arena.clearLocs("spawns");
-        for (int x : new int[]{-49, -53, -57, -61}) for (int dz : new int[]{-3, 3}) arena.addLoc("spawns", TestArenaKit.stand(w, ax + x, y + 1, az + WhaleSky.OUT + dz, -90));
+        for (int x : new int[]{-62, -65, -68, -71}) for (int dz : new int[]{-1, 1, -3, 3, -5, 5, -7, 7}) arena.addLoc("spawns", TestArenaKit.stand(w, ax + x, y + 1, az + dz, -90));
 
-        for (int i = 0; i < WhaleSky.CHECKPOINTS.length; i++) {
-            int[] c = WhaleSky.CHECKPOINTS[i];
-            arena.setRegion("checkpoints." + (i + 1), new Location(w, ax + c[0], y + c[4] + 1, az + c[2]), new Location(w, ax + c[1], y + c[4] + 4, az + c[3]));
-            arena.setLoc("cpspawn." + (i + 1), TestArenaKit.stand(w, ax + Math.floorDiv(c[0] + c[1], 2), y + c[4] + 1, az + Math.floorDiv(c[2] + c[3], 2), i < 4 ? -90 : i == 4 ? 0 : 90));
+        for (int i = 0; i < WipeoutPark.CHECKPOINTS.length; i++) {
+            int[] c = WipeoutPark.CHECKPOINTS[i];
+            arena.setRegion("checkpoints." + (i + 1), new Location(w, ax + c[0], y + c[4] + 1, az + c[2]), new Location(w, ax + c[1], y + c[4] + 5, az + c[3]));
+            arena.setLoc("cpspawn." + (i + 1), TestArenaKit.stand(w, ax + Math.floorDiv(c[0] + c[1], 2), y + c[4] + 1, az + Math.floorDiv(c[2] + c[3], 2), i < 2 ? -90 : i == 2 ? 0 : i < 7 ? 90 : i == 7 ? 0 : i < 12 ? -90 : i < 14 ? 0 : 90));
         }
-        arena.setRegion("finish", new Location(w, ax - 55, y + 1, az + 21), new Location(w, ax - 47, y + 4, az + 29));
-        arena.setRegion("shortcuts.clouds", new Location(w, ax - 29, y + 1, az - 21), new Location(w, ax - 27, y + 3, az - 19));
-        arena.setRegion("bonuses.balloon", new Location(w, ax - 28, y + 1, az - 34), new Location(w, ax - 26, y + 3, az - 32));
-        arena.setRegion("shortcuts.stones", new Location(w, ax + 26, y + 10, az + 24), new Location(w, ax + 28, y + 12, az + 26));
-        arena.setRegion("bonuses.pier", new Location(w, ax + 20, y + 10, az + 36), new Location(w, ax + 22, y + 12, az + 38));
-        pad("1", ax + 9, y + 5, az + WhaleSky.OUT, -90);
-        pad("2", ax + 10, y + 9, az + WhaleSky.BACK, 90);
+        int[] f = WipeoutPark.FINISH;
+        zone("finish", w, a, f[0], f[1], f[2], f[3], 1);
+        zone("shortcuts.wall", w, a, -17, -14, -1, 1, up + 1);
+        zone("shortcuts.posts", w, a, -1, 1, 46, 48, up + 1);
+        zone("bonuses.hub", w, a, WipeoutPark.DISC - 1, WipeoutPark.DISC + 1, -1, 1, 2);
+        zone("bonuses.raft", w, a, -32, -29, 46, 49, 2);
+        pad("1", ax - 28, y, az, -90, 0.6, 1.05);
+        for (int i = 0; i < 3; i++) pad("" + (i + 2), ax + 30, y, az + back - 2 + i * 2, 90, 1.4, 1.05);
 
-        slider("slider1", ax + 30.5, y + 6, az - 22.5, ax + 30.5, az - 16.5, 4.0);
-        blink("blink1", ax + 36, y + 5, az + WhaleSky.OUT, 0);
-        slider("slider2", ax + 41.0, y + 8, az + 1.0, ax + 48.0, az + 1.0, 4.5);
-        sweeper("arm1", ax - 26.5, y + 1, az - 27.5, 3.0);
-        sweeper("arm2", ax + 32.5, y + 10, az + 32.5, -3.2);
-        sweeper("arm3", ax + 22.5, y + 10, az + 32.5, 2.8);
-        blink("blink2", ax + 30, y + 9, az + WhaleSky.BACK, 0);
-        blink("blink3", ax + 24, y + 9, az + WhaleSky.BACK, 0.5);
-        slider("slider3", ax - 32.5, y + 1, az + 22.5, ax - 32.5, az + 28.5, 4.0);
-        slider("slider4", ax - 40.5, y + 1, az + 28.5, ax - 40.5, az + 22.5, 3.5);
-        blink("blink4", ax - 37, y, az + WhaleSky.BACK, 0.25);
-        getConfig().set("arena.void-y", (double) (y - 12));
+        int n = 0;
+        for (double x : WipeoutPark.BALLS_OUT) for (double z : WipeoutPark.LANES_OUT) ball("ball" + ++n, ax + x, y, az + z);
+        for (int i = 0; i < WipeoutPark.FISTS.length; i++) {
+            double side = i % 2 == 0 ? 1 : -1;
+            for (int both = 0; both < 2; both++, side = -side)                    // one on each side of the wall, never at the same moment
+                set("obstacles.fist" + (2 * i + both + 1), "type", "punch", "x", ax + WipeoutPark.FISTS[i], "y", y + 1.1, "z", az + 0.5 + side * 0.6,
+                        "x2", ax + WipeoutPark.FISTS[i], "y2", y + 1.1, "z2", az + 0.5 + side * 3.5, "width", 1.6, "height", 1.6, "depth", 1.6,
+                        "period", 3.2, "phase", i * 0.23 + both * 0.5, "strength", 0.8, "material", "red_concrete", "stripe", "white_concrete");
+        }
+        slider("roller1", ax - 19.5, y + up + 1, az - 0.9, ax - 19.5, az + 1.9, 2.6, 0.8, 0.8, 1.2, "magenta_concrete");
+        slider("roller2", ax - 11.5, y + up + 1, az + 1.9, ax - 11.5, az - 0.9, 2.2, 0.8, 0.8, 1.2, "magenta_concrete");
+        double disc = ax + WipeoutPark.DISC + 0.5;
+        set("obstacles.sweeper", "type", "sweeper", "x", disc, "y", y + 1.05, "z", az + 0.5, "length", 9.8, "arms", 2, "width", 0.7, "height", 0.55, "period", 5.0, "strength", 0.9, "material", "red_concrete", "stripe", "white_concrete");
+        set("obstacles.topper", "type", "sweeper", "x", disc, "y", y + 3.05, "z", az + 0.5, "length", 9.8, "arms", 1, "width", 0.7, "height", 0.7, "period", -7.0, "strength", 0.9, "material", "blue_concrete", "stripe", "yellow_concrete");
+        for (int i = 0; i < WipeoutPark.HAMMERS.length; i++)
+            set("obstacles.hammer" + (i + 1), "type", "hammer", "x", ax + 34.5, "y", y + 11.0, "z", az + WipeoutPark.HAMMERS[i], "length", 8.6, "radius", 1.4, "swing", 52, "yaw", 90,
+                    "period", 3.8 + 0.2 * i, "phase", i * 0.27, "strength", 1.1, "material", i % 2 == 0 ? "black_concrete" : "red_concrete", "stripe", "light_gray_concrete");
+        n = 0;
+        for (int i = 0; i < WipeoutPark.TILES_X.length; i++) for (int j = 0; j < WipeoutPark.TILES_Z.length; j++)
+            set("obstacles.tile" + ++n, "type", "blink", "x", ax + WipeoutPark.TILES_X[i], "y", y + up, "z", az + WipeoutPark.TILES_Z[j], "x2", ax + WipeoutPark.TILES_X[i] + 2, "y2", y + up, "z2", az + WipeoutPark.TILES_Z[j] + 2,
+                    "on", 3.0, "off", 1.5, "warn", 1.0, "phase", (i + j) % 2 * 0.5 + i * 0.1);
+        for (int i = 0; i < 4; i++) {
+            int x = WipeoutPark.SLIDE_FROM - 2 - i * 4;
+            double z1 = az + 34.5, z2 = az + 40.5;
+            slider("foam" + (i + 1), ax + x + 0.5, y + WipeoutPark.slide(x) + 1, i % 2 == 0 ? z1 : z2, ax + x + 0.5, i % 2 == 0 ? z2 : z1, 3.6 - i * 0.2, 1.0, 3.0, 1.5, i % 2 == 0 ? "orange_concrete" : "lime_concrete");
+        }
+        second(ax, y, az);
+        getConfig().set("arena.void-y", y + WipeoutPark.WATER + 2.05);
         saveConfig();
-        return s.at(-49, 1, WhaleSky.OUT);
+        return s.at(-65, 1, 0);
     }
 
-    private void pad(String id, int x, int y, int z, double yaw) {
-        set("pads." + id, "x", x, "y", y, "z", z, "yaw", yaw, "h", 1.4, "v", 1.0, "cooldown", 20);
+    /** What moves on the second half of the course. */
+    private void second(int ax, int y, int az) {
+        int n = 0;
+        for (double x : WipeoutPark.RINGS) for (double z : WipeoutPark.LANES_BACK)
+            set("obstacles.ring" + ++n, "type", "ring", "x", ax + x, "y", y + WipeoutPark.RING_TOP, "z", az + z, "length", RING_ROPE, "swing", RING_SWING, "yaw", 270, "period", RING_PERIOD,
+                    "phase", (n % 3) * 0.33, "strength", RING_ON, "up", RING_UP, "radius", 0.55, "material", "yellow_concrete", "stripe", "red_concrete");
+        for (int i = 0; i < WipeoutPark.DOORS.length; i++)
+            set("obstacles.doors" + (i + 1), "type", "door", "x", ax + WipeoutPark.DOORS_X, "y", y + 1, "z", az + WipeoutPark.DOORS[i], "x2", ax + WipeoutPark.DOORS_X + 11, "y2", y + 1, "z2", az + WipeoutPark.DOORS[i],
+                    "arms", 4, "yaw", 0, "material", new String[]{"yellow_concrete", "orange_concrete", "red_concrete"}[i], "stripe", "white_concrete");
+        for (int i = 0; i < 3; i++) {
+            double z = az + WipeoutPark.LANES[i] + 0.5;
+            set("obstacles.log" + (i + 1), "type", "log", "x", ax + WipeoutPark.LOG_X1, "y", y + 1, "z", z, "x2", ax + WipeoutPark.LOG_X2, "y2", y + 1, "z2", z, "radius", 1.5,
+                    "period", i % 2 == 0 ? 6.5 : -6.5, "material", "stripped_spruce_wood", "stripe", "stripped_oak_wood");
+            set("obstacles.bridge" + (i + 1), "type", "bridge", "x", ax + WipeoutPark.BRIDGE_X1, "y", y + 1, "z", z, "x2", ax + WipeoutPark.BRIDGE_X2, "y2", y + 1, "z2", z, "width", 3, "swing", 16,
+                    "period", 4.4 + 0.3 * i, "phase", i * 0.3, "strength", 0.1, "material", "oak_planks", "stripe", "spruce_planks");
+        }
+        set("obstacles.belt", "type", "belt", "x", ax + WipeoutPark.BELT_X1, "y", y + 1, "z", az + WipeoutPark.BELT_Z1, "x2", ax + WipeoutPark.BELT_X2, "y2", y + 1, "z2", az + WipeoutPark.BELT_Z2,
+                "yaw", 270, "strength", 0.11, "arms", 9, "material", "orange_concrete", "stripe", "white_concrete");
+        set("obstacles.arm", "type", "sweeper", "x", ax + WipeoutPark.ARM + 0.5, "y", y + 1.05, "z", az + WipeoutPark.THIRD + 0.5, "length", 15, "arms", 2, "width", 0.8, "height", 0.55, "period", 9.0, "strength", 1.0,
+                "material", "red_concrete", "stripe", "yellow_concrete");
+        set("obstacles.seesaw", "type", "seesaw", "x", ax + WipeoutPark.SEESAW_X + 0.5, "y", y + 1, "z", az + WipeoutPark.SEESAW_Z1, "x2", ax + WipeoutPark.SEESAW_X + 0.5, "y2", y + 1, "z2", az + WipeoutPark.SEESAW_Z2,
+                "width", 7, "swing", 9, "strength", 0.1, "material", "red_concrete", "stripe", "yellow_concrete");
+        for (int lane = 0; lane < WipeoutPark.STONES_X.length; lane++) for (int i = 0; i < WipeoutPark.STONES; i++) {
+            int x = ax + WipeoutPark.STONES_X[lane], z = az + WipeoutPark.STONES_Z + 3 * i;
+            set("obstacles.stone" + (lane * WipeoutPark.STONES + i + 1), "type", "stone", "x", x, "y", y + 1 + i, "z", z, "x2", x + 2, "y2", y + 1 + i, "z2", z + 1, "yaw", 90,
+                    "on", STONE_ON, "off", STONE_OFF, "warn", 0.8, "phase", (i * 0.37 + lane * 0.2) % 1, "material", new String[]{"lime_concrete", "yellow_concrete", "orange_concrete", "magenta_concrete", "light_blue_concrete"}[(i + lane * 2) % 5], "stripe", "red_concrete");
+        }
+        for (int i = 0; i < 2; i++)
+            set("obstacles.jump" + (i + 1), "type", "trampoline", "x", ax + WipeoutPark.JUMPS_X[i], "y", y + WipeoutPark.JUMPS_H[i], "z", az + WipeoutPark.JUMPS_Z[0], "x2", ax + WipeoutPark.JUMPS_X[i], "y2", y + WipeoutPark.JUMPS_H[i],
+                    "z2", az + WipeoutPark.JUMPS_Z[1], "width", 2.8, "arms", 4, "yaw", 270, "strength", JUMP_ON, "up", JUMP_UP, "on", 12, "material", "black_concrete", "stripe", i == 0 ? "lime_concrete" : "magenta_concrete");
+        set("obstacles.slide", "type", "belt", "x", ax + WipeoutPark.LAST_X - WipeoutPark.LAST + 1, "y", y + 1, "z", az + WipeoutPark.LAST_Z - 9, "x2", ax + WipeoutPark.LAST_X + 1, "y2", y + 24.5, "z2", az + WipeoutPark.LAST_Z + 10,
+                "yaw", 270, "strength", 0.42, "arms", 0);
     }
 
-    private void slider(String id, double x, double y, double z, double x2, double z2, double period) {
-        set("obstacles." + id, "type", "slider", "x", x, "y", y, "z", z, "x2", x2, "y2", y, "z2", z2, "width", 1.0, "depth", 1.0, "height", 1.5, "period", period, "material", "orange_concrete");
+    static final double RING_ROPE = 5, RING_SWING = 38, RING_PERIOD = 3.2, RING_ON = 0.3, RING_UP = 0.5, STONE_ON = 3.4, STONE_OFF = 1.2, JUMP_ON = 0.3, JUMP_UP = 1.45;
+
+    private void zone(String path, World w, Location a, int x1, int x2, int z1, int z2, int h) {
+        arena.setRegion(path, a.clone().add(x1, h, z1).toBlockLocation(), a.clone().add(x2, h + 3, z2).toBlockLocation());
     }
 
-    private void sweeper(String id, double x, double y, double z, double period) {
-        set("obstacles." + id, "type", "sweeper", "x", x, "y", y, "z", z, "length", 1.6, "period", period, "height", 0.5, "material", "red_concrete");
+    private void pad(String id, int x, int y, int z, double yaw, double h, double v) {
+        set("pads." + id, "x", x, "y", y, "z", z, "yaw", yaw, "h", h, "v", v, "cooldown", 20);
     }
 
-    private void blink(String id, double x, double y, double z, double phase) {
-        set("obstacles." + id, "type", "blink", "x", x, "y", y, "z", z, "x2", x, "y2", y, "z2", z, "on", 3.0, "off", 1.0, "warn", 1.0, "phase", phase);
+    private void ball(String id, double x, double y, double z) {
+        set("obstacles." + id, "type", "ball", "x", x, "y", y - 0.8, "z", z, "radius", 2.0, "strength", BOUNCE_ON, "up", BOUNCE_UP, "material", "red_concrete");
+    }
+
+    /** What a ball does with whoever lands on it (the test runs the course with these). */
+    static final double BOUNCE_ON = 0.32, BOUNCE_UP = 0.8;
+
+    private void slider(String id, double x, double y, double z, double x2, double z2, double period, double width, double depth, double height, String material) {
+        set("obstacles." + id, "type", "slider", "x", x, "y", y, "z", z, "x2", x2, "y2", y, "z2", z2, "width", width, "depth", depth, "height", height, "period", period, "material", material);
     }
 
     private void set(String path, Object... values) {

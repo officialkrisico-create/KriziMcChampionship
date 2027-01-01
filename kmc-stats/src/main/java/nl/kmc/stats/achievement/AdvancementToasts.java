@@ -30,7 +30,7 @@ public final class AdvancementToasts {
     private static final Logger LOG = Logger.getLogger(AdvancementToasts.class.getName());
 
     /** The namespace/path prefix of this layout version (a new layout never collides with an old one). */
-    private static final String BASE = "v3/";
+    private static final String BASE = "v4/";
 
     /** Backgrounds of the vanilla advancement tabs; the categories take them in turn. */
     private static final String[] BACKGROUNDS = {"stone", "adventure", "nether", "end", "husbandry"};
@@ -164,6 +164,47 @@ public final class AdvancementToasts {
 
     public boolean isAvailable() { return available; }
 
+    /**
+     * Takes advancements out of the running server, so their tabs are not on the screen (L); nothing is written to disk. Bukkit
+     * cannot do this, so it goes through the server itself; when that changed, everything stays as it was.
+     *
+     * @return how many were taken away, or -1 when this server does not allow it
+     */
+    public static int takeOffScreen(java.util.function.Predicate<String> which) {
+        try {
+            Object craft = Bukkit.getServer();
+            Object server = craft.getClass().getMethod("getServer").invoke(craft);
+            Object manager = server.getClass().getMethod("getAdvancements").invoke(server);
+            java.lang.reflect.Field map = null, tree = null;
+            for (var f : manager.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (Map.class.isAssignableFrom(f.getType())) map = f;
+                else if (f.getType().getSimpleName().equals("AdvancementTree")) tree = f;
+            }
+            if (map == null || tree == null) return -1;
+            map.setAccessible(true);
+            tree.setAccessible(true);
+            Map<Object, Object> left = new java.util.HashMap<>();
+            java.util.Set<Object> gone = new java.util.HashSet<>();
+            for (var e : ((Map<?, ?>) map.get(manager)).entrySet()) {
+                if (which.test(e.getKey().toString())) gone.add(e.getKey()); else left.put(e.getKey(), e.getValue());
+            }
+            if (gone.isEmpty()) return 0;
+            Object t = tree.get(manager);
+            t.getClass().getMethod("remove", java.util.Set.class).invoke(t, gone);
+            map.set(manager, Map.copyOf(left));
+            for (Player p : Bukkit.getOnlinePlayers()) {               // who is online already gets the new screen
+                Object handle = p.getClass().getMethod("getHandle").invoke(p);
+                Object mine = handle.getClass().getMethod("getAdvancements").invoke(handle);
+                mine.getClass().getMethod("reload", manager.getClass()).invoke(mine, manager);
+            }
+            return gone.size();
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+            LOG.warning("[KMC/Achievements] Could not take the advancement tabs off the screen: " + e);
+            return -1;
+        }
+    }
+
     /** Takes the advancements of earlier KMC layouts out of the datapack (effective after a restart). */
     @SuppressWarnings("deprecation")
     private void removeOldLayouts() {
@@ -175,7 +216,9 @@ public final class AdvancementToasts {
             }
             int n = 0;
             for (NamespacedKey k : old) { try { if (Bukkit.getUnsafe().removeAdvancement(k)) n++; } catch (Throwable ignored) { } }
-            if (n > 0) LOG.info("[KMC/Achievements] Removed " + n + " advancement(s) of an older layout (gone after a restart).");
+            var names = new java.util.HashSet<String>();
+            old.forEach(k -> names.add(k.toString()));
+            if (n > 0) LOG.info("[KMC/Achievements] Removed " + n + " advancement(s) of an older layout" + (takeOffScreen(names::contains) >= 0 ? "." : " (gone after a restart)."));
         } catch (Throwable ignored) { }
     }
 

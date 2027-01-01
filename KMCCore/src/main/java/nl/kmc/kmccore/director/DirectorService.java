@@ -45,6 +45,7 @@ public final class DirectorService implements Listener {
     private boolean frozen;
     private BukkitTask freezeTask;
     private final java.util.Map<UUID, GameMode> frozenModes = new java.util.HashMap<>();
+    private final PausedEffects effects = new PausedEffects();
     /** Mobs that were thinking when the pause began: they get their wits back at the resume. */
     private final java.util.Set<UUID> pausedMobs = new java.util.HashSet<>();
 
@@ -154,6 +155,7 @@ public final class DirectorService implements Listener {
         if (on) {
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.sendTitle("§c§l⏸ PAUZE", "§7Even wachten...", 5, 60, 10);
+                effects.remember(p);
             }
             freezeTask = Bukkit.getScheduler().runTaskTimer(plugin, this::holdEveryoneStill, 1L, 2L);
             for (org.bukkit.World w : Bukkit.getWorlds())
@@ -169,13 +171,16 @@ public final class DirectorService implements Listener {
             pausedMobs.clear();
             for (Player p : Bukkit.getOnlinePlayers()) {
                 p.sendTitle("§a§l▶ DOOR!", "", 0, 25, 10);
+                effects.release(p);
             }
+            effects.clear();
             Bukkit.broadcastMessage("§6§l[KMC] §a▶ Het spel gaat verder.");
         }
     }
 
     private void holdEveryoneStill() {
         for (Player p : Bukkit.getOnlinePlayers()) {
+            effects.hold(p);
             if (p.getGameMode() == GameMode.SPECTATOR) continue;
             p.setVelocity(new org.bukkit.util.Vector(0, 0, 0));
             if (p.getVehicle() != null) p.getVehicle().setVelocity(new org.bukkit.util.Vector(0, 0, 0));
@@ -205,6 +210,15 @@ public final class DirectorService implements Listener {
     public void onInteract(PlayerInteractEvent e) {
         if (frozen && e.getPlayer().getGameMode() != GameMode.SPECTATOR) e.setCancelled(true);
     }
+
+    /** Regeneration, poison and hunger wait too. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHeal(org.bukkit.event.entity.EntityRegainHealthEvent e) {
+        if (frozen && e.getEntity() instanceof Player) e.setCancelled(true);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onHunger(org.bukkit.event.entity.FoodLevelChangeEvent e) { if (frozen) e.setCancelled(true); }
 
     public List<String> describeStatus() {
         List<String> out = new ArrayList<>();

@@ -189,3 +189,15 @@ arena:
 series:
   rounds: 3
   break-seconds: 12     # pause between two rounds (players wait in the lobby)
+
+# The sky. Seconds count from the start of the fight; 0 = never.
+show:
+  enabled: true
+  storm: true                  # dark clouds hide the islands until the fight begins
+  ring: true                   # the rocks with a chest move one place further round the middle; who stands on one rides along
+  ring-at-seconds: [75, 205]
+  moon: true                   # the moon comes closer and breaks; its chunks are new islands with a good chest
+  moon-at-seconds: 150
+  collide: true                # all islands slide together into one battlefield; the closing ring begins after that
+  collide-at-seconds: 260
+  stars: true                  # who falls passes as a shooting star in the colour of his team

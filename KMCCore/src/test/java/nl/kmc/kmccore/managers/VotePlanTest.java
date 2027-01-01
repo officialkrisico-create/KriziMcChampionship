@@ -78,4 +78,13 @@ class VotePlanTest {
         assertTrue(VotePlan.isLastChoice(6, 6));
         assertFalse(VotePlan.isLastChoice(3, 0), "unknown total: never the last");
     }
+
+    @Test
+    void onlyGamesWithAnArenaCanBeChosen() {
+        var all = List.of("a", "b", "c", "d");
+        assertEquals(List.of("c"), VotePlan.playable(List.of("b", "c"), all, g -> g.equals("a") || g.equals("c")), "unplayed and ready");
+        assertEquals(List.of("a"), VotePlan.playable(List.of("b", "c"), all, g -> g.equals("a")), "only a played game is ready: play it again");
+        assertEquals(List.of("b", "c"), VotePlan.playable(List.of("b", "c"), all, g -> false), "nothing is ready");
+        assertEquals(all, VotePlan.playable(List.of(), all, g -> false), "nothing is ready and all are played");
+    }
 }

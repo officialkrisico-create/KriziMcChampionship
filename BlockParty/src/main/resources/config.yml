@@ -96,7 +96,8 @@ block-party:
       phase5: 6
 
     # Seconds the floor stays cleared before the next round regenerates.
-    regen-delay-seconds: 2
+    # (then the new floor rolls out like a carpet, which takes about 1.5 seconds)
+    regen-delay-seconds: 1
 
     # Thresholds that switch the match into harder modes.
     endgame-threshold: 8
@@ -125,24 +126,46 @@ block-party:
   #   second_chance  when you would drop out you are put on a safe block instead (once)
   #   speed_boost    Speed II for speed-seconds
   #   freeze         everybody within freeze-radius is slowed for freeze-seconds (not you)
+  #   paint_roller   for paint-roller-seconds the floor you walk over becomes the colour that survives
   powerups:
     enabled: true
     start-round: 3
     every-n-rounds: 1
     chance: 0.25               # powerups per round = this x the players alive (at least one); they lie on the floor, walk over one
     slot: 5                    # 0-8; the round's colour block is in slot inventory-slot
-    weights: { color_bomb: 20, color_tp: 20, second_chance: 15, speed_boost: 25, freeze: 20 }
+    weights: { color_bomb: 20, color_tp: 20, second_chance: 15, speed_boost: 25, freeze: 20, paint_roller: 25 }
+    paint-roller-seconds: 3
     color-bomb-radius: 2
     speed-seconds: 6
     freeze-seconds: 3
     freeze-radius: 12
   chaos:
     enabled: true
-    # Chaos events can start once this round is reached.
-    start-round: 5
+    # Chaos events can start once this round is reached. Every event comes by once before one comes back.
+    start-round: 4
     # Base chance per round (0-1) before endgame, raised in endgame.
-    base-chance: 0.22
-    endgame-chance: 0.45
+    base-chance: 0.55
+    endgame-chance: 0.7
+
+  # What moves in the club. All of it hangs in the air as displays; nothing of it is a block in your arena.
+  show:
+    smoke: true              # smoke and pillars of light in the colour of the round
+    ceiling-height: 8        # upside down event: how high the floor hangs above you (keep that space free)
+    laser-speed: 0.04        # lasers event: turn per tick (0.04 = round in about 8 seconds)
+    dj:
+      enabled: true
+      side: north            # the side of the floor he stands on: north, east, south or west
+      distance: 13           # blocks between the edge of the floor and the DJ
+      height: 6              # his feet, in blocks above the floor
+      size: 10               # how tall he is
+      moves-every-rounds: 3  # once in so many rounds he shows a move first (duck, jump, turn): copy it for some speed (0 = never)
+    ball:
+      enabled: true
+      height: 16             # the middle of the glitter ball above the floor
+      speed: 0.42            # blocks per tick when it rolls
+    sound-walls:
+      enabled: true
+      distance: 6.5          # blocks between the edge of the floor and the bars
 
 
 countdown: 10

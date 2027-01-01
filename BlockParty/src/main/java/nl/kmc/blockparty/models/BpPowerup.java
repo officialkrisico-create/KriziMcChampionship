@@ -19,7 +19,9 @@ public enum BpPowerup {
     /** Speed II for a few seconds. */
     SPEED_BOOST(Material.SUGAR),
     /** Slows everybody around you for a moment (not you). */
-    FREEZE(Material.PACKED_ICE);
+    FREEZE(Material.PACKED_ICE),
+    /** For a few seconds you roll a strip of the colour that survives over the floor, wherever you walk. */
+    PAINT_ROLLER(Material.BRUSH);
 
     private final Material icon;
 

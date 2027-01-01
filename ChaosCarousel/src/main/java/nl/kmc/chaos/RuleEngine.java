@@ -26,10 +26,13 @@ final class RuleEngine {
         String tr(Player p, String key, Object... args);
         void dress(Player p);
         boolean bot(Player p);
+        /** His name as it is above his head. */
+        net.kyori.adventure.text.Component label(Player p);
+        void strike(Player p, int pins);
     }
 
     private static final String KEY = "chaos_";
-    private static final Attribute[] USED = {Attribute.GRAVITY, Attribute.SCALE, Attribute.MOVEMENT_SPEED};
+    private static final Attribute[] USED = {Attribute.GRAVITY, Attribute.SCALE, Attribute.MOVEMENT_SPEED, Attribute.STEP_HEIGHT};
     private static final double TWO_PI = Math.PI * 2;
 
     private final Stage stage;
@@ -42,6 +45,10 @@ final class RuleEngine {
     private final Map<Rule, int[]> active = new LinkedHashMap<>();
     private Danger danger;
     private Rule dangerRule;
+    private Trick trick;
+    private Copies copies;
+    /** Ticks until the rules stop. */
+    int left = 999;
     private int way = 1;
     private Set<Integer> chosen = Set.of();
     private int colour, holeAt;
@@ -80,7 +87,9 @@ final class RuleEngine {
             case HOLE -> holeAt = rnd.nextInt(Disc.SECTORS);
             case MAGNET -> { List<Player> l = game.alive(); if (!l.isEmpty()) { magnet = l.get(rnd.nextInt(l.size())); magnet.setGlowing(true); for (Player p : l) game.tell(p, "chaos.magnet", magnet.getName()); } }
             case CHAINED -> chain();
-            case ARMS, HAMMER, BALL, METEORS -> { danger = Danger.of(r, stage, rnd); dangerRule = r; }
+            case ARMS, HAMMER, BALL, METEORS, FLIPPERS, CANNONS, BOWLING -> { danger = Danger.of(r, stage, rnd); danger.game = game; dangerRule = r; }
+            case CAKE, PIANO, DONUT, VANISH, SPIRAL, TWIN, SKYFALL -> trick = Trick.of(r, stage, rnd, game);
+            case COPIES -> copies = new Copies(stage, rnd, game);
             default -> { }
         }
     }
@@ -93,6 +102,8 @@ final class RuleEngine {
             case TINY -> modify(p, Attribute.SCALE, r, -0.65);
             case GIANT -> modify(p, Attribute.SCALE, r, 1.0);
             case FAST -> modify(p, Attribute.MOVEMENT_SPEED, r, 0.5);
+            case SPIRAL -> { var at = p.getAttribute(Attribute.STEP_HEIGHT); if (at != null && at.getModifiers().isEmpty()) at.addTransientModifier(new AttributeModifier(new NamespacedKey("kmc", KEY + "spiral"), 0.5, AttributeModifier.Operation.ADD_NUMBER)); }
+            case BOWLING -> { ItemStack w = new ItemStack(Material.LEATHER_CHESTPLATE); w.editMeta(org.bukkit.inventory.meta.LeatherArmorMeta.class, m -> m.setColor(Color.WHITE)); p.getInventory().setChestplate(w); }
             case SAME_LOOK -> {
                 p.getInventory().setHelmet(new ItemStack(Material.JACK_O_LANTERN));
                 p.getInventory().setChestplate(new ItemStack(Material.LEATHER_CHESTPLATE));
@@ -118,14 +129,20 @@ final class RuleEngine {
             if (at != null) at.getModifiers().stream().filter(m -> m.getKey().getNamespace().equals("kmc") && m.getKey().getKey().startsWith(KEY)).toList().forEach(at::removeModifier);
         }
         p.setGlowing(false);
+        p.removePotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION);
     }
 
     void stopAll() {
-        boolean dressed = has(Rule.SAME_LOOK);
+        boolean dressed = has(Rule.SAME_LOOK) || has(Rule.BOWLING);
         active.clear();
         for (Player p : game.alive()) { clean(p); if (dressed) game.dress(p); }
         if (danger != null) danger.clear();
         danger = null;
+        if (trick != null) trick.stop();
+        trick = null;
+        if (copies != null) copies.clear();
+        copies = null;
+        left = 999;
         magnet = null;
         chain.clear();
         stage.ice = false;
@@ -133,7 +150,7 @@ final class RuleEngine {
         stage.plain();
         disc.closeAll();
         spin(1, 1, 1, 1);
-        stage.face("§e◕‿◕");
+        stage.face.mood(Mask.Mood.HAPPY);
     }
 
     void left(UUID id) { if (magnet != null && magnet.getUniqueId().equals(id)) magnet = null; chain.remove(id); chain.values().remove(id); }
@@ -143,9 +160,18 @@ final class RuleEngine {
     void tick() {
         List<Player> players = game.alive();
         for (var e : active.entrySet()) { int t = e.getValue()[0]++; floor(e.getKey(), t, players); people(e.getKey(), t, players); }
+        if (trick != null) trick.tick(active.get(trick.rule)[0] - 1, left, players);
+        if (copies != null) copies.tick(disc.now, players);
         if (danger != null) danger.tick(players, (p, x, z, k, up) -> game.shove(p, dangerRule, x * k, up, z * k));
+        for (Player p : players) stage.lift(p);
         for (Player p : players) wasOnGround.put(p.getUniqueId(), p.isOnGround());
     }
+
+    /** Just before the picture is sent. */
+    void draw(int ahead) { if (trick != null) trick.draw(ahead); }
+    boolean threatens(double x, double z) { return danger != null && danger.threatens(x, z) || has(Rule.SAFE_COLOR) || has(Rule.BLACK_HOLE); }
+    /** @return whether this was a copy of a player; then it is gone */
+    boolean hitCopy(org.bukkit.entity.Entity e) { return copies != null && copies.hit(e); }
 
     private void floor(Rule r, int t, List<Player> players) {
         switch (r) {
@@ -156,10 +182,10 @@ final class RuleEngine {
             }
             case TRAPDOORS -> {
                 int k = t % 84;
-                if (k == 0) { chosen = Laws.trapdoors(rnd, disc.rings); }
+                if (k == 0) { chosen = Laws.trapdoors(rnd, disc.rings); for (int c : chosen) stage.hot[c] = true; }
                 if (k < 34 && k % 8 == 0) { for (int c : chosen) stage.paint(c, k % 16 == 0 ? Material.ORANGE_CONCRETE : Material.BLACK_CONCRETE); sound(Sound.BLOCK_NOTE_BLOCK_HAT, 2f, 0.8f); }
                 if (k == 34) { chosen.forEach(disc::open); sound(Sound.BLOCK_WOODEN_TRAPDOOR_OPEN, 3f, 0.5f); }
-                if (k == 64) chosen.forEach(c -> { stage.paint(c, null); disc.close(c); });
+                if (k == 64) chosen.forEach(c -> { stage.paint(c, null); stage.hot[c] = false; disc.close(c); });
             }
             case WAVE -> {
                 double at = (t % 46) / 30.0 * (disc.reach() + 2);
@@ -186,8 +212,8 @@ final class RuleEngine {
             case HOLE -> {
                 int step = t / 26, k = t % 26;
                 if (k == 0) {
-                    if (step > 0) for (int g = 1; g <= disc.rings; g++) { int open = Disc.tile(g, holeAt + step), shut = Disc.tile(g, holeAt + step - 2); disc.open(open); disc.close(shut); stage.paint(shut, null); }
-                    for (int g = 1; g <= disc.rings; g++) stage.paint(Disc.tile(g, holeAt + step + 1), Material.BLACK_CONCRETE);
+                    if (step > 0) for (int g = 1; g <= disc.rings; g++) { int open = Disc.tile(g, holeAt + step), shut = Disc.tile(g, holeAt + step - 2); disc.open(open); disc.close(shut); stage.paint(shut, null); stage.hot[shut] = false; }
+                    for (int g = 1; g <= disc.rings; g++) { stage.paint(Disc.tile(g, holeAt + step + 1), Material.BLACK_CONCRETE); stage.hot[Disc.tile(g, holeAt + step + 1)] = true; }
                     sound(Sound.BLOCK_GRINDSTONE_USE, 1.5f, 0.5f);
                 }
             }
@@ -216,9 +242,9 @@ final class RuleEngine {
             }
             case EYE -> {
                 int k = t % 120;
-                if (k == 0) stage.face("§7–‿–");
-                if (k == 45) { stage.face("§6◔_◔"); sound(Sound.BLOCK_BEACON_ACTIVATE, 2f, 1.6f); }
-                if (k == 65) { stage.face("§4◉_◉"); sound(Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.6f, 1.3f); }
+                if (k == 0) stage.face.mood(Mask.Mood.ASLEEP);
+                if (k == 45) { stage.face.mood(Mask.Mood.WAKING); sound(Sound.BLOCK_BEACON_ACTIVATE, 2f, 1.6f); }
+                if (k == 65) { stage.face.mood(Mask.Mood.STARING); sound(Sound.ENTITY_ELDER_GUARDIAN_CURSE, 0.6f, 1.3f); }
                 if (k >= 65) for (Player p : players) if (looks(p) && ready(p, 40, t)) game.broke(p, r);
             }
             case SWAP -> {
@@ -277,8 +303,10 @@ final class RuleEngine {
     double[] drift(Player p) {
         double x = x(p), z = z(p), h = p.getLocation().getY() - stage.floorY - 1, dx = 0, dz = 0, d = Math.max(0.01, Math.hypot(x, z));
         int tile = disc.tileAt(x, z);
-        if (tile >= 0 && disc.holds(tile) && h > -0.6 && h < 5) {
-            double w = disc.speed[Disc.ring(tile)];
+        double[] own = trick == null ? null : trick.drift(p, x, z, h);
+        if (own != null) { dx = own[0]; dz = own[1]; }
+        else if (tile >= 0 && disc.holds(tile) && h > -0.6 && h < 5) {
+            double w = disc.turn(Disc.ring(tile));
             dx = -z * w + x / d * disc.slideSpeed[tile];
             dz = x * w + z / d * disc.slideSpeed[tile];
         }

@@ -40,7 +40,7 @@ final class HostFlair {
             Map.entry("block_party", Material.NOTE_BLOCK), Map.entry("crafting_countdown", Material.CRAFTING_TABLE),
             Map.entry("formula_mc", Material.OAK_BOAT),
             Map.entry("hole_in_the_wall", Material.SHIELD), Map.entry("laser_logic", Material.SPYGLASS),
-            Map.entry("blockball", Material.SNOWBALL), Map.entry("dungeon_draft", Material.TORCH),
+            Map.entry("blockball", Material.SNOWBALL),
             Map.entry("skybound_sprint", Material.LEATHER_BOOTS),
             Map.entry("tgttos", Material.LEATHER_BOOTS),
             Map.entry("adventure_escape", Material.ELYTRA),

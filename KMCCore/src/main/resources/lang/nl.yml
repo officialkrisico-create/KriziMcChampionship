@@ -41,6 +41,7 @@ teams:
     no-team: "&cJe zit in geen team."
     full: "&cTeam {0} &cis vol (maximaal {1} spelers)."
     captain-only: "&cAlleen de captain van het team kan dat."
+    logo-reset: "&a✔ &7{0} &7heeft zijn letter weer als logo."
     new-captain: "&6♛ &e{0} &7is nu captain van team {1}&7."
     locked: "&cDe teams liggen nu vast. Vraag een admin."
     invited: "&a✔ Uitnodiging gestuurd naar &e{0} &7({1} seconden geldig)."
@@ -76,6 +77,7 @@ register:
   cleared: "&aAlle aanmeldingen gewist."
 
 vote:
+  no-arena: "&e[KMC] &7Doen niet mee aan de stemming, want hun arena is niet klaar: &e{0}&7. Maak ze klaar met /kmcsetup."
   not-active: "&cEr is nu geen stemronde."
   already-voted: "&cJe hebt al gestemd."
   changed: "&a✔ Je stem is veranderd in &e{0}&a."
@@ -111,6 +113,9 @@ scoreboard:
   top-teams: "&6&lTop Teams:"
   your-team: "&e&lJouw Team:"
   your-points: "&b&lJouw Punten: &e{0}"
+  secret-1: "&6&lDE UITSLAG"
+  secret-2: "&7Nog heel even geheim"
+  secret-command: "&cDe stand is geheim tot het podium geweest is."
 
 game:
   rejoin-start: "&aJe bent terug. De game begint zo, je doet gewoon mee."
@@ -158,6 +163,7 @@ tablist:
   vote-hint: "&7Stem op de volgende game: &e/kmcvote"
   game-points: "GAME PUNTEN:"
   standings-title: "&6&lTUSSENSTAND"
+  secret: "&6&lDE UITSLAG IS NOG GEHEIM"
   round-line: "&7Ronde &e{0}&7/&e{1} &8| &7Multiplier &ex{2}"
 
 # Game-scoreborden (per speler vertaald via api.tr)
@@ -332,6 +338,36 @@ tnt:
     double_trouble: "Dubbele problemen"
     teleport_madness: "Teleportgekte"
     shrinking_arena: "Krimpende arena"
+    siren: "Sirene: iedereen is te zien"
+    storm: "Onweer: het licht valt uit"
+  invisible:
+    title: "&8&lONZICHTBARE BOM"
+    sub: "&7Je ziet hem niet. Luister!"
+  fake:
+    title: "&d&lNEPBOM!"
+    sub: "&7Alleen confetti. Adem maar weer."
+    chat: "&d🎉 &7De bom van &f{0} &7was nep: alleen confetti!"
+  cutter:
+    name: "&e&lDraadknipper"
+    use: "&7Rechtsklik op iemand met een bom"
+    title: "&e&lJIJ BENT DE EXPLOSIEVENDIENST"
+    sub: "&7Rechtsklik met de knipper op een bomdrager"
+    chat: "&e✂ &f{0} &7heeft de draadknipper en kan een bom onschadelijk maken."
+    menu: "Knip een draad door"
+    wire: "&fDraad {0}"
+    risk: "&7Twee zijn goed. Bij de derde heb jij de bom."
+    none: "&cDeze speler heeft geen bom."
+    last: "&cDit is de laatste bom: die kun je niet weghalen."
+    late: "&cTe laat: de bom is weg."
+    busy: "&e✂ {0} werkt aan jouw bom. Blijf dichtbij!"
+    good:
+      title: "&a&lONSCHADELIJK!"
+      sub: "&7Die bom is weg"
+      chat: "&a✂ &f{0} &7heeft de bom van &f{1} &7onschadelijk gemaakt!"
+    bad:
+      title: "&c&lVERKEERDE DRAAD!"
+      sub: "&7Nu heb jij de bom"
+      chat: "&c✂ &f{0} &7knipte de verkeerde draad door en heeft nu de bom van &f{1}&7!"
   hud: "&7Levend &a{0} &8| &7TNT &c{1} &8| &7Ronde &e{2}"
   untouchable: "&6&l⭐ ONAANRAAKBAAR! &e{0} &7won zonder ooit de bom vast te houden!"
 
@@ -357,6 +393,27 @@ fmc:
   missed: "&cJe miste checkpoint {0} — rijd terug!"
   slipstream: "&b≋ Slipstream!"
   mastery: "&b[Formula MC] &7Bekijk je baanrecords en Track Mastery: &e&n/kmctrack &7(klik)"
+  safety-car:
+    title: "&e&lSAFETYCAR"
+    sub: "&7Blijf erachter, inhalen mag straks weer"
+  safety-in:
+    title: "&a&lGROEN!"
+    sub: "&7De safetycar is binnen: gas erop"
+  honour:
+    title: "&6&l{0}"
+    sub: "&fwint de race en rijdt de ereronde"
+  podium:
+    title: "&6&l1. {0}"
+    sub: "&72. {1}   &63. {2}"
+  talk:
+    lead: "&b🎙 &f{0} &fpakt de leiding! &7{1} &7moet hem laten gaan."
+    pass-1: "&b🎙 &f{0} &fgaat {1} &fvoorbij, dat is plek {2}!"
+    pass-2: "&b🎙 &fWat een actie van {0}&f! {1} &fkijkt ernaar. Plek {2}."
+    pass-3: "&b🎙 &f{0} &fduikt binnendoor langs {1}&f, nu op {2}."
+    pass-4: "&b🎙 &fDaar gaat {0}&f! {1} &fverliest een plek, {0} &fligt op {2}."
+    last-lap: "&b🎙 &fLaatste ronde! {0} &frijdt voorop."
+    safety-car: "&b🎙 &eDe safetycar komt de baan op. Het veld schuift weer in elkaar!"
+    safety-in: "&b🎙 &aDe safetycar gaat naar binnen: we racen weer!"
   quali:
     sub: "&7Rijd zo veel rondes als je kunt — je snelste telt"
     start: "&e&l[Qualifying] &7Tijdrit zonder botsingen: je kunt meerdere rondes rijden, de snelste telt. Snelste tijd start vooraan!"
@@ -408,7 +465,7 @@ auto:
   skip-presentation: "&6[KMC] &7Presentatie overgeslagen door een admin."
   start-in: "&6[KMC] &eToernooi start over &6{0}&e!"
   repeat-done: "&6[KMC] &e{0} &7— spel &e{1}&7/&e{2} &7klaar. Volgende start zo..."
-  midbreak: "&6&l[KMC] &eHalverwege het toernooi! &7Pauze van &f{0}&7 — een admin kan hem overslaan met &e/kmcauto skip&7."
+  midbreak: "&6&l[KMC] &ePauze {1} van {2}! &7Hij duurt &f{0}&7 — een admin kan hem overslaan met &e/kmcauto skip&7."
   rerun: "&6&l[KMC] &e{0} &7wordt opnieuw gespeeld — punten van deze game zijn teruggedraaid."
   break-skipped: "&6[KMC] &7Pauze overgeslagen door een admin."
   pause-queued: "&6[KMC] &ePauze aangevraagd — het toernooi pauzeert na deze game."
@@ -493,6 +550,63 @@ bingo:
     "3": "&e• &7Voltooi een &6lijn&7 (rij, kolom of diagonaal) voor bonuspunten."
     "4": "&e• &7Het team met de meeste lijnen/vakjes wint!"
   go-sub: "&eVoltooi je kaart!"
+  card-item: "&6&lBingokaart &7(rechtsklik)"
+  lands:
+    aim: "&e➹ {0} &8— &f{1}"
+    where: "Te vinden in: {0} (rij {1}, kolom {2})"
+    tut:
+      "1": "&e• &7De wereld heeft &e25 landen&7, die net zo liggen als de vakjes op de kaart in de lucht."
+      "2": "&e• &7Ga in het kamp op een vakje staan: het &ekanon&7 schiet je naar dat land."
+      "3": "&e• &7Verzamel daar het item van dat vakje. De &egouden plaat&7 brengt je terug."
+      "4": "&e• &7Een volle &6lijn&7 geeft bonuspunten en schiet een straal door de lucht."
+      "5": "&e• &7Let op &6meteoren&7: hun gouden kern geeft je iets wat je nog mist."
+  land:
+    forest: "&2Reuzenbos"
+    cherry: "&dKersentuin"
+    desert: "&eWoestijn"
+    badlands: "&6Rode Canyon"
+    snow: "&fSneeuwland"
+    jungle: "&aJungle"
+    bamboo: "&aBamboebos"
+    mushroom: "&cPaddenstoelenland"
+    crystal: "&5Kristalveld"
+    volcano: "&4Vulkaan"
+    crimson: "&4Vuurrood Woud"
+    warped: "&3Blauw Woud"
+    end: "&eEinde van de Wereld"
+    farm: "&6Boerderij"
+    pumpkin: "&6Pompoenenveld"
+    lagoon: "&bLagune"
+    temple: "&3Zeetempel"
+    swamp: "&2Moeras"
+    mine: "&7Oude Mijn"
+    gems: "&bJuwelenbergen"
+    bones: "&fBottenveld"
+    sculk: "&3Duister Land"
+    candy: "&dSnoepland"
+    honey: "&6Honingland"
+    library: "&eBibliotheek"
+  season:
+    spring:
+      title: "&d&lLENTE"
+      sub: "&7Alles groeit twee keer zo snel terug"
+      sb: "&dLente &8(snelle groei)"
+    summer:
+      title: "&e&lZOMER"
+      sub: "&7Je hakt en graaft sneller"
+      sb: "&eZomer &8(sneller hakken)"
+    autumn:
+      title: "&6&lHERFST"
+      sub: "&7Dubbele oogst"
+      sb: "&6Herfst &8(dubbele oogst)"
+    winter:
+      title: "&b&lWINTER"
+      sub: "&7Je rent sneller over de sneeuw"
+      sb: "&bWinter &8(sneller rennen)"
+  meteor:
+    title: "&6&l☄ METEOOR"
+    sub: "&7Hij valt op: {0}"
+    chat: "&6[Bingo] &7Er valt een meteoor op {0}&7. De gouden kern geeft je iets wat je team nog mist!"
   item-done: "&e{0} &7van {1} &7heeft &b{2} &7als &6{3}e &7voltooid! &8(+{4} ptn)"
   line: "&6&l[Bingo] &e🟡 Team {0} &6heeft een lijn voltooid! &8(+{1} voor het team)"
   full: "&6&l[Bingo] &e🏆 Team {0} &6heeft de VOLLEDIGE kaart voltooid!"
@@ -534,6 +648,17 @@ bp:
       color_tp: "&dTeleport naar een veilige kleur!"
       speed_boost: "&eSpeed Boost!"
       freeze: "&bFrost! De anderen zijn trager."
+      paint_roller: "&eVerfroller! Loop: achter je is de vloer veilig."
+    paint_roller:
+      name: "&e&lVerfroller"
+      lore: "&7Rechtsklik: waar je loopt, wordt de vloer de juiste kleur."
+  move:
+    duck: "&d&lDUIK!"
+    jump: "&d&lSPRING!"
+    turn: "&d&lDRAAI ROND!"
+    sub: "&7Doe de DJ na"
+    ok: "&a♪ Goed zo! Je krijgt even extra snelheid."
+    missed: "&7♪ Te laat: volgende keer beter."
   intro-sub: "&dVind de juiste kleur"
   tut:
     "1": "&7Vind de &fjuiste kleur &7voordat de tijd om is."
@@ -573,6 +698,21 @@ bp:
   wins: "&ewint Block Party!"
   result-line: "&7overleefde &e{0} &7rondes&8, &6{1} clutches"
   chaos:
+    disco_ball:
+      title: "&f● DISCOBAL"
+      sub: "&7Hij breekt los en rolt over de vloer"
+    lasers:
+      title: "&c┼ LASERS"
+      sub: "&7Spring eroverheen"
+    quarter_turn:
+      title: "&d↻ KWARTSLAG"
+      sub: "&7Straks draait de vloer: je kleur verhuist mee"
+    cork:
+      title: "&6◉ CHAMPAGNE"
+      sub: "&7Pas op voor de kurken"
+    ceiling:
+      title: "&b⬍ OP DE KOP"
+      sub: "&7De vloer hangt boven je hoofd: kijk omhoog"
     low_gravity:
       title: "&b⬆ LAGE ZWAARTEKRACHT"
       sub: "&7Spring hoog — verminderde zwaartekracht"
@@ -659,13 +799,13 @@ hitw:
 
 # ── Skybound Sprint (de voormalige Parkour Warrior) ───────────────────────────
 sprint:
-  intro-sub: "&bRace door de wolken, kies je route"
+  intro-sub: "&bBlijf uit de modder"
   tut:
-    "1": "&b&l» &fRen zo snel mogelijk door het zwevende parcours en finish als eerste."
+    "1": "&b&l» &fRen zo snel mogelijk over de stormbaan en finish als eerste."
     "2": "&b&l» &fDe checkpoints moeten in volgorde: je kunt er geen overslaan en niet finishen zonder alle checkpoints."
-    "3": "&b&l» &fLaunch pads schieten je over grote gaten, spring erop en kijk waar je landt."
-    "4": "&b&l» &fEr zijn korte maar moeilijke shortcuts en bonuszones. Ze leveren tijd of punten op, maar vallen kost je."
-    "5": "&b&l» &fVal je in de leegte? Je gaat terug naar je laatste checkpoint en je krijgt een tijdstraf. Met de veer kun je zelf terug."
+    "3": "&b&l» &fLand boven op een rode bal en je stuitert door. Sommige deuren zijn nep, en van elke rij trampolines is er één slap."
+    "4": "&b&l» &fSpring tegen een ring om hem te pakken en druk op springen om los te laten. Let op: soms draait alles ineens andersom."
+    "5": "&b&l» &fVal je in de modder? Je gaat terug naar je laatste checkpoint en je krijgt een tijdstraf. Met de veer kun je zelf terug."
     "6": "&b&l» &fJe finishplek bepaalt de punten: de snelste tijd krijgt het meeste, daarna steeds 10 minder."
   go:
     title: "&b&lGO!"
@@ -689,6 +829,16 @@ sprint:
     lore: "&7Rechtsklik om terug te gaan. Kost {0} s."
     wait: "&cNog even wachten."
     done: "&7Terug bij je checkpoint (+{0} s)."
+  door-fake: "&c✘ Nepdeur!"
+  ring: "&eSpringen = loslaten"
+  turn:
+    warn: "&6&l⚠ LET OP"
+    warn-sub: "&7Zo meteen draait alles andersom"
+    title: "&6&l⟲ ANDERSOM!"
+    sub: "&7Alles draait nu de andere kant op"
+  foam:
+    title: "&f&lSCHUIM!"
+    sub: "&7De vloer is glad"
   sb:
     time: "&7Tijd &f{0}"
     cp: "&7Checkpoint &b{0}&7/&f{1}"
@@ -703,6 +853,25 @@ sprint:
 
 # ── QuakeCraft ────────────────────────────────────────────────────────────────
 qc:
+  far: "&b🎯 Raak van {0} blokken! &6+{1}"
+  call:
+    double: "&e&lDUBBEL!"
+    triple: "&6&lDRIEDUBBEL!"
+    quad: "&c&lSLACHTING!"
+    streak5: "&b&lVOL VERMOGEN!"
+    streak10: "&d&lONAANTASTBAAR!"
+  event:
+    train: { title: "&e&lLICHTTREIN!", sub: "&7Weg van het spoor" }
+    glitch: { title: "&d&l&kx&d&l STORING &kx", sub: "&7Vertrouw je ogen niet" }
+    dark: { title: "&8&lHET LICHT VALT UIT", sub: "&7Alleen schoten geven nog licht" }
+  rule:
+    moon: { title: "&d&lMAANZWAARTEKRACHT", sub: "&7Hoog springen, langzaam vallen" }
+    overdrive: { title: "&c&lOVERDRIVE", sub: "&7Iedereen sneller, dubbel zo snel schieten" }
+    bounce: { title: "&a&lSPIEGELWANDEN", sub: "&7Je schot kaatst een keer terug" }
+    exposed: { title: "&f&lALLES ZICHTBAAR", sub: "&7Iedereen licht op, ook achter muren" }
+  variant:
+    arsenal: { title: "&6&lARSENAAL", sub: "&7Na elke treffer een nieuw wapen" }
+    cycles: { title: "&b&lLICHTMOTOREN", sub: "&7Stuur door te kijken, raak geen muur van licht" }
   first-blood: "&c⚔ &lEERSTE UITSCHAKELING! &7door &e{0}"
   bounty:
     set: "&6&l☠ BOUNTY &e{0} &7staat op een streak van &e{1}&7: wie hem doodt krijgt de bounty!"
@@ -736,6 +905,7 @@ qc:
     bazooka: "Bazooka"
     airstrike: "Airstrike"
     proximity_mine: "Proximity Mine"
+    cycle: "Lichtmuur"
   streak:
     "3": "&e{0} &7is op een streak! &e×3"
     "5": "&6{0} &7is HOT! &6×5 &c(SPEED BOOST)"
@@ -769,12 +939,29 @@ spleef:
     speed: "&bSpeed voor {0} seconden!"
     jump: "&dSprongboost voor {0} seconden!"
     bomb: "&c💣 Vloerbom! Rechtsklik op de vloer om een stuk weg te blazen."
+    drill: "&b⛏ IJsboor! Rechtsklik: een rechte geul dwars door de vloer."
+    flame: "&6🔥 Vlammenwerper! Houd rechtsklik ingedrukt. Er zit weinig brandstof in."
+    skates: "&f⛸ Schaatsen voor {0} seconden! Snel, maar remmen is lastig."
+  drill-name: "&b&lIJsboor"
+  drill-use: "&7Rechtsklik: boort recht vooruit"
+  drill-no: "&cGa eerst op de vloer staan."
+  flame-name: "&6&lVlammenwerper"
+  flame-use: "&7Houd rechtsklik ingedrukt"
+  fuel: "&6🔥 {0}"
+  turn:
+    title: "&b&lDE VLOER DRAAIT!"
+    sub: "&7Blijf staan waar vloer is"
+  icicles: "&b❄ IJspegels! Kijk uit voor de schaduw"
   bomb-name: "&c&lVloerbom"
   bomb-use: "&7Rechtsklik op de vloer"
   bomb-no-target: "&cRicht op de vloer (binnen bereik)!"
 
 # ── SkyWars ───────────────────────────────────────────────────────────────────
 sw:
+  sky:
+    turn: { title: "&e&lDE RING DRAAIT!", sub: "&7Wie op een rots staat, rijdt mee" }
+    moon: { title: "&f&lDE MAAN BREEKT!", sub: "&7Uit de brokken ontstaan nieuwe eilanden" }
+    collide: { title: "&c&lDE EILANDEN BOTSEN!", sub: "&7Alles wordt één slagveld" }
   contract:
     new: "&6[Contract] &f{0} &7— &e{1}s&7. Het eerste team krijgt de grote levering!"
     title: "&6📜 &f{0}"
@@ -1032,8 +1219,6 @@ credits:
     players: "&7Spelers: &f{0}"
     points: "&7Punten uitgedeeld: &e{0}"
     kills: "&7Kills: &c{0}"
-  team:
-    points: "&e{0} punten"
 
 feedback:
   header: "&6&l═══ HOE WAS HET? ═══"
@@ -1239,14 +1424,48 @@ knockout:
     jump: "SPRONG"
     heavy: "ZWAAR"
     punch: "KRACHTSLAG"
+    fish: "MEPVIS"
   intro-sub: "&cSla ze van het platform"
   tut:
-    "1": "&c&l» &fSla je tegenstanders met je stok van het platform."
+    "1": "&c&l» &fSla iedereen van het platform. Elke ronde heb je een ander wapen."
     "2": "&c&l» &fEen eliminatie telt voor de speler die als laatste raakte."
-    "3": "&c&l» &fElke ronde heeft een modifier — pas je aan!"
-    "4": "&c&l» &fIn de laatste seconden kom je niet meer terug."
+    "3": "&c&l» &fElke klap verhoogt je percentage: hoe hoger, hoe verder je vliegt."
+    "4": "&c&l» &fKijk na een val waar je wilt landen: het kanon schiet je terug. In de laatste seconden niet meer."
     "5": "&c&l» &fSta alleen op de heuvel (het gouden midden) voor extra punten: met meer spelers is hij betwist."
-  weapon: "&c&lKnockout-stok"
+  weapon:
+    stick: "&f&lStok"
+    rod: "&b&lHengel"
+    pan: "&7&lKoekenpan"
+    hammer: "&c&lReuzenhamer"
+    pillow: "&f&lKussen"
+    fish: "&3&lMepvis"
+  weapon-line: "&c[Knockout Kings] &7Wapen van deze ronde: {0} &8— &7{1}"
+  weapon-tip:
+    stick: "betrouwbaar en snel"
+    rod: "gooi hem uit en trek iemand naar je toe"
+    pan: "schept iedereen de lucht in"
+    hammer: "traag, maar vreselijk hard"
+    pillow: "zacht, maar je kunt blijven slaan"
+    fish: "mept keihard"
+  crown: "&6♛ {0} staat bovenaan en draagt de kroon!"
+  cannon:
+    aim: "&e⌖ Kijk waar je wilt landen: het kanon schiet je terug"
+  event:
+    wind:
+      title: "&b&lWINDVLAAG"
+      sub: "&7Buk om tegen te houden"
+    tilt:
+      title: "&6&lDE VLOER KANTELT"
+      sub: "&7Loop omhoog en ontwijk de rotsen"
+    sheep:
+      title: "&d&lSCHAPEN!"
+      sub: "&7Ga opzij voor de kudde"
+    dark:
+      title: "&8&lLICHT UIT"
+      sub: "&7Je ziet alleen nog ogen"
+    split:
+      title: "&6&lDE RING BREEKT"
+      sub: "&7Ga van het midden af"
   hill:
     holding: "&6♛ Heuvel: &e+{0} punten"
     contested: "&c⚔ De heuvel is betwist!"
@@ -1261,13 +1480,17 @@ knockout:
     none: "&7Geen modifier"
     low_gravity: "&bLage zwaartekracht"
     power_knockback: "&6Power knockback"
-    vanishing_platforms: "&dVerdwijnende platformen"
+    vanishing_platforms: "&cDe vulkaan schudt"
+    record_player: "&dDraaiende ring"
+    split: "&6De ring breekt in tweeën"
     shrinking_arena: "&cKrimpende arena"
   results: "&c&l═══ Knockout Kings — uitslag ═══"
   sb:
     round: "&7Ronde &e{0}&7/&e{1}"
     time: "&7Tijd &f{0}"
     mod: "&7Modifier: {0}"
+    weapon: "&7Wapen: {0}"
+    percent: "&7Schade: {0}"
     kills: "&7Eliminaties &a{0}"
     deaths: "&7Uitgeschakeld &c{0}"
     hill: "&7Heuvel: {0}"
@@ -1281,6 +1504,7 @@ crafting:
     "2": "&6&l» &fGrondstoffen haal je door te mijnen: een berg bestaat uit blokken van verschillende soorten, sla ze kapot met je houweel of bijl. Een blok dat weg is groeit na ongeveer 15 seconden terug."
     "3": "&6&l» &fCraft het item met de Werkbank (rechtsklik op het item in je hotbar) en lever het in bij jullie eigen inleverpunt."
     "4": "&6&l» &fKlaar = punten voor wie heeft ingeleverd, een nieuwe bestelling en bonussen voor snelheid en reeksen."
+    "5": "&6&l» &fKlanten hebben niet eeuwig geduld. Een heks wil haar spullen in volgorde, een piglin wacht langer voor een goudstaaf. Elke bestelling maakt jullie werkplaats groter."
   go:
     title: "&6&lVERZAMEL EN CRAFT!"
     sub: "&7Grondstoffen bij de stapels, craften met je Werkbank"
@@ -1310,6 +1534,32 @@ crafting:
     ok: "&a{0} items ingeleverd"
     nothing: "&7Je hebt niets bij je wat jullie bestelling nodig heeft."
     foreign: "&cDit is het inleverpunt van {0}&c."
+  customer:
+    villager: "Dorpeling"
+    witch: "Heks"
+    piglin: "Piglin"
+    wish-witch: "&5Heks: &f\"In de goede volgorde, anders werkt mijn drankje niet!\" &7Lever #1 eerst helemaal in."
+    wish-piglin: "&6Piglin: &f\"Snel een beetje!\" &7Geef hem een goudstaaf (rechtsklik) en hij wacht langer."
+    wrong-turn: "&5De heks wil eerst het eerste item compleet."
+    gold: "&6Goud! De piglin wacht {0} seconden langer."
+  angry:
+    title: "&c&lKLANT WEG!"
+    sub: "&7Te lang gewacht. Er komt een nieuwe klant"
+    chat: "&c{0} liep boos weg. &7Dit kost geen punten, wel jullie reeks."
+    chat-back: "&c{0} liep boos weg. &7Dit kost geen punten, wel jullie reeks. De spullen liggen in de teamkist."
+  factory: "&6&l⚒ &fJullie werkplaats groeit: &e{0}"
+  part:
+    "1": "een lopende band"
+    "2": "tandwielen"
+    "3": "een oven met schoorsteen"
+    "4": "een verftank"
+    "5": "koperen leidingen"
+    "6": "een hijskraan"
+    "7": "een fabriekshal"
+    "8": "een dak met pijpen"
+    "9": "vlaggen en lampen"
+    "10": "een gouden wereldbol"
+    gold: "een onderdeel van goud"
   final:
     title: "&c&lLAATSTE FASE"
     sub: "&7Nog {0} seconden — lever alles in!"
@@ -1321,6 +1571,7 @@ crafting:
   result-line: "  &7#{0} {1} &8— &e{2} ptn &8| &7{3} bestellingen, {4} items, snelheid +{5}, reeks +{6}"
   sb:
     time: "&7Tijd &f{0}"
+    customer: "&7{0} {1}"
     line: "&f{0}/{1} &e{2}"
     line-done: "&a✔ {1} {2}"
     team: "&7Team &a{0}"
@@ -1344,16 +1595,33 @@ laser:
     brown: "bruine"
   tut:
     "1": "&b&l» &fJe team heeft een eigen puzzelbord: een emitter schiet een laser, de ontvangers moeten oplichten."
-    "2": "&b&l» &fRechtsklik op een spiegel om hem te draaien (╱ of ╲). De straal verandert direct."
-    "3": "&b&l» &fMuren en absorbers stoppen de straal, splitters maken er twee, filters kleuren hem."
-    "4": "&b&l» &fVast? Rechtsklik op het papier in je hotbar voor een hint — de eerste kost je de no-hint-bonus."
+    "2": "&b&l» &fRicht met de laserwijzer op een spiegel en rechtsklik: hij draait, ook van ver. Het geluid wordt hoger als je dichter bij de oplossing bent."
+    "3": "&b&l» &fMuren stoppen de straal, een prisma splitst hem in kleuren, en sommige muren zakken als een ontvanger brandt."
+    "4": "&b&l» &fJe lichaam houdt de straal tegen! Stuur hem ook niet in een gloeiend blok: dan gaat het alarm af en zitten de spiegels even vast."
+    "5": "&b&l» &fPuzzels liggen plat, staan rechtop of hebben drie verdiepingen: spring op de lift om omhoog te gaan, sluip om te zakken."
+    "6": "&b&l» &fLos je een puzzel als eerste op, dan stoor je het sterkste andere team. Vast? Rechtsklik op het papier voor een hint; de eerste kost je de no-hint-bonus."
   diff:
     easy: "&aMakkelijk"
     medium: "&eGemiddeld"
     hard: "&cMoeilijk"
+    expert: "&5Expert"
   puzzle:
     title: "&b&lPUZZEL {0}"
     sub: "{0} &8| &7{1} ptn &8| &7{2}s"
+  pointer:
+    item: "&b&lLaserwijzer &7(rechtsklik)"
+    lore: "&7Richt op een spiegel en draai hem, ook van ver."
+  alarm:
+    hit: "&c&lALARM! &7De straal raakt een absorber — de spiegels zitten vast."
+    locked: "&cAlarm! De spiegels zitten nog even vast."
+  disturb:
+    sent: "&b[Laser] &7Als eerste klaar! Je stoort de puzzel van &e{0}&7."
+    title: "&c&lSTORING!"
+    sub: "&7{0} &7heeft twee spiegels verdraaid"
+  finale:
+    title: "&d&lRICHT OP DE MAAN"
+    sub: "&7Kijk met z'n allen naar de maan: samen stuur je de straal"
+    won: "&6&lRAAK!"
   hint:
     item: "&b&lHint &7(rechtsklik)"
     lore: "&7Max {0} per puzzel. De eerste hint kost de no-hint-bonus (+{1})."
@@ -1383,11 +1651,46 @@ laser:
 
 blockball:
   replay: "&e&l⏪ HERHALING"
+  variant:
+    cars: "&6Deze ronde rijdt iedereen in een autootje! &7Kijk om te sturen, vooruit is gas, springen is boost."
+    cars-title: "&6&lBOTSAUTOS"
+    mist: "&7Er hangt mist boven het veld: let goed op de bal."
+    mist-title: "&f&lMIST"
+  dark:
+    title: "&8&lSTROOMSTORING"
+    sub: "&7Alleen de bal en de doelen geven licht"
+  trick:
+    lob: "&b&lLOB!"
+    header: "&e&lKOPBAL!"
+    overhead: "&6&lOMHAAL!"
+    heel: "&d&lHAKJE!"
+    one-two: "&a&lEÉN-TWEE! &7De bal gaat harder"
+    dive: "&b&lZWEEFDUIK!"
+  pens:
+    chat: "&a[Blockball] &7Nog steeds gelijk: &fpenalty’s&7! Ieder team schiet om de beurt."
+    turn: { title: "&f{0}", sub: "{1}  &7|  {2}" }
+    goal: { title: "&a&lRAAK!", sub: "{0}  &7|  {1}" }
+    saved: { title: "&b&lGESTOPT!", sub: "{0}  &7|  {1}" }
+    missed: { title: "&c&lGEMIST!", sub: "{0}  &7|  {1}" }
+    late: { title: "&c&lTE LAAT!", sub: "{0}  &7|  {1}" }
+  paper: "DE KMC KRANT"
+  news:
+    shootout: { head: "{0} wint na penalty’s", text: "{1} verliest op het allerlaatste moment" }
+    hattrick: { head: "{2} scoort een hattrick", text: "{1} had geen antwoord" }
+    keeper: { head: "{2} houdt alles tegen", text: "Niemand kwam langs deze keeper" }
+    comeback: { head: "{0} komt terug van achterstand", text: "{1} dacht dat het al binnen was" }
+    late: { head: "{0} wint in de verlenging", text: "Eén doelpunt besliste alles" }
+    thrashing: { head: "{0} veegt de vloer aan", text: "{1} kwam er niet aan te pas" }
+    clean: { head: "{0} houdt het doel schoon", text: "{1} vond de weg naar het doel niet" }
+    narrow: { head: "{0} wint nipt", text: "{1} was er dicht bij" }
+    nogoals: { head: "Geen enkel doelpunt", text: "De keepers waren de baas" }
+    draw: { head: "Gelijkspel", text: "{0} en {1} delen de winst" }
+    win: { head: "{0} verslaat {1}", text: "Uitblinker: {2}" }
   intro-sub: "&aSchop de bal in het doel"
   tut:
     "1": "&a&l» &fJe team speelt 4 tegen 4: schop de bal in het doel van de tegenstander."
     "2": "&a&l» &fLinksklik = schop, rechtsklik = pass. Houd sneak ingedrukt en linksklik voor een geladen schot."
-    "3": "&a&l» &fOok tegen de bal aan lopen duwt hem. Blijf op het veld: eruit lopen brengt je terug."
+    "3": "&a&l» &fBal bij je hoofd? Kop hem. Spring en kijk omhoog voor een omhaal. Sneak tijdens het sprinten is een sliding."
     "4": "&a&l» &fWinst, gelijkspel en verlies leveren punten op; doelpunten en assists geven een bonus."
   wave: "&a[Blockball] &7Ronde &f{0}&7/&f{1} &8— &f{2} &7wedstrijden tegelijk."
   bye: "&a[Blockball] &7Je team heeft deze ronde geen tegenstander. Dat telt als een gelijkspel."
@@ -1433,128 +1736,6 @@ blockball:
   results: "&a&l═══ Blockball — uitslag ═══"
   result-line: "  &7#{0} {1} &8— &e{2} ptn &8| &7{3}/{4} gewonnen, doelsaldo {5}-{6}"
 
-dungeon:
-  relic:
-    owned: "Je relics ({0})"
-    click: "Klik om te kiezen (één per kamer)"
-    taken: "Al gekozen"
-    picked: "&d✦ &f{0} &7koos de relic &d{1}&7!"
-    iron_heart:
-      name: "Ijzeren Hart"
-      desc: "+25 teamgezondheid"
-    thick_skin:
-      name: "Dikke Huid"
-      desc: "15% minder schade voor het team"
-    second_wind:
-      name: "Tweede Adem"
-      desc: "Een extra leven"
-    lucky_coin:
-      name: "Gelukspenning"
-      desc: "Dubbele munten uit kisten"
-    hourglass:
-      name: "Zandloper"
-      desc: "20% meer tijd in elke kamer"
-    feather:
-      name: "Veer"
-      desc: "Val- en void-schade gehalveerd"
-    greedy_hands:
-      name: "Gulzige Handen"
-      desc: "Dubbele munten uit kamers"
-  intro-sub: "&5Draft je route door de dungeon"
-  tut:
-    "1": "&5&l» &fElk team loopt zijn eigen dungeon. Na elke kamer kies je de volgende uit een paar opties."
-    "2": "&5&l» &fStem in het draft-menu: meeste stemmen wint. Niemand kiest? Dan beslist het toeval."
-    "3": "&5&l» &fSchade gaat van de gezamenlijke teamgezondheid af. Is die op, dan is de run voorbij."
-    "4": "&5&l» &fMunten uit kisten en kamers geef je uit aan genezing of een extra leven. Laatste kamer: de baas!"
-  foreign: "&cDit is de baan van een ander team."
-  weapon:
-    sword: "&f&lZwaard"
-    bow: "&f&lBoog"
-    arrow: "&7Raakt nooit op"
-  draft:
-    title: "&5Kies je volgende kamer"
-    header: "&dKamer {0}/{1} &8| &7nog &f{2}s"
-    health: "&7Teamgezondheid &c{0}/{1} &8| &7levens &a{2}"
-    currency: "&7Munten &6{0}"
-    chat: "&5[Dungeon] &fKies kamer {0} van {1} in het menu."
-    auto: "&7Niemand koos — het team gaat naar &f{0}&7."
-    leader-only: "&cAlleen de teamleider kiest in deze modus."
-  type:
-    combat: "Gevecht"
-    parkour: "Parkour"
-    trap: "Valkuil"
-    treasure: "Schat"
-    puzzle: "Puzzel"
-    boss: "Eindbaas"
-  difficulty: "Moeilijkheid {0}"
-  reward: "Beloning {0} ptn"
-  risk: "Risico: {0}"
-  votes: "Stemmen {0}"
-  mod:
-    double_reward: "Dubbele beloning"
-    reduced_time: "Minder tijd"
-    extra_wave: "Extra golf"
-    heal: "Genezing na afloop"
-  shop:
-    heal: "Genees het team"
-    revive: "Extra leven"
-    cost: "Kosten {0} munten"
-    poor: "&cTe weinig munten."
-    healed: "&a{0} liet het team genezen."
-    revived: "&a{0} kocht een extra leven."
-  room:
-    enter: "&5[Dungeon] &fJe betreedt &e{0}&f. &7Doel: {1}"
-    goal:
-      combat: "versla alle golven"
-      parkour: "bereik de finish"
-      trap: "druk de schakelaars in"
-      treasure: "open de kisten"
-      puzzle: "druk de pads in de juiste volgorde"
-      boss: "versla de baas"
-    done: "&a&l✔ {0} voltooid! &e+{1} &7(bonus +{2})"
-    timeout: "&c{0}: de tijd is om — het team verliest gezondheid."
-  combat:
-    wave: "&cGolf {0}/{1}"
-  parkour:
-    finished: "&aGefinisht {0}/{1}"
-    fell: "&cGevallen — terug naar het checkpoint."
-  trap:
-    switch: "&eSchakelaar {0}/{1}"
-  treasure:
-    empty: "&7Deze kist is al leeg."
-    found: "&6{0} vond &e{1} &6munten!"
-    trapped: "&c{0} opende een bevallen kist!"
-  puzzle:
-    watch: "&7Wacht tot de volgorde klaar is."
-    wrong: "&cFout! De volgorde begint opnieuw."
-  boss:
-    telegraph: "&c&lPas op — een slag komt eraan!"
-    phase2: "&c&lDe baas roept hulp!"
-  revive:
-    title: "&a&lExtra leven!"
-    sub: "&7Het team herstelt de helft"
-  end:
-    done: "&a&lDUNGEON VOLTOOID"
-    failed: "&c&lRUN MISLUKT"
-    sub: "&7{0} kamers voltooid"
-  results: "&5&l═══ Dungeon Draft — uitslag ═══"
-  result-line: "  &7#{0} {1} &8— &e{2} ptn &8| &7{3} kamers, moeilijkheid {4}, {5} baas, {6} kisten, gezondheid {7}, {8} extra levens, {9}s"
-  sb:
-    time: "&7Tijd &f{0}"
-    room: "&7Kamer &f{0}&7/&f{1}"
-    drafting: "&dRoute kiezen..."
-    completed: "&aVoltooid"
-    failed: "&cMislukt"
-    health: "&7Gezondheid &c{0}&7/&c{1} &a+{2}"
-    currency: "&7Munten &6{0}"
-    team: "&7Team &a{0}"
-    combat: "&7Golf &f{0}&7/&f{1} &8| &7vijanden &f{2}"
-    parkour: "&7Gefinisht &f{0}"
-    switches: "&7Schakelaars &f{0}&7/&f{1}"
-    chests: "&7Kisten &f{0}&7/&f{1}"
-    puzzle: "&7Puzzel &f{0}&7/&f{1}"
-    boss: "&7Baas &c{0} HP"
-
 killfeed:
   line: "&c☠ &7{0} &8← &e{1}"
   env: "&c☠ &7{0} &8is uitgeschakeld"
@@ -1596,6 +1777,17 @@ chaos:
     trampoline: { name: "&a&lTrampolines", sub: "&7Slijmtegels schieten je de lucht in" }
     wave: { name: "&9&lGolven", sub: "&7De golf uit het midden gooit je omhoog" }
     safe-color: { name: "&e&lVeilige kleur", sub: "&7Kijk naar het rad: alleen die kleur blijft liggen" }
+    cake: { name: "&d&lDe taart", sub: "&7De vloer breekt in vier punten die uit elkaar drijven" }
+    piano: { name: "&f&lDe piano", sub: "&7Elke tegel is een toets. Blijf je staan, dan valt hij" }
+    donut: { name: "&d&lDe donut", sub: "&7Het midden valt eruit: ga naar de rand" }
+    vanish: { name: "&7&lWeg is weg", sub: "&7De tegel die je verlaat, verdwijnt even" }
+    spiral: { name: "&e&lDe wenteltrap", sub: "&7Klim omhoog: de laagste treden vallen weg" }
+    twin: { name: "&a&lTandwielen", sub: "&7Spring op een kleine schijf, want de vloer valt om de beurt weg" }
+    skyfall: { name: "&b&lOmhoog vallen", sub: "&7Boven het rad hangt nog een schijf" }
+    flippers: { name: "&c&lFlippers", sub: "&7Kleurt een flipper rood, spring er dan overheen" }
+    cannons: { name: "&4&lKanonnen", sub: "&7Ze mikken op de drukste plek: blijf uit elkaar" }
+    bowling: { name: "&9&lBowlen", sub: "&7Jullie zijn de kegels. Ga van de baan af" }
+    copies: { name: "&6&lDubbelgangers", sub: "&7Van iedereen loopt een kopie rond. Eén klap en hij is weg" }
     hole: { name: "&8&lReizend gat", sub: "&7Het gat schuift rond, de zwarte tegels zijn de volgende" }
     faster: { name: "&c&lOp hol geslagen", sub: "&7De carrousel draait veel sneller" }
     flip: { name: "&e&lHeen en weer", sub: "&7Bij elke bel draait hij de andere kant op" }
@@ -1637,6 +1829,14 @@ chaos:
   magnet: "&d{0} &7is de magneet"
   vote: "&fKies de volgende regel:"
   voted: "&7De uitgevallen spelers kozen: {0}"
+  angry:
+    title: "&4&lHET RAD IS WOEDEND"
+    sub: "&cNiemand valt! Dan maar een regel extra"
+  copy: "&7Poef! Dat was een kopie"
+  strike: "&9&lSTRIKE!"
+  strike-sub: "&7{0} kegels om"
+  twin-end: "&eTerug naar de grote schijf!"
+  sky-end: "&bLet op: je valt zo weer naar beneden"
   jackpot: "&6&l★ JACKPOT! &fHet rad heeft een goede bui: &a{0} &fspelers komen terug!"
   out: "&c☠ &e{0} &7viel van de carrousel door {1}&7. &8Nog {2} over"
   edge: "de rand"
@@ -1664,10 +1864,22 @@ pyropanic:
     fish: "&b● Vissen"
     mine: "&a● Mijn"
     curtain: "&6● Gordijn"
+    dragon: "&5● Draak"
+    screamer: "&d● Gillende keukenmeid"
+    crackers: "&6● Kettingreactie"
+    bloom: "&d● Grondbloem"
+    line: "&b● Lange sliert"
+    cart: "&2● Vuurwerkkar"
+    logo: "&f● Teamlogo"
   special:
     speed: { title: "&c&lSNELLE RONDE", sub: "&7Minder tijd om weg te komen" }
     memory: { title: "&d&lGEHEUGENRONDE", sub: "&7De tegels verdwijnen weer: onthoud ze" }
     gold: { title: "&6&lGOUDEN RONDE", sub: "&7Overleven levert extra punten op" }
+    wind: { title: "&f&lWINDSTOTEN", sub: "&7De wind verplaatst elke inslag: let op waar hij heen gaat" }
+    dark: { title: "&8&lSTROOMSTORING", sub: "&7De hele stad zit in het donker" }
+    midnight: { title: "&6&lTWAALF UUR", sub: "&7Twaalf slagen, twaalf inslagen" }
+  newyear: { title: "&6&lMIDDERNACHT!", sub: "&fGelukkig nieuwjaar" }
+  wind: "&f≋ de wind blaast hem weg!"
   fake: "&7Vals alarm: {0} &7dooft uit"
   shrink: "&c⚠ De rand valt weg! Naar het midden!"
   survived: "&a✔ Ronde {0} overleefd"
@@ -1909,17 +2121,6 @@ act:
     fast: "binnen de helft van de tijd"
     nohint3: "drie op rij zonder hint"
     everyone: "iedereen deed mee"
-  dungeon_draft:
-    room: "kamer gehaald"
-    heavy: "zware kamer gehaald"
-    boss: "eindbaas verslagen"
-    route: "hele route gehaald"
-    fast: "kamer snel gehaald"
-    lives: "gezondheid over"
-    flawless: "bijna geen schade"
-    hardest: "moeilijkste route"
-    chest: "verborgen kist"
-    first: "als eerste team"
   crafting_countdown:
     order: "bestelling klaar"
     value: "waarde van de spullen"
@@ -1940,3 +2141,155 @@ act:
     hard: "moeilijk vakje"
     late: "vakje in de laatste minuut"
     everyone: "iedereen haalde 2 vakjes"
+
+# De opening met de vliegtuigcrash
+crash:
+  bar:
+    prepare: "&6&lKMC &8| &7Het vliegtuig wordt klaargezet..."
+    flight: "&6&lKMC &8| &bVlucht 001 &7naar het eiland"
+    trouble: "&c&lTURBULENTIE"
+    fall: "&c&lHOU JE VAST!"
+    beach: "&6&lKMC &8| &eDag 1"
+    team: "&6&lKMC &8| &aZoek je team &7({0}/{1})"
+    walk: "&6&lKMC &8| &eVolg het licht van de host"
+    rules: "&6&lKMC &8| &dOefenronde &7(telt niet mee)"
+    games: "&6&lKMC &8| &bDe games"
+    plate: "&6&lKMC &8| &aTeams op hun plaat &7({0}/{1})"
+  flight: {title: "&6&l✈ KMC 001", sub: "&7Ga zitten naast je team"}
+  hold: {title: "&c&lHOU JE VAST!", sub: "&7&oHet dak..."}
+  fall: {title: "&c&lWAAAAH!", sub: "&7&oJe valt..."}
+  awake: {title: "&c&l✈ NEERGESTORT", sub: "&7&oDag 1"}
+  team: {title: "&e&lZOEK JE TEAM", sub: "&7Loop naar de lichtzuil in jullie kleur"}
+  rules: {title: "&d&lOEFENRONDE", sub: "&7Spring over de balk en pak het goud"}
+  late: {title: "&b&lx{0}", sub: "&7Laat in het toernooi tellen punten zwaarder"}
+  games: {title: "&b&lDE GAMES", sub: "&7Loop over de steiger"}
+  plate: {title: "&a&lOP JE PLAAT", sub: "&7Het begint pas als iedereen staat"}
+  find: "Jouw team is daar, nog {0} blokken"
+  follow: {title: "&e&lVOLG DE HOST", sub: "&7Blijf bij zijn licht"}
+  behind: "Volg de host"
+  stand: "Ga op de plaat van jullie team staan"
+  jumped: "&a+{0} &7Gesprongen! &8• &fJij: {1}"
+  grabbed: "&6+{0} &7Gepakt! &8• &fJij: {1}"
+  hit: "&cAu! Spring over de balk."
+
+# Tussen twee games: de filmposter, feitjes, de volgende plek
+show:
+  poster-top: "&6★ &e&lVOLGENDE GAME &6★"
+  fact-chat: "&b&lWist je dat? &f{0}"
+  fact:
+    new: "Deze game is nog nooit gespeeld. Alles kan."
+    holder: "{0} won dit de vorige keer."
+    streak: "{0} won dit al {1} keer op rij."
+    never: "{0} speelde dit al {1} keer en won het nog nooit."
+    nobody-twice: "Al {0} keer gespeeld, en nog nooit won iemand twee keer."
+    close: "Vorige keer won {0} met maar {2} punten verschil van {1}."
+    first-time: "Voor {0} spelers is dit de eerste keer."
+    after-streak: "{0} won dit nu {1} keer op rij!"
+    after-first: "{0} won dit voor het eerst, bij poging {1}!"
+  gap:
+    title: "&e&lNOG {0} PUNTEN"
+    title-first: "&6&lBOVENAAN!"
+    team: "&7Jouw team is &e{0} &7punten van plek &f{1}&7."
+    team-first: "&7Jouw team ligt &e{0} &7punten voor op de rest."
+    you: "&7Jij bent &e{0} &7punten van plek &f{1} &7bij de spelers."
+    you-first: "&7Jij bent de beste speler, met &e{0} &7punten voorsprong."
+  tune:
+    play: "&6♪ &7Deuntje {0}: &f{1}&7. Nu gekozen: {2}."
+    set: "&a✔ &7Dit is nu het deuntje van KMC: {0}, &f{1}&7."
+    usage: "&cGebruik: /kmctune <1|2|3> [set]"
+
+# Hoe spelers heten
+style:
+  title:
+    newcomer: "&aNieuw op het eiland"
+    regular: "&aVaste gast"
+    veteran: "&2Veteraan"
+    winner: "&6Winnaar"
+    podium: "&6Podiumbeest"
+    allround: "&bAlleskunner"
+    hunter: "&cJager"
+    collector: "&ePuntenverzamelaar"
+    record: "&d★ Recordhouder"
+    win-hole_in_the_wall: "&6Muurbreker"
+    win-block_party: "&6Koning van de dansvloer"
+    win-spleef_teams: "&6IJsbreker"
+    win-tnt_tag: "&6Bomexpert"
+    win-pyro_panic: "&6Vuurvreter"
+    win-chaos_carousel: "&6Chaosmeester"
+    win-knockout_kings: "&6Koning van de heuvel"
+    win-team_skywars: "&6Heer der eilanden"
+    win-quake_craft: "&6Scherpschutter"
+    win-tgttos: "&6Bruggenloper"
+    win-skybound_sprint: "&6Luchtspringer"
+    win-adventure_escape: "&6Ontdekkingsreiziger"
+    win-formula_mc: "&6Wereldkampioen op ijs"
+    win-blockball: "&6Gouden Schoen"
+    win-laser_logic: "&6Lichtmeester"
+    win-crafting_countdown: "&6Meesterknutselaar"
+    win-bingo_teams: "&6Bingokoning"
+  nick:
+    wall: "De Muur"
+    needle: "De Naald"
+    dancer: "De Danser"
+    cat: "De Kat"
+    shovel: "De Schep"
+    mole: "De Mol"
+    hothand: "Hete Handjes"
+    stopwatch: "De Stopwatch"
+    asbestos: "Asbest"
+    bouncer: "De Uitsmijter"
+    boomerang: "De Boemerang"
+    hammer: "De Hamer"
+    dethroner: "De Koningsmoordenaar"
+    gravity: "Zwaartekracht"
+    landlord: "De Huisbaas"
+    eye: "Het Oog"
+    sniper: "De Verrekijker"
+    chicken: "De Kip"
+    bulldozer: "De Bulldozer"
+    goat: "De Berggeit"
+    drysocks: "Droge Sokken"
+    taxi: "De Taxi"
+    lava: "De Lavastroom"
+    leadfoot: "Zware Voet"
+    shadow: "De Schaduw"
+    topscorer: "De Spits"
+    glove: "De Handschoen"
+    prism: "Het Prisma"
+    chef: "De Chef"
+    magpie: "De Ekster"
+    meteor: "De Meteoor"
+    unstoppable: "De Wervelwind"
+  nick-why:
+    wall: "Vaker dan wie ook door het gat."
+    needle: "Telkens op het nippertje erdoor."
+    dancer: "Steeds als eerste op de goede kleur."
+    cat: "Negen levens op de dansvloer."
+    shovel: "Liet de meeste mensen zakken."
+    mole: "Groef de halve arena weg."
+    hothand: "Tikte vaker dan iedereen."
+    stopwatch: "Gaf de bom weg in de allerlaatste seconde."
+    asbestos: "Stond het liefst midden in het vuur."
+    bouncer: "Duwde de meeste mensen van de carrousel."
+    boomerang: "Was eruit, en kwam gewoon terug."
+    hammer: "Deelde de meeste klappen uit."
+    dethroner: "Geen kroon bleef zitten."
+    gravity: "Liet de diepte het werk doen."
+    landlord: "Zette iedereen van zijn eiland af."
+    eye: "Mikt alleen op hoofden."
+    sniper: "Raakt mensen die nog niet eens in beeld zijn."
+    chicken: "Was het snelst aan de overkant."
+    bulldozer: "Maakte de brug leeg."
+    goat: "Nam telkens de moeilijke route."
+    drysocks: "Viel bijna nooit in het water."
+    taxi: "Haalde de hele stoet in."
+    lava: "Reed de snelste ronde van allemaal."
+    leadfoot: "Weet niet waar de rem zit."
+    shadow: "Zat iedereen op de bumper."
+    topscorer: "Schoot de meeste ballen erin."
+    glove: "Haalde alles uit het doel."
+    prism: "Zag het licht eerder dan de rest."
+    chef: "Leverde de meeste bestellingen."
+    magpie: "Verzamelde alles wat los lag."
+    meteor: "Kwam vaker neer dan wie ook."
+    unstoppable: "Was met geen mogelijkheid te stoppen."

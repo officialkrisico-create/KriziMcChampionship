@@ -31,7 +31,7 @@ import java.util.logging.Logger;
  * <pre>
  *   opening               — tournament opening ceremony
  *   team-showcase         — team introduction flyover
- *   tournament-overview   — game lineup reveal
+ *   how-it-works          — rules and rounds
  *   game-intro-{gameId}   — per-game introduction
  *   arena-{gameId}        — arena flyover before a game
  *   winner-{gameId}       — post-game winner ceremony

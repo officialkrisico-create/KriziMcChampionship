@@ -43,6 +43,7 @@ public final class LobbyParkourCommand implements CommandExecutor, TabCompleter 
                     sender.sendMessage(problems.isEmpty() ? "§aKlaar voor gebruik." : "§cNog nodig: " + String.join(", ", problems));
                     return true;
                 }
+                if (plugin.getIsland().refuses(sender)) return true;
                 if (sub.equals("clear")) { pk.clearCourse(); sender.sendMessage("§aParkour gewist (de tijden blijven)."); return true; }
                 if (sub.equals("resettimes")) { pk.resetTimes(); sender.sendMessage("§aAlle tijden gewist."); return true; }
                 if (!(sender instanceof Player p)) { sender.sendMessage("Alleen spelers."); return true; }

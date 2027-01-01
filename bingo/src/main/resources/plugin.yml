@@ -9,7 +9,7 @@ description: Bingo Teams minigame for KMC tournaments
 commands:
   bingo:
     description: Bingo control + view your team's card
-    usage: /bingo <card|start|stop|settemplate|setspawn|status|reload>
+    usage: /bingo <card|start|stop|mode|meteor|season|settemplate|setspawn|status|reload>
 
 permissions:
   bingo.admin:

@@ -30,6 +30,7 @@ public final class PodiumCommand implements CommandExecutor, TabCompleter {
         }
         var pm = plugin.getPodium();
         String sub = args.length == 0 ? "info" : args[0].toLowerCase();
+        if (java.util.List.of("set", "use", "remove").contains(sub) && plugin.getIsland().refuses(sender)) return true;
         switch (sub) {
             case "set" -> {
                 if (!(sender instanceof Player p)) { msg(sender, "&cAlleen spelers."); return true; }

@@ -186,36 +186,4 @@ public final class ChatLayout {
         out.add(rule('e'));
         return out;
     }
-
-    public static List<String> gameCard(int n, int total, String name, String description,
-                                        String objective, List<String> scoring) {
-        List<String> out = new ArrayList<>();
-        out.add("");
-        out.add(rule('a'));
-        out.add(center("§a§lGAME §f§l" + n + " §8§l/ §7§l" + total));
-        out.add(center("§e§l✦ §6§l" + name.toUpperCase() + " §e§l✦"));
-        out.add("");
-        if (description != null && !description.isBlank())
-            for (String l : wrap("§7§o" + known(description), WRAP_PX - 30, "", "")) out.add(center(l));
-        if (objective != null && !objective.isBlank()) {
-            out.add("");
-            out.addAll(wrap(t("§6§lDOEL §8» §f{0}", known(objective)), WRAP_PX, " ", spaces(px(t("§6§lDOEL §8» §f{0}", " ")))));
-        }
-        if (scoring != null && !scoring.isEmpty()) {
-            out.add("");
-            out.add(t(" §b§lPUNTEN §8»"));
-            int shown = 0;
-            for (String raw : scoring) {
-                String s = known(raw);
-                if (shown++ >= 4) break;
-                int dash = s.indexOf(" — ");
-                String pretty = dash > 0
-                        ? "§e" + s.substring(0, dash) + " §8— §7" + s.substring(dash + 3)
-                        : "§f" + s;
-                out.addAll(wrap("§8• " + pretty, WRAP_PX, "   ", "     "));
-            }
-        }
-        out.add(rule('a'));
-        return out;
-    }
 }

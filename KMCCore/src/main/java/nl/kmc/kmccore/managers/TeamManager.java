@@ -119,6 +119,7 @@ public class TeamManager {
 
         Player online = Bukkit.getPlayer(uuid);
         if (online != null) sendPlayerToLobby(online);
+        plugin.achieve(a -> a.onTeamJoin(uuid));
 
         return AddResult.OK;
     }
@@ -203,6 +204,7 @@ public class TeamManager {
             return;
         }
 
+        plugin.achieve(a -> a.onTeamChat(sender.getUniqueId()));
         String format = plugin.getConfig().getString("teams.chat-prefix-format",
                 "&8[{team_color}{team_name}&8] &r{player_name}&7: {message}");
 

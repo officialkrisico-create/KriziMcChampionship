@@ -11,6 +11,7 @@ import nl.kmc.kmccore.models.KMCGame;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.models.PlayerData;
 import nl.kmc.kmccore.util.MessageUtil;
+import nl.kmc.kmccore.presentation.opening.GrandShow;
 import nl.kmc.kmccore.presentation.ChatLayout;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -97,21 +98,20 @@ public class AutomationManager {
 
     /** Stages of the opening presentation, in order (each is a section of ceremonies.yml). */
     private static final List<String> OPENING_STAGES = List.of(
-            "team-showcase", "opening", "how-it-works", "tournament-overview", "game-lineup", "official-start");
+            "opening", "team-showcase", "how-it-works", "game-lineup", "official-start");
 
     private static final Map<String, String> STAGE_LABELS = Map.of(
             "opening",             "Opening",
             "how-it-works",        "Spelregels",
-            "tournament-overview", "Rondes & punten",
             "team-showcase",       "De teams",
             "game-lineup",         "De games",
             "official-start",      "De start");
 
     private static final BarColor[] STAGE_COLORS = {
-            BarColor.YELLOW, BarColor.BLUE, BarColor.PINK, BarColor.GREEN, BarColor.PURPLE, BarColor.RED };
+            BarColor.YELLOW, BarColor.BLUE, BarColor.GREEN, BarColor.PURPLE, BarColor.RED };
 
-    /** Chat accent colour per stage: gold, aqua, light purple, dark aqua, green, red. */
-    private static final char[] STAGE_CHAT_COLORS = { '6', 'b', 'd', '3', 'a', 'c' };
+    /** Chat accent colour per stage: gold, aqua, dark aqua, green, red. */
+    private static final char[] STAGE_CHAT_COLORS = { '6', 'b', '3', 'a', 'c' };
 
     // Opening-presentation bookkeeping: every scheduled step carries the generation it was
     // scheduled in, so stop()/skip simply bump the counter and anything still pending is a no-op.
@@ -191,6 +191,16 @@ public class AutomationManager {
         ceremonyActive = true;
         plugin.getChatGate().mute("ceremony:opening");
         final int gen = ++ceremonyGeneration;
+        boolean played = openingMode == null ? playableOpening(plugin.getConfig()) : openingMode.equals("playable");
+        openingMode = null;
+        if (played) {
+            playOpening(gen, () -> {
+                ceremonyActive = false;
+                plugin.getChatGate().unmute("ceremony:opening");
+                enterIntermission();
+            });
+            return;
+        }
         // The host tells the KMC lore first (walking, with camera work); the opening presentation follows it.
         runLoreIntro(gen, () -> runCeremonyStage(gen, 0, () -> {
             cancelStageBar();
@@ -201,6 +211,57 @@ public class AutomationManager {
                 enterIntermission();
             });
         }));
+    }
+
+    // ── The opening that everybody plays himself (the plane crash) ────────────
+
+    private nl.kmc.kmccore.presentation.opening.crash.CrashOpening crash;
+    private String openingMode;
+
+    /** Whether the opening is the one the players play themselves, or the old one that is watched through cameras. */
+    public static boolean playableOpening(org.bukkit.configuration.ConfigurationSection cfg) { return !"camera".equalsIgnoreCase(cfg.getString("opening.mode", "playable")); }
+
+    /** For the next start only: {@code playable} or {@code camera}. */
+    public void nextOpening(String mode) { openingMode = mode; }
+
+    /** Which part of the crash opening is busy, or null. */
+    public String openingPart() { return crash == null ? null : crash.phase(); }
+
+    private void playOpening(int gen, Runnable then) {
+        var lm = plugin.getLanguageManager();
+        crash = new nl.kmc.kmccore.presentation.opening.crash.CrashOpening(plugin, new nl.kmc.kmccore.presentation.opening.crash.CrashOpening.Desk() {
+            @Override public void bar(String key, BarColor color, double progress, Object... args) { setBossBar(new Both<>(lm.tr("nl", key, args), lm.tr("en", key, args)), color, Math.max(0, Math.min(1, progress))); }
+            @Override public void language() { announceLanguage(gen, 0); }
+            @Override public void countdown(Runnable done) { officialStart(gen, false, done); }
+        }, () -> { crash = null; if (gen == ceremonyGeneration) then.run(); });
+        crash.start();
+    }
+
+    /** Plays the crash opening without a session ({@code /kmctest lobby opening}). */
+    public boolean demoPlayableOpening() {
+        if (state != State.IDLE || ceremonyActive) return false;
+        demoStageRun = true;
+        ceremonyActive = true;
+        final int gen = ++ceremonyGeneration;
+        host().ifPresent(h -> h.demoBegin());
+        createBossBar();
+        playOpening(gen, () -> finishDemoStage(gen));
+        return true;
+    }
+
+    /** The server stops: nothing of the opening stays behind. */
+    public void stopOpening() { if (crash != null) { crash.stop(); crash = null; } }
+
+    /** How long until the next game begins when nothing is skipped; -1 when none is coming. */
+    public int secondsToNextGame() {
+        int pre = plugin.getConfig().getInt("automation.prestart-seconds", 10);
+        int vote = plugin.getConfig().getBoolean("games.voting-enabled", true) ? plugin.getConfig().getInt("games.voting-duration", 30) : 0;
+        return switch (state) {
+            case INTERMISSION -> Math.max(0, countdownSeconds) + vote + pre;
+            case VOTING -> Math.max(0, countdownSeconds) + pre;
+            case PRE_START -> Math.max(0, countdownSeconds);
+            default -> -1;
+        };
     }
 
     /**
@@ -310,6 +371,8 @@ public class AutomationManager {
 
     private void cancelCeremony() {
         if (demoStageRun) { demoStageRun = false; hideBossBar(); host().ifPresent(h -> h.demoEnd()); }
+        if (grandShow != null) { grandShow.stop(); grandShow = null; }
+        stopOpening();
         if (teamShowcase != null) { teamShowcase.cancel(); teamShowcase = null; }
         host().ifPresent(h -> h.onShowcaseEnd());
         try { plugin.getCeremonyFireworks().cancelAll(); } catch (Throwable ignored) { }
@@ -344,7 +407,7 @@ public class AutomationManager {
         String phase = OPENING_STAGES.get(idx);
         ceremonyTasks.clear();
         Runnable following = demoStageRun ? done : () -> runCeremonyStage(gen, idx + 1, done);
-        Runnable next = !phase.equals("official-start") ? following : () -> awaitHost(gen, () -> officialStart(gen, following));
+        Runnable next = !phase.equals("official-start") ? following : () -> awaitHost(gen, () -> officialStart(gen, true, following));
 
         stageCamera(phase, () -> {
             if (gen != ceremonyGeneration) return;
@@ -400,11 +463,11 @@ public class AutomationManager {
                 blocks.add(new ArrayList<>(ChatLayout.body(message)));
             }
             switch (phase) {
-                case "tournament-overview" -> buildMultiplierLadderBlock().ifPresent(blocks::add);
-                case "team-showcase"       -> {
+                case "how-it-works"  -> buildMultiplierLadderBlock().ifPresent(blocks::add);
+                case "team-showcase" -> {
                     if (plugin.getTeamManager().getTeamsSortedByPoints().isEmpty()) blocks.addAll(buildTeamShowcaseBlocks());   // else staged per team
                 }
-                case "game-lineup"         -> {
+                case "game-lineup"   -> {
                     // Always warn, even if an older ceremonies.yml on disk lacks the disclaimer line.
                     if (cm.getMessages(phase, ph).stream().noneMatch(AutomationManager::isLineupNote)) blocks.add(new ArrayList<>(ChatLayout.body("<c>" + MessageUtil.color(lineupNote()))));
                 }
@@ -438,26 +501,28 @@ public class AutomationManager {
         return cm != null && Bukkit.getOnlinePlayers().stream().anyMatch(p -> cm.isInCinematic(p.getUniqueId()));
     }
 
-    /** Ticks after "0" that everybody keeps looking at the sky. */
-    private static final int SKY_TICKS = 300;
-    /** The countdown and the fireworks after it, for the planning of the evening. */
-    public static final int START_SECONDS = (200 + SKY_TICKS) / 20;
+    /** The countdown and the show, for the planning of the evening. */
+    public static final int START_SECONDS = (GrandShow.COUNTDOWN + GrandShow.TICKS) / 20;
+
+    private GrandShow grandShow;
 
     /**
      * The end of the opening: counting down from ten while the show {@code kmc-start} builds up. The show opens at ten
-     * seconds, so exactly on zero; then the KMC is open.
+     * seconds, so exactly on zero; then the KMC is open and the big show ({@link GrandShow}) goes on for more than a minute.
      */
-    private void officialStart(int gen, Runnable done) {
+    private void officialStart(int gen, boolean cameras, Runnable done) {
         var fireworks = plugin.getCeremonyFireworks();
         fireworks.cancelAll();
         fireworks.play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.START);
         var cm = plugin.getCinematicManager();
         var sky = fireworks.middle();
-        if (cm != null && plugin.getConfig().getBoolean("cinematic.auto-opening", true)) {
+        if (grandShow != null) grandShow.stop();
+        grandShow = GrandShow.start(plugin, sky);
+        if (cameras && cm != null && plugin.getConfig().getBoolean("cinematic.auto-opening", true)) {
             cm.stopAll();                                              // the last shot of the host may still be running
             var everybody = new ArrayList<Player>(Bukkit.getOnlinePlayers());
             if (cm.routeExists("official-start")) cm.playRoute("official-start", everybody, null);
-            else if (sky != null) cm.playRouteInstance("official-start", nl.kmc.kmccore.presentation.CeremonyCameras.sky(sky, 200 + SKY_TICKS), everybody, null);
+            else if (sky != null) cm.playRouteInstance("official-start", nl.kmc.kmccore.presentation.CeremonyCameras.show(sky), everybody, null);
         }
         for (int i = 10; i >= 1; i--) {
             final int n = i;
@@ -474,12 +539,12 @@ public class AutomationManager {
             setBossBar(both(() -> t("&6&lKMC &8| &aHet toernooi is begonnen!")), BarColor.GREEN, 1.0);
             String name = basePlaceholders().get("tournament_name");
             for (Player p : Bukkit.getOnlinePlayers()) {
-                p.sendTitle(MessageUtil.color("&6&l" + name), MessageUtil.color(both(() -> t("&eis officieel geopend!")).of(p)), 0, 90, 20);
+                p.sendTitle(MessageUtil.color("&6&l" + name), MessageUtil.color(both(() -> t("&eis officieel geopend!")).of(p)), 0, 60, 20);
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
                 p.playSound(p.getLocation(), Sound.EVENT_RAID_HORN, 0.8f, 1.1f);
             }
         });
-        ceremonyLater(gen, 200 + SKY_TICKS + 20, done);
+        ceremonyLater(gen, GrandShow.COUNTDOWN + GrandShow.TICKS + 20, done);
     }
 
     /** One sentence for the game line-up: how many of the enabled games are really going to be played. */
@@ -520,7 +585,10 @@ public class AutomationManager {
 
     private static int readable(List<String> block) { return block.stream().mapToInt(ChatLayout::visibleLength).sum(); }
 
-    /** Spotlights each enabled game in turn as a framed card, plus a title and a particle burst. */
+    /**
+     * Every enabled game flashes by: its name and its goal on screen and one line in the chat. The rules and the points are told right before
+     * a game is played, so not here.
+     */
     private long scheduleGameLineup(int gen, CeremonyManager cm, long startTick) {
         List<KMCGame> games = plugin.getGameManager().getEnabledGames();
         long tick = startTick;
@@ -528,29 +596,19 @@ public class AutomationManager {
             KMCGame g = games.get(i);
             boolean secret = plugin.getGameManager().isSurpriseHidden(g.getId());
             String objective   = secret ? "" : lookupObjective(g.getId());
-            String description = secret ? "" : lookupDescription(g.getId());
-            List<String> scoring = secret ? List.of() : lookupScoring(g.getId());
             int n = i + 1, total = games.size();
 
             Both<String> shownName = both(() -> secret ? t("??? Verrassingsgame") : g.getDisplayName());
-            Both<List<String>> card = both(() -> ChatLayout.gameCard(n, total, secret ? t("??? Verrassingsgame") : g.getDisplayName(),
-                    secret ? t("Een verborgen game — jullie horen pas wat het is als hij gekozen wordt!") : description, objective, scoring));
-            int chars = Math.max(readable(card.nl()), readable(card.en()));
-            // Each card stays up long enough to actually read: at least seconds-per-game, more for wordy ones.
-            long hold = Math.min(cm.getMaxSecondsPerGame() * 20L,
-                    Math.max(cm.getSecondsPerGame() * 20L, Math.round(chars * cm.getTicksPerChar())));
+            Both<String> goal = both(() -> secret ? t("Jullie horen pas wat het is als hij gekozen wordt!") : shorten(known(objective), 60));
+            long hold = cm.getSecondsPerGame() * 20L;
 
             float pitch = 0.8f + 0.7f * n / total;
-            long holdFinal = hold;
             ceremonyLater(gen, tick, () -> {
-                Texts.broadcast(card);
                 try { plugin.getCeremonyFireworks().play(nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.GAME_CARD); }
                 catch (Throwable ignored) { }
                 for (Player p : Bukkit.getOnlinePlayers()) {
-                    // the title only names the game: the goal and the scoring are in the chat card, and a
-                    // subtitle on top of it made both unreadable
-                    p.sendTitle(MessageUtil.color("&e&l" + shownName.of(p)), "",
-                            5, (int) Math.max(20, holdFinal - 15), 10);
+                    p.sendMessage(MessageUtil.color("  &8" + n + ". &e" + shownName.of(p) + (goal.of(p).isBlank() ? "" : " &8— &7" + goal.of(p))));
+                    p.sendTitle(MessageUtil.color("&e&l" + shownName.of(p)), MessageUtil.color("&7" + goal.of(p)), n == 1 ? 5 : 0, (int) hold + 5, 5);
                     p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 0.6f, pitch);
                     p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.4f, pitch);
                 }
@@ -632,11 +690,10 @@ public class AutomationManager {
     /** Fires the admin-configured fireworks for a ceremony stage (see /kmcopeningsceremony). */
     private void fireworksForStage(String phase) {
         var moment = switch (phase) {
-            case "opening"             -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.OPENING;
-            case "how-it-works"        -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.HOW_IT_WORKS;
-            case "tournament-overview" -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.OVERVIEW;
-            case "team-showcase"       -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.TEAM_SHOWCASE;
-            case "game-lineup"         -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.GAME_LINEUP;
+            case "opening"       -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.OPENING;
+            case "how-it-works"  -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.HOW_IT_WORKS;
+            case "team-showcase" -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.TEAM_SHOWCASE;
+            case "game-lineup"   -> nl.kmc.kmccore.presentation.CeremonyFireworks.Moment.GAME_LINEUP;
             default -> null;
         };
         if (moment == null) return;
@@ -717,6 +774,7 @@ public class AutomationManager {
         restoreLocatorBar();
         restoreImmediateRespawn();
         cancelTick();
+        plugin.getShow().clear();
         hideBossBar();
         try { plugin.getReadyUpManager().shutdown(); } catch (Throwable ignored) { }
         state = State.IDLE;
@@ -860,17 +918,18 @@ public class AutomationManager {
             // rounds simply stays on the last round (and its multiplier) — nextRound() just refuses.
             boolean allDone = lastGame;
             if (!allDone) plugin.getTournamentManager().nextRound();
-            if (allDone) {
-                ceremony("round-end");
+            if (allDone) {                                   // no standings now: the closing ceremony reveals them
+                bookGame(plugin.getPointsLedger().lastGameSeq(), lastGameName());
                 endTournament(winnerName);
                 return;
             }
-            // Mid-tournament break (default: after half of the rounds, 5 minutes, skippable).
+            // The breaks (default: two of 2.5 minutes, after a third and two thirds of the rounds; skippable).
             var cfg = plugin.getConfig();
             int total = plugin.getTournamentManager().getTotalRounds();
-            int breakAfter = cfg.getInt("automation.mid-break.after-round", Math.max(1, total / 2));
-            midBreakNow = cfg.getBoolean("automation.mid-break.enabled", true)
-                    && total > 1 && completedRound == breakAfter;
+            BreakPlan plan = BreakPlan.of(cfg, total);
+            breakNumber = plan.after(completedRound);
+            breakCount = plan.afterRounds().size();
+            midBreakNow = breakNumber > 0;
         }
 
         plugin.getArenaManager().teleportAllToLobby();
@@ -890,8 +949,9 @@ public class AutomationManager {
                 return;
             }
             if (midBreak) {
-                int secs = plugin.getConfig().getInt("automation.mid-break.seconds", 300);
-                tell("auto.midbreak", formatDuration(secs));
+                int secs = BreakPlan.of(plugin.getConfig(), plugin.getTournamentManager().getTotalRounds()).secondsEach();
+                tell("auto.midbreak", formatDuration(secs), breakNumber, breakCount);
+                nl.kmc.kmccore.music.KmcTune.play(plugin, nl.kmc.kmccore.music.KmcTune.Way.FULL, 5);
                 enterIntermission(secs, true);
             } else {
                 enterIntermission();
@@ -915,6 +975,12 @@ public class AutomationManager {
 
     public int getGamesPlayedTotal() { return gamesPlayedTotal; }
 
+    /** The last game of the tournament is being played, or has just ended. */
+    public boolean isLastGame() {
+        if (state != State.GAME_ACTIVE && !(state == State.PAUSED && stateBeforePause == State.GAME_ACTIVE)) return false;
+        return gamesPlayedTotal + 1 >= getTotalGames();
+    }
+
     /** Games per round: the configured value, or enabled games / total rounds when it is 0. */
     private int gamesPerRound() {
         int cfg = plugin.getConfig().getInt("automation.games-per-round", 1);
@@ -925,6 +991,8 @@ public class AutomationManager {
     }
 
     private boolean midBreakActive;
+    /** Which break it is, and of how many. */
+    private int breakNumber, breakCount;
 
     // ----------------------------------------------------------------
     // Rerun (rollback to just before the last game + play it again)
@@ -1076,6 +1144,7 @@ public class AutomationManager {
         if (state == State.PAUSED || state == State.IDLE) return;
         if (state == State.GAME_ACTIVE) { requestPause(); return; }
         stateBeforePause = state;
+        plugin.getShow().clear();
         if (state == State.READY_CHECK) plugin.getReadyUpManager().shutdown();
         state = State.PAUSED;
         cancelTick();
@@ -1125,7 +1194,7 @@ public class AutomationManager {
             setBossBarProgress(progress);
             if (!longBreak || countdownSeconds <= 10) playTickSound(countdownSeconds);
             setBossBarTitle(both(() -> longBreak
-                    ? t("&6&lHalverwege-pauze: &e{0} &8(/kmcauto skip)", formatDuration(countdownSeconds))
+                    ? t("&6&lPauze {1} van {2}: &e{0} &8(/kmcauto skip)", formatDuration(countdownSeconds), breakNumber, breakCount)
                     : t("&eTussenpauze: &6{0}s", countdownSeconds)));
 
             if (countdownSeconds <= 0) {
@@ -1230,7 +1299,12 @@ public class AutomationManager {
             attemptedThisCycle.add(game.getId());
             String reason = readinessReasonUnified(game.getId());
             boolean secretGame = plugin.getGameManager().isSurpriseHidden(game.getId());
-            tell("auto.game-skipped", secretGame ? "???" : game.getDisplayName(), secretGame ? "" : " (" + reason + ")");
+            // players only hear that it is skipped; what is missing is for the admins
+            var lm = plugin.getLanguageManager();
+            String shown = secretGame ? "???" : game.getDisplayName();
+            for (Player p : Bukkit.getOnlinePlayers())
+                p.sendMessage(lm.tr(p, "auto.game-skipped", shown, !secretGame && p.hasPermission("kmc.admin") ? " (" + reason + ")" : ""));
+            Bukkit.getConsoleSender().sendMessage(lm.tr("nl", "auto.game-skipped", game.getDisplayName(), " (" + reason + ")"));
 
             // Try another game — avoid already-attempted ones
             KMCGame fallback = pickNextReadyGame();
@@ -1264,6 +1338,7 @@ public class AutomationManager {
         setBossBar(both(() -> t("&a{0} &estart over &6{1}s", game.getDisplayName(), countdownSeconds)), BarColor.GREEN, 1.0);
         tell("auto.game-starts", game.getDisplayName(), countdownSeconds);
         host().ifPresent(h -> h.onGameIntro(game, countdownSeconds));
+        try { plugin.getShow().next(game); } catch (RuntimeException e) { plugin.getLogger().warning("[Show] no poster: " + e); }
 
         startTick(() -> {
             countdownSeconds--;
@@ -1290,7 +1365,7 @@ public class AutomationManager {
                 ceremonyGame("game-intro", game);
                 playCinematicChain(
                         List.of("game-intro-" + game.getId(), "arena-" + game.getId()),
-                        () -> launchGame(game));
+                        () -> plugin.getShow().travel(game, () -> { if (state == State.PRE_START) launchGame(game); }));
             }
         });
     }
@@ -1372,15 +1447,11 @@ public class AutomationManager {
     }
 
     private void endTournament(String lastWinner) {
+        plugin.getTournamentManager().setRevealing(true);
         host().ifPresent(h -> h.prepareFinishing());   // the host presents the end sequence, then goes quiet
         stop();
 
-        // Closing cinematic (no-op if unconfigured) and ceremony text, then the full end sequence:
-        // podium → awards → credits → fan favorite → feedback → statsbooks → reset.
-        playCinematic("closing", () -> {
-            ceremony("closing");
-            plugin.getTournamentManager().endTournament();
-        });
+        plugin.getTournamentManager().endTournament();   // the whole closing ceremony, see EventEndSequence
     }
 
     // ----------------------------------------------------------------
@@ -1389,7 +1460,15 @@ public class AutomationManager {
 
     private void postGameLeaderboardChain() { postGameLeaderboardChain(() -> { }); }
 
-    private void postGameLeaderboardChain(Runnable afterAll) {
+    /** Records, personal goals and the points table of the game that just ended. */
+    private void bookGame(int seq, String gameName) {
+        if (plugin.getStatsHub() == null || seq <= 0) return;
+        if (plugin.getLivingLobby() != null) plugin.getLivingLobby().onGame(seq);
+        try { plugin.getStatsHub().onGameFinished(seq, gameName); }
+        catch (Throwable t) { plugin.getLogger().warning("[Stats] could not book the game: " + t); }
+    }
+
+    private String lastGameName() {
         String gameName = "Laatste Game";
         KMCGame game = plugin.getGameManager().getActiveGame();
         if (game == null) {
@@ -1403,16 +1482,17 @@ public class AutomationManager {
         } else {
             gameName = game.getDisplayName();
         }
+        return gameName;
+    }
 
-        final String finalGameName = gameName;
+    private void postGameLeaderboardChain(Runnable afterAll) {
+        final String finalGameName = lastGameName();
 
         int seq = plugin.getPointsLedger().lastGameSeq();
         // The host presents the result now that the points are booked (the ledger has them).
         host().ifPresent(h -> h.onGameResults(finalGameName, seq));
-        if (plugin.getStatsHub() != null && seq > 0) {
-            try { plugin.getStatsHub().onGameFinished(seq, finalGameName); }
-            catch (Throwable t) { plugin.getLogger().warning("[Stats] could not book the game: " + t); }
-        }
+        bookGame(seq, finalGameName);
+        try { plugin.getShow().booked(seq); } catch (RuntimeException e) { plugin.getLogger().warning("[Show] " + e); }
         if (nl.kmc.kmccore.scoring.ScoreReport.hasData(plugin, seq)) {
             // Where did THIS game's points come from: top players, per-team breakdown, "your game".
             nl.kmc.kmccore.scoring.ScoreReport.schedule(plugin, seq, finalGameName);
@@ -1430,7 +1510,8 @@ public class AutomationManager {
                 nl.kmc.kmccore.presentation.LeaderboardAnimation.run(plugin, ranksBefore, pointsBefore,
                         () -> {
                             host().ifPresent(h -> h.onStandings());
-                            Bukkit.getScheduler().runTaskLater(plugin, afterAll, 40L);
+                            Bukkit.getScheduler().runTaskLater(plugin, plugin.getShow()::close, 50L);      // after the title of the biggest riser
+                            Bukkit.getScheduler().runTaskLater(plugin, afterAll, 90L);
                         });
             } else {
                 broadcastOverallTeamLeaderboard();
@@ -1585,7 +1666,7 @@ public class AutomationManager {
     /**
      * Plays a list of camera routes back-to-back, then runs {@code after}.
      * Any route not configured is skipped. Used for multi-stage sequences
-     * like the opening ceremony (opening → team-showcase → tournament-overview).
+     * like the opening ceremony (opening → team-showcase → how-it-works).
      */
     private void playCinematicChain(List<String> routeIds, Runnable after) {
         if (routeIds == null || routeIds.isEmpty()) { after.run(); return; }

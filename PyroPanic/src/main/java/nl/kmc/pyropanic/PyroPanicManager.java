@@ -24,6 +24,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
     private PanicConfig cfg;
     private Director director;
     private Visuals visuals;
+    private PanicShow show;
     private World world;
     private int cx, cz, floorY, fullHalf, half;
     private BlockData[] base;
@@ -68,6 +69,12 @@ public final class PyroPanicManager extends ArcadeGameManager {
 
     /** Tiles on each side of the middle; an even size loses one row. */
     static int halfOf(int size) { return Math.min(15, (size - 1) / 2); }
+
+    private void openShow() {
+        if (show != null) show.clear();
+        show = gamePlugin.getConfig().getBoolean("show", true) ? new PanicShow(plugin, world, cx, cz, floorY, fullHalf) : null;
+    }
+    private void closeShow() { if (show != null) show.clear(); show = null; }
 
     private void load() {
         cfg = new PanicConfig(gamePlugin.getConfig());
@@ -137,6 +144,8 @@ public final class PyroPanicManager extends ArcadeGameManager {
         wave = null;
         shrinkAt = -1;
         wholeRoof();
+        findStamps();
+        openShow();
         for (UUID id : players) {
             Player p = Bukkit.getPlayer(id);
             if (p != null) nl.kmc.game.api.GamePlayerUtil.safeTeleport(p, spawnLocationFor(id));
@@ -163,6 +172,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         round = director.plan(nr, half, alive.size());
         waveNr = -1;
         wave = null;
+        if (show != null) show.power(round.special() != Special.DARK);
         for (Player v : Bukkit.getOnlinePlayers()) {
             if (!isParticipant(v.getUniqueId())) continue;
             UUID id = v.getUniqueId();
@@ -174,9 +184,58 @@ public final class PyroPanicManager extends ArcadeGameManager {
         }
     }
 
+    // ── The logos of the teams that play ──────────────────────────────────────
+
+    private record Stamp(nl.kmc.kmccore.style.Logo logo, Material team) { }
+    private final List<Stamp> stamps = new ArrayList<>();
+
+    private void findStamps() {
+        stamps.clear();
+        List<boolean[]> masks = new ArrayList<>();
+        try {
+            var core = (nl.kmc.kmccore.KMCCore) Bukkit.getPluginManager().getPlugin("KMCCore");
+            Set<String> seen = new HashSet<>();
+            for (UUID id : players) {
+                var t = core.getTeamManager().getTeamByPlayer(id);
+                if (t == null || !seen.add(t.getId())) continue;
+                var logo = core.getTeamLogos().of(t);
+                masks.add(mask(logo));
+                stamps.add(new Stamp(logo, nl.kmc.kmccore.fx.Boxes.concrete(t.getColor())));
+            }
+        } catch (Throwable e) { plugin.getLogger().warning("logo's: " + e); stamps.clear(); masks.clear(); }
+        director.stamps(masks);
+    }
+
+    /** The cells that are drawn hit; when that is next to nothing it is the other way round: then the drawing is the safe place. */
+    static boolean[] mask(nl.kmc.kmccore.style.Logo l) {
+        boolean[] b = new boolean[Pattern.LOGO_WIDE * Pattern.LOGO_TALL];
+        int n = 0;
+        for (int i = 0; i < b.length; i++) if (b[i] = l.at(i % Pattern.LOGO_WIDE, i / Pattern.LOGO_WIDE) != null) n++;
+        boolean turn = n < b.length * 0.27 || n > b.length * 0.65 && n < b.length;
+        if (turn) for (int i = 0; i < b.length; i++) b[i] = !b[i];
+        return n == b.length || n == 0 ? Pattern.K : b;
+    }
+
+    /** What a tile of this attack looks like. */
+    private Material paint(Impact i, int tile) {
+        Material m = cfg.looks.get(i.pattern()).block();
+        int k = i.whole().stamp;
+        if (k < 0 || k >= stamps.size()) return m;
+        Material team = stamps.get(k).team();
+        return team == base[0].getMaterial() || team == base[base.length - 1].getMaterial() ? m : team;
+    }
+    /** In the sky the logo has its own colours. */
+    private Material drawn(Impact i, int tile) {
+        int k = i.whole().stamp;
+        if (k < 0 || k >= stamps.size()) return paint(i, tile);
+        int c = Pattern.cell(Roof.x(tile), Roof.z(tile), half, i.whole().side);
+        return stamps.get(k).logo().block(c % Pattern.LOGO_WIDE, c / Pattern.LOGO_WIDE, stamps.get(k).team());
+    }
+
     private static String name(Enum<?> e) { return e.name().toLowerCase(Locale.ROOT); }
 
     @Override protected void playTick() {
+        if (show != null) show.tick();
         for (UUID id : List.copyOf(alive)) {
             Player p = Bukkit.getPlayer(id);
             if (p != null && p.getWorld().equals(world) && p.getLocation().getY() < floorY - 3) eliminate(id, true);
@@ -184,7 +243,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         if (shrinkAt >= 0) shrink();
         else if (wave != null) { if (wave(ticks - waveStart)) { wave = null; nextWaveAt = ticks + cfg.settings.rest(); } }
         else if (ticks >= nextWaveAt) {
-            if (++waveNr < round.waves().size()) { wave = round.waves().get(waveNr); waveStart = ticks; shown.clear(); done.clear(); wave(0); }
+            if (++waveNr < round.waves().size()) { wave = round.waves().get(waveNr); waveStart = ticks; newWave(); wave(0); }
             else endRound();
         }
         long max = gamePlugin.getConfig().getInt("game.max-seconds", 210) * 20L;
@@ -203,11 +262,18 @@ public final class PyroPanicManager extends ArcadeGameManager {
         return teams.size() == 1 && atStart.size() > 1;
     }
 
+    private void newWave() { shown.clear(); done.clear(); begun.clear(); brave.clear(); blown.clear(); }
+    /** Attacks that were already announced; how often somebody was brave in this wave; attacks the wind has moved. */
+    private final Set<Pattern.Shape> begun = new HashSet<>();
+    private final Map<UUID, Integer> brave = new HashMap<>();
+    private final Set<Impact> blown = new HashSet<>();
+
     /** One tick of a wave; true when it is over. The tiles of a later attack never cover those of an earlier one. */
     private boolean wave(long t) {
         boolean memory = round != null && round.special() == Special.MEMORY, change = false;
         for (Impact i : wave.impacts()) {
-            if (t >= i.show() && shown.add(i)) { change = true; announce(i); }
+            if (t >= i.show() && shown.add(i)) { change = true; if (begun.add(i.whole())) announce(i); }
+            if (i.shape().gust > 0 && t >= i.known() && blown.add(i)) change = true;
             int fizzle = i.show() + (int) ((i.hit() - i.show()) * 0.55);
             if (i.fake() && t >= fizzle && done.add(i)) { change = true; fizzle(i); }
             if (memory && t >= i.show() + (i.hit() - i.show()) * 0.6 || t >= i.hit() - 10) change = true;
@@ -215,10 +281,15 @@ public final class PyroPanicManager extends ArcadeGameManager {
         BitSet hitNow = new BitSet();
         for (Impact i : wave.impacts()) if (!i.fake() && t >= i.hit() && done.add(i)) {
             hitNow.or(i.tiles());
-            if (visuals != null) visuals.hit(i, cfg.looks.get(i.pattern()), tile(i.shape().cx, 0, i.shape().cz));
+            if (wave.type() == Type.MIDNIGHT && show != null) show.stroke(wave.impacts().indexOf(i) + 1);
+            if (visuals != null && !i.pattern().runs()) visuals.hit(i, cfg.looks.get(i.pattern()), tile(i.shape().cx, 0, i.shape().cz));
             change = true;
         }
-        if (!hitNow.isEmpty()) strike(hitNow);
+        if (!hitNow.isEmpty()) {
+            Impact one = wave.impacts().stream().filter(i -> done.contains(i) && i.tiles().intersects(hitNow)).reduce((a, b) -> b).orElseThrow();
+            if (show != null) show.tiles(hitNow, k -> paint(one, k), one.part() ? 6 : 26);
+            strike(hitNow, one.part());
+        }
         if (change) paint(t, memory);
         return t >= wave.length() && done.size() == wave.impacts().size();
     }
@@ -230,7 +301,9 @@ public final class PyroPanicManager extends ArcadeGameManager {
         for (Impact i : order) {
             if (!shown.contains(i) || done.contains(i) || memory && t >= i.show() + (i.hit() - i.show()) * 0.6) continue;
             Material m = i.hit() - t <= 10 && (i.hit() - t) / 2 % 2 == 0 ? Material.MAGMA_BLOCK : cfg.looks.get(i.pattern()).block();
-            for (int k = i.tiles().nextSetBit(0); k >= 0; k = i.tiles().nextSetBit(k + 1)) want.put(k, m);
+            boolean magma = m == Material.MAGMA_BLOCK;
+            BitSet now = i.shape().before != null && !blown.contains(i) ? i.shape().before : i.tiles();
+            for (int k = now.nextSetBit(0); k >= 0; k = now.nextSetBit(k + 1)) want.put(k, magma ? m : paint(i, k));
         }
         BitSet roof = Roof.all(half);
         for (int k = roof.nextSetBit(0); k >= 0; k = roof.nextSetBit(k + 1)) {
@@ -243,7 +316,18 @@ public final class PyroPanicManager extends ArcadeGameManager {
 
     private void announce(Impact i) {
         PanicConfig.Look look = cfg.looks.get(i.pattern());
-        if (visuals != null) visuals.attack(i, look, launcher(i.shape().side), tile(i.shape().cx, 0, i.shape().cz), i.fake() ? (int) ((i.hit() - i.show()) * 0.55) : i.hit() - i.show());
+        if (show != null) {
+            int until = i.fake() ? (int) ((i.hit() - i.show()) * 0.55) : i.hit() - i.show();
+            boolean runs = i.part(), memory = round != null && round.special() == Special.MEMORY;
+            BitSet all = i.shape().before != null ? i.shape().before : i.whole().tiles;
+            show.picture(all, k -> drawn(i, k), until, memory ? (int) ((i.hit() - i.show()) * 0.6) : Integer.MAX_VALUE, !runs && !i.fake(), i.shape().blown, i.shape().gust);
+            if (i.shape().blown != null) show.gust(i.shape().blown, Math.max(0, i.shape().gust - 10) / 2 * 2);
+            if (runs) {
+                int last = wave.impacts().stream().filter(k -> k.whole() == i.whole()).mapToInt(Impact::hit).max().orElse(i.hit());
+                show.runner(i.pattern(), i.whole(), cfg.looks.get(i.pattern()).block(), until, Math.max(STEP, last - i.hit()));
+            }
+        }
+        if (visuals != null && !i.pattern().runs()) visuals.attack(i, look, launcher(i.shape().side), tile(i.shape().cx, 0, i.shape().cz), i.fake() ? (int) ((i.hit() - i.show()) * 0.55) : i.hit() - i.show());
         world.playSound(tile(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_BIT, 1.5f, 0.6f + 0.2f * i.pattern().ordinal());
         StringBuilder names = new StringBuilder();
         Set<Pattern> seen = EnumSet.noneOf(Pattern.class);
@@ -252,6 +336,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
             names.setLength(0);
             seen.clear();
             for (Impact k : wave.impacts()) if (k.show() == i.show() && seen.add(k.pattern())) names.append(names.isEmpty() ? "" : " §8+ ").append(tr(v.getUniqueId(), "pyropanic.pattern." + name(k.pattern())));
+            if (i.shape().blown != null) names.append(" §8+ ").append(tr(v.getUniqueId(), "pyropanic.wind"));
             actionBar(v, names.toString());
         }
     }
@@ -263,8 +348,8 @@ public final class PyroPanicManager extends ArcadeGameManager {
     }
 
     /** The impact: whoever stands above a tile of the pattern is out. Jumping does not help. */
-    private void strike(BitSet tiles) {
-        world.playSound(tile(0, 1, 0), Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 1.1f);
+    private void strike(BitSet tiles, boolean part) {
+        world.playSound(tile(0, 1, 0), part ? Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST : Sound.ENTITY_GENERIC_EXPLODE, 1.4f, part ? 0.9f : 1.1f);
         int n = tiles.cardinality(), every = Math.max(1, n / 60), k = 0;
         for (int i = tiles.nextSetBit(0); i >= 0; i = tiles.nextSetBit(i + 1)) if (k++ % every == 0) world.spawnParticle(Particle.LAVA, tile(Roof.x(i), 0.2, Roof.z(i)), 2, 0.3, 0.1, 0.3, 0);
         for (UUID id : List.copyOf(alive)) {
@@ -273,7 +358,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
             Location l = p.getLocation();
             int x = l.getBlockX() - cx, z = l.getBlockZ() - cz;
             if (Math.abs(x) <= fullHalf && Math.abs(z) <= fullHalf && l.getY() <= floorY + 1 + HIGHEST_JUMP && tiles.get(Roof.index(x, z))) eliminate(id, true);
-            else if (dangerAround(tiles, x, z) >= 3) pay(id, "brave");
+            else if (dangerAround(tiles, x, z) >= 3 && brave.merge(id, 1, Integer::sum) <= (part ? 1 : 4)) pay(id, "brave");       // an attack in pieces is still one attack
         }
         outlast("outlast", alive);
     }
@@ -288,12 +373,17 @@ public final class PyroPanicManager extends ArcadeGameManager {
     private void endRound() {
         var c = gamePlugin.getConfig();
         boolean gold = round.special() == Special.GOLD;
+        if (show != null) show.cheer(round.special() == Special.MIDNIGHT ? 100 : 40);
+        if (round.special() == Special.MIDNIGHT) {
+            if (visuals != null) for (int s = 0; s < 4; s++) visuals.fire("chrysanthemum", Map.of("colors", s % 2 == 0 ? "gold" : "red", "height", 24), launcher(s), 0);
+            for (Player v : Bukkit.getOnlinePlayers()) if (isParticipant(v.getUniqueId())) v.sendTitle(tr(v.getUniqueId(), "pyropanic.newyear.title"), tr(v.getUniqueId(), "pyropanic.newyear.sub"), 4, 40, 12);
+        }
         for (UUID id : alive) {
             survived.merge(id, 1, Integer::sum);
             act("round:" + round.number() + ":" + id, id, "round");
             if (gold) act("gold:" + round.number() + ":" + id, id, "gold");
             if (round.special() == Special.MEMORY) act("memory:" + round.number() + ":" + id, id, "memory");
-            if (round.waves().stream().anyMatch(w -> w.impacts().stream().filter(i -> !i.fake()).count() >= 2)) act("double:" + round.number() + ":" + id, id, "double");
+            if (round.waves().stream().anyMatch(w -> w.impacts().stream().filter(i -> !i.fake()).map(Impact::whole).distinct().count() >= 2)) act("double:" + round.number() + ":" + id, id, "double");
             Player p = Bukkit.getPlayer(id);
             if (p != null) { actionBar(p, tr(id, gold ? "pyropanic.survived-gold" : "pyropanic.survived", round.number())); p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.4f); }
         }
@@ -309,6 +399,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
             Material m = Material.matchMaterial(gamePlugin.getConfig().getString("roof.shrink-block", "BLACK_STAINED_GLASS"));
             if ((shrinkAt - ticks) / 6 % 2 == 0) set(ring, (m == null || !m.isSolid() ? Material.BLACK_STAINED_GLASS : m).createBlockData()); else plain(ring);
             if ((shrinkAt - ticks) % 20 < STEP) {
+                if (show != null && shrinkAt - ticks >= 20) show.count((int) ((shrinkAt - ticks) / 20));
                 world.playSound(tile(0, 1, 0), Sound.BLOCK_NOTE_BLOCK_HAT, 1.5f, 0.8f);
                 for (UUID id : alive) { Player p = Bukkit.getPlayer(id); if (p != null) actionBar(p, tr(id, "pyropanic.shrink")); }
             }
@@ -316,6 +407,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         }
         for (int i = ring.nextSetBit(0); i >= 0; i = ring.nextSetBit(i + 1)) if (i % 5 == 0) world.spawnParticle(Particle.BLOCK, tile(Roof.x(i), -0.5, Roof.z(i)), 6, 0.3, 0.3, 0.3, base[0]);
         set(ring, Material.AIR.createBlockData());
+        if (show != null) show.tiles(ring, k -> base[Math.floorMod(Roof.x(k) + Roof.z(k), base.length)].getMaterial(), 40);
         world.playSound(tile(0, 1, 0), Sound.BLOCK_DECORATED_POT_SHATTER, 1.5f, 0.6f);
         half = smaller();
         shrinkAt = -1;
@@ -399,6 +491,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
 
     @Override protected void cleanupGame() {
         if (visuals != null && !getClosingShow()) visuals.stop();
+        closeShow();
         if (world != null && base != null) wholeRoof();
         wave = null;
         round = null;
@@ -409,6 +502,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
 
     void shutDown() {
         stopDemo();
+        closeShow();
         if (visuals != null) visuals.stop();
     }
 
@@ -452,16 +546,18 @@ public final class PyroPanicManager extends ArcadeGameManager {
         half = fullHalf;
         for (int i = 1; i < nr; i++) half = smaller();
         Director d = new Director(cfg.settings, cfg.waves, System.nanoTime());
-        Wave w = d.make(t, half, 16, d.warning(nr, null));
+        Wave w = t.type() == Type.MIDNIGHT ? d.midnight(half, 16, Math.max(cfg.settings.minWarning(), (int) (d.warning(nr, null) * 0.8))) : d.make(t, half, 16, d.warning(nr, null));
         if (w == null) { half = fullHalf; return "Deze golf past niet eerlijk op een dak van " + (2 * smallerFor(nr) + 1) + "."; }
         wholeRoof();
         set(Roof.between(fullHalf, half), Material.AIR.createBlockData());
         wave = w;
-        shown.clear();
-        done.clear();
+        round = null;
+        stamps.clear();
+        newWave();
         alive.clear();
+        openShow();
         long[] now = {0};
-        demo = Bukkit.getScheduler().runTaskTimer(plugin, () -> { if (wave(now[0])) stopDemo(); now[0] += STEP; }, 1, STEP);
+        demo = Bukkit.getScheduler().runTaskTimer(plugin, () -> { if (show != null) show.tick(); if (wave != null && wave(now[0])) { wave = null; now[0] = -50; } now[0] += STEP; if (wave == null && now[0] >= 0) stopDemo(); }, 1, STEP);
         return null;
     }
 
@@ -472,6 +568,7 @@ public final class PyroPanicManager extends ArcadeGameManager {
         demo.cancel();
         demo = null;
         wave = null;
+        closeShow();
         half = fullHalf;
         wholeRoof();
     }

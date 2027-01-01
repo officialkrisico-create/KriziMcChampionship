@@ -193,17 +193,6 @@ actions:
     fast: 8            # binnen de helft van de tijd
     nohint3: 15        # drie op rij zonder hint
     everyone: 5        # iedereen deed mee
-  dungeon_draft:
-    room: 35           # kamer gehaald
-    heavy: 45          # zware kamer gehaald
-    boss: 70           # eindbaas verslagen
-    route: 40          # hele route gehaald
-    fast: 5            # kamer snel gehaald
-    lives: 1           # gezondheid over
-    flawless: 5        # bijna geen schade
-    hardest: 8         # moeilijkste route
-    chest: 5           # verborgen kist
-    first: 6           # als eerste team
   crafting_countdown:
     order: 8           # bestelling klaar
     value: 1           # waarde van de spullen

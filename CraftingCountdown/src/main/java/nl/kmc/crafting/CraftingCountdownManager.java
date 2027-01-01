@@ -12,11 +12,14 @@ import nl.kmc.game.api.GamePlayerUtil;
 import nl.kmc.game.api.arcade.ArcadeGameManager;
 import nl.kmc.game.api.arcade.ArcadeLogic.Cooldowns;
 import nl.kmc.game.api.arcade.ArenaConfig;
+import nl.kmc.kmccore.fx.Boxes;
+import nl.kmc.kmccore.fx.Effects;
 import nl.kmc.stats.service.StatisticsService;
 import org.bukkit.*;
 import org.bukkit.boss.BarColor;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
 import org.bukkit.event.EventHandler;
@@ -38,7 +41,9 @@ import java.util.*;
  * holds, each pick gives a configurable amount, piles have a stock, a per-player cooldown and restock by
  * themselves. Everything is carried to the team's own delivery station; progress is shared by the team.
  * A completed order pays points (items, speed, streak) to the players who delivered it, and the next order
- * is generated straight away, a little harder every few orders. Crafting is the vanilla crafting table (every
+ * is generated straight away, a little harder every few orders. An order is brought by a customer with his own patience and
+ * demands ({@link Customer}); when his patience runs out he leaves and the goods go back into the team chest. What is delivered
+ * goes through the machine of the team, which grows into a factory with every order ({@link Factory}). Crafting is the vanilla crafting table (every
  * player has a portable workbench item); there is no building.
  */
 public final class CraftingCountdownManager extends ArcadeGameManager {
@@ -83,7 +88,17 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         long issued;
         final int itemPts;
         final Map<UUID, Integer> contrib = new LinkedHashMap<>();
-        Order(int seq, List<Line> lines, long issued, int itemPts) {
+        final Customer customer;
+        /** Which of the open orders of the team this is: the place of the customer and of the pictures. */
+        final int place;
+        /** Ticks he waits, and the tick at which he has had enough. */
+        final long patience;
+        long until;
+        Guest guest;
+        final List<ItemDisplay> icons = new ArrayList<>();
+        final List<TextDisplay> counts = new ArrayList<>();
+        Order(int seq, List<Line> lines, long issued, int itemPts, Customer customer, int place, long patience) {
+            this.customer = customer; this.place = place; this.patience = patience;
             this.seq = seq; this.lines = lines; this.delivered = new int[lines.size()];
             this.issued = issued; this.itemPts = itemPts;
         }
@@ -91,6 +106,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             for (int i = 0; i < lines.size(); i++) if (delivered[i] < lines.get(i).required()) return false;
             return true;
         }
+        double left(long now) { return Math.max(0, Math.min(1, (until - now) / (double) patience)); }
         int totalRequired() { int n = 0; for (Line l : lines) n += l.required(); return n; }
     }
 
@@ -104,6 +120,11 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         long lastCompleteTick = Long.MIN_VALUE / 2;
         int items;                             // items delivered in total
         int speedPts, streakPts;
+        int upset;                             // customers that left angry
+        Plot plot;
+        Factory factory;                       // null when it shares the station with another team, or when it is switched off
+        org.bukkit.block.Block chest;
+        final List<Guest> leaving = new ArrayList<>();
         TextDisplay board;
         boolean dirty = true;
     }
@@ -141,6 +162,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     private long nextRestock;
     private boolean finalAnnounced;
     private int lastBeep = -1;
+    private Effects fx;
+    private List<Customer> customers = List.of();
 
     public CraftingCountdownManager(CraftingCountdownPlugin plugin, GameRegistration reg, StatisticsService stats,
                                     ArenaConfig arena) {
@@ -255,7 +278,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     @Override protected String titleColored() { return "§6§lCRAFTING COUNTDOWN"; }
     @Override protected String introSubKey() { return "@crafting.intro-sub"; }
     @Override protected List<String> tutorialKeys() {
-        return List.of("@crafting.tut.1", "@crafting.tut.2", "@crafting.tut.3", "@crafting.tut.4");
+        return List.of("@crafting.tut.1", "@crafting.tut.2", "@crafting.tut.3", "@crafting.tut.4", "@crafting.tut.5");
     }
 
     @Override
@@ -314,6 +337,10 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         regrow.clear();
         obtainable.clear();
         chestAt.clear();
+        chests.clear();
+        if (fx != null) fx.clear();
+        fx = new Effects(gamePlugin, this::paused);
+        customers = Customer.queue(rnd, 60);
         loadMoundBlocks();
         removeMobs();
         types.clear();
@@ -346,11 +373,15 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                 spawnLabel(pile);
             }
         }
+        Location front = flyoverCenter();
+        List<Plot> plots = new ArrayList<>();
         for (int i = 0; i < stations.size(); i++) {
             Location s = stations.get(i);
+            Plot plot = new Plot(s, front);
+            plots.add(plot);
             stationAt.put(key(s.getBlockX(), s.getBlockY(), s.getBlockZ()), i);
-            ensureCraftingTable(s);
-            if (gamePlugin.getConfig().getBoolean("team-chest.enabled", true)) ensureTeamChest(s, i);
+            ensureCraftingTable(plot);
+            if (gamePlugin.getConfig().getBoolean("team-chest.enabled", true)) ensureTeamChest(plot, i);
         }
 
         // teams: one station each (stations are shared, with a warning, when there are fewer than teams)
@@ -360,6 +391,12 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             TeamState ts = new TeamState();
             ts.station = i % stations.size();
             ts.sharedIndex = perStation.merge(ts.station, 1, Integer::sum) - 1;
+            ts.plot = plots.get(ts.station);
+            ts.chest = chests.get(ts.station);
+            if (ts.sharedIndex == 0 && roomFor(ts.plot) && gamePlugin.getConfig().getBoolean("workshop.enabled", true)) {
+                fence(ts.plot);
+                ts.factory = new Factory(ts.plot, fx, concrete(teamColor(ids.get(i))));
+            }
             teams.put(ids.get(i), ts);
         }
         if (ids.size() > stations.size())
@@ -405,7 +442,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         for (var en : teams.entrySet()) {
             TeamState ts = en.getValue();
             // the clock of an order starts now, not when it was drawn during the preparation
-            for (Order o : ts.orders) o.issued = ticks;
+            for (Order o : ts.orders) { o.issued = ticks; welcome(ts, o); }
             ts.dirty = true;
             for (UUID m : membersOf(en.getKey())) {
                 Player p = Bukkit.getPlayer(m);
@@ -520,6 +557,9 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
 
     // ── Orders ────────────────────────────────────────────────────────────────
 
+    /** Ticks a customer needs to walk up to the counter; his patience starts after it. */
+    private static final int WALK = 60;
+
     private Order issueOrder(String team, TeamState ts) {
         Difficulty d = OrderLogic.difficultyFor(difficulty, ts.completed);
         int maxQty = Math.max(1, cfgInt("orders.max-quantity-per-line", 48));
@@ -529,10 +569,176 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             lines = List.of(new Line(any != null ? any.item() : Material.COBBLESTONE.name(), 8));
         }
         int itemPts = Math.max(5, Math.min(30, OrderLogic.itemPoints(lines, poolById, cfgDouble("orders.value-factor", 0.4))));
-        Order o = new Order(++ts.issued, lines, ticks, itemPts);
+        int tier = 1, place = ts.sharedIndex * Math.max(1, cfgInt("orders.active-per-team", 1));
+        for (Line l : lines) { PoolItem p = poolById.get(l.item()); if (p != null) tier = Math.max(tier, p.tier()); }
+        while (taken(ts, place)) place++;
+        Customer who = customers.get(ts.issued % customers.size());
+        long patience = cfgInt("customers.base-seconds", 60) <= 0 ? Long.MAX_VALUE / 4
+                : who.patienceTicks(cfgInt("customers.base-seconds", 60), cfgInt("customers.seconds-per-line", 25), lines.size(), tier, membersOf(team).size());
+        Order o = new Order(++ts.issued, lines, ticks, itemPts, who, place, patience);
+        o.until = ticks + WALK + patience;
+        if (live) welcome(ts, o);
         ts.orders.add(o);
         ts.dirty = true;
         return o;
+    }
+
+    private static boolean taken(TeamState ts, int place) { for (Order o : ts.orders) if (o.place == place) return true; return false; }
+
+    /** The customer walks up, and his order appears large above the counter. */
+    private void welcome(TeamState ts, Order o) {
+        o.until = ticks + WALK + o.patience;
+        if (ts.plot == null || ts.plot.middle.getWorld() == null) return;
+        o.guest = new Guest(o.customer, ts.plot, o.place, fx);
+        World w = ts.plot.middle.getWorld();
+        int n = o.lines.size();
+        for (int i = 0; i < n; i++) {
+            Material m = Material.matchMaterial(o.lines.get(i).item());
+            double x = ((n - 1) / 2.0 - i) * 2.1, y = 3.0 + o.place * 2.6;
+            ItemDisplay icon = Boxes.item(ts.plot.at(x, y + 1.25, 0), m != null ? m : Material.PAPER);
+            icon.setBillboard(Display.Billboard.VERTICAL);
+            icon.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
+            o.icons.add(icon);
+            fx.later(6 + 4 * i, () -> pop(icon));
+            o.counts.add(w.spawn(ts.plot.at(x, y - 0.35, 0), TextDisplay.class, d -> {
+                Boxes.common(d);
+                d.setBillboard(Display.Billboard.VERTICAL);
+                d.setBackgroundColor(Color.fromARGB(170, 0, 0, 0));
+                d.setLineWidth(120);
+            }));
+        }
+        ts.dirty = true;
+    }
+
+    private void pop(ItemDisplay icon) {
+        if (!icon.isValid()) return;
+        var none = new org.joml.Quaternionf();
+        Boxes.put(icon, 0, 0, 0, none, 1.75, 1.75, 1.75, 3);
+        fx.later(4, () -> { if (icon.isValid()) Boxes.put(icon, 0, 0, 0, none, 1.25, 1.25, 1.25, 4); });
+    }
+
+    private void wipe(Order o) {
+        o.icons.forEach(org.bukkit.entity.Entity::remove);
+        o.counts.forEach(org.bukkit.entity.Entity::remove);
+        o.icons.clear();
+        o.counts.clear();
+    }
+
+    /** His patience is gone: he leaves, everything that was delivered goes back into the team chest, and the next one comes. It costs no points. */
+    private void walkOut(String team, TeamState ts, Order o) {
+        ts.orders.remove(o);
+        ts.upset++;
+        ts.streak = 0;
+        Location from = ts.plot.at(0, 1.4, 0), to = ts.chest != null ? ts.chest.getLocation().add(0.5, 0.9, 0.5) : from;
+        List<ItemStack> back = new ArrayList<>();
+        for (int i = 0; i < o.lines.size(); i++) {
+            Material m = Material.matchMaterial(o.lines.get(i).item());
+            if (m == null || o.delivered[i] <= 0) continue;
+            for (int n = o.delivered[i]; n > 0; n -= m.getMaxStackSize()) back.add(new ItemStack(m, Math.min(n, m.getMaxStackSize())));
+            fx.fly(m, from, to, 2.5, 18, 0.7, null);
+        }
+        o.contrib.forEach((id, n) -> { delivered.merge(id, -n, Integer::sum); ts.items -= n; });
+        for (ItemStack it : back) {
+            Collection<ItemStack> rest = ts.chest != null && ts.chest.getState() instanceof org.bukkit.block.Chest c ? c.getBlockInventory().addItem(it).values() : List.of(it);
+            for (UUID id : o.contrib.keySet()) {
+                Player p = Bukkit.getPlayer(id);
+                if (rest.isEmpty()) break;
+                if (p != null) rest = p.getInventory().addItem(rest.toArray(new ItemStack[0])).values();
+            }
+        }
+        wipe(o);
+        if (o.guest != null) { o.guest.leave(false, null); ts.leaving.add(o.guest); }
+        if (ts.factory != null) ts.factory.cough();
+        for (UUID m : membersOf(team)) {
+            Player p = Bukkit.getPlayer(m);
+            if (p == null) continue;
+            p.sendTitle(api.tr(m, "crafting.angry.title"), api.tr(m, "crafting.angry.sub"), 0, 45, 10);
+            p.sendMessage(api.tr(m, back.isEmpty() ? "crafting.angry.chat" : "crafting.angry.chat-back", api.tr(m, "crafting.customer." + o.customer.id)));
+        }
+        Order next = issueOrder(team, ts);
+        for (UUID m : membersOf(team)) announceOrder(m, next, true);
+    }
+
+    /** A gold ingot in the hand of a piglin buys time. */
+    private boolean bribe(Player p, TeamState ts, Order o) {
+        ItemStack hand = p.getInventory().getItemInMainHand();
+        if (o.customer != Customer.PIGLIN || hand.getType() != Material.GOLD_INGOT || o.left(ticks) > 0.98) return false;
+        hand.setAmount(hand.getAmount() - 1);
+        int extra = Math.max(1, cfgInt("customers.gold-seconds", 20));
+        o.until = Math.min(ticks + o.patience, o.until + extra * 20L);
+        fx.fly(Material.GOLD_INGOT, p.getEyeLocation(), o.guest.hands(), 0.8, 10, 0.6, () -> { if (o.guest != null) o.guest.say(true); });
+        actionBar(p, api.tr(p.getUniqueId(), "crafting.customer.gold", extra));
+        ts.dirty = true;
+        return true;
+    }
+
+    /** Customers wait, walk and lose their patience; the machines follow. */
+    private void customers() {
+        for (var en : teams.entrySet()) {
+            TeamState ts = en.getValue();
+            double push = 0;
+            for (Order o : List.copyOf(ts.orders)) {
+                if (o.guest != null) {
+                    o.guest.tick();
+                    if (o.guest.gone()) o.guest = new Guest(o.customer, ts.plot, o.place, fx);         // something took him away
+                    if (ticks % 20 == 0 && o.guest.waiting()) o.guest.name(patience(o));
+                }
+                double left = o.left(ticks);
+                push = Math.max(push, Customer.pressure(left));
+                if (left <= 0) walkOut(en.getKey(), ts, o);
+            }
+            for (Guest g : ts.leaving) g.tick();
+            ts.leaving.removeIf(Guest::gone);
+            if (ts.factory != null) ts.factory.tick(ticks, push);
+            if (ticks % 20 == 0) ts.dirty = true;                                                       // the clock on the board
+        }
+    }
+
+    private String patience(Order o) {
+        if (o.patience > 1_000_000) return "";
+        return Customer.bar(o.left(ticks)) + " §f" + mmss(Math.max(0, Math.min(o.patience, o.until - ticks)) / 20);
+    }
+
+    /** Not over a pile, a start place or the counter of somebody else: then a team plays without a workshop. */
+    private boolean roomFor(Plot plot) {
+        List<Location> keep = new ArrayList<>(arena.locs("spawns"));
+        for (Pile p : piles) keep.add(p.at);
+        keep.addAll(stations);
+        for (Location l : keep) if (plot.holds(l, 1)) {
+            log.warning("[CraftingCountdown] no workshop at " + plot.middle.getBlockX() + ", " + plot.middle.getBlockZ() + ": something stands at " + l.getBlockX() + ", " + l.getBlockZ());
+            return false;
+        }
+        return true;
+    }
+
+    /** An invisible wall round the workshop, so nobody walks through the pictures. */
+    private void fence(Plot plot) {
+        int h = Blueprint.HALF, taken = 0;
+        for (int x = -h; x <= h; x++) for (int z = Blueprint.FRONT; z <= Blueprint.BACK; z++) for (int y = 0; y < 3; y++) {
+            var b = plot.block(x, y, z);
+            if (!b.getType().isAir()) { taken++; continue; }
+            if (Math.abs(x) == h || z == Blueprint.FRONT || z == Blueprint.BACK) blocks.set(b, Material.BARRIER);
+        }
+        if (taken > 0) log.info("[CraftingCountdown] the workshop behind the station at " + plot.middle.getBlockX() + ", " + plot.middle.getBlockZ()
+                + " stands in " + taken + " blocks of the arena; keep 13 wide and 9 deep free behind it, or set workshop.enabled to false");
+    }
+
+    private static Material concrete(ChatColor c) {
+        return switch (c) {
+            case RED, DARK_RED -> Material.RED_CONCRETE;
+            case GOLD -> Material.ORANGE_CONCRETE;
+            case YELLOW -> Material.YELLOW_CONCRETE;
+            case GREEN -> Material.LIME_CONCRETE;
+            case DARK_GREEN -> Material.GREEN_CONCRETE;
+            case AQUA -> Material.LIGHT_BLUE_CONCRETE;
+            case DARK_AQUA -> Material.CYAN_CONCRETE;
+            case BLUE, DARK_BLUE -> Material.BLUE_CONCRETE;
+            case LIGHT_PURPLE -> Material.PINK_CONCRETE;
+            case DARK_PURPLE -> Material.PURPLE_CONCRETE;
+            case GRAY, DARK_GRAY -> Material.GRAY_CONCRETE;
+            case BLACK -> Material.BLACK_CONCRETE;
+            default -> Material.WHITE_CONCRETE;
+        };
     }
 
     private void announceOrder(UUID viewer, Order o, boolean fresh) {
@@ -547,6 +753,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         p.sendMessage(api.tr(viewer, fresh ? "crafting.order.new" : "crafting.order.first", o.seq, sb.toString()));
         String needs = ingredients(o);
         if (!needs.isEmpty()) p.sendMessage(api.tr(viewer, "crafting.order.needs", needs));
+        if (o.customer != Customer.VILLAGER) p.sendMessage(api.tr(viewer, "crafting.customer.wish-" + o.customer.id));
     }
 
     /** The raw materials an order is made from, for the hint under the order. */
@@ -564,7 +771,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     private void spawnLabel(Pile pile) {
         World w = pile.at.getWorld();
         if (w == null) return;
-        pile.label = w.spawn(pile.at.clone().add(0.5, 1.9, 0.5), TextDisplay.class, d -> {
+        pile.label = w.spawn(new Location(w, pile.at.getBlockX() + 0.5, pile.at.getBlockY() + 1.9 + (pile.type.mobs().isEmpty() ? cfgInt("piles.mound-radius", 3) : 1), pile.at.getBlockZ() + 0.5), TextDisplay.class, d -> {
             d.setBillboard(Display.Billboard.CENTER);
             d.setPersistent(false);
             d.setBackgroundColor(Color.fromARGB(150, 0, 0, 0));
@@ -579,7 +786,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         for (Material m : pile.type.items()) {
             c = c.append(Component.newline()).append(Component.translatable(m.translationKey(), NamedTextColor.GRAY));
         }
-        c = c.append(Component.newline()).append(Component.text("⛏ " + pile.left + " blokken", NamedTextColor.YELLOW));
+        c = c.append(Component.newline()).append(Component.text("⛏ " + pile.left, NamedTextColor.YELLOW));
         pile.label.text(c);
 
     }
@@ -693,7 +900,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     /** Hands in everything the team's open orders still need; completes orders and starts the next ones. */
     private void submit(Player p, String team, TeamState ts) {
         UUID id = p.getUniqueId();
-        int total = 0;
+        int total = 0, flights = 0;
+        boolean wrongTurn = false;
         List<Order> done = new ArrayList<>();
         for (Order o : ts.orders) {
             for (int i = 0; i < o.lines.size(); i++) {
@@ -704,7 +912,13 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
                 if (m == null) continue;
                 int give = Math.min(need, count(p, m));
                 if (give <= 0) continue;
+                if (!o.customer.takes(i, o.delivered, o.lines)) { wrongTurn = true; continue; }
                 remove(p, m, give);
+                for (int k = 0; k < Math.min(give, 5) && flights < 12; k++, flights++) {
+                    Location eye = p.getEyeLocation();
+                    fx.later(flights * 3, () -> fx.fly(m, eye, ts.factory != null ? ts.factory.funnel() : ts.plot.at(0, 1, 0), 1.8, 16, 0.6, () -> { if (ts.factory != null) ts.factory.feed(m); }));
+                }
+                if (i < o.icons.size()) pop(o.icons.get(i));
                 o.delivered[i] += give;
                 o.contrib.merge(id, give, Integer::sum);
                 ts.items += give;
@@ -714,7 +928,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             if (o.complete()) done.add(o);
         }
         if (total == 0) {
-            actionBar(p, api.tr(id, "crafting.submit.nothing"));
+            actionBar(p, api.tr(id, wrongTurn ? "crafting.customer.wrong-turn" : "crafting.submit.nothing"));
             p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, 0.7f, 1f);
             return;
         }
@@ -737,7 +951,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         Set<UUID> crew = o.contrib.keySet();
         List<UUID> mates = membersOf(team).stream().filter(this::isActive).toList();
         List<String> extras = new ArrayList<>(List.of("order"));
-        if (firstDone.putIfAbsent(o.seq, team) == null) extras.add("first");
+        if (firstDone.putIfAbsent(ts.completed, team) == null)            // the n-th order a team finishes, however many customers left extras.add("first");
         if (mates.size() > 1 && crew.containsAll(mates)) extras.add("everyone");
         boolean golden = goldenOpen;
         if (golden) { extras.add("golden"); goldenOpen = false; }
@@ -768,6 +982,21 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             }
         }
         ts.orders.remove(o);
+        wipe(o);
+        Guest guest = o.guest;
+        Material what = Material.matchMaterial(o.lines.getFirst().item());
+        Material parcel = what != null ? what : Material.CHEST;
+        if (guest != null) {
+            ts.leaving.add(guest);
+            guest.name("§a✔");
+            fx.fly(Material.BARREL, ts.factory != null ? ts.factory.beltEnd() : ts.plot.at(0, 1, 0), guest.hands(), 1.2, 16, 0.9, () -> guest.leave(true, parcel));
+        }
+        if (ts.factory != null) {
+            ts.factory.cheer(golden);
+            int part = ts.factory.grow(ts.completed);
+            String key2 = part < 0 ? "crafting.part.gold" : "crafting.part." + part;
+            for (UUID m : membersOf(team)) { Player p = Bukkit.getPlayer(m); if (p != null) p.sendMessage(api.tr(m, "crafting.factory", api.tr(m, key2))); }
+        }
         Order next = issueOrder(team, ts);
         for (UUID m : membersOf(team)) announceOrder(m, next, true);
     }
@@ -840,6 +1069,33 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
             return;
         }
         if (isActive(id)) submit(p, team, ts);
+    }
+
+    /** A customer never trades; a click on him is a click on the counter. */
+    @EventHandler
+    public void onGuest(org.bukkit.event.player.PlayerInteractEntityEvent e) {
+        for (var en : teams.entrySet()) {
+            TeamState ts = en.getValue();
+            for (Guest g : ts.leaving) if (g.is(e.getRightClicked())) { e.setCancelled(true); return; }
+            for (Order o : ts.orders) {
+                if (o.guest == null || !o.guest.is(e.getRightClicked())) continue;
+                e.setCancelled(true);
+                Player p = e.getPlayer();
+                if (e.getHand() != EquipmentSlot.HAND || !live || !getState().isRunning() || !isActive(p.getUniqueId())) return;
+                if (!en.getKey().equals(teamId(p.getUniqueId()))) { o.guest.say(false); return; }
+                if (!bribe(p, ts, o)) submit(p, en.getKey(), ts);
+                return;
+            }
+        }
+    }
+
+    private boolean isGuest(org.bukkit.entity.Entity e) {
+        if (!e.getScoreboardTags().contains(Boxes.TAG)) return false;
+        for (TeamState ts : teams.values()) {
+            for (Guest g : ts.leaving) if (g.is(e)) return true;
+            for (Order o : ts.orders) if (o.guest != null && o.guest.is(e)) return true;
+        }
+        return false;
     }
 
     @EventHandler
@@ -929,7 +1185,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         for (int rep = 0; rep < per; rep++) {
             for (var kind : kinds) {
                 double a = 2 * Math.PI * (i++) / total;
-                Location at = pile.at.clone().add(0.5 + Math.cos(a) * radius, 0, 0.5 + Math.sin(a) * radius);
+                Location at = new Location(w, pile.at.getBlockX() + 0.5 + Math.cos(a) * radius, pile.at.getBlockY(), pile.at.getBlockZ() + 0.5 + Math.sin(a) * radius);
                 for (int up = 0; up < 3 && !at.getBlock().isPassable(); up++) at.add(0, 1, 0);    // not inside a block
                 at.setYaw((float) Math.toDegrees(a) + 90f);
                 try {
@@ -968,7 +1224,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     /** Nothing ever hurts such a mob (fire, lava, a stray arrow ...). */
     @EventHandler(priority = org.bukkit.event.EventPriority.LOWEST)
     public void onMobDamaged(org.bukkit.event.entity.EntityDamageEvent e) {
-        if (mobItem.containsKey(e.getEntity().getUniqueId())) e.setCancelled(true);
+        if (mobItem.containsKey(e.getEntity().getUniqueId()) || isGuest(e.getEntity())) e.setCancelled(true);
     }
 
     /** A hit on such a mob gives its item (a sword gives more) and never hurts it. */
@@ -1077,37 +1333,41 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
 
     /** The team chests: block key -> the station (team) it belongs to. */
     private final Map<Long, Integer> chestAt = new HashMap<>();
+    /** The chest of each station. */
+    private final Map<Integer, org.bukkit.block.Block> chests = new HashMap<>();
 
     /**
      * Every delivery station gets a chest of its team: drop what you do not need (or cannot carry) in it, and your
      * team mates can take it out. Placed on a free spot next to the station and put away again after the game.
      */
-    private void ensureTeamChest(Location station, int index) {
-        World w = station.getWorld();
-        if (w == null) return;
-        int sx = station.getBlockX(), sy = station.getBlockY(), sz = station.getBlockZ();
-        int[][] around = {{-2, 0}, {2, 0}, {0, -2}, {0, 2}, {-1, 1}, {1, -1}, {-3, 0}, {3, 0}, {0, -3}, {0, 3}};
-        for (int[] o : around) {
-            var b = w.getBlockAt(sx + o[0], sy, sz + o[1]);
+    private void ensureTeamChest(Plot plot, int index) {
+        if (plot.middle.getWorld() == null) return;
+        // beside the counter, never on the side of the customers or in the workshop
+        for (int[] o : new int[][]{{-2, 0}, {-3, 0}, {-2, -1}, {-3, -1}, {2, 0}, {0, -2}, {-1, -1}, {-4, 0}, {0, -3}}) {
+            var b = plot.block(o[0], 0, o[1]);
             if (!b.getType().isAir()) continue;
             blocks.set(b, Material.CHEST);
+            if (b.getBlockData() instanceof org.bukkit.block.data.Directional d) {
+                d.setFacing(new org.bukkit.block.BlockFace[]{org.bukkit.block.BlockFace.NORTH, org.bukkit.block.BlockFace.WEST, org.bukkit.block.BlockFace.SOUTH, org.bukkit.block.BlockFace.EAST}[plot.quarter]);
+                b.setBlockData(d, false);
+            }
             chestAt.put(key(b.getX(), b.getY(), b.getZ()), index);
+            chests.put(index, b);
             return;
         }
         log.warning("[CraftingCountdown] no free spot for the team chest next to station " + (index + 1));
     }
 
     /** Every delivery station has a crafting table within reach: one is placed next to it when there is none. */
-    private void ensureCraftingTable(Location station) {
-        World w = station.getWorld();
+    private void ensureCraftingTable(Plot plot) {
+        World w = plot.middle.getWorld();
         if (w == null) return;
-        int sx = station.getBlockX(), sy = station.getBlockY(), sz = station.getBlockZ();
+        int sx = plot.middle.getBlockX(), sy = plot.middle.getBlockY(), sz = plot.middle.getBlockZ();
         for (int dx = -3; dx <= 3; dx++)
             for (int dz = -3; dz <= 3; dz++)
                 if (w.getBlockAt(sx + dx, sy, sz + dz).getType() == Material.CRAFTING_TABLE) return;
-        int[][] around = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}, {1, 1}, {-1, -1}};
-        for (int[] o : around) {
-            var b = w.getBlockAt(sx + o[0], sy, sz + o[1]);
+        for (int[] o : new int[][]{{-1, 0}, {1, 0}, {-2, 0}, {0, -2}, {-1, -1}}) {
+            var b = plot.block(o[0], 0, o[1]);
             if (b.getType().isAir()) { blocks.set(b, Material.CRAFTING_TABLE); return; }
         }
     }
@@ -1144,6 +1404,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     protected void playTick() {
         golden();
         growBack();
+        customers();
         if (ticks % 40 == 0) for (Player p : activePlayers()) giveTools(p);
         if (ticks % 10 == 0) {
             for (Pile pile : piles) if (pile.dirty) updateLabel(pile);
@@ -1179,7 +1440,8 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         Location st = stations.get(ts.station);
         World w = st.getWorld();
         if (w == null) return;
-        ts.board = w.spawn(st.clone().add(0.0, 2.4 + ts.sharedIndex * 1.6, 0.0), TextDisplay.class, d -> {
+        int places = Math.max(1, cfgInt("orders.active-per-team", 1));
+        ts.board = w.spawn(ts.plot.at(0, 5.3 + ((ts.sharedIndex + 1) * places - 1) * 2.6, 0), TextDisplay.class, d -> {
             d.setBillboard(Display.Billboard.CENTER);
             d.setPersistent(false);
             d.setBackgroundColor(Color.fromARGB(170, 0, 0, 0));
@@ -1190,30 +1452,31 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     private void updateBoard(String team, TeamState ts) {
         ts.dirty = false;
         if (ts.board == null || !ts.board.isValid()) return;
-        Component c = Component.text("INLEVERPUNT ", NamedTextColor.GOLD, TextDecoration.BOLD)
-                .append(Component.text(ChatColor.stripColor(teamName(team)), NamedTextColor.WHITE));
+        // no words here: everybody reads the same hologram, whatever his language
+        Component c = Component.text(ChatColor.stripColor(teamName(team)), NamedTextColor.WHITE, TextDecoration.BOLD);
         for (Order o : ts.orders) {
-            c = c.append(Component.newline()).append(Component.text("Bestelling #" + o.seq, NamedTextColor.YELLOW));
-            for (int i = 0; i < o.lines.size(); i++) {
-                Line l = o.lines.get(i);
-                int got = Math.min(o.delivered[i], l.required());
-                boolean full = got >= l.required();
-                Material m = Material.matchMaterial(l.item());
-                Component name = m != null ? Component.translatable(m.translationKey()) : Component.text(l.item());
-                c = c.append(Component.newline())
-                        .append(Component.text(full ? "✔ " : "• ", full ? NamedTextColor.GREEN : NamedTextColor.GRAY))
-                        .append(name.color(full ? NamedTextColor.GREEN : NamedTextColor.WHITE))
-                        .append(Component.text(" " + got + "/" + l.required(), full ? NamedTextColor.GREEN : NamedTextColor.YELLOW));
-            }
+            if (live && o.patience <= 1_000_000) c = c.append(Component.newline()).append(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(patience(o)));
+            for (int i = 0; i < o.counts.size(); i++) updateCount(o, i);
         }
-        if (!ts.orders.isEmpty()) {
-            String needs = ingredients(ts.orders.get(0));
-            if (!needs.isEmpty())
-                c = c.append(Component.newline())
-                        .append(Component.text("Grondstoffen: " + ChatColor.stripColor(needs), NamedTextColor.DARK_GRAY));
-        }
-        c = c.append(Component.newline()).append(Component.text("Rechtsklik om in te leveren", NamedTextColor.GRAY));
         ts.board.text(c);
+    }
+
+    /** Under the picture of an item: how many there are, its name and what it is made of. */
+    private void updateCount(Order o, int i) {
+        Line l = o.lines.get(i);
+        int got = Math.min(o.delivered[i], l.required());
+        boolean full = got >= l.required(), later = !o.customer.takes(i, o.delivered, o.lines);
+        Material m = Material.matchMaterial(l.item());
+        NamedTextColor main = full ? NamedTextColor.GREEN : later ? NamedTextColor.GRAY : NamedTextColor.YELLOW;
+        Component c = Component.text((o.customer == Customer.WITCH ? "#" + (i + 1) + "  " : "") + (full ? "✔ " : "") + got + "/" + l.required(), main, TextDecoration.BOLD)
+                .append(Component.newline()).append((m != null ? Component.translatable(m.translationKey()) : Component.text(l.item())).color(full ? NamedTextColor.GREEN : NamedTextColor.WHITE).decoration(TextDecoration.BOLD, false));
+        PoolItem pool = poolById.get(l.item());
+        if (pool != null && !full) for (String r : pool.requires()) {
+            Material rm = Material.matchMaterial(r);
+            if (rm != null) c = c.append(Component.newline()).append(Component.text("⛏ ", NamedTextColor.DARK_GRAY).append(Component.translatable(rm.translationKey(), NamedTextColor.GRAY)).decoration(TextDecoration.BOLD, false));
+        }
+        o.counts.get(i).text(c);
+        if (full && i < o.icons.size()) o.icons.get(i).setGlowing(true);
     }
 
     // ── HUD ───────────────────────────────────────────────────────────────────
@@ -1228,6 +1491,7 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
         if (ts != null) {
             int shown = 0;
             for (Order o : ts.orders) {
+                if (live && o.patience <= 1_000_000) l.add(api.tr(id, "crafting.sb.customer", api.tr(id, "crafting.customer." + o.customer.id), patience(o)));
                 for (int i = 0; i < o.lines.size() && shown < 4; i++, shown++) {
                     Line li = o.lines.get(i);
                     int got = Math.min(o.delivered[i], li.required());
@@ -1280,7 +1544,16 @@ public final class CraftingCountdownManager extends ArcadeGameManager {
     @Override
     protected void cleanupGame() {
         for (Pile pile : piles) if (pile.label != null && pile.label.isValid()) pile.label.remove();
-        for (TeamState ts : teams.values()) if (ts.board != null && ts.board.isValid()) ts.board.remove();
+        for (TeamState ts : teams.values()) {
+            if (ts.board != null && ts.board.isValid()) ts.board.remove();
+            for (Order o : ts.orders) { wipe(o); if (o.guest != null) o.guest.clear(); }
+            for (Guest g : ts.leaving) g.clear();
+            if (ts.factory != null) ts.factory.clear();
+        }
+        if (fx != null) { fx.clear(); fx = null; }
+        // what is left in the team chests goes with them
+        for (var b : chests.values()) if (b.getState() instanceof org.bukkit.block.Chest c) c.getBlockInventory().clear();
+        chests.clear();
         for (Player p : Bukkit.getOnlinePlayers()) {
             if (p.getOpenInventory().getTopInventory().getHolder() instanceof PileHolder) p.closeInventory();
         }

@@ -32,6 +32,56 @@ public final class IceCave {
         lake();
         icicles();
         chandelier();
+        palace();
+    }
+
+    // ── The palace in the cave ────────────────────────────────────────────────
+
+    /**
+     * Pillars with pointed arches against the wall, a gallery with a rail above the heads, drapes, four turrets in the corners and the throne of
+     * the ice queen. Everything stays 28 blocks from the middle, or well above it: a floor that turns needs that room.
+     * What is light blue or purple here gets the colour of the round, see {@link PalaceColours}.
+     */
+    private void palace() {
+        for (int side = 0; side < 4; side++) {
+            ArenaSketch q = s.turn(side);
+            for (int p : new int[]{-21, -7, 7, 21}) {                                              // the pillars
+                for (int h = LAKE; h <= 17; h++) q.box(p - 1, h, 28, p + 1, h, 30, h % 9 == 0 ? Material.BLUE_ICE : h % 9 == 4 ? Material.LIGHT_BLUE_CONCRETE : Material.SMOOTH_QUARTZ);
+                q.box(p - 2, 10, 27, p + 2, 10, 31, Material.QUARTZ_BRICKS);
+                q.set(p, 9, 27, Material.SEA_LANTERN);
+            }
+            for (int mid = -14; mid <= 14; mid += 14) {                                            // an arch between two pillars, with a window above it
+                for (int k = -5; k <= 5; k++) {
+                    int top = 16 - Math.abs(k) * Math.abs(k) / 5;
+                    for (int h = top; h <= 18; h++) q.set(mid + k, h, 28, h == top ? Material.QUARTZ_BRICKS : Material.LIGHT_BLUE_STAINED_GLASS);
+                    for (int h = 11; h < top; h++) q.set(mid + k, h, 30, (k + h) % 4 == 0 ? Material.PURPLE_STAINED_GLASS : Material.LIGHT_BLUE_STAINED_GLASS);
+                    for (int h = 11; h < top; h += 3) if (k % 4 == 0) q.set(mid + k, h, 31, Material.SEA_LANTERN);
+                }
+                if (side == 2 && mid == 0) continue;                                               // the throne stands here
+                for (int k = -1; k <= 1; k++) for (int h = -6 - (1 - Math.abs(k)); h <= 3; h++) q.set(mid + k, h, 29, k == 0 ? Material.LIGHT_BLUE_CONCRETE : Material.PURPLE_CONCRETE);
+            }
+            for (int x = -26; x <= 26; x++) {                                                      // the gallery
+                q.box(x, 5, 26, x, 5, 31, Math.floorMod(x, 4) < 2 ? Material.SMOOTH_QUARTZ : Material.PACKED_ICE);
+                q.set(x, 6, 26, Math.floorMod(x, 3) == 0 ? Material.QUARTZ_BRICKS : Material.LIGHT_BLUE_STAINED_GLASS);
+                if (Math.floorMod(x, 6) == 0) q.set(x, 7, 26, Material.SEA_LANTERN);
+            }
+            for (int h = LAKE; h <= 22; h++) q.disc(27, h, 27, 3.4, h % 8 == 0 ? Material.LIGHT_BLUE_CONCRETE : h % 8 < 4 ? Material.SMOOTH_QUARTZ : Material.PACKED_ICE);
+            for (int h = 0; h < 8; h++) q.disc(27, 23 + h, 27, 4.4 - h * 0.6, h % 2 == 0 ? Material.LIGHT_BLUE_CONCRETE : Material.PURPLE_CONCRETE);
+        }
+        throne();
+    }
+
+    private void throne() {
+        ArenaSketch q = s.turn(2);                                                                 // on the north side, above the gallery
+        q.box(-5, 5, 23, 5, 5, 30, Material.QUARTZ_BRICKS);
+        q.box(-4, 6, 25, 4, 6, 30, Material.LIGHT_BLUE_CONCRETE);
+        q.box(-3, 7, 26, 3, 8, 30, Material.BLUE_ICE);                                             // the seat
+        q.box(-2, 9, 26, 2, 9, 28, Material.PURPLE_CONCRETE);
+        for (int arm = -1; arm <= 1; arm += 2) { q.box(arm * 4, 7, 25, arm * 4, 10, 29, Material.SMOOTH_QUARTZ); q.set(arm * 4, 11, 25, Material.SEA_LANTERN); }
+        for (int x = -6; x <= 6; x++) {                                                            // a back of crystals that fan out
+            int high = 24 - Math.abs(x) * (Math.abs(x) % 2 == 0 ? 1 : 2);
+            for (int h = 9; h <= high; h++) q.set(x + (h > 15 ? Integer.signum(x) * (h - 15) / 4 : 0), h, 29, x % 3 == 0 && h % 4 == 0 ? Material.SEA_LANTERN : Math.abs(x) % 2 == 0 ? Material.LIGHT_BLUE_STAINED_GLASS : Material.PURPLE_STAINED_GLASS);
+        }
     }
 
     /** Distance to the middle that keeps the corners of the square floor just as free as its sides. */

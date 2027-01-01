@@ -23,6 +23,10 @@ final class WorldsStadium {
     private final ArenaSketch s;
     private final Random r = new Random(8);
 
+    private final java.util.List<Location> seats = new java.util.ArrayList<>();
+    /** Where the fans sit who can jump (see {@link Crowd}). */
+    java.util.List<Location> seats() { return seats; }
+
     WorldsStadium(Location middle) { s = new ArenaSketch(middle); }
 
     ArenaSketch build() {
@@ -148,6 +152,7 @@ final class WorldsStadium {
             s.box(x, 0, z, x, h - 1, z, GRAY_CONCRETE);
             s.set(x, h, z, stairs ? YELLOW_CONCRETE : row % 2 == 0 ? LIGHT_GRAY_CONCRETE : SMOOTH_STONE);
             if (row == 1) { s.box(x, 1, z, x, 3, z, BLACK_CONCRETE); s.set(x, 2, z, Math.floorMod(x + z, 12) < 6 ? x < 0 ? z < 0 ? VERDANT_FROGLIGHT : SEA_LANTERN : z < 0 ? OCHRE_FROGLIGHT : PEARLESCENT_FROGLIGHT : BLACK_CONCRETE); }
+            else if (!stairs && (row == 3 && Math.floorMod(x + z, 3) == 0 || row == 5 && Math.floorMod(x - z, 7) == 0)) seats.add(s.at(x, h + 1, z));
             else if (!stairs && row % 2 == 1 && r.nextInt(100) < 72) { s.set(x, h + 1, z, shirts[r.nextInt(shirts.length)]); s.set(x, h + 2, z, heads[r.nextInt(heads.length)]); }
             if (row >= 3) s.set(x, 27 + (ROWS - row) / 4, z, row == 3 ? SEA_LANTERN : row % 4 == 0 ? BLACK_CONCRETE : WHITE_CONCRETE);
         }

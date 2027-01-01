@@ -11,7 +11,9 @@
 #   /laser spawn add        optional; the team stands at the board's spawn-offset otherwise
 #   /laser validate | test | info | puzzle list | puzzle show <id> | start [dry] | stop | reload
 # Quick test arena:  /kmctest laser_logic
-# Controls: right-click a mirror to turn it; right-click the paper in your hotbar for a hint.
+#   /laser robot add | moon | prism    optional: where the robots, the moon and the giant beam of the finale are
+#   /laser finale           jump to the finale of a running game
+# Controls: right-click a mirror, or point at it from a distance with the laser pointer; the paper in your hotbar is a hint.
 # ================================================================
 
 config-version: 1
@@ -37,15 +39,27 @@ game:
   progression: [EASY, EASY, MEDIUM, MEDIUM, HARD, EXPERT]
   # EXPERT puzzles are made for four players; a team with fewer members than this gets a HARD one instead.
   expert-min-team: 3
+  # How the 1st, 2nd, ... puzzle stands in the world, over and over: FLAT on the floor, WALL upright, or FLOORS (three glass
+  # floors with a lift: jump to go up, sneak to go down). EXPERT puzzles always stand upright.
+  views: [FLAT, WALL, FLOORS, FLAT, WALL, FLOORS]
+  # When the time is up everybody points one giant beam at a moon together. No points; 0 = off.
+  finale-seconds: 25
 
 board:
   # Where a team stands, relative to its board's origin: [east, up, south].
   spawn-offset: [-2, 0, 4]
-  floor-material: SMOOTH_QUARTZ
+  floor-material: BLACK_CONCRETE
 
 rules:
   # Ticks between two turns by the same player.
   rotate-cooldown-ticks: 4
+  # A turn that sends the light into an absorber (the glowing block) locks the mirrors for so long; 0 = no alarm.
+  alarm-ticks: 40
+  # The first team that solves a puzzle disturbs the strongest other team: flickering light and two turned mirrors.
+  disturb: true
+  disturb-seconds: 8
+  # A team is left alone for so long after it was disturbed.
+  disturb-rest-seconds: 45
 
 generator:
   # When the configured puzzles of a difficulty are used up, make a new one (solution first, validated).
@@ -54,8 +68,8 @@ generator:
   # EXPERT: a big board with one beam per player (own colour, own receiver, 3 mirrors each), many decoys, and every lane
   # after the first has a first mirror that stays locked until the receiver of the lane before it is lit.
   expert:
-    width: 17
-    height: 15
+    width: 13
+    height: 14
     lanes: 4
     turns-per-lane: 3
     seconds: 300
@@ -65,7 +79,7 @@ hints:
   max-per-puzzle: 3            # 1: which receiver, 2: which mirror is wrong, 3: part of the solution path
 
 effects:
-  particle-density: 2          # 1 (light) .. 4
+  robots: true                 # the sleeping robot next to every board that wakes up piece by piece
 
 # ── Puzzles ─────────────────────────────────────────────────────────────────
 # size: [width, height]; cells are (x, y): x to the east, y to the south (north = smaller y).
@@ -73,8 +87,12 @@ effects:
 # SPLITTER (sends a beam left and right), FILTER (color), ABSORBER, RECEIVER (id, need-color, need-dir),
 # MIXER (dir: the way the mixed beam leaves it; swallows the beams that reach it and sends out their mix: RED+GREEN = YELLOW,
 #   RED+BLUE = PURPLE, GREEN+BLUE = CYAN, all three = WHITE; it needs two different colours, ORANGE cannot be mixed),
+# PRISM (splits white light: red to the left, green straight on, blue to the right; yellow, purple and cyan split too),
+# GATE (unlocked-by <receiver id>: a wall that sinks while that receiver is lit),
 # TELEPORTER (pair: two teleporters with the same pair name; a beam into one comes out of the other, same direction).
 # walls: cells the beam cannot pass. required: receivers that must be active (default: all).
+# view: FLAT, WALL or FLOORS (then size is [width, 3 x rows + 2]: the two rows between the floors are filled by the game).
+# More puzzles with prisms, gates and floors are inside the plugin and always take part.
 # Every puzzle is checked on load: it must have a solution and must not start solved.
 puzzles:
   - id: easy_corner

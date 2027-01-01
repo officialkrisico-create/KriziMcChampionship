@@ -2,7 +2,9 @@
 # Bingo — Configuration
 # ================================================================
 #
-# How worlds work in this plugin:
+# world.mode LANDS (the default): the plugin makes a world of 25 lands itself, new for every match. The lands lie exactly
+# like the squares of the card, and the item of a square can only be found in its own land. Nothing has to be set up.
+# world.mode TEMPLATE: the game is played in a copy of your own world, with the card from card.collect-pool:
 #
 # 1. ONCE — admin pre-builds a "template" world with /bingo savetemplate
 #    Template should be a fresh, untouched survival world.
@@ -111,10 +113,29 @@ card:
     - "PORKCHOP:8"
 
 # ================================================================
+# The world of 25 lands
+# ================================================================
+
+lands:
+  # What everybody starts with; tools never break and dig fast.
+  kit: [IRON_PICKAXE, IRON_AXE, IRON_SHOVEL, IRON_SWORD, "COOKED_BEEF:32"]
+  # What somebody took grows back after this long, so every team can find it (in spring twice as fast).
+  regrow-seconds: 25
+  # Spring (grows faster), summer (dig faster), autumn (double harvest), winter (run faster over the snow).
+  season-seconds: 225
+  # A meteor falls in a random land. Its golden core gives what an open square of your team asks for, the hard ones first.
+  meteors: true
+  meteor-first-seconds: 90
+  meteor-every-seconds: 130
+
+# ================================================================
 # World template
 # ================================================================
 
 world:
+  # LANDS or TEMPLATE (/bingo mode <lands|template>)
+  mode: LANDS
+
   # Name of the template world to clone from (set by /bingo savetemplate)
   template-name: "bingo_template"
   

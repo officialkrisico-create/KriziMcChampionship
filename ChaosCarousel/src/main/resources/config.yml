@@ -36,11 +36,21 @@ game:
   # The game always stops after this; who is still there then shares the win
   max-seconds: 300
   end-when-one-team-left: true
+  # After this many turns in a row in which nobody fell the wheel gets furious: one rule more (not in the last two phases)
+  angry-after: 2
+
+effects:
+  # The organ that plays faster and more out of tune with every rule
+  organ: true
+  # The moving rides of the fair; only in an arena made by /kmctest chaos_carousel
+  fair: true
 
 # Rules you do not want, for example: [reversed, eye]. See /chaos rules
 rules-off: []
 
 arena-look:
+  # What /kmctest chaos_carousel builds round the floor: fair, or toys (the room of a giant child)
+  theme: fair
   even: PINK_CONCRETE
   odd: WHITE_CONCRETE
   hub: YELLOW_CONCRETE

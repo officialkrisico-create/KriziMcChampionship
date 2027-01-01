@@ -64,6 +64,24 @@ game:
 powerups:
   spawn-interval-seconds: 12
 
+# ── Bomb disposal: one player without a bomb gets a wire cutter in every round with two bombs or more. Two of the three wires
+#    take the bomb away, the third one gives it to the cutter.
+defuse:
+  enabled: true
+  safe-seconds: 6        # after a good cut nobody can give these two a bomb for so long
+
+# ── Variants of a round (0 = never, 1 = always) ─────────────────────────────
+variants:
+  fake-bomb-chance: 0.5        # with more than 7 players: one bomb more, with only confetti in it
+  invisible-bomb-chance: 0.25  # from round 2: nobody sees who has the bomb, they can only hear it
+
+# ── Pictures ────────────────────────────────────────────────────────────────
+show:
+  clock: true            # the big clock above the middle
+  clock-height: 34       # blocks above /tnttag setcenter
+  blast-push: 0.6        # how hard the wave of a bang pushes; 0 = not
+  windows: true          # glass near a bang breaks until the game is over
+
 # ── Chaos events ────────────────────────────────────────────────────────────
 chaos:
   enabled: true

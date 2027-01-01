@@ -20,8 +20,8 @@ import java.util.List;
  * granted, so no toast pops up and nothing is announced; only the KMC achievements show. Recipe unlocks
  * are left alone (they are how the recipe book works).
  *
- * <p>The vanilla <em>tabs</em> in the advancement screen cannot be removed by a plugin; they are removed in
- * spigot.yml. {@link #writeSnippet()} writes the exact lines to paste there, and {@link #applyToSpigot()} puts them into
+ * <p>The vanilla <em>tabs</em> in the advancement screen go at once with {@link #hideNow()}, every time the server starts. As a second
+ * lock they are also switched off in spigot.yml. {@link #writeSnippet()} writes the exact lines to paste there, and {@link #applyToSpigot()} puts them into
  * spigot.yml itself (a backup first; one restart is needed for it to take effect).
  */
 public final class VanillaAdvancements implements Listener {
@@ -37,6 +37,18 @@ public final class VanillaAdvancements implements Listener {
         if (!"minecraft".equals(key.getNamespace())) return;
         if (key.getKey().startsWith("recipes/")) return;
         e.setCancelled(true);
+    }
+
+    /** Takes the vanilla tabs off the advancement screen of the running server. */
+    public void hideNow() {
+        int n = nl.kmc.stats.achievement.AdvancementToasts.takeOffScreen(k -> k.startsWith("minecraft:") && !k.startsWith("minecraft:recipes/"));
+        if (n > 0) plugin.getLogger().info("[Achievements] " + n + " vanilla advancements taken off the screen.");
+    }
+
+    /** /minecraft:reload brings them back. */
+    @EventHandler
+    public void onReload(io.papermc.paper.event.server.ServerResourcesReloadedEvent e) {
+        if (plugin.getConfig().getBoolean("achievements.hide-vanilla-tabs", true)) hideNow();
     }
 
     private List<String> vanillaKeys() {
@@ -73,7 +85,7 @@ public final class VanillaAdvancements implements Listener {
                     java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             y.set("advancements.disabled", disabled);
             y.save(spigot);
-            return "The vanilla advancement tabs were added to spigot.yml (backup: spigot.yml.kmc-backup). Restart the server once so they disappear.";
+            return "The vanilla advancement tabs were added to spigot.yml (backup: spigot.yml.kmc-backup). They are already gone from the screen.";
         } catch (IOException | RuntimeException e) {
             return "Could not update spigot.yml: " + e.getMessage();
         }

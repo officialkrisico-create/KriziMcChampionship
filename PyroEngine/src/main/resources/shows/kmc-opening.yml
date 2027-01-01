@@ -1,26 +1,13 @@
-# KMC-opening: de noodvuurpijlen van het eiland. Eerst een enkel signaal, dan antwoord van alle kanten.
+# KMC-opening: een enkele rode noodvuurpijl boven het eiland, en daarna een glimp van elk team. Meer niet:
+# de grote show is kmc-start, aan het eind van de opening.
 # Speelt bij "Opening" van /kmcopeningsceremony. "teams" = de kleuren van de teams die meedoen.
 launchers:
-  uiterst-links: { x: -24, y: 0, z: 0, lean: -6 }
-  links: { x: -12, y: 0, z: 0 }
+  links: { x: -14, y: 0, z: 0, lean: -5 }
   midden: { x: 0, y: 0, z: 0 }
-  rechts: { x: 12, y: 0, z: 0 }
-  uiterst-rechts: { x: 24, y: 0, z: 0, lean: 6 }
-parts:
-  antwoord:
-    - { at: 0, effect: comet, launchers: [uiterst-links, uiterst-rechts], height: 26, colors: teams }
-    - { at: 0.6s, effect: comet, launchers: [links, rechts], height: 32, colors: teams }
+  rechts: { x: 14, y: 0, z: 0, lean: 5 }
 timeline:
   # het signaal: een rode vuurpijl in de stilte
   - { at: 0, effect: comet, launcher: midden, height: 38, colors: red }
   - { at: 1s, effect: falling-leaves, launcher: midden, height: 36, colors: red }
   # antwoord uit de verte
-  - { at: 4s, part: antwoord }
-  - { at: 5.5s, part: antwoord, mirror: true }
-  - { at: 6.5s, effect: fountain, launchers: [links, rechts], duration: 140, colors: gold }
-  # elk team laat zijn kleur zien
-  - { at: 8s, choreo: sequential-volley, effect: chrysanthemum, colors: teams, gap: 9, height: 32, size: 10 }
-  - { at: 12s, choreo: symmetrical-volley, colors: gold, shots: 2 }
-  - { at: 14s, effect: brocade-crown, launchers: [links, rechts], height: 34, size: 12 }
-  - { at: 15.5s, effect: kamuro, launcher: midden, height: 42, size: 15 }
-  - { at: 16s, effect: mine, launchers: all, colors: teams }
+  - { at: 5s, effect: comet, launchers: [links, rechts], height: 28, colors: teams }

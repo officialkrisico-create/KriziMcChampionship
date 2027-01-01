@@ -41,7 +41,7 @@ import java.util.UUID;
 public final class RaceView {
 
     /** One racer as this class needs it. */
-    public record Entry(UUID id, String name, Color team, Boat boat) { }
+    public record Entry(UUID id, String name, Color team, Material paint, Boat boat) { }
 
     private record Car(BlockDisplay root, List<Entity> parts, float[] yaw) {
         Iterable<Entity> all() { List<Entity> l = new ArrayList<>(); l.add(root); l.addAll(parts); return l; }
@@ -133,6 +133,9 @@ public final class RaceView {
         parts.add(panel(at, wood, 0.55f, y + 0.08f, -0.9f, 0.12f, 0.42f, 1.8f));
         parts.add(panel(at, wood, -0.55f, y + 0.08f, 0.8f, 1.1f, 0.42f, 0.12f));
         parts.add(panel(at, wood, -0.55f, y + 0.08f, -0.92f, 1.1f, 0.42f, 0.12f));
+        BlockDisplay glow = panel(at, e.paint().createBlockData(), -0.95f, y - 0.03f, -1.3f, 1.9f, 0.03f, 2.6f);      // light in the colour of the team under the car
+        glow.setBrightness(new Display.Brightness(15, 15));
+        parts.add(glow);
         parts.add(at.getWorld().spawn(at, ArmorStand.class, s -> {
             common(s);
             s.setMarker(true);

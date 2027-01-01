@@ -66,6 +66,7 @@ public final class LanguageManager {
         }
         Texts.load(plugin);
         for (var a : nl.kmc.core.points.PointActions.all()) Texts.action(lookup("nl", "act." + a.id()), lookup("en", "act." + a.id()));
+        for (String id : nl.kmc.kmccore.style.Nicknames.ids()) for (String k : new String[]{"style.nick.", "style.nick-why."}) Texts.pair(lookup("nl", k + id), lookup("en", k + id));
         plugin.getLogger().info("Languages loaded: " + bundles.keySet());
     }
 
@@ -87,6 +88,9 @@ public final class LanguageManager {
     public boolean hasChosen(UUID uuid) {
         return plugin.getPlayerPreferences().has(uuid, PREF_GAME, PREF_KEY);
     }
+
+    /** The player picked a language himself. */
+    public void chosen(UUID uuid) { plugin.achieve(a -> a.onPrefsEdit(uuid)); }
 
     public void setLanguage(UUID uuid, String code) {
         if (!bundles.containsKey(code)) code = DEFAULT;

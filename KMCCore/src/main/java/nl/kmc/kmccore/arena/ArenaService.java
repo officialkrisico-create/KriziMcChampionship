@@ -66,7 +66,9 @@ public final class ArenaService {
 
     public void start() {
         registry.load();
-        Bukkit.getScheduler().runTask(plugin, worlds::loadAllManaged);      // after the server finished loading its worlds
+        // At once, not a tick later: the games start after this plugin and look up the world of their arena while they do. A world that
+        // is not there yet costs them their arena (and some then save the empty one).
+        worlds.loadAllManaged();
         // Drop-in arenas: zips in arenas/_imports/ are installed a few seconds after startup, when every game has announced itself.
         if (plugin.getConfig().getBoolean("arena-import.auto", true))
             Bukkit.getScheduler().runTaskLater(plugin, () -> {
@@ -213,6 +215,7 @@ public final class ArenaService {
         Entry e = registry.get(game, arena);
         if (e == null) return null;
         World w = Bukkit.getWorld(arenaWorldName(e));
+        if (w == null) w = worlds.loadManaged(arenaWorldName(e));
         if (w == null) return null;
         if (e.adminSpawn != null) return new Location(w, e.adminSpawn[0], e.adminSpawn[1], e.adminSpawn[2], (float) e.adminSpawn[3], (float) e.adminSpawn[4]);
         var raw = registry.readConfigSnapshot(game, arena);

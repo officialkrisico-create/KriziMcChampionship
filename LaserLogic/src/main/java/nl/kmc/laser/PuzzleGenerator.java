@@ -31,6 +31,9 @@ public final class PuzzleGenerator {
             if (!LaserSim.solved(solved, sr)) continue;
             Set<String> onPath = new HashSet<>();
             for (LaserSim.Seg s : sr.segments) onPath.add(s.x() + "," + s.y());
+            List<Boolean> right = new ArrayList<>();
+            for (int i = 0; i < mirrors.size(); i++) right.add(solutionSlash[i]);
+            traps(b, onPath, mirrors, right, rnd, 0.35);
             int walls = 2 + turns;
             for (int i = 0, tries = 0; i < walls && tries < 40; tries++) {
                 int x = rnd.nextInt(width), y = rnd.nextInt(height);
@@ -83,7 +86,7 @@ public final class PuzzleGenerator {
         lanes = Math.max(2, Math.min(4, lanes));
         turnsPerLane = Math.max(1, Math.min(16 / lanes, turnsPerLane));
         final String[] colors = {"RED", "BLUE", "GREEN", "YELLOW"};
-        for (int attempt = 0; attempt < 300; attempt++) {
+        for (int attempt = 0; attempt < 1500; attempt++) {
             LaserBoard b = new LaserBoard(width, height);
             Set<String> used = new HashSet<>();
             List<int[]> mirrors = new ArrayList<>();
@@ -104,6 +107,7 @@ public final class PuzzleGenerator {
             Set<String> onPath = new HashSet<>();
             for (LaserSim.Seg s : sr.segments) onPath.add(s.x() + "," + s.y());
 
+            traps(b, onPath, mirrors, solution, rnd, 0.5);
             // decoys: walls and absorbers on cells the solution never touches
             int walls = 6 + lanes * turnsPerLane, absorbers = 3 + lanes;
             for (int i = 0, tries = 0; i < walls + absorbers && tries < 200; tries++) {
@@ -126,10 +130,171 @@ public final class PuzzleGenerator {
             for (int k = 1; k < firstMirror.size(); k++) {
                 String[] xy = firstMirror.get(k).split(",");
                 Comp lock = b.get(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
-                lock.unlockedBy = "r" + k;
+                if (k % 2 == 1 || !gate(b, sr, colors[k], "r" + k)) lock.unlockedBy = "r" + k;       // every second lane waits behind a wall that sinks
             }
             PuzzleDef def = new PuzzleDef(id, PuzzleDef.Difficulty.EXPERT, b, points, seconds);
             if (def.validate().isEmpty()) return def;
+        }
+        return null;
+    }
+
+    /** Puts an absorber on the way the beam takes when a mirror stands wrong: a wrong turn has to hurt. */
+    private static void traps(LaserBoard b, Set<String> onPath, List<int[]> mirrors, List<Boolean> solution, Random rnd, double chance) {
+        LaserBoard solved = b.copy();
+        for (int i = 0; i < mirrors.size(); i++) solved.get(mirrors.get(i)[0], mirrors.get(i)[1]).slash = solution.get(i);
+        for (int i = 0; i < mirrors.size(); i++) {
+            if (rnd.nextDouble() > chance) continue;
+            Comp m = solved.get(mirrors.get(i)[0], mirrors.get(i)[1]);
+            m.slash = !m.slash;
+            LaserSim.Result r = LaserSim.trace(solved, PuzzleDef.MAX_STEPS);
+            m.slash = !m.slash;
+            for (LaserSim.Run run : r.runs) {
+                if (run.x != mirrors.get(i)[0] || run.y != mirrors.get(i)[1]) continue;
+                for (int k = 2; k < run.len; k++) {
+                    int x = run.x + run.dir.dx * k, y = run.y + run.dir.dy * k;
+                    if (b.get(x, y) != null || onPath.contains(x + "," + y)) continue;
+                    Comp c = new Comp();
+                    c.type = Type.ABSORBER;
+                    b.set(x, y, c);
+                    solved.set(x, y, c);
+                    break;
+                }
+            }
+        }
+    }
+
+    /** Puts a wall that sinks on an open stretch of the beam of this colour. */
+    private static boolean gate(LaserBoard b, LaserSim.Result solved, String color, String unlockedBy) {
+        for (LaserSim.Run run : solved.runs) {
+            if (!run.color.equals(color) || run.len < 2) continue;
+            for (int k = 1; k < run.len; k++) {
+                int x = run.x + run.dir.dx * k, y = run.y + run.dir.dy * k;
+                if (b.get(x, y) != null || solved.segments.stream().filter(s -> s.x() == x && s.y() == y).count() != 1) continue;
+                Comp c = new Comp();
+                c.type = Type.GATE;
+                c.unlockedBy = unlockedBy;
+                b.set(x, y, c);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ── A prism, and three floors ─────────────────────────────────────────────
+
+    /** A board while it is being built: the cells the solution uses, and its mirrors with the way they have to stand. */
+    private static final class Build {
+        final LaserBoard b;
+        final Set<String> used = new HashSet<>();
+        final List<int[]> mirrors = new ArrayList<>();
+        final List<Boolean> solution = new ArrayList<>();
+        int x, y;
+        Dir dir = Dir.E;
+        Build(int w, int h) { b = new LaserBoard(w, h); }
+
+        void put(int x, int y, Comp c) { b.set(x, y, c); used.add(x + "," + y); }
+
+        Comp comp(Type t, String id, String color) { Comp c = new Comp(); c.type = t; c.id = id; if (color != null) c.color = color; return c; }
+
+        /** Free cells straight ahead. */
+        int room() {
+            int n = 0;
+            for (int cx = x + dir.dx, cy = y + dir.dy; b.inside(cx, cy) && !used.contains(cx + "," + cy); cx += dir.dx, cy += dir.dy) n++;
+            return n;
+        }
+
+        void go(int len) { for (int i = 0; i < len; i++) { x += dir.dx; y += dir.dy; used.add(x + "," + y); } }
+
+        /** Goes on with this many turns; every turn is a mirror. */
+        boolean turns(int n, Random rnd) {
+            for (int i = 0; i < n; i++) {
+                int room = room();
+                if (room < 2) return false;
+                go(2 + rnd.nextInt(room - 1));
+                Dir out = rnd.nextBoolean() ? dir.left() : dir.right();
+                Comp m = comp(Type.MIRROR, "m" + (mirrors.size() + 1), null);
+                m.slash = dir.reflect(true) == out;
+                put(x, y, m);
+                mirrors.add(new int[]{x, y});
+                solution.add(m.slash);
+                dir = out;
+            }
+            return true;
+        }
+
+        boolean receiver(String id, String color, Random rnd) {
+            int room = room();
+            if (room < 1) return false;
+            go(1 + rnd.nextInt(room));
+            Comp r = comp(Type.RECEIVER, id, null);
+            r.needColor = color;
+            put(x, y, r);
+            return true;
+        }
+
+        /** Traps, walls and absorbers around the solution, and the mirrors turned away from it; null when it does not work out. */
+        PuzzleDef finish(String id, PuzzleDef.Difficulty diff, int walls, int points, int seconds, PuzzleDef.View view, Random rnd) {
+            LaserSim.Result sr = LaserSim.trace(b, PuzzleDef.MAX_STEPS);
+            if (!LaserSim.solved(b, sr)) return null;
+            traps(b, used, mirrors, solution, rnd, 0.6);
+            for (int i = 0, tries = 0; i < walls && tries < 120; tries++) {
+                int cx = rnd.nextInt(b.width()), cy = rnd.nextInt(b.height());
+                if (b.get(cx, cy) != null || used.contains(cx + "," + cy)) continue;
+                b.set(cx, cy, comp(Type.WALL, null, null));
+                i++;
+            }
+            int need = (mirrors.size() * 2 + 2) / 3;
+            List<Integer> order = new ArrayList<>();
+            for (int i = 0; i < mirrors.size(); i++) order.add(i);
+            Collections.shuffle(order, rnd);
+            for (int i = 0; i < order.size(); i++) if (i < need || rnd.nextBoolean()) { Comp m = b.get(mirrors.get(order.get(i))[0], mirrors.get(order.get(i))[1]); m.slash = !m.slash; }
+            PuzzleDef def = new PuzzleDef(id, diff, b, points, seconds, view);
+            return def.validate().isEmpty() ? def : null;
+        }
+    }
+
+    /** White light that a prism splits in red, green and blue; every colour has {@code turns} mirrors on its way to its own receiver. */
+    public static PuzzleDef generatePrism(String id, PuzzleDef.Difficulty diff, int width, int height, int turns, int points, int seconds, Random rnd) {
+        for (int attempt = 0; attempt < 400; attempt++) {
+            Build g = new Build(width, height);
+            int py = height / 2, px = 2 + rnd.nextInt(3);
+            Comp em = g.comp(Type.EMITTER, null, "WHITE");
+            g.put(0, py, em);
+            for (int x = 1; x < px; x++) g.used.add(x + "," + py);
+            g.put(px, py, g.comp(Type.PRISM, null, null));
+            boolean ok = true;
+            String[] color = {"RED", "GREEN", "BLUE"};
+            Dir[] out = {Dir.N, Dir.E, Dir.S};
+            for (int i = 0; i < 3 && ok; i++) {
+                g.x = px; g.y = py; g.dir = out[i];
+                ok = g.turns(turns, rnd) && g.receiver("r" + (i + 1), color[i], rnd);
+            }
+            PuzzleDef def = ok ? g.finish(id, diff, 3 + turns, points, seconds, PuzzleDef.View.AUTO, rnd) : null;
+            if (def != null) return def;
+        }
+        return null;
+    }
+
+    /** One beam that climbs over three floors of {@code width} x {@code rows}: through a teleporter it comes out at the same spot one floor higher. */
+    public static PuzzleDef generateFloors(String id, PuzzleDef.Difficulty diff, int width, int rows, int turns, int points, int seconds, Random rnd) {
+        for (int attempt = 0; attempt < 400; attempt++) {
+            Build g = new Build(width, rows * 3 + 2);
+            PuzzleDef.separate(g.b);
+            for (int f = 1; f <= 2; f++) for (int x = 0; x < width; x++) g.used.add(x + "," + (f * (rows + 1) - 1));
+            g.y = 1 + rnd.nextInt(rows - 2);
+            g.put(0, g.y, g.comp(Type.EMITTER, null, new String[]{"RED", "GREEN", "BLUE", "YELLOW"}[rnd.nextInt(4)]));
+            boolean ok = true;
+            for (int f = 0; f < 3 && ok; f++) {
+                ok = g.turns(turns, rnd);
+                if (!ok || f == 2) break;
+                int room = g.room();
+                if (room < 1) { ok = false; break; }
+                g.go(1 + rnd.nextInt(room));
+                for (int k = 0; k < 2; k++) { Comp t = g.comp(Type.TELEPORTER, null, null); t.pair = "abc".substring(f, f + 1); g.put(g.x, g.y + k * (rows + 1), t); }
+                g.y += rows + 1;
+            }
+            PuzzleDef def = ok && g.receiver("r1", null, rnd) ? g.finish(id, diff, 5, points, seconds, PuzzleDef.View.FLOORS, rnd) : null;
+            if (def != null) return def;
         }
         return null;
     }

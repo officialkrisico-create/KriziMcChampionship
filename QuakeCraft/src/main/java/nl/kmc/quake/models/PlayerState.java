@@ -81,12 +81,21 @@ public class PlayerState {
     public void breakShield() { shieldUntilMs = 0; }
 
     /** All timed buffs end (on death). */
-    public void clearBuffs() { shieldUntilMs = 0; rapidFireUntilMs = 0; }
+    public void clearBuffs() { shieldUntilMs = 0; rapidFireUntilMs = 0; heat.cold(); }
+
+    /** The hall gives everybody twice the speed of fire for a while. */
+    private boolean overdrive;
+    public void setOverdrive(boolean on) { overdrive = on; }
+
+    private Heat heat = new Heat(0.13);
+    public Heat heat() { return heat; }
+    /** What the gun looked like the last time it was drawn. */
+    public int shownHeat;
 
     // ---- Cooldown --------------------------------------------------
 
     /** Rapid fire halves every cooldown. */
-    private long scaled(long cooldownMs) { return hasRapidFire() ? cooldownMs / 2 : cooldownMs; }
+    private long scaled(long cooldownMs) { return hasRapidFire() || overdrive ? cooldownMs / 2 : cooldownMs; }
 
     public boolean canShoot(long cooldownMs) {
         return System.currentTimeMillis() - lastShotMs >= scaled(cooldownMs);

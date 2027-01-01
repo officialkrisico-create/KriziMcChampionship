@@ -102,6 +102,19 @@ public final class BallPhysics {
         if (h > limit) { vx *= limit / h; vz *= limit / h; }
     }
 
+    /** Where the ball comes down: {x, z, seconds from now}; or null when that takes longer than this many seconds. */
+    public double[] landing(double seconds) {
+        BallPhysics b = new BallPhysics(field, x, y, z, cfg);
+        b.blockers.addAll(blockers);
+        b.vx = vx; b.vy = vy; b.vz = vz; b.spin = spin;
+        for (double t = 0.05; t <= seconds; t += 0.05) {
+            double was = b.vy;
+            b.step(0.05);
+            if (b.onGround() || was < -1 && b.vy > 0) return new double[]{b.x, b.z, t};
+        }
+        return null;
+    }
+
     private void clampSpeed() {
         double s = speed();
         if (s > cfg.maxSpeed) {
@@ -125,7 +138,7 @@ public final class BallPhysics {
         boolean wasGround = onGround();
         if (wasGround && vy <= 0) vy = 0;                // resting on the floor: no gravity, no jitter
         else vy -= cfg.gravity * dt;
-        if (spin != 0 && onGround()) spin = 0;             // on the ground the curl is gone at once
+        if (spin != 0 && onGround() && vy <= 0) spin = 0;  // on the ground the curl is gone at once (not when it is just leaving it)
         if (spin != 0) {                                  // curl in the air: the horizontal direction turns, the speed stays
             double a = spin * dt, cos = Math.cos(a), sin = Math.sin(a);
             double nvx = vx * cos - vz * sin, nvz = vx * sin + vz * cos;

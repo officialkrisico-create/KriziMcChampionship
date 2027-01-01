@@ -53,6 +53,13 @@
             <version>1.0.0</version>
             <scope>provided</scope>
         </dependency>
+        <!-- The plan of the floor is plain Java and unit-tested without a server. -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>5.10.2</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

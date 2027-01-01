@@ -111,7 +111,7 @@ class PuzzleDefTest {
             assertEquals(4, def.board().goalReceivers().size(), "every receiver has to be lit");
             assertEquals(12, def.board().find(LaserBoard.Type.MIRROR).size());
             long locked = def.board().find(LaserBoard.Type.MIRROR).stream()
-                    .filter(m -> def.board().get(m[0], m[1]).unlockedBy != null).count();
+                    .filter(m -> def.board().get(m[0], m[1]).unlockedBy != null).count() + def.board().find(LaserBoard.Type.GATE).size();
             assertEquals(3, locked, "lanes 2-4 start locked behind the receiver before them");
             assertFalse(LaserSim.solved(def.board(), PuzzleDef.MAX_STEPS), "not solved as given");
         }

@@ -117,7 +117,7 @@ public class PointsManager {
         int points = worth(gameId, key) * times;
         if (player == null || points <= 0) return 0;
         pot(gameId).add(player, gameId + "." + key, points);
-        feed(player, gameId, key, points);
+        feed(player, gameId, key, times, points);
         return points;
     }
 
@@ -127,16 +127,19 @@ public class PointsManager {
         if (who == null || who.isEmpty() || points <= 0) return 0;
         for (UUID u : who) {
             pot(gameId).add(u, gameId + "." + key, points / (double) who.size());
-            feed(u, gameId, key, points);
+            feed(u, gameId, key, times, points);
         }
         return points;
     }
 
     /** Shows it at once. The sidebar shows the running total (see {@link #earnedNow}). */
-    private void feed(UUID player, String gameId, String key, int points) {
+    private void feed(UUID player, String gameId, String key, int times, int points) {
         if (Bukkit.getServer() == null) return;
+        plugin.achieve(a -> a.onAction(player, gameId, key, times));
         Player p = Bukkit.getPlayer(player);
-        if (p == null || points < 3) return;           // small amounts only count up in the sidebar: the games need the action bar themselves
+        if (p == null) return;
+        if (plugin.getShow() != null) plugin.getShow().points().earned(p, points);
+        if (points < 3) return;           // small amounts only count up in the sidebar: the games need the action bar themselves
         p.sendActionBar(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection()
                 .deserialize("§a§l+" + points + " §7" + plugin.getLanguageManager().tr(p, "act." + gameId + "." + key)));
         p.playSound(p.getLocation(), org.bukkit.Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.35f, 1.5f);

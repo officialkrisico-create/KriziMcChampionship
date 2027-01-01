@@ -24,7 +24,7 @@ public final class Fairness {
         TreeMap<Integer, Integer> shown = new TreeMap<>();
         for (Impact i : wave) {
             hits.computeIfAbsent(i.hit(), k -> new BitSet()).or(i.tiles());
-            shown.merge(i.hit(), i.show(), Math::max);
+            shown.merge(i.hit(), i.known(), Math::max);
         }
         int next = 0;
         for (int hit : hits.descendingKeySet()) {

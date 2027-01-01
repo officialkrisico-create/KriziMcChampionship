@@ -2,6 +2,7 @@ package nl.kmc.skywars.listeners;
 
 import nl.kmc.skywars.SkyWarsPlugin;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
@@ -47,6 +48,9 @@ public final class MapMemory implements Listener {
         before.putIfAbsent(b.getLocation(), was);
     }
 
+    /** For blocks the game itself changes, also when it is just ending. */
+    public void remember(Block b) { before.putIfAbsent(b.getLocation(), b.getBlockData()); }
+
     private void keep(Block b) { keep(b, b.getBlockData()); }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -60,6 +64,11 @@ public final class MapMemory implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onBucket(PlayerBucketFillEvent e) { keep(e.getBlock()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onFlow(BlockFromToEvent e) { keep(e.getToBlock()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onForm(BlockFormEvent e) { keep(e.getBlock()); }   // also spreading
+    /** Grass under something heavy does not wither: the arena stays as it was built. */
+    @EventHandler(ignoreCancelled = true) public void onWither(BlockFadeEvent e) {
+        Material m = e.getBlock().getType();
+        if ((m == Material.GRASS_BLOCK || m == Material.MYCELIUM || m.name().endsWith("_NYLIUM")) && e.getBlock().getWorld().equals(plugin.getArenaManager().getWorld())) e.setCancelled(true);
+    }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onFade(BlockFadeEvent e) { keep(e.getBlock()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onBurn(BlockBurnEvent e) { keep(e.getBlock()); }
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true) public void onFall(EntityChangeBlockEvent e) { keep(e.getBlock()); }

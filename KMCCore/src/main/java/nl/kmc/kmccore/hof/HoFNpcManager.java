@@ -91,7 +91,7 @@ public class HoFNpcManager implements Listener {
      */
     public void refresh() {
         if (!fancyNpcsAvailable) return;
-        if (npcBindings.isEmpty()) return;
+        if (npcBindings.isEmpty() || plugin.getTournamentManager().resultsSecret()) return;
 
         // 1. Determine winners from the leaderboard
         var leaderboard = plugin.getPlayerDataManager().getLeaderboard();

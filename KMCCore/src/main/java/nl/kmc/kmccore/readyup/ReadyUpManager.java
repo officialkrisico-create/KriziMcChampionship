@@ -79,6 +79,7 @@ public class ReadyUpManager implements Listener {
             p.sendMessage(tr(p, "director.ready.already"));
             return true;
         }
+        plugin.achieve(a -> a.onReadyCommand(p.getUniqueId()));
         for (Player v : Bukkit.getOnlinePlayers()) {
             v.sendMessage(tr(v, "director.ready.team-ready", team.getColor() + team.getDisplayName(),
                     ready.size(), required.size()));

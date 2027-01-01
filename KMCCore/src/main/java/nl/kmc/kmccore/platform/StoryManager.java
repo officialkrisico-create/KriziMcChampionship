@@ -103,7 +103,7 @@ public final class StoryManager implements Listener {
 
     private void recap() {
         List<KMCTeam> st = plugin.getTeamManager().getTeamsSortedByPoints();
-        if (st.size() < 2 || before.isEmpty()) return;
+        if (st.size() < 2 || before.isEmpty() || plugin.getTournamentManager().resultsSecret()) return;
         List<String[]> lines = new ArrayList<>();   // {key, args...}
 
         KMCTeam leader = st.get(0), second = st.get(1);

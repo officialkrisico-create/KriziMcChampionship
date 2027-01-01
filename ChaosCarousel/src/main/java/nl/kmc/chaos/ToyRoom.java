@@ -92,7 +92,7 @@ final class ToyRoom {
     // ── Under the carousel ────────────────────────────────────────────────────
 
     /** The carousel floats above its music box; the box ends well below the point where you are out. */
-    private void musicBox() {
+    void musicBox() {
         for (int h = G + 1; h <= -10; h++) {
             int k = h - G;
             double w = k < 4 ? 17 : k > 15 ? 17 - (17 - k) * 0.2 : 15;

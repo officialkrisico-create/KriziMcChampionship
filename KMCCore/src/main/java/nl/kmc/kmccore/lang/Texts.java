@@ -60,6 +60,9 @@ public final class Texts {
     /** The line of an action on the card of a game ("+5 ptn — ...") is put together from its label in the language files. */
     static void action(String nl, String en) { if (nl != null && en != null) english.put("+{0} ptn — " + nl, "+{0} pts — " + en); }
 
+    /** A name from the language files that also turns up inside what the host says. */
+    static void pair(String nl, String en) { if (nl != null && en != null) english.put(nl, en); }
+
     static void use(Map<String, String> translations) { english = translations; }
 
     /** Runs something in the language of this player; the console gets Dutch. */

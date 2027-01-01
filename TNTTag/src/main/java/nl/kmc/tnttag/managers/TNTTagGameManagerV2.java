@@ -39,6 +39,10 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     private int  tickCounter;              // drives the accelerating beep
     private int  nextRoundTntBonus;        // set by the Double Trouble chaos event
     private boolean showdown;              // Final Showdown (2 players)
+    private boolean invisible;             // this round nobody sees who has the bomb, they can only hear it
+    private long    sirenUntil;            // everybody can be seen through the walls until this tick
+    private TagShow show;
+    private final Random rnd = new Random();
     private String activeChaos;            // label of the active chaos event, or null
 
     private BukkitTask roundTimerTask, tickTask, hudTask, chaosTask;
@@ -63,8 +67,12 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         clock = 0;
         nextRoundTntBonus = 0;
         showdown = false;
+        invisible = false;
+        sirenUntil = 0;
         activeChaos = null;
         cancelFlow();
+        if (show != null) show.clear();
+        show = null;
 
         List<Location> spawns = plugin.getArenaManager().getArena().getSpawns();
         if (spawns.isEmpty()) { log.severe("[TNTTag] No spawns set — cannot start."); end(); return; }
@@ -183,6 +191,9 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         players.values().forEach(PlayerState::startSurvivalTimer);
 
         startRingTask();
+        Location middle = plugin.getArenaManager().getArena().getCenter();
+        if (middle == null) middle = plugin.getArenaManager().getArena().getSpawns().get(0);
+        if (middle.getWorld() != null) show = new TagShow(plugin, () -> tournamentPaused(), this::living, middle);
         plugin.getPowerupManager().start();
         startHud();
         startChaosScheduler();
@@ -225,6 +236,14 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         }, 20L, 20L);
     }
 
+    private List<Player> living() {
+        List<Player> out = new ArrayList<>();
+        for (PlayerState ps : players.values()) { Player p = ps.isAlive() ? Bukkit.getPlayer(ps.getUuid()) : null; if (p != null) out.add(p); }
+        return out;
+    }
+
+    private double chance(String key, double def) { return plugin.getConfig().getDouble("variants." + key, def); }
+
     private void beginRound() {
         unmuteChat();
         currentRound++;
@@ -242,36 +261,154 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             pool.get(i).markReceivedTnt();
         }
 
+        // with many players one bomb more goes round that only looks like one
+        if (alive > 7 && pool.size() > count && rnd.nextDouble() < chance("fake-bomb-chance", 0.5)) giveFake(pool.get(count));
+        invisible = currentRound > 1 && alive > 4 && !showdown && rnd.nextDouble() < chance("invisible-bomb-chance", 0.25);
+
         remainingRoundSeconds = roundDuration();
         tickCounter = 0;
         updateVisuals();
-        tellAll("tnt.round", currentRound, count);
+        tellAll("tnt.round", currentRound, players.values().stream().filter(PlayerState::isIt).count());
+        if (invisible) titleAll("tnt.invisible", Sound.AMBIENT_CAVE);
+        giveCutter();
+        if (show != null) show.second(remainingRoundSeconds, remainingRoundSeconds);
         online().forEach(p -> p.playSound(p.getLocation(), Sound.ENTITY_TNT_PRIMED, 0.7f, 1.2f));
 
         roundTimerTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (tournamentPaused()) return;
             remainingRoundSeconds--;
             updateBossBar();
+            if (show != null) show.second(remainingRoundSeconds, roundDuration());
             if (remainingRoundSeconds <= 0) explodeRound();
         }, 20L, 20L);
 
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 2L, 2L);
     }
 
+    /** A bomb with confetti in it. Nobody knows, also not who holds it. */
+    private void giveFake(PlayerState ps) { ps.receiveBomb(clock); ps.markReceivedTnt(); ps.setFake(true); }
+
+    private void titleAll(String keyBase, Sound sound) {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            p.sendTitle(api.tr(p.getUniqueId(), keyBase + ".title"), api.tr(p.getUniqueId(), keyBase + ".sub"), 6, 50, 10);
+            p.playSound(p.getLocation(), sound, 1f, 0.8f);
+        }
+    }
+
+    // ── Bomb disposal ─────────────────────────────────────────────────────────
+
+    private NamespacedKey cutterKey() { return new NamespacedKey(plugin, "tnttag_cutter"); }
+    public boolean isCutter(org.bukkit.inventory.ItemStack i) { return i != null && i.hasItemMeta() && i.getItemMeta().getPersistentDataContainer().has(cutterKey(), org.bukkit.persistence.PersistentDataType.BYTE); }
+
+    private void takeCutters() {
+        for (Player p : online()) {
+            if (p.getOpenInventory().getTopInventory().getHolder() instanceof nl.kmc.tnttag.models.WireBox) p.closeInventory();
+            for (int i = 0; i < p.getInventory().getSize(); i++) if (isCutter(p.getInventory().getItem(i))) p.getInventory().setItem(i, null);
+        }
+    }
+
+    /** One player without a bomb gets the wire cutter, in every round with more than one bomb. */
+    private void giveCutter() {
+        takeCutters();
+        List<PlayerState> free = new ArrayList<>(players.values().stream().filter(ps -> ps.isAlive() && !ps.isIt() && Bukkit.getPlayer(ps.getUuid()) != null).toList());
+        if (!plugin.getConfig().getBoolean("defuse.enabled", true) || bombs() < 2 || free.size() < 3) return;
+        PlayerState who = free.get(rnd.nextInt(free.size()));
+        Player p = Bukkit.getPlayer(who.getUuid());
+        var item = new org.bukkit.inventory.ItemStack(Material.SHEARS);
+        var meta = item.getItemMeta();
+        meta.setDisplayName(api.tr(p.getUniqueId(), "tnt.cutter.name"));
+        meta.setLore(List.of(api.tr(p.getUniqueId(), "tnt.cutter.use")));
+        meta.getPersistentDataContainer().set(cutterKey(), org.bukkit.persistence.PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        p.getInventory().setItem(0, item);
+        p.sendTitle(api.tr(p.getUniqueId(), "tnt.cutter.title"), api.tr(p.getUniqueId(), "tnt.cutter.sub"), 5, 60, 10);
+        p.playSound(p.getLocation(), Sound.ENTITY_SHEEP_SHEAR, 1f, 1f);
+        for (Player o : Bukkit.getOnlinePlayers()) o.sendMessage(api.tr(o.getUniqueId(), "tnt.cutter.chat", who.getName()));
+    }
+
+    private long bombs() { return players.values().stream().filter(ps -> ps.isAlive() && ps.isIt()).count(); }
+
+    /** He clicks with the cutter on somebody: the bomb opens when there is one. */
+    public void openBomb(Player by, Player on) {
+        PlayerState me = players.get(by.getUniqueId()), him = players.get(on.getUniqueId());
+        if (!isLive() || me == null || him == null || !me.isAlive() || me.isIt()) return;
+        if (!him.isAlive() || !him.isIt()) { by.sendActionBar(Component.text(api.tr(by.getUniqueId(), "tnt.cutter.none"))); return; }
+        if (bombs() < 2) { by.sendActionBar(Component.text(api.tr(by.getUniqueId(), "tnt.cutter.last"))); return; }
+        var box = new nl.kmc.tnttag.models.WireBox(on.getUniqueId(), rnd.nextInt(3));
+        var inv = Bukkit.createInventory(box, 27, Component.text(api.tr(by.getUniqueId(), "tnt.cutter.menu")));
+        box.setInventory(inv);
+        Material[] wires = {Material.RED_CONCRETE, Material.BLUE_CONCRETE, Material.YELLOW_CONCRETE};
+        for (int i = 0; i < 3; i++) {
+            var item = new org.bukkit.inventory.ItemStack(wires[i]);
+            var meta = item.getItemMeta();
+            meta.setDisplayName(api.tr(by.getUniqueId(), "tnt.cutter.wire", i + 1));
+            meta.setLore(List.of(api.tr(by.getUniqueId(), "tnt.cutter.risk")));
+            item.setItemMeta(meta);
+            inv.setItem(nl.kmc.tnttag.models.WireBox.SLOTS[i], item);
+        }
+        by.openInventory(inv);
+        by.playSound(by.getLocation(), Sound.BLOCK_IRON_TRAPDOOR_OPEN, 1f, 1.4f);
+        on.sendActionBar(Component.text(api.tr(on.getUniqueId(), "tnt.cutter.busy", by.getName())));
+    }
+
+    /** A wire is cut. Right: that bomb is gone. Wrong: now he holds it himself. */
+    public void cut(Player by, nl.kmc.tnttag.models.WireBox box, int slot) {
+        int what = box.cut(slot);
+        if (what == 0) return;
+        by.closeInventory();
+        PlayerState me = players.get(by.getUniqueId()), him = players.get(box.target);
+        Player on = Bukkit.getPlayer(box.target);
+        if (!isLive() || me == null || him == null || on == null || !me.isAlive() || me.isIt() || !him.isAlive() || !him.isIt() || bombs() < 2
+                || on.getWorld() != by.getWorld() || on.getLocation().distance(by.getLocation()) > 7) { by.sendActionBar(Component.text(api.tr(by.getUniqueId(), "tnt.cutter.late"))); return; }
+        for (int i = 0; i < by.getInventory().getSize(); i++) if (isCutter(by.getInventory().getItem(i))) by.getInventory().setItem(i, null);
+        long safe = clock + 20L * plugin.getConfig().getInt("defuse.safe-seconds", 6);
+        if (what > 0) {
+            him.defuse(safe);
+            me.protect(safe);
+            by.getWorld().spawnParticle(Particle.HAPPY_VILLAGER, on.getLocation().add(0, 1.4, 0), 30, 0.5, 0.6, 0.5, 0);
+            by.getWorld().playSound(on.getLocation(), Sound.BLOCK_BEACON_DEACTIVATE, 1.5f, 1.6f);
+        } else {
+            boolean fake = him.isFake();
+            him.defuse(safe);
+            me.receiveBomb(clock);
+            me.markReceivedTnt();
+            me.setFake(fake);
+            if (show != null) show.fx.sparks(by.getLocation().add(0, 1.2, 0), 40);
+            by.getWorld().playSound(by.getLocation(), Sound.ENTITY_TNT_PRIMED, 1.5f, 1.3f);
+        }
+        String key = what > 0 ? "tnt.cutter.good" : "tnt.cutter.bad";
+        by.sendTitle(api.tr(by.getUniqueId(), key + ".title"), api.tr(by.getUniqueId(), key + ".sub"), 4, 35, 8);
+        tellAll(key + ".chat", by.getName(), on.getName());
+        updateVisuals();
+        updateBossBar();
+    }
+
     private void explodeRound() {
         if (roundTimerTask != null) { roundTimerTask.cancel(); roundTimerTask = null; }
         if (tickTask       != null) { tickTask.cancel();       tickTask       = null; }
 
+        takeCutters();
+        for (PlayerState ps : players.values()) {                    // confetti: a fright and nothing more
+            if (!ps.isAlive() || !ps.isFake()) continue;
+            ps.defuse(clock);
+            Player p = Bukkit.getPlayer(ps.getUuid());
+            if (p == null) continue;
+            if (show != null) show.confetti(p.getLocation());
+            p.sendTitle(api.tr(p.getUniqueId(), "tnt.fake.title"), api.tr(p.getUniqueId(), "tnt.fake.sub"), 3, 45, 10);
+            tellAll("tnt.fake.chat", ps.getName());
+        }
+        invisible = false;
         List<PlayerState> holders = players.values().stream()
                 .filter(ps -> ps.isAlive() && ps.isIt()).toList();
+        int clouds = 0;
         final int placeBefore = (int) aliveCount();      // everybody who goes out in this explosion shares it
         for (PlayerState ps : holders) {
             ps.eliminate(eliminationCounter++);
             Player p = Bukkit.getPlayer(ps.getUuid());
             if (p != null) {
                 p.getWorld().createExplosion(p.getLocation(), 0f, false, false);
-                p.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, p.getLocation(), 1);
-                p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 1f);
+                if (show != null && clouds++ < 4) show.blast(p.getLocation(), ps.getName());
+                else { p.getWorld().spawnParticle(Particle.EXPLOSION_EMITTER, p.getLocation(), 1); p.getWorld().playSound(p.getLocation(), Sound.ENTITY_GENERIC_EXPLODE, 1.4f, 1f); }
                 clearTnt(p);
                 toSpectator(p);
                 p.sendTitle(api.tr(p.getUniqueId(), "tnt.boom.title"), api.tr(p.getUniqueId(), "tnt.boom.sub"), 5, 40, 10);
@@ -287,10 +424,11 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         });
         if (aliveCount() == 1) players.values().stream().filter(PlayerState::isAlive).forEach(ps -> pay(ps.getUuid(), "last"));
 
+        updateVisuals();
+        if (aliveCount() <= 1) { ring = null; schedule(50, this::end); return; }       // the last cloud may be seen
         checkFinalStages();
         applyProgressiveShrink();
 
-        if (aliveCount() <= 1) { end(); return; }
         long gap = Math.max(20L, plugin.getConfig().getInt("game.intermission-seconds", 4) * 20L);
         schedule(gap, this::beginRound);
     }
@@ -307,8 +445,8 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             Player itP = Bukkit.getPlayer(itPs.getUuid());
             if (itP == null) continue;
             // Red aura around the bomb-carrier.
-            itP.getWorld().spawnParticle(Particle.FLAME, itP.getLocation().add(0, 1, 0), 4, 0.3, 0.4, 0.3, 0);
-            itP.getWorld().spawnParticle(Particle.DUST, itP.getLocation().add(0, 1.2, 0), 3,
+            if (!invisible) itP.getWorld().spawnParticle(Particle.FLAME, itP.getLocation().add(0, 1, 0), 4, 0.3, 0.4, 0.3, 0);
+            if (!invisible) itP.getWorld().spawnParticle(Particle.DUST, itP.getLocation().add(0, 1.2, 0), 3,
                     0.3, 0.3, 0.3, new Particle.DustOptions(Color.RED, 1.4f));
 
             // Touching: the closest one who can take it now, and never through a wall.
@@ -325,6 +463,9 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
                 p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(Math.cos(i * Math.PI / 3) * 0.6, 0.1, Math.sin(i * Math.PI / 3) * 0.6), 1, 0, 0, 0, 0);
         }
 
+        hearBombs(holders);
+        if (sirenUntil > 0 && clock >= sirenUntil) { sirenUntil = 0; updateVisuals(); }
+
         // Accelerating beep + actionbar warning for current holders.
         boolean beat = (tickCounter++ % beepIntervalTicks()) == 0;
         for (PlayerState itPs : holders) {
@@ -332,6 +473,22 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             if (p == null) continue;
             p.sendActionBar(Component.text(api.tr(p.getUniqueId(), "tnt.hold", remainingRoundSeconds)));
             if (beat) p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, remainingRoundSeconds <= 3 ? 2f : 1.2f);
+        }
+    }
+
+    /** The closer the nearest bomb, the faster your heart; and you hear that bomb tick from where it is. */
+    private void hearBombs(List<PlayerState> holders) {
+        List<Player> with = new ArrayList<>();
+        for (PlayerState ps : holders) { Player p = Bukkit.getPlayer(ps.getUuid()); if (p != null) with.add(p); }
+        for (PlayerState ps : players.values()) {
+            Player p = ps.isAlive() && !ps.isIt() ? Bukkit.getPlayer(ps.getUuid()) : null;
+            if (p == null) continue;
+            Player near = TagRules.nearest(with, h -> h.getWorld() != p.getWorld() ? Double.MAX_VALUE : h.getLocation().distance(p.getLocation()), 24);
+            if (near == null) continue;
+            double d = near.getLocation().distance(p.getLocation());
+            int beat = TagRules.heartbeat(d);
+            if (beat > 0 && clock % beat == 0) p.playSound(p.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, (float) Math.max(0.25, 1 - d / 24), (float) (1.3 - d / 40));
+            if (clock % Math.max(4, beepIntervalTicks() * 2) == 0) p.playSound(near.getLocation(), Sound.BLOCK_NOTE_BLOCK_HAT, invisible ? 2f : 1.2f, remainingRoundSeconds <= 5 ? 2f : 1.5f);
         }
     }
 
@@ -373,8 +530,11 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         }
 
         int immune = TagRules.immunityTicks(plugin.getConfig().getDouble("game.immunity-seconds", 4), remainingRoundSeconds);
+        boolean fake = fromPs.isFake();
         fromPs.passBomb(clock, immune);
+        fromPs.setFake(false);
         toPs.receiveBomb(clock);
+        toPs.setFake(fake);
         fromPs.incrementTags();
         toPs.markReceivedTnt();
 
@@ -455,7 +615,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
     }
 
     public static final List<String> CHAOS_EVENTS = List.of("LOW_GRAVITY", "SPEED_FRENZY", "DARKNESS", "TRACKER_FAILURE",
-            "DOUBLE_TROUBLE", "TELEPORT_MADNESS", "SHRINKING_ARENA");
+            "DOUBLE_TROUBLE", "TELEPORT_MADNESS", "SHRINKING_ARENA", "SIREN", "STORM");
 
     /** Starts a chaos event right now (/tnttag chaos <event>). @return a message for the admin */
     public String forceChaos(String name) {
@@ -473,7 +633,7 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
 
     private void triggerChaos(String forced) {
         List<String> pool = new ArrayList<>(List.of(
-                "LOW_GRAVITY", "SPEED_FRENZY", "DARKNESS", "TRACKER_FAILURE", "DOUBLE_TROUBLE", "TELEPORT_MADNESS"));
+                "LOW_GRAVITY", "SPEED_FRENZY", "DARKNESS", "TRACKER_FAILURE", "DOUBLE_TROUBLE", "TELEPORT_MADNESS", "SIREN", "STORM"));
         var arena = plugin.getArenaManager().getArena();
         boolean canBorder = arena.getCenter() != null && arena.getBorderRadius() > 0;
         if (canBorder) pool.add("SHRINKING_ARENA");
@@ -490,6 +650,8 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             case "DOUBLE_TROUBLE" -> { addBombs(); tellAll("tnt.chaos.double-note"); }
             case "TELEPORT_MADNESS" -> teleportMadness(15);
             case "SHRINKING_ARENA" -> chaosShrink();
+            case "SIREN" -> { sirenUntil = clock + 200; updateVisuals(); if (show != null) show.siren(200); }
+            case "STORM" -> { if (show != null) show.storm(20 * 20); }
         }
         schedule(20 * 20L, () -> {
             activeChaos = null;
@@ -552,6 +714,8 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             case "DOUBLE_TROUBLE" -> "Double Trouble";
             case "TELEPORT_MADNESS" -> "Teleport Madness";
             case "SHRINKING_ARENA" -> "Shrinking Arena";
+            case "SIREN" -> "Siren";
+            case "STORM" -> "Thunderstorm";
             default -> ev;
         };
     }
@@ -654,7 +818,8 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
             Player p = Bukkit.getPlayer(ps.getUuid());
             if (p == null) return;
             if (glow != null) p.removePotionEffect(glow);
-            if (ps.isIt()) {
+            if (sirenUntil > clock && ps.isAlive() && glow != null) p.addPotionEffect(new PotionEffect(glow, (int) (sirenUntil - clock), 0, true, false, true));
+            if (ps.isIt() && !invisible) {
                 if (useGlow && glow != null) p.addPotionEffect(new PotionEffect(glow, Integer.MAX_VALUE, 0, true, false, true));
                 if (useHelmet) p.getInventory().setHelmet(new org.bukkit.inventory.ItemStack(Material.TNT));
             } else {
@@ -694,6 +859,8 @@ public final class TNTTagGameManagerV2 extends BaseGameManager {
         cancelAll();
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
         plugin.getPowerupManager().stop();
+        takeCutters();
+        if (show != null) { show.clear(); show = null; }
         if (ringTask != null) { ringTask.cancel(); ringTask = null; }
         ring = null;
 

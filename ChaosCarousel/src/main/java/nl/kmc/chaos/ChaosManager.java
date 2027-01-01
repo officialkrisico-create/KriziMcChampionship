@@ -1,5 +1,6 @@
 package nl.kmc.chaos;
 
+import nl.kmc.kmccore.fx.Impulse;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.title.Title;
@@ -35,6 +36,12 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
     private RuleEngine rules;
     private RulePicker picker;
     private BukkitTask pulse;
+    /** The rides round it, when the arena is the fair. */
+    private Fair fair;
+    private Organ organ;
+    /** How many turns in a row nobody fell; the wheel does not like that. */
+    private int calmTurns, outAtStart;
+    private boolean furious;
 
     private Step step;
     private int since, cycle, phase, activeTime;
@@ -109,6 +116,10 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         lastOut = -1; cycle = 0; phase = 1; jackpotUsed = false; next = List.of(); options = List.of();
         stage.show();
         stage.blocks();
+        calmTurns = 0; furious = false;
+        fair = arena.loc("fair") != null && gamePlugin.getConfig().getBoolean("effects.fair", true) ? new Fair(stage) : null;
+        organ = gamePlugin.getConfig().getBoolean("effects.organ", true) ? new Organ() : null;
+        if (arena.loc("fair") != null) for (UUID id : players) { Player q = Bukkit.getPlayer(id); if (q != null) dusk(q); }
         for (UUID id : players) { Player q = Bukkit.getPlayer(id); if (q != null) nl.kmc.game.api.GamePlayerUtil.safeTeleport(q, spawnLocationFor(id)); }
     }
 
@@ -136,9 +147,17 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
             since++;
             cycle();
             if (!live) return;
+            rules.left = step == Step.ACTIVE ? activeTime - since : 999;
             rules.tick();
             stage.blocks();
-            if (disc.now % Stage.STEP == 0) stage.draw(Stage.STEP);
+            if (disc.now % Stage.STEP == 0) {
+                stage.draw(Stage.STEP);
+                rules.draw(Stage.STEP);
+                stage.face.tick();
+                stage.lamps(rules::threatens, disc.now);
+                if (fair != null) fair.tick();
+            }
+            if (organ != null) organ.tick(stage.at(0, 6, 0), step == Step.ACTIVE ? next.size() + (phase == 4 ? 1 : 0) : 0);
             push();
         } catch (Throwable t) { log.severe("pulse failed: " + t); t.printStackTrace(); }
     }
@@ -220,15 +239,26 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         chosen = voted;
         choosers.clear();
         if (voted != null) votes.forEach((id, v) -> { if (options.get(v) == voted) choosers.add(id); });
-        next = picker.pick(Math.min(3, phase), phase, first);
+        furious = calmTurns >= Math.max(1, c.getInt("game.angry-after", 2)) && phase < 3;
+        if (furious) {                                                          // nobody falls: one rule more
+            calmTurns = 0;
+            for (Player p : audience()) title(p, tr(p, "chaos.angry.title"), tr(p, "chaos.angry.sub"), 1600);
+            stage.world.playSound(stage.eye(), Sound.ENTITY_RAVAGER_ROAR, 4f, 0.5f);
+            stage.world.playSound(stage.eye(), Sound.ENTITY_GENERIC_EXPLODE, 2f, 0.5f);
+        }
+        outAtStart = out.stream().mapToInt(List::size).sum();
+        next = picker.pick(Math.min(3, phase + (furious ? 1 : 0)), phase, first);
         votes.clear();
         options = List.of();
         String line = "chaos.taunt." + (1 + rnd.nextInt(8));
-        for (Player p : audience()) actionBar(p, voted != null ? tr(p, "chaos.voted", tr(p, "chaos.rule." + voted.id() + ".name")) : tr(p, line));
+        if (!furious) for (Player p : audience()) actionBar(p, voted != null ? tr(p, "chaos.voted", tr(p, "chaos.rule." + voted.id() + ".name")) : tr(p, line));
         stage.wheelSpeed = 0.16;
-        stage.face(phase == 1 ? "§e◕‿◕" : phase == 2 ? "§6◕▿◕" : phase == 3 ? "§c◉▿◉" : "§4☣▿☣");
+        stage.face.mood(mood());
+        stage.face.talk(44);
         to(Step.SPIN);
     }
+
+    private Mask.Mood mood() { return furious || phase == 4 ? Mask.Mood.FURIOUS : phase == 1 ? Mask.Mood.HAPPY : phase == 2 ? Mask.Mood.SLY : Mask.Mood.CROSS; }
 
     private void spinning() {
         int length = phase == 4 ? 30 : 60;
@@ -249,6 +279,9 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         stage.icons(icons);
         jackpot();
         rules.prepareLie();
+        if (fair != null) fair.send(next.stream().map(k -> k.secret() ? Rule.SECRET : k.rule()).toList());
+        stage.face.talk(20);
+        if (furious) for (Player p : alive()) if (p.isOnGround()) { shove(p, null, 0, 0.36, 0); p.playSound(p.getLocation(), Sound.ENTITY_IRON_GOLEM_ATTACK, 1f, 0.5f); }      // it stamps: everybody hops
         stage.world.playSound(stage.at(0, 5, 0), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1.2f, 1.5f);
         for (Player p : audience()) announce(p);
         to(Step.WARN);
@@ -272,8 +305,10 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
     private String sub(Player p, Pick k) { return tr(p, "chaos.rule." + (k.secret() ? Rule.SECRET : k.rule()).id() + ".sub"); }
 
     private void begin() {
-        for (Pick p : next) rules.start(p.rule());
         activeTime = Math.max(60, seconds(phase == 4 ? "game.finale-rule-seconds" : "game.rule-seconds", phase == 4 ? 8 : 13));
+        rules.left = activeTime;
+        for (Pick p : next) rules.start(p.rule());
+        stage.face.mood(mood());
         stage.world.playSound(stage.at(0, 4, 0), Sound.ENTITY_FIREWORK_ROCKET_LARGE_BLAST, 2f, 0.8f);
         to(Step.ACTIVE);
         options = picker.options(3, Math.min(3, phase));
@@ -282,6 +317,8 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
 
     private void endCycle() {
         rules.stopAll();
+        if (fair != null) fair.calm();
+        calmTurns = out.stream().mapToInt(List::size).sum() > outAtStart ? 0 : calmTurns + 1;
         boolean secret = next.stream().anyMatch(Pick::secret);
         for (UUID id : alive) {
             survived.merge(id, next.size(), Integer::sum);
@@ -346,7 +383,11 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         for (Player p : audience()) p.sendMessage(tr(p, "chaos.jackpot", back.size()));
     }
 
+    /** A fair is nicer at dusk. */
+    private void dusk(Player p) { p.setPlayerTime(13200, false); }
+
     private void backIn(Player p) {
+        if (arena.loc("fair") != null) dusk(p);
         UUID id = p.getUniqueId();
         out.forEach(g -> g.remove(id));
         out.removeIf(List::isEmpty);
@@ -424,6 +465,13 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
         return true;
     }
 
+    /** A copy of a player: one hit and it is gone. */
+    @EventHandler(priority = org.bukkit.event.EventPriority.LOW) public void hitCopy(org.bukkit.event.entity.EntityDamageEvent e) {
+        if (stage == null || e.getEntity() instanceof Player || !e.getEntity().getScoreboardTags().contains(Stage.TAG)) return;
+        e.setCancelled(true);
+        if (e instanceof EntityDamageByEntityEvent by && by.getDamager() instanceof Player p && alive.contains(p.getUniqueId()) && live && rules.hitCopy(e.getEntity())) tell(p, "chaos.copy");
+    }
+
     // ── What the rules ask ────────────────────────────────────────────────────
 
     @Override public List<Player> alive() {
@@ -434,6 +482,13 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
 
     @Override public boolean mates(Player a, Player b) { return teamId(a.getUniqueId()).equals(teamId(b.getUniqueId())); }
     @Override public boolean bot(Player p) { return FakePlayerSpawner.isBot(p); }
+    @Override public Component label(Player p) {
+        var team = p.getScoreboard().getEntityTeam(p);
+        Component name = Component.text(p.getName());
+        if (team == null) return name;
+        try { return Component.empty().append(team.prefix()).append(name.color(team.color())); } catch (IllegalStateException noColour) { return Component.empty().append(team.prefix()).append(name); }
+    }
+    @Override public void strike(Player p, int pins) { title(p, tr(p, "chaos.strike"), tr(p, "chaos.strike-sub", pins), 1100); }
     @Override public void dress(Player p) { p.getInventory().setChestplate(null); giveTeamHelmet(p); }
 
     @Override public void shove(Player p, Rule why, double x, double y, double z) {
@@ -503,7 +558,9 @@ public final class ChaosManager extends ArcadeGameManager implements RuleEngine.
     @Override protected void cleanupGame() {
         if (pulse != null) { pulse.cancel(); pulse = null; }
         if (rules != null) rules.stopAll();
-        for (UUID id : players) { Player p = Bukkit.getPlayer(id); if (p != null) RuleEngine.clean(p); }
+        for (UUID id : players) { Player p = Bukkit.getPlayer(id); if (p != null) { RuleEngine.clean(p); if (arena.loc("fair") != null) p.resetPlayerTime(); } }
+        if (fair != null) fair.clear();
+        fair = null;
         if (stage != null) stage.clear();
         stage = null;
         rules = null;

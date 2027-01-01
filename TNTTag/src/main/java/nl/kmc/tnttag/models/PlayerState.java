@@ -13,6 +13,7 @@ public class PlayerState {
 
     private boolean alive = true;
     private boolean isIt;                 // currently holds the bomb
+    private boolean fake;                 // the bomb he holds is filled with confetti; it stays so when it is passed on
     private boolean shielded;             // shield powerup blocks one transfer
     private boolean everReceivedTnt;      // for the "Untouchable" clutch/achievement
     private boolean reachedFinalFive;
@@ -68,7 +69,11 @@ public class PlayerState {
     public void receiveBomb(long now)          { this.isIt = true; this.bombSince = now; this.immuneUntil = 0; }
     public void passBomb(long now, int immune) { this.isIt = false; this.immuneUntil = now + immune; }
     public void protect(long until)            { this.immuneUntil = Math.max(immuneUntil, until); }
-    public void newRound()                     { this.isIt = false; this.immuneUntil = 0; this.clutchPaid = false; this.gotThisRound = 0; this.taggedThisRound = 0; }
+    public boolean isFake()                    { return isIt && fake; }
+    public void setFake(boolean f)             { this.fake = f; }
+    /** The bomb is gone, and nobody can give him another one for a while. */
+    public void defuse(long until)             { this.isIt = false; this.fake = false; protect(until); }
+    public void newRound()                     { this.isIt = false; this.fake = false; this.immuneUntil = 0; this.clutchPaid = false; this.gotThisRound = 0; this.taggedThisRound = 0; }
     public int  bombsThisRound()               { return gotThisRound; }
     /** Passing the bomb back and forth pays ten times a round at most. */
     public boolean payTag()                    { return ++taggedThisRound <= 10; }

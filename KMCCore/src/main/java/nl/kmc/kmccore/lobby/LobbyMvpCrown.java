@@ -33,7 +33,7 @@ public final class LobbyMvpCrown {
     }
 
     private void tick() {
-        if (!plugin.getConfig().getBoolean("lobby.mvp-crown", true)) return;
+        if (!plugin.getConfig().getBoolean("lobby.mvp-crown", true) || plugin.getTournamentManager().resultsSecret()) return;
         if (nl.kmc.core.RunningGames.anyRunning() || plugin.getGameManager().isGameActive()) return;
 
         Location lobby = plugin.getArenaManager().getLobby();

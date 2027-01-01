@@ -1,6 +1,6 @@
-# Kwaliteitschecklist van de 18 games
+# Kwaliteitschecklist van de 17 games
 
-Ingevuld door Claude op 29 december 2026, met Hole in the Wall als maatstaf. **Stand:** 1 goed genoeg, 11 bijna, 6 nog niet.
+Ingevuld door Claude op 29 december 2026, met Hole in the Wall als maatstaf. **Stand:** 1 goed genoeg, 16 bijna, 0 nog niet. Crafting Countdown, Block Party en Knockout Kings zijn op 31 december opnieuw beoordeeld, Laser Logic, Bingo, Skybound Sprint, Spleef en TNT Tag op 1 januari 2027.
 
 Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers. Ik heb geen game in een echt scherm gezien, dus jouw oordeel telt.
 
@@ -13,21 +13,20 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 | **Hole in the Wall** | ✅ Ja | ✅ | ✅ | ✅ | ✅ | | |
 | **Formula MC** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
 | **Blockball** | 🟡 Bijna | ✅ | ✅ | 🟡 | 🟡 | | |
-| **Skybound Sprint** | 🟡 Bijna | 🟡 | ✅ | 🟡 | 🟡 | | |
-| **Pyro Panic** | 🟡 Bijna | ✅ | 🟡 | ✅ | 🟡 | | |
+| **Skybound Sprint** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **Pyro Panic** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
 | **Chaos Carousel** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
-| **QuakeCraft** | 🟡 Bijna | 🟡 | 🟡 | ✅ | 🟡 | | |
-| **SkyWars** | 🟡 Bijna | 🟡 | ❌ | ✅ | 🟡 | | |
-| **Spleef** | 🟡 Bijna | 🟡 | ❌ | ✅ | 🟡 | | |
-| **TNT Tag** | 🟡 Bijna | 🟡 | ❌ | ✅ | 🟡 | | |
+| **QuakeCraft** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **SkyWars** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **Spleef** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **TNT Tag** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
 | **TGTTOS** | 🟡 Bijna | 🟡 | ✅ | ✅ | 🟡 | | |
 | **Adventure Escape** | 🟡 Bijna | 🟡 | 🟡 | 🟡 | 🟡 | | |
-| **Block Party** | ❌ Nog niet | 🟡 | ❌ | ✅ | ❌ | | |
-| **Knockout Kings** | ❌ Nog niet | 🟡 | ❌ | 🟡 | ❌ | | |
-| **Dungeon Draft** | ❌ Nog niet | ✅ | ❌ | ✅ | ❌ | | |
-| **Crafting Countdown** | ❌ Nog niet | ✅ | ❌ | 🟡 | ❌ | | |
-| **Laser Logic** | ❌ Nog niet | ✅ | ❌ | ✅ | ❌ | | |
-| **Bingo** | ❌ Nog niet | ❌ | ❌ | 🟡 | ❌ | | |
+| **Block Party** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **Knockout Kings** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **Crafting Countdown** | 🟡 Bijna | ✅ | ✅ | 🟡 | 🟡 | | |
+| **Laser Logic** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
+| **Bingo** | 🟡 Bijna | ✅ | ✅ | ✅ | 🟡 | | |
 
 | Kolom | Betekenis |
 |---|---|
@@ -74,9 +73,9 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
 | **Goed genoeg?** | **🟡 Bijna.** Vloeiende auto's van tegenstanders, slipstream, powerups, weer en kwalificatie. Het racen is sterk; de omgeving hangt helemaal af van de baan die je bouwt. | | | |
+| Gedaan | Jouw keuzes van 30 december zijn gebouwd: Zandvoort, winkelcentrum, snelheid, safetycar, nachtrace, ereronde en podium. Nog niet met echte spelers getest. | | | |
 | Verbeterpunt | Door elkaar heen varen testen met echte spelers | klein | | |
 | Verbeterpunt | Powerups en boostpads duidelijker laten zien vanaf afstand | klein | | |
-| Verbeterpunt | Meer gevoel van snelheid: windstrepen en geluid dat met je snelheid meegaat | middel | | |
 | Idee | Startportaal met lampen die één voor één aangaan | | | |
 | Idee | Bewegende hindernissen: een ophaalbrug, een draaiende poort, een rollend rotsblok | | | |
 | Idee | Een spookauto van het baanrecord | | | |
@@ -86,9 +85,9 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
 | **Goed genoeg?** | **🟡 Bijna.** Een echte bal met eigen natuurkunde, keepers en een herhaling na een doelpunt. Dat ken je niet van gewoon Minecraft. | | | |
+| Gedaan | Jouw keuzes van 30 december zijn gebouwd: trucs, strafschoppen, autootjes, seizoenen, publiek en krant. Nog niet met echte spelers getest. | | | |
 | Verbeterpunt | Doelpunt groter maken: het doel licht op in teamkleur en het vuurwerk komt uit de Pyro Engine | klein | | |
 | Verbeterpunt | Duidelijk laten zien waar een geladen schot heen gaat | klein | | |
-| Verbeterpunt | Bal krijgt een spoor in de kleur van het team dat hem raakte | klein | | |
 | Idee | Doelen die in de verlenging breder worden of bewegen | | | |
 | Idee | Boostplekken op het veld | | | |
 | Idee | Een publiek dat reageert op bijna-doelpunten | | | |
@@ -97,8 +96,8 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** Zwaaiarmen en schuifblokken bewegen vloeiend. De testbaan zelf is nog eenvoudig en er zijn drie soorten obstakels. | | | |
-| Verbeterpunt | Twee of drie extra obstakels: een hamer, een draaiende ton en een zinkend platform | middel | | |
+| **Goed genoeg?** | **🟡 Bijna.** De baan heeft nu veertien soorten hindernissen, 16 checkpoints en een glijbaan van 100 blokken. Of hij te doen en niet te lang is, moet een echte speler zeggen. | | | |
+| Verbeterpunt | ✔ Gebouwd: hamers, vuisten, stuiterballen, boomstammen, ringen, deuren, wip en meer. Nog over: een zinkend platform | middel | | |
 | Verbeterpunt | Checkpoints als grote lichtgevende ring waar je doorheen springt | klein | | |
 | Verbeterpunt | Een mooie echte baan bouwen; de testbaan is alleen om te testen | groot | | |
 | Idee | Een toren die langzaam draait terwijl je klimt | | | |
@@ -109,11 +108,11 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** Uniek idee met echt berekend vuurwerk, zeven soorten aanvallen en een eerlijkheidscontrole. Maar de tegels zelf verdwijnen gewoon als blokken. | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Uniek idee met echt berekend vuurwerk, veertien soorten aanvallen en een eerlijkheidscontrole. Patronen zakken uit de lucht, een draak en een kar met vuurwerk gaan over het dak en de stad leeft mee. Leesbaarheid kan alleen een echte speler beoordelen. | | | |
 | Verbeterpunt | De buitenste rand laten schudden, scheuren en vloeiend naar beneden vallen | middel | | |
 | Verbeterpunt | Laten zien hoeveel tijd je nog hebt op een gevaarlijke tegel, bijvoorbeeld met een vlak dat volloopt | middel | | |
 | Verbeterpunt | Leesbaarheid testen: zie je door het vuurwerk nog welke tegel veilig is? | klein | | |
-| Idee | Een stad onder je waar brokstukken op vallen | | | |
+| Idee | Een stad onder je waar brokstukken op vallen | | ja | losse dakpannen vallen van de rand |
 | Idee | Grote kanonnen rond het dak die zichtbaar naar hun doel draaien | | | |
 | Idee | Het laatste stuk dak kantelt langzaam | | | |
 
@@ -121,20 +120,20 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** Een draaiende arena waarin 36 spelregels steeds wisselen. Vloer, rad en gevaren bewegen vloeiend. Of meedraaien en omgekeerde besturing goed voelen, kan alleen een echte speler zeggen. | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Een draaiende arena midden op een kermis, waarin 47 spelregels steeds wisselen. Vloer, rad, attracties en gevaren bewegen vloeiend, en het rad heeft een gezicht dat boos wordt. Of meedraaien en omgekeerde besturing goed voelen, kan alleen een echte speler zeggen. | | | |
 | Verbeterpunt | Meedraaien en omgekeerde besturing uitproberen met een echte client en de snelheid bijstellen | klein | | |
-| Verbeterpunt | Eigen kermismuziek die sneller en valser gaat naarmate de chaos groeit | middel | | |
+| Verbeterpunt | Eigen kermismuziek die sneller en valser gaat naarmate de chaos groeit | middel | ja | gebouwd: het draaiorgel |
 | Verbeterpunt | Aftellen boven de hotbar tot de regel begint | klein | | |
 | Idee | Carrouselpaarden waar je op kunt springen | | | |
 | Idee | Een rad dat aan het eind echt ontploft en in stukken naar beneden komt | | | |
-| Idee | Meer regels, bijvoorbeeld een spiegelarena of licht uit | | | |
+| Idee | Meer regels, bijvoorbeeld een spiegelarena of licht uit | | ja | elf gebouwd, zoals taart, wenteltrap, kanonnen en omhoog vallen |
 
 ### 3.7 QuakeCraft
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** De meeste wapens, powerups en geluiden van alle games. Het beeld bestaat uit deeltjes en gewone items; de basis lijkt op andere Quake-games. | | | |
-| Verbeterpunt | Schot als een dikke, heldere straal die kort nagloeit | middel | | |
+| **Goed genoeg?** | **🟡 Bijna.** De meeste wapens, powerups en geluiden van alle games. De hal verandert elke ronde van kleur en regel, met een trein, een stroomstoring en lichtmotoren. Of het sturen goed voelt, kan alleen een echte speler zeggen. | | | |
+| Verbeterpunt | Schot als een dikke, heldere straal die kort nagloeit | middel | ja | gebouwd |
 | Verbeterpunt | Powerups als groot zwevend voorwerp op een sokkel, met een ring die aftelt | middel | | |
 | Verbeterpunt | Minder wapens tegelijk, zodat een nieuwe speler het snel begrijpt | klein | | |
 | Idee | Arena waarvan muren en bruggen elke minuut van plek wisselen | | | |
@@ -145,9 +144,9 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** Eerlijke kisten, kits en opdrachten met leveringen geven het een eigen draai. Het ziet er nog uit als gewone SkyWars. | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Eerlijke kisten, kits en opdrachten met leveringen geven het een eigen draai. De eilanden bewegen echt: de ring draait, de maan breekt en aan het eind botst alles tot één slagveld. Meerijden moet een echte speler nog beoordelen. | | | |
 | Verbeterpunt | Levering als een echte krat die aan een parachute naar beneden zweeft | middel | | |
-| Verbeterpunt | Het midden zichtbaar laten veranderen als het gevecht begint | middel | | |
+| Verbeterpunt | Het midden zichtbaar laten veranderen als het gevecht begint | middel | ja | de storm waait weg |
 | Verbeterpunt | Rand van de arena als een mooie muur van licht in plaats van losse vlammen | middel | | |
 | Idee | Eilanden die aan het eind afbrokkelen en in de diepte vallen | | | |
 | Idee | Een luchtschip dat de opdrachten brengt | | | |
@@ -157,7 +156,7 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** Speciale scheppen, lagen, een vloerbom en verschillende blokken geven genoeg diepte. Blokken verdwijnen alleen nog gewoon. | | | |
+| **Goed genoeg?** | **🟡 Bijna.** De vloer draait nu als één geheel, ijspegels slaan gaten en er zijn een boor, vlammenwerper en schaatsen. Losse blokken verdwijnen nog gewoon. | | | |
 | Verbeterpunt | Gebroken blokken vloeiend laten kantelen en wegvallen | middel | | |
 | Verbeterpunt | Blok laten trillen en scheuren vlak voordat het breekt | klein | | |
 | Verbeterpunt | De vloerbom laten groeien voordat hij ontploft | klein | | |
@@ -169,7 +168,7 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **🟡 Bijna.** Veel powerups, gebeurtenissen en eerlijke tagregels. De bom is alleen een TNT-blok op je hoofd met een gloed. | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Stad met klok, paddenstoelwolken, draadknipper, nepbom en onzichtbare bom. De bom zelf is nog een TNT-blok op je hoofd met een gloed. | | | |
 | Verbeterpunt | Een grote bom boven de drager die pulseert en groeit naarmate de tijd afloopt | klein | | |
 | Verbeterpunt | De bom zichtbaar van de een naar de ander laten vliegen bij een tag | middel | | |
 | Verbeterpunt | Een eigen ontploffing met brokstukken in teamkleur | klein | | |
@@ -205,10 +204,10 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **❌ Nog niet.** Goed speelbaar met tien gebeurtenissen en powerups, maar het blijft de bekende kleurenvloer. Foute blokken verdwijnen in één keer. | | | |
-| Verbeterpunt | Foute vloerdelen laten kantelen en vloeiend omlaag vallen | middel | | |
-| Verbeterpunt | Eigen automatische tests maken; die ontbreken | middel | | |
-| Verbeterpunt | Een nieuwe vloer die in een golf omhoogkomt in plaats van ineens te verschijnen | middel | | |
+| **Goed genoeg?** | **🟡 Bijna.** De vloer rolt uit, draait, hangt op de kop en stort in stukken in; een DJ van tien meter wijst de kleur aan. Nog niemand heeft het in een echt scherm gezien. | | | |
+| Verbeterpunt | Foute vloerdelen laten kantelen en vloeiend omlaag vallen | middel | ja | gebouwd |
+| Verbeterpunt | Eigen automatische tests maken | middel | ja | gebouwd |
+| Verbeterpunt | Een nieuwe vloer die niet ineens verschijnt | middel | ja | gebouwd: hij rolt uit als een tapijt |
 | Idee | Vloer die op de maat van de muziek oplicht | | | |
 | Idee | Dansvloer die in vier delen uit elkaar drijft | | | |
 | Idee | Een grote discobal die de volgende kleur aanwijst | | | |
@@ -217,59 +216,47 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **❌ Nog niet.** Heuvel, powerups en vier bijzondere rondes. In beeld is het nog een stok op een plat platform. | | | |
-| Verbeterpunt | Platformdelen laten schudden en echt laten vallen | middel | | |
-| Verbeterpunt | Klappen meer gewicht geven: schokgolf, spoor en een kort moment stilstand | klein | | |
-| Verbeterpunt | Lage zwaartekracht en verdwijnende platforms standaard aanzetten; ze bestaan al maar doen nu niet mee | klein | | |
-| Idee | Een platform dat kantelt naar de kant waar de meeste spelers staan | | | |
-| Idee | Een reuzenvuist of hamer die over het veld zwaait | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Vijf wapens, percentages, een kanon dat je terugschiet en een ring die draait, breekt en afbrokkelt. Nog niemand heeft het in een echt scherm gezien. | | | |
+| Verbeterpunt | Platformdelen laten schudden en echt laten vallen | middel | ja | gebouwd |
+| Verbeterpunt | Klappen meer gewicht geven: schokgolf, spoor en een kort moment stilstand | klein | ja | gebouwd |
+| Verbeterpunt | Lage zwaartekracht en verdwijnende platforms standaard aanzetten; ze bestaan al maar doen nu niet mee | klein | ja | gebouwd |
+| Idee | Een platform dat kantelt | | ja | gebouwd: naar een willekeurige kant, je glijdt weg en rotsen rollen mee |
+| Idee | Een reuzenvuist of hamer die over het veld zwaait | | ja | gebouwd als wapen: de hamer wordt reusachtig als je slaat |
 | Idee | Elke ronde een andere vorm platform | | | |
 
-### 3.15 Dungeon Draft
+### 3.15 Crafting Countdown
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **❌ Nog niet.** Het idee is sterk: samen stemmen over de volgende kamer, met zes kamertypes, een winkel en relieken. In beeld zijn het gewone kamers met gewone mobs. | | | |
-| Verbeterpunt | De eindbaas groter en eigen maken, met minstens twee fases | groot | | |
-| Verbeterpunt | Aanvallen aankondigen met een vlak op de grond dat volloopt | middel | | |
-| Verbeterpunt | De drie kamerkeuzes als grote poorten laten zien in plaats van alleen een menu | middel | | |
-| Idee | Kamers die zich uit losse blokken opbouwen als je binnenkomt | | | |
-| Idee | Elke dungeon een eigen thema | | | |
-| Idee | Een schatkist die in de lucht opengaat | | | |
-
-### 3.16 Crafting Countdown
-
-| Soort | Wat | Werk | Doen? | Jouw opmerking |
-|---|---|---|---|---|
-| **Goed genoeg?** | **❌ Nog niet.** Samen grondstoffen halen, craften en bestellingen inleveren is een eigen idee. Er gebeurt alleen weinig bij het inleveren zelf. | | | |
-| Verbeterpunt | Ingeleverde spullen zichtbaar in een machine laten verdwijnen | middel | | |
-| Verbeterpunt | Bestellingen als grote zwevende voorwerpen boven je inleverpunt | middel | | |
-| Verbeterpunt | Tijdsdruk laten zien en horen: de machine gaat rammelen en roken | klein | | |
-| Idee | Een enorme fabriek die per bestelling een onderdeel verder bouwt | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Klanten met eigen eisen, een machine die alles verwerkt en een werkplaats die per bestelling uitgroeit tot fabriek. Nog niemand heeft het in een echt scherm gezien. | | | |
+| Verbeterpunt | Ingeleverde spullen zichtbaar in een machine laten verdwijnen | middel | ja | gebouwd |
+| Verbeterpunt | Bestellingen als grote zwevende voorwerpen boven je inleverpunt | middel | ja | gebouwd |
+| Verbeterpunt | Tijdsdruk laten zien en horen: de machine gaat rammelen en roken | klein | ja | gebouwd |
+| Idee | Een enorme fabriek die per bestelling een onderdeel verder bouwt | | ja | gebouwd |
 | Idee | Een spoedorder voor alle teams tegelijk | | | |
 | Idee | Storingen die je samen moet oplossen | | | |
 
-### 3.17 Laser Logic
+### 3.16 Laser Logic
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **❌ Nog niet.** Puzzels met spiegels, kleuren mengen en teleporters, altijd oplosbaar en goed getest. De laser is nog een rij stippen en spiegels verspringen. | | | |
-| Verbeterpunt | Stralen als dikke, lichtgevende balken | middel | | |
-| Verbeterpunt | Spiegels vloeiend laten draaien | middel | | |
-| Verbeterpunt | Een groot moment als een puzzel oplost: licht loopt door het hele bord | klein | | |
+| **Goed genoeg?** | **🟡 Bijna.** Dikke stralen, spiegels die soepel draaien, puzzels plat, rechtop en met drie verdiepingen, en een finale met een reuzenstraal. Nog niemand heeft het in een echt scherm gezien. | | | |
+| Verbeterpunt | Stralen als dikke, lichtgevende balken | middel | ja | gebouwd |
+| Verbeterpunt | Spiegels vloeiend laten draaien | middel | ja | gebouwd |
+| Verbeterpunt | Een groot moment als een puzzel oplost: licht loopt door het hele bord | klein | ja | gebouwd: alle stralen zwellen op met een schokgolf |
 | Idee | Een grote kristallen kern die per puzzel verder oplaadt | | | |
-| Idee | Een laatste puzzel in de hoogte in plaats van op de grond | | | |
-| Idee | Een machine die bij de oplossing echt in beweging komt | | | |
+| Idee | Een laatste puzzel in de hoogte in plaats van op de grond | | ja | gebouwd: rechtop als muur, en met drie verdiepingen |
+| Idee | Een machine die bij de oplossing echt in beweging komt | | ja | gebouwd: de slapende robot |
 
-### 3.18 Bingo
+### 3.17 Bingo
 
 | Soort | Wat | Werk | Doen? | Jouw opmerking |
 |---|---|---|---|---|
-| **Goed genoeg?** | **❌ Nog niet.** Een bekende bingo met een kaart in een menu en een gewone survivalwereld. Geen eigen tests, en geen eigen geluiden of effecten. | | | |
-| Verbeterpunt | Eigen automatische tests maken | middel | | |
-| Verbeterpunt | Een duidelijk moment met beeld en geluid bij elk vakje en elke rij | klein | | |
-| Verbeterpunt | Controleren of er een grens om de wereld nodig is | klein | | |
-| Idee | Een reuzenkaart in de lucht waarop vakjes omklappen | | | |
+| **Goed genoeg?** | **🟡 Bijna.** Een wereld met 25 landen in de vorm van de kaart, een kanon dat je erheen schiet en een reuzenkaart in de lucht. Nog niemand heeft het in een echt scherm gezien. | | | |
+| Verbeterpunt | Eigen automatische tests maken | middel | ja | gebouwd voor de wereld en de kaart |
+| Verbeterpunt | Een duidelijk moment met beeld en geluid bij elk vakje en elke rij | klein | ja | gebouwd |
+| Verbeterpunt | Controleren of er een grens om de wereld nodig is | klein | ja | gebouwd: een strook zee met daarachter de grens |
+| Idee | Een reuzenkaart in de lucht waarop vakjes omklappen | | ja | gebouwd |
 | Idee | Naast verzamelen ook opdrachten, zoals ergens naartoe gaan of iets verslaan | | | |
 | Idee | Vakjes die een team kan afpakken | | | |
 
@@ -277,6 +264,6 @@ Mijn oordeel komt uit de code, de instellingen en tests met nagebootste spelers.
 
 | Volgorde | Game | Waarom | Jouw opmerking |
 |:-:|---|---|---|
-| 1 | Block Party | De vloer vult je hele scherm, dus je ziet meteen of deze stijl werkt. De vallende vloer is daarna ook bruikbaar voor Spleef, Knockout Kings en Pyro Panic. | |
-| 2 | Bingo | Die heeft nu het minste eigen karakter. | |
-| 3 | TNT Tag | Met weinig werk al veel verschil. | |
+| 1 | Block Party | De vloer vult je hele scherm, dus je ziet meteen of deze stijl werkt. De vallende vloer is daarna ook bruikbaar voor Spleef en Pyro Panic. | gebouwd op 31 december |
+| 2 | Bingo | Die heeft nu het minste eigen karakter. | gebouwd op 1 januari |
+| 3 | TNT Tag | Met weinig werk al veel verschil. | gebouwd op 1 januari |

@@ -50,6 +50,20 @@ public final class PodiumManager {
 
     // ── Setup ─────────────────────────────────────────────────────────────────
 
+    private record Own(Location center, boolean built, double halfW) { }
+    private Own own;
+
+    /** A stage somewhere else for a while, without changing or saving the real one (null = the real one again). */
+    public void lend(Location where) {
+        if (own != null) { center = own.center; built = own.built; halfW = own.halfW; own = null; }
+        if (where == null) return;
+        own = new Own(center, built, halfW);
+        center = where.clone();
+        built = true;
+        halfW = HALF_W;
+        build();
+    }
+
     public boolean isSet() { return center != null && center.getWorld() != null; }
 
     public Location getCenter() { return center == null ? null : center.clone(); }

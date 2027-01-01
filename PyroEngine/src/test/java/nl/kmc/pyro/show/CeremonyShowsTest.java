@@ -39,7 +39,7 @@ class CeremonyShowsTest {
         Performance p = new Performance(name, compile(name).shots(), LIB, b, 1, 0, 64, 0, 0, log::add);
         Recorder rec = new Recorder();
         int t = 0;
-        while (!p.done() && t++ < 1200) { b.nextTick(); p.tick(rec); }
+        while (!p.done() && t++ < (name.equals("kmc-start") ? 1800 : 1200)) { b.nextTick(); p.tick(rec); }
         assertTrue(p.done(), name + " is too long for the ceremony");
         assertEquals(List.of(), log);
         assertTrue(rec.dots.size() > 100, name);
@@ -54,5 +54,18 @@ class CeremonyShowsTest {
         Collections.sort(open);
         assertTrue(Math.abs(open.get(0) - 200) <= 2, "first shell opens at tick " + open.get(0));
         assertTrue(Math.abs(open.get(2) - 200) <= 2, "all three together: " + open);
+    }
+
+    /** Bar 27 of the music is dark: a heartbeat and nothing else, until the finale opens at 66 seconds. */
+    @Test void itIsDarkBeforeTheFinale() throws Exception {
+        Budget b = new Budget(420, 1, 2500);
+        Performance p = new Performance("kmc-start", compile("kmc-start").shots(), LIB, b, 1, 0, 64, 0, 0, s -> { });
+        int[] dots = new int[1800];
+        for (int t = 0; t < dots.length && !p.done(); t++) { Recorder rec = new Recorder(); b.nextTick(); p.tick(rec); dots[t] = rec.dots.size(); }
+        int dark = 0, finale = 0;
+        for (int t = 1290; t < 1320; t++) dark = Math.max(dark, dots[t]);
+        for (int t = 1320; t < 1350; t++) finale = Math.max(finale, dots[t]);
+        assertTrue(dark <= 40, "dots in the silence: " + dark);
+        assertTrue(finale > 150, "dots when the finale opens: " + finale);
     }
 }

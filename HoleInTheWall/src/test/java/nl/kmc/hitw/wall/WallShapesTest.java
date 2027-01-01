@@ -128,10 +128,10 @@ class WallShapesTest {
     }
 
     @Test
-    void aFakeHoleIsAClosedDarkPatch() {
+    void aFakeHoleIsShutWithGlass() {
         for (int seed = 0; seed < 50; seed++) {
             WallShape w = types.build("FAKE", ctx(seed, 0, List.of()));
-            Rect fake = w.solids().stream().filter(r -> "BLACK_CONCRETE".equals(r.material())).findFirst().orElseThrow();
+            Rect fake = w.solids().stream().filter(r -> "LIGHT_BLUE_STAINED_GLASS".equals(r.material())).findFirst().orElseThrow();
             double fu = (fake.u0() + fake.u1()) / 2;
             assertTrue(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, fu, 1.8, 0.3), "the fake hole is solid");
             assertFalse(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, w.gapCenter(), 1.8, 0.3), "the real gap is open, seed " + seed);
@@ -152,12 +152,16 @@ class WallShapesTest {
     }
 
     @Test
-    void theHourglassHasANarrowWaistAtBodyHeight() {
-        WallShape w = types.build("HOURGLASS", ctx(2, 0, List.of()));
-        double c = w.gapCenter();
-        assertFalse(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, c, 1.8, 0.3), "straight through the middle");
-        assertTrue(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, c + 1.4, 1.8, 0.3), "at the side of the waist");
-        assertFalse(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, c + 1.4, 0.8, 0.3) && false);
+    void youPassTheHourglassOnEitherSideOfTheSand() {
+        for (int seed = 0; seed < 60; seed++) {
+            WallShape w = types.build("HOURGLASS", ctx(seed, seed % 9 - 4, List.of()));
+            Rect heap = w.solids().stream().filter(r -> "YELLOW_CONCRETE".equals(r.material()) && r.y0() == 0).findFirst().orElseThrow();
+            double c = (heap.u0() + heap.u1()) / 2, side = Math.abs(w.gapCenter() - c);
+            assertFalse(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, c - side, 1.8, 0.3), "left of the sand, seed " + seed);
+            assertFalse(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, 0, c + side, 1.8, 0.3), "right of the sand, seed " + seed);
+            for (double y : new double[]{0, 1.25}) assertTrue(WallCollision.hits(w, 0, 0, 0, 10, 0, 10, y, c, 1.8, 0.3), "not through or over the sand");
+            assertEquals(2, w.openings(0, 18), "two ways, seed " + seed);
+        }
     }
 
     @Test

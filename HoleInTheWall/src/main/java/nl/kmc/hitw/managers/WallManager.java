@@ -94,6 +94,7 @@ public final class WallManager {
         double lookAhead = cfg.updateTicks * dtSeconds;
 
         for (Wall w : walls) {
+            w.age++;
             w.prevS = w.s;
             w.prevAlpha = w.alpha;
             double v = baseSpeed * w.speedFactor * w.shape.speedAt(w.s);
@@ -160,7 +161,7 @@ public final class WallManager {
     private void updateDisplays(Wall w, double s, double alpha) {
         List<Rect> solids = w.shape.solidsAt(s);
         boolean moving = w.shape.motion() != null;
-        boolean visible = w.shape.visibleAt(s);                    // a mist wall is only drawn when it is close; it is solid all the time
+        boolean visible = w.shape.visibleAt(s, w.age / 20.0);                    // a mist wall is only drawn when it is close; it is solid all the time
         List<BlockDisplay> displays = w.displaysMutable();
         for (int i = 0; i < displays.size() && i < solids.size(); i++) {
             BlockDisplay d = displays.get(i);

@@ -143,12 +143,12 @@ charged-jump:
   amplifier: 1
 
 # ----------------------------------------------------------------------
-# Wall types. EVERY wall is drawn in concrete (the material / materials of a type must be *_CONCRETE; anything else falls back to orange).
+# Wall types. EVERY wall is drawn in concrete (the material / materials of a type must be *_CONCRETE, black is never used; anything else falls back to orange).
 # shape HOLES = a full wall with openings (arch: true rounds the top), BAR = one bar from y-min to y-max, MOTIF = a row of slots
 #   . open  L low bar (jump)  H high bar (sneak)  J tall bar (only with the CHARGED JUMP: crouch about a second, then jump)  # solid
 # Moving and special shapes: SLIDER (the gap slides while the wall comes closer), SHRINK, SHUTTER (the gap flaps), STOPGO (creeps, then rushes),
-# CEILING (comes down), DOUBLE (two walls close behind each other), TUNNEL (slices deep with small bends), FAKE (a closed dark "hole" next to
-# the real one), HOURGLASS (narrow waist), GATES (one gate per team in the team's colour: only your own team passes it).
+# CEILING (comes down), DOUBLE (two walls close behind each other), TUNNEL (slices deep with small bends), FAKE (a "hole" shut with glass next to
+# the real one), HOURGLASS (pass the heap of sand), GATES (one gate per team in the team's colour: only your own team passes it).
 # 'materials' = a random one of them per wall. Add your own: copy an entry, change the numbers/material.
 # ----------------------------------------------------------------------
 wall-types:
@@ -240,8 +240,8 @@ wall-types:
   NARROW:
     shape: HOLES
     display-name: "NARROW"
-    materials: [BLACK_CONCRETE, GRAY_CONCRETE]
-    material: BLACK_CONCRETE
+    materials: [BLUE_CONCRETE, GRAY_CONCRETE]
+    material: BLUE_CONCRETE
     holes: 1
     gap-width: 1.8
     height: 12.0
@@ -251,8 +251,8 @@ wall-types:
   NEEDLE:
     shape: HOLES
     display-name: "NEEDLE"
-    materials: [BLACK_CONCRETE, BROWN_CONCRETE]
-    material: BLACK_CONCRETE
+    materials: [RED_CONCRETE, BROWN_CONCRETE]
+    material: RED_CONCRETE
     holes: 1
     gap-width: 1.4
     height: 12.0
@@ -339,7 +339,7 @@ wall-types:
   DEEP_TUNNEL:
     shape: MOTIF
     display-name: "DEEP TUNNEL"
-    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    materials: [GRAY_CONCRETE, CYAN_CONCRETE]
     material: GRAY_CONCRETE
     motifs: ["H"]
     gap-width: 4.0
@@ -493,8 +493,8 @@ wall-types:
   CHECKERBOARD:
     shape: MOTIF
     display-name: "CHECKERBOARD"
-    materials: [BLACK_CONCRETE, WHITE_CONCRETE]
-    material: BLACK_CONCRETE
+    materials: [MAGENTA_CONCRETE, WHITE_CONCRETE]
+    material: MAGENTA_CONCRETE
     motifs: ["L#H#L", "H#L#H"]
     gap-width: 1.9
     height: 12.0
@@ -546,7 +546,7 @@ wall-types:
   TUNNEL_5:
     shape: TUNNEL
     display-name: "TUNNEL"
-    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    materials: [GRAY_CONCRETE, BLUE_CONCRETE]
     material: GRAY_CONCRETE
     slices: 5
     bends: 2
@@ -564,7 +564,8 @@ wall-types:
     slices: 5
     bends: 3
     bend-shift: 0.9
-    gap-width: 2.4
+    gap-width: 3.2
+    lanes: 2                 # two tunnels beside each other, when they fit on the platform
     height: 12.0
     height-max: 15.0
     thickness: 5.0
@@ -577,7 +578,8 @@ wall-types:
     slices: 8
     bends: 3
     bend-shift: 1.0
-    gap-width: 2.8
+    gap-width: 3.6
+    lanes: 2
     height: 12.0
     height-max: 15.0
     thickness: 8.0
@@ -588,16 +590,16 @@ wall-types:
     materials: [RED_CONCRETE, ORANGE_CONCRETE]
     material: RED_CONCRETE
     shift: 3.2
-    slice: 0.8
+    slice: 1.8               # each of the two walls is this deep
     gap-width: 3.0
     height: 12.0
     height-max: 15.0
-    thickness: 4.0
+    thickness: 7.0
     speed-mult: 1.0
   DEEP_WALL:
     shape: HOLES
     display-name: "DEEP WALL"
-    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    materials: [GRAY_CONCRETE, PURPLE_CONCRETE]
     material: GRAY_CONCRETE
     holes: 1
     gap-width: 3.0
@@ -687,7 +689,7 @@ wall-types:
   STOP_GO:
     shape: STOPGO
     display-name: "STOP & GO"
-    materials: [RED_CONCRETE, BLACK_CONCRETE]
+    materials: [RED_CONCRETE, LIME_CONCRETE]
     material: RED_CONCRETE
     holes: 1
     gap-width: 3.2
@@ -700,7 +702,7 @@ wall-types:
   FALLING_CEILING:
     shape: CEILING
     display-name: "FALLING CEILING"
-    materials: [GRAY_CONCRETE, BLACK_CONCRETE]
+    materials: [GRAY_CONCRETE, ORANGE_CONCRETE]
     material: GRAY_CONCRETE
     start-height: 11.0
     y-min: 1.6
@@ -713,7 +715,7 @@ wall-types:
     materials: [WHITE_CONCRETE, LIGHT_GRAY_CONCRETE]
     material: WHITE_CONCRETE
     gap-width: 3.0
-    fake-material: BLACK_CONCRETE
+    fake-material: LIGHT_BLUE_STAINED_GLASS
     height: 12.0
     height-max: 15.0
     thickness: 1.0
@@ -721,10 +723,10 @@ wall-types:
   HOURGLASS:
     shape: HOURGLASS
     display-name: "HOURGLASS"
-    materials: [YELLOW_CONCRETE, ORANGE_CONCRETE]
-    material: YELLOW_CONCRETE
-    gap-width: 4.0
-    waist: 1.6
+    materials: [BLUE_CONCRETE, PURPLE_CONCRETE]
+    material: BLUE_CONCRETE
+    waist: 1.7               # width of the way on each side of the sand
+    heap: 1.8                # width of the heap of sand in the middle
     height: 12.0
     height-max: 15.0
     thickness: 1.0
@@ -811,8 +813,8 @@ wall-types:
     shape: STENCIL
     stencil: keyhole
     display-name: "KEYHOLE"
-    materials: [BLACK_CONCRETE, PURPLE_CONCRETE]
-    material: BLACK_CONCRETE
+    materials: [PURPLE_CONCRETE, BLUE_CONCRETE]
+    material: PURPLE_CONCRETE
     height: 13.0
     height-max: 15.0
     thickness: 1.0
@@ -888,8 +890,7 @@ wall-types:
     material: WHITE_CONCRETE
     holes: 1
     gap-width: 3.0
-    flicker-period: 1.1
-    flicker-on: 0.55
+    flicker-seconds: 1.0     # this long on, then this long off
     visible-within: 99.0
     height: 12.0
     height-max: 15.0

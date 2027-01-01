@@ -79,9 +79,33 @@ public final class CircuitManager {
                 c.setReset(new Location(w, r.getDouble("x"), r.getDouble("y"), r.getDouble("z"),
                         (float) r.getDouble("yaw"), 0f));
             }
+            c.setIndoor(s.getBoolean("indoor"));
+            List<double[]> route = new ArrayList<>();
+            for (String one : s.getStringList("route")) {
+                String[] q = one.split(" ");
+                try { route.add(new double[]{Double.parseDouble(q[0]), Double.parseDouble(q[1]), Double.parseDouble(q[2])}); } catch (RuntimeException ignored) { }
+            }
+            c.setRoute(route);
+            if (w != null) {
+                for (String one : s.getStringList("flags")) { Location l = spot(w, one.split(" ")); if (l != null) c.getFlags().add(l); }
+                for (String one : s.getStringList("signs")) {                        // x y z yaw size text
+                    String[] q = one.split(" ", 6);
+                    Location l = spot(w, q);
+                    if (l != null && q.length == 6) try { c.getSigns().add(new Circuit.Sign(l, Double.parseDouble(q[4]), q[5])); } catch (NumberFormatException ignored) { }
+                }
+                c.setScreen(spot(w, s.getString("screen", "").split(" ")));
+                c.setPodium(spot(w, s.getString("podium", "").split(" ")));
+            }
             circuits.put(id.toLowerCase(), c);
         }
     }
+
+    private static Location spot(World w, String[] q) {
+        if (q.length < 4) return null;
+        try { return new Location(w, Double.parseDouble(q[0]), Double.parseDouble(q[1]), Double.parseDouble(q[2]), Float.parseFloat(q[3]), 0f); }
+        catch (NumberFormatException e) { return null; }
+    }
+    private static String text(Location l) { return String.format(java.util.Locale.ROOT, "%.2f %.2f %.2f %.1f", l.getX(), l.getY(), l.getZ(), l.getYaw()); }
 
     public void save() {
         var cfg = plugin.getConfig();
@@ -122,6 +146,12 @@ public final class CircuitManager {
                 cfg.set(p + "reset.z", r.getZ());
                 cfg.set(p + "reset.yaw", (double) r.getYaw());
             }
+            if (c.isIndoor()) cfg.set(p + "indoor", true);
+            if (!c.getRoute().isEmpty()) cfg.set(p + "route", c.getRoute().stream().map(q -> String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f", q[0], q[1], q[2])).toList());
+            if (!c.getFlags().isEmpty()) cfg.set(p + "flags", c.getFlags().stream().map(CircuitManager::text).toList());
+            if (!c.getSigns().isEmpty()) cfg.set(p + "signs", c.getSigns().stream().map(q -> text(q.at()) + " " + q.size() + " " + q.text()).toList());
+            if (c.getScreen() != null) cfg.set(p + "screen", text(c.getScreen()));
+            if (c.getPodium() != null) cfg.set(p + "podium", text(c.getPodium()));
         }
         plugin.saveConfig();
     }
@@ -182,6 +212,15 @@ public final class CircuitManager {
         for (Circuit c : circuits.values()) if (c.isReady()) ready.add(c);
         if (ready.isEmpty()) return null;
         return ready.get(new Random().nextInt(ready.size()));
+    }
+
+    /** For a real race: now and then another circuit than the selected one (config {@code variant-chance}, in percent). */
+    public Circuit pickForRace() {
+        Circuit c = pick();
+        List<Circuit> other = new ArrayList<>();
+        for (Circuit o : circuits.values()) if (o != c && o.isReady()) other.add(o);
+        if (c == null || other.isEmpty() || Math.random() * 100 >= plugin.getConfig().getDouble("variant-chance", 30)) return c;
+        return other.get(new Random().nextInt(other.size()));
     }
 
     public Location[] selection(UUID admin) {

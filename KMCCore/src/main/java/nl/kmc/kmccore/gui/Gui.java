@@ -43,6 +43,8 @@ public abstract class Gui implements InventoryHolder {
      * (the middle if that is free). A menu with a button of its own for that calls {@link #ownNavigation()} in its constructor.
      */
     public void open(Player p) {
+        if ((this instanceof StandingsGui || this instanceof ProfileGui || this instanceof TeamProfileGui)
+                && nl.kmc.kmccore.presentation.closing.SecretGate.denied(org.bukkit.plugin.java.JavaPlugin.getPlugin(nl.kmc.kmccore.KMCCore.class), p)) return;
         if (!opened && p.getOpenInventory().getTopInventory().getHolder() instanceof Gui from && from != this) previous = parentFor(from, getClass());
         opened = true;
         placeNavigation();

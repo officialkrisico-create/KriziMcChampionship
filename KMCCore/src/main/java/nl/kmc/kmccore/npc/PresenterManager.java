@@ -96,6 +96,18 @@ public final class PresenterManager {
 
     public boolean isPlaced() { return saved != null; }
 
+    private Location own;
+    private boolean lent;
+
+    /** The host lives somewhere else for a while, without changing or saving his real place (null = his real place again, or none). */
+    public void lend(Location where) {
+        removeEntities();
+        if (!lent) own = saved;
+        lent = where != null;
+        saved = spot = lent ? where.clone() : own;
+        if (spot != null) spawn();
+    }
+
     // ── Arena stages (one optional spot per game) ──
 
     public Location getGameStage(String gameId) { Location l = gameStages.get(gameId); return l == null ? null : l.clone(); }
@@ -323,7 +335,7 @@ public final class PresenterManager {
     private void physicsTick() {
         if (body == null || !body.isValid()) { cancelPhysics(true); return; }
         try {
-            if (spot != null && body.getLocation().getY() < spot.getY() - 2.5) {      // fell off the edge: never lost
+            if (spot != null && body.getLocation().getY() < Math.min(spot.getY(), walkTarget == null ? spot.getY() : walkTarget.getY()) - 2.5) {      // fell off the edge: never lost
                 body.teleport(spot);
                 body.setVelocity(new Vector());
             }
@@ -465,7 +477,8 @@ public final class PresenterManager {
     private void removeEntities() {
         cancelPhysics(false);
         if (body != null) { body.remove(); body = null; }
-        for (TextDisplay d : bubbles()) d.remove();
+        if (bubble != null) bubble.remove();                 // also when it is not valid now (nobody near): it would come back with the chunk
+        if (bubbleEn != null) bubbleEn.remove();
         bubble = bubbleEn = null;
     }
 
@@ -503,7 +516,8 @@ public final class PresenterManager {
 
     private void save() {
         YamlConfiguration y = new YamlConfiguration();
-        if (saved != null) y.set("spot", saved);
+        Location home = lent ? own : saved;
+        if (home != null) y.set("spot", home);
         if (skinName != null) y.set("skin", skinName);
         for (var e : gameStages.entrySet()) y.set("stages." + e.getKey(), e.getValue());
         try { y.save(file); }

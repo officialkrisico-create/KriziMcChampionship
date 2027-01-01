@@ -25,7 +25,9 @@ final class RulePicker {
             List<Rule> can = candidates(out, phase, true, true);
             if (can.isEmpty()) can = candidates(out, phase, false, true);
             if (can.isEmpty()) break;
-            add(out, can.get(rnd.nextInt(can.size())), phase);
+            Rule r = can.get(rnd.nextInt(can.size()));
+            if (r.rare() && rnd.nextInt(3) > 0) r = can.get(rnd.nextInt(can.size()));
+            add(out, r, phase);
         }
         for (Pick p : out) { recent.remove(p.rule); recent.addLast(p.rule); }
         while (recent.size() > Math.min(14, enabled.size() / 2)) recent.removeFirst();

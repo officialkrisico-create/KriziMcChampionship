@@ -27,14 +27,14 @@ public final class CeremonyManager {
 
     /** All known phase keys (matches ceremonies.yml top-level keys). */
     public static final List<String> PHASES = List.of(
-            "opening", "how-it-works", "tournament-overview", "team-showcase",
+            "opening", "team-showcase", "how-it-works",
             "game-lineup", "official-start", "voting", "game-intro",
             "game-end", "round-end", "closing");
 
     public CeremonyManager(KMCCore plugin) {
         this.plugin = plugin;
         this.file   = new File(plugin.getDataFolder(), "ceremonies.yml");
-        if (!file.exists()) plugin.saveResource("ceremonies.yml", false);
+        nl.kmc.core.ShippedFiles.update(plugin, "ceremonies.yml");
         reload();
     }
 
@@ -82,12 +82,7 @@ public final class CeremonyManager {
 
     /** Seconds each game is spotlighted in the game-lineup stage. */
     public int getSecondsPerGame() {
-        return Math.max(2, src("game-lineup.seconds-per-game").getInt("game-lineup.seconds-per-game", 4));
-    }
-
-    /** Upper bound (seconds) for one game card, however wordy — keeps the line-up from dragging on. */
-    public int getMaxSecondsPerGame() {
-        return Math.max(getSecondsPerGame(), src("game-lineup.max-seconds-per-game").getInt("game-lineup.max-seconds-per-game", 7));
+        return Math.max(1, src("game-lineup.seconds-per-game").getInt("game-lineup.seconds-per-game", 2));
     }
 
     /** Upper bound (ticks) for how long one chat block stays alone on screen. */

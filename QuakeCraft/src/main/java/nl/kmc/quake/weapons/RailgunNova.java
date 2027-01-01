@@ -64,7 +64,8 @@ public final class RailgunNova {
             drawTo = hit.getHitPosition().distance(center.toVector());
         }
 
-        for (double d = 0.5; d <= drawTo; d += 0.6) {
+        if (plugin.getGameManagerV2() != null) plugin.getGameManagerV2().beam(shooter, center, center.clone().add(dir.clone().multiply(drawTo)), false, weapon);
+        for (double d = 0.5; d <= drawTo; d += 1.8) {
             Location p = center.clone().add(dir.clone().multiply(d));
             world.spawnParticle(Particle.CRIT, p, 1, 0, 0, 0, 0);
             world.spawnParticle(Particle.END_ROD, p, 1, 0, 0, 0, 0);

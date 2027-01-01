@@ -228,8 +228,8 @@ public class ScoreboardManager {
      * not the sidebar objective.
      */
     public void syncAllBoards() {
-        for (Scoreboard board : new ArrayList<>(boards.values())) {
-            try { syncTeamsOn(board); }
+        for (var b : new ArrayList<>(boards.entrySet())) {
+            try { syncTeamsOn(b.getValue()); titles(b.getValue(), plugin.getLanguageManager() == null ? "nl" : plugin.getLanguageManager().getLanguage(b.getKey())); }
             catch (Exception e) { plugin.getLogger().log(Level.WARNING, "syncTeamsOn failed", e); }
         }
         try { syncTeamsOn(mainScoreboard); }
@@ -307,6 +307,25 @@ public class ScoreboardManager {
         }
     }
 
+    /** The title or nickname of every player, in the line under his name. */
+    private void titles(Scoreboard board, String language) {
+        if (plugin.getPlayerStyles() == null) return;
+        var o = board.getObjective("kmc_title");
+        if (!plugin.getConfig().getBoolean("style.titles", true)) { if (o != null) o.unregister(); return; }
+        if (o == null) {
+            o = board.registerNewObjective("kmc_title", org.bukkit.scoreboard.Criteria.DUMMY, Component.empty());
+            o.numberFormat(io.papermc.paper.scoreboard.numbers.NumberFormat.blank());
+            o.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        }
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            String t = plugin.getPlayerStyles().shown(p.getUniqueId(), language);
+            var s = o.getScore(p.getName());
+            if (!s.isScoreSet()) s.setScore(0);
+            s.numberFormat(t.isEmpty() ? io.papermc.paper.scoreboard.numbers.NumberFormat.blank()
+                    : io.papermc.paper.scoreboard.numbers.NumberFormat.fixed(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(t)));
+        }
+    }
+
     private Team.OptionStatus nametagStatus() {
         return nl.kmc.core.RunningGames.nametagsHidden() ? Team.OptionStatus.NEVER : Team.OptionStatus.ALWAYS;
     }
@@ -322,6 +341,7 @@ public class ScoreboardManager {
 
     /** Detects a change of #1 team and starts a brief title-colour flash if so. */
     private void checkLeaderChange() {
+        if (plugin.getTournamentManager().resultsSecret()) return;
         List<KMCTeam> standings = plugin.getTeamManager().getTeamsSortedByPoints();
         if (standings.isEmpty()) return;
         KMCTeam leader = standings.get(0);
@@ -409,6 +429,19 @@ public class ScoreboardManager {
         List<KMCTeam> allTeams = plugin.getTeamManager().getTeamsSortedByPoints();
 
         var lang = plugin.getLanguageManager();
+
+        if (plugin.getTournamentManager().resultsSecret()) {                 // the closing ceremony gives the result away, not the sidebar
+            lines.add("&r");
+            lines.add(lang.tr(player, "scoreboard.secret-1"));
+            lines.add(lang.tr(player, "scoreboard.secret-2"));
+            if (myTeam != null) {
+                lines.add("&r ");
+                lines.add(lang.tr(player, "scoreboard.your-team"));
+                lines.add(myTeam.getColor() + myTeam.getDisplayName());
+            }
+            lines.add("&r  ");
+            return lines;
+        }
 
         // Status
         lines.add(active ? lang.tr(player, "scoreboard.round", round, mul)

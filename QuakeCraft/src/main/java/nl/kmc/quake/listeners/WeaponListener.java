@@ -52,7 +52,7 @@ public class WeaponListener implements Listener {
         Player p = event.getPlayer();
         PlayerState state = gm.getPlayersMap().get(p.getUniqueId());
         if (state == null) return;
-        if (nl.kmc.core.Ghosts.isOut(p)) return;               // somebody who is out fires nothing
+        if (nl.kmc.core.Ghosts.isOut(p) || gm.onCycles()) return;   // somebody who is out fires nothing, and on a light cycle there are no guns
 
         // Right- AND left-clicks (in air or on a block) fire the weapon in hand.
         var act = event.getAction();
@@ -73,7 +73,7 @@ public class WeaponListener implements Listener {
         switch (weaponId) {
             case "RAILGUN" -> RailgunWeapon.fireBase(plugin, p, state);
             case "SHOTGUN" -> {
-                if (RailgunWeapon.fireShotgun(plugin, p, state)) consumeUse(p, state, item);
+                if (RailgunWeapon.fireShotgun(plugin, p, state)) { consumeUse(p, state, item); gm.recoil(p, "shotgun", 0.75); }
             }
             case "SNIPER" -> {
                 if (RailgunWeapon.fireSniper(plugin, p, state)) consumeUse(p, state, item);
@@ -82,7 +82,7 @@ public class WeaponListener implements Listener {
                 if (RailgunWeapon.fireMachineGun(plugin, p, state)) consumeUse(p, state, item);
             }
             case "BAZOOKA" -> {
-                if (nl.kmc.quake.weapons.BazookaWeapon.fire(plugin, p, state)) consumeUse(p, state, item);
+                if (nl.kmc.quake.weapons.BazookaWeapon.fire(plugin, p, state)) { consumeUse(p, state, item); gm.recoil(p, "bazooka", 1.0); }
             }
             case "GRAPPLE" -> {
                 if (nl.kmc.quake.weapons.GrappleWeapon.fire(plugin, p, state)) consumeUse(p, state, item);
@@ -159,6 +159,7 @@ public class WeaponListener implements Listener {
         QuakeCraftGameManagerV2 gm = gm();
         if (gm == null || !gm.isCombatEnabled()) return;
         if (!(event.getEntity() instanceof Player p)) return;
+        if (gm.onCycles()) { event.setCancelled(true); return; }
 
         PlayerState state = gm.getPlayersMap().get(p.getUniqueId());
         if (state == null) {
@@ -200,16 +201,7 @@ public class WeaponListener implements Listener {
             return;
         }
 
-        int uses = plugin.getConfig().getInt("powerups." + type.getConfigKey() + ".uses", 1);
-        state.setActivePowerup(new ActivePowerup(type, uses));
-
-        ItemStack weapon = WeaponFactory.buildPowerup(plugin, type, uses);
-        p.getInventory().setItem(1, weapon);
-        p.getInventory().setHeldItemSlot(1);
-
-        p.sendActionBar(net.kyori.adventure.text.Component.text(
-                org.bukkit.ChatColor.YELLOW + "✦ " + type.name() + " (" + uses + " uses)"));
-        p.playSound(p.getLocation(), org.bukkit.Sound.BLOCK_BEACON_POWER_SELECT, 1f, 1.0f);
+        gm().arm(p, state, type);
     }
 
     private void applyBuff(Player p, PlayerState state, PowerupType type) {

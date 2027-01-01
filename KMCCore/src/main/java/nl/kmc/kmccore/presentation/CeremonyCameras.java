@@ -34,14 +34,20 @@ public final class CeremonyCameras {
         return route;
     }
 
-    /** Looks up at the fireworks from behind the audience while it slowly rises and moves back, so the last salvos fit in view. */
-    public static CameraRoute sky(Location show, int ticks) {
-        CameraRoute route = new CameraRoute("official-start", "watching the sky");
-        int n = 4;
-        for (int i = 0; i <= n; i++) {
-            double t = i / (double) n;
-            Location at = ahead(show, 46 + 20 * t, -14 + 28 * t).add(0, 4 + 14 * t, 0);
-            route.addWaypoint(look(clear(at), show.clone().add(0, 14 + 14 * t, 0), i == 0 ? 1 : ticks / n));
+    /** What the camera does during the opening show, in one shot: seconds since the start of the countdown, forward, right, up, height it looks at. */
+    private static final double[][] SHOW = {
+            {0, 40, 0, 3, 12}, {10, 46, -8, 4, 20},                                    // the countdown: low, and slowly looking up
+            {17, 58, -24, 12, 24}, {24, 62, -6, 16, 27},                               // zero: back, so the whole sky fits
+            {36, 56, 16, 20, 27}, {48, 60, -4, 18, 27},                                // the drones: a slow arc around the pictures
+            {56, 44, -26, 6, 22}, {64, 34, 0, 3, 18},                                  // the build-up: closer, down to the ground
+            {68, 58, 6, 10, 24}, {78, 74, 14, 22, 26}, {88, 84, 0, 30, 26}};           // the finale: away and up
+
+    /** The countdown and the opening show. {@code show} = where the fireworks stand, looking at the audience. */
+    public static CameraRoute show(Location show) {
+        CameraRoute route = new CameraRoute("official-start", "the opening show");
+        for (int i = 0; i < SHOW.length; i++) {
+            double[] p = SHOW[i];
+            route.addWaypoint(look(clear(ahead(show, p[1], p[2]).add(0, p[3], 0)), show.clone().add(0, p[4], 0), i == 0 ? 1 : (int) ((p[0] - SHOW[i - 1][0]) * 20)));
         }
         return route;
     }
@@ -55,6 +61,15 @@ public final class CeremonyCameras {
             Location at = ahead(stage, 15 + 9 * t, 7 - 14 * t).add(0, 3 + 6 * t, 0);
             route.addWaypoint(look(clear(at), ahead(stage, -9, 0).add(0, 3 + 5 * t, 0), i == 0 ? 1 : ticks / n));
         }
+        return route;
+    }
+
+    /** The race of the players for {@code race} ticks, and then a quiet, wide shot in which the three best get their names. */
+    public static CameraRoute players(Location stage, int race, int rest) {
+        CameraRoute route = towers(stage, race);
+        route.addWaypoint(look(clear(ahead(stage, 25, 9).add(0, 7, 0)), ahead(stage, -9, 0).add(0, 10, 0), rest / 3));
+        route.addWaypoint(look(clear(ahead(stage, 27, 0).add(0, 8, 0)), ahead(stage, -9, 0).add(0, 11, 0), rest / 3));
+        route.addWaypoint(look(clear(ahead(stage, 24, -7).add(0, 9, 0)), ahead(stage, -9, 0).add(0, 12, 0), rest / 3));
         return route;
     }
 

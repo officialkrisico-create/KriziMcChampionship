@@ -176,9 +176,18 @@ commands:
     usage: /kmcarena <list|info|validate|world|tp|fly|create|use|remove|setspawn|save|load|bounds|autorestore|sync | setorigin|setteamspawn|addsolospawn|status|paste|reset>
     permission: kmc.arena.admin
 
+  kmcstyle:
+    description: Your victory dance and the title under your name
+    usage: /kmcstyle
+    aliases: [dansje, dance, titel]
+
+  kmctune:
+    description: Listen to the tune of KMC (admins choose it)
+    usage: /kmctune [1|2|3] [set]
+
   kmclobby:
     description: Lobby teleport and setup
-    usage: /kmclobby [set|tp|tpall]
+    usage: /kmclobby [set|tp|tpall|camp|monument|clock|poster|spots|clear]
     permission: kmc.lobby
 
   kmcrandomteams:

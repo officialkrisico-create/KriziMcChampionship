@@ -19,7 +19,7 @@ public final class FireworksFactory {
     public static final int HALF = 29;
     /** The border reaches just past the corners, so the whole hall is in play when a game starts. */
     public static final int BORDER = 44;
-    private static final int WALL = 13, WALK = 5;
+    private static final int WALL = 13, WALK = 5, CITY = 62;
 
     private final ArenaSketch s;
 
@@ -33,10 +33,12 @@ public final class FireworksFactory {
             {Material.MAGENTA_CONCRETE, Material.MAGENTA_STAINED_GLASS, Material.PINK_STAINED_GLASS}};
 
     public Location build() {
-        s.clear(HALF + 8, -2, 40);
+        s.clear(CITY, -2, 52);
         floor();
         for (int t = 0; t < 4; t++) side(s.turn(t), COLOURS[t]);
         rocket();
+        for (int t = 0; t < 4; t++) city(s.turn(t), COLOURS[t], t);
+        clockArms();
         return s.stand(0, 2, 5);
     }
 
@@ -150,6 +152,43 @@ public final class FireworksFactory {
             for (int k = 3; k <= size; k++)
                 q.set(cx + (int) Math.round(Math.cos(a) * flat * k), ch + (int) Math.round(y * k), cz + (int) Math.round(Math.sin(a) * flat * k),
                         k == size ? Material.SEA_LANTERN : k > size - 3 ? c[1] : c[2]);
+        }
+    }
+
+    /** The city around the factory: blocks of flats with lit windows, seen over the wall through the open roof. */
+    private static void city(ArenaSketch q, Material[] c, int seed) {
+        int[][] blocks = {{-56, 40, 13, 30}, {-41, 46, 11, 41}, {-28, 42, 10, 26}, {-10, 45, 12, 46}, {6, 41, 9, 31}, {18, 46, 13, 38}, {33, 41, 12, 28}};      // x, z, width, height
+        Material[] walls = {Material.BRICKS, Material.LIGHT_GRAY_CONCRETE, Material.BROWN_TERRACOTTA, Material.CYAN_TERRACOTTA, Material.POLISHED_DEEPSLATE, Material.WHITE_TERRACOTTA, Material.DEEPSLATE_TILES};
+        for (int i = 0; i < blocks.length; i++) {
+            int[] b = blocks[i];
+            int x1 = b[0], x2 = b[0] + b[2], z1 = b[1], z2 = Math.min(CITY - 1, b[1] + 11), top = b[3] + (seed * 5 + i * 3) % 7 - 3;
+            Material wall = walls[(i + seed * 2) % walls.length];
+            for (int h = -1; h <= top; h++) for (int x = x1; x <= x2; x++) for (int z = z1; z <= z2; z++) {
+                boolean side = x == x1 || x == x2 || z == z1 || z == z2;
+                if (!side && h != top) continue;
+                int along = x == x1 || x == x2 ? z - z1 : x - x1;
+                boolean window = side && h > 2 && h < top - 1 && Math.floorMod(h, 4) >= 2 && Math.floorMod(along, 3) != 0 && !((x == x1 || x == x2) && (z == z1 || z == z2));
+                int dice = Math.floorMod((along / 3 * 7 + h / 4 * 13 + i * 5 + seed * 11), 10);
+                q.set(x, h, z, !window ? h == top ? Material.GRAY_CONCRETE : wall : dice < 4 ? Material.OCHRE_FROGLIGHT : dice < 7 ? Material.PEARLESCENT_FROGLIGHT : Material.BLACK_STAINED_GLASS);
+            }
+            int mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+            if (i % 3 == 0) { q.box(mx - 2, top + 1, mz - 2, mx + 2, top + 4, mz + 2, Material.STRIPPED_SPRUCE_LOG); q.box(mx - 1, top + 5, mz - 1, mx + 1, top + 5, mz + 1, Material.SPRUCE_PLANKS); }     // a water tank
+            else if (i % 3 == 1) { q.box(mx, top + 1, mz, mx, top + 7, mz, Material.IRON_BLOCK); q.set(mx, top + 8, mz, Material.REDSTONE_BLOCK); }
+            else q.box(x1 + 1, top + 2, z1, x2 - 1, top + 4, z1, c[0]);                                                                                            // a sign
+        }
+        for (int x = -CITY + 1; x < CITY; x++) for (int z = HALF + 2; z < CITY; z++) if (Math.abs(x) <= z) q.set(x, -2, z, Math.floorMod(x, 16) < 2 || z < 38 ? Material.GRAY_CONCRETE : Material.BLACK_CONCRETE);
+    }
+
+    /** Four steel arms from the walls to the clock in the sky, see TagShow. */
+    private void clockArms() {
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            double ax = d[0] * 30.0, az = d[1] * 30.0 + (d[1] == 0 ? 5 : 0), bx = d[0] * 5.5, bz = 5 + d[1] * 5.5;
+            for (int i = 0; i <= 90; i++) {
+                double k = i / 90.0;
+                int x = (int) Math.round(ax + (bx - ax) * k), z = (int) Math.round(az + (bz - az) * k), h = (int) Math.round(WALL + 2 + 21 * Math.sin(k * Math.PI / 2));
+                s.set(x, h, z, i / 6 % 2 == 0 ? Material.YELLOW_CONCRETE : Material.BLACK_CONCRETE);
+                s.set(x, h - 1, z, Material.IRON_BLOCK);
+            }
         }
     }
 

@@ -75,22 +75,79 @@ class PanicTest {
     private static boolean walk(Wave w, int half, Fairness.Rules f) {
         TreeMap<Integer, BitSet> hits = new TreeMap<>();
         Map<Integer, Integer> show = new HashMap<>();
-        for (Impact i : w.impacts()) { hits.computeIfAbsent(i.hit(), k -> new BitSet()).or(i.tiles()); show.merge(i.hit(), i.show(), Math::max); }
+        for (Impact i : w.impacts()) { hits.computeIfAbsent(i.hit(), k -> new BitSet()).or(i.tiles()); show.merge(i.hit(), i.show() + i.shape().gust, Math::max); }
         BitSet all = Roof.all(half);
-        for (int start = all.nextSetBit(0); start >= 0; start = all.nextSetBit(start + 1)) {
-            Set<Integer> can = Set.of(start);
-            int before = 0;
-            for (var e : hits.entrySet()) {
-                double reach = (e.getKey() - Math.max(before, show.get(e.getKey()) + f.reaction())) * f.perTick();
-                Set<Integer> next = new HashSet<>();
-                for (int from : can) for (int to = all.nextSetBit(0); to >= 0; to = all.nextSetBit(to + 1))
-                    if (!e.getValue().get(to) && Math.hypot(Roof.x(to) - Roof.x(from), Roof.z(to) - Roof.z(from)) <= Math.max(0, reach)) next.add(to);
-                if (next.isEmpty()) return false;
-                can = next;
-                before = e.getKey();
-            }
-        }
+        for (int start = all.nextSetBit(0); start >= 0; start = all.nextSetBit(start + 1)) if (!lives(start, 0, hits, show, all, f, new HashMap<>())) return false;
         return true;
+    }
+
+    /** Can somebody on this tile live through everything after this moment? */
+    private static boolean lives(int from, int before, TreeMap<Integer, BitSet> hits, Map<Integer, Integer> show, BitSet all, Fairness.Rules f, Map<Long, Boolean> known) {
+        var e = hits.higherEntry(before);
+        if (e == null) return true;
+        Boolean b = known.get(before * 10000L + from);
+        if (b != null) return b;
+        double reach = Math.max(0, (e.getKey() - Math.max(before, show.get(e.getKey()) + f.reaction())) * f.perTick());
+        boolean ok = false;
+        for (int to = all.nextSetBit(0); to >= 0 && !ok; to = all.nextSetBit(to + 1))
+            if (!e.getValue().get(to) && Math.hypot(Roof.x(to) - Roof.x(from), Roof.z(to) - Roof.z(from)) <= reach) ok = lives(to, e.getKey(), hits, show, all, f, known);
+        known.put(before * 10000L + from, ok);
+        return ok;
+    }
+
+    @Test void midnightStrikesTwelveAndWindAndDarkComeOnce() {
+        int good = 0;
+        for (long seed = 0; seed < 40; seed++) {
+            PanicConfig c = config("normal");
+            Director d = new Director(c.settings, c.waves, seed);
+            Map<Special, Integer> seen = new HashMap<>();
+            for (int n = 1; n <= 7; n++) {
+                Round r = d.plan(n, 16 - n, 16);
+                if (r.special() != null) seen.merge(r.special(), 1, Integer::sum);
+                if (r.special() == Special.MIDNIGHT) { assertEquals(12, r.waves().get(0).impacts().size()); good++; }
+                if (r.special() == Special.WIND) for (Wave w : r.waves()) for (Impact i : w.impacts()) { assertNotNull(i.shape().before, w.name()); assertNotEquals(i.shape().before, i.tiles()); }
+            }
+            assertEquals(1, seen.get(Special.WIND));
+            assertEquals(1, seen.get(Special.DARK));
+        }
+        assertTrue(good >= 38, good + " of 40 midnights");
+    }
+
+    @Test void anAttackThatRunsIsWholeAndInOrder() {
+        Random r = new Random(9);
+        for (Pattern p : Pattern.values()) for (int half = 2; half <= 15; half++) {
+            if (!p.runs()) continue;
+            Pattern.Shape s = p.make(half, r.nextInt(4), 1, r);
+            BitSet all = new BitSet();
+            for (Pattern.Shape k : s.parts(8)) { assertFalse(all.intersects(k.tiles)); all.or(k.tiles); assertSame(s, k.whole); }
+            assertEquals(s.tiles, all);
+            double before = -1;
+            for (double[] k : s.path) { if (p != Pattern.CART) assertTrue(k[2] >= before); before = k[2]; }
+        }
+    }
+
+    @Test void everyNewWaveWorksOnEveryRoofWhereItCanCome() {
+        for (String name : List.of("dragon", "screamer", "crackers", "ground-bloom", "long-cracker", "tipping-cart", "team-logo")) {
+            PanicConfig c = config("normal");
+            Template t = c.waves.stream().filter(w -> w.name().equals(name)).findFirst().orElseThrow();
+            StringBuilder b = new StringBuilder(name);
+            for (int half = 15; half >= 5; half -= 2) {
+                int ok = 0;
+                for (int seed = 0; seed < 20; seed++) { Director d = new Director(c.settings, c.waves, seed); if (d.make(t, half, 16, d.warning(16 - half + 1, null)) != null) ok++; }
+                b.append("  ").append(half).append(':').append(ok);
+                assertTrue(ok >= 12, b.toString());
+            }
+            System.out.println(b);
+        }
+    }
+
+    @Test void everyLetterMakesALogoThatIsFairToDodge() {
+        for (char c = 'A'; c <= 'Z'; c++) {
+            boolean[] m = PyroPanicManager.mask(nl.kmc.kmccore.style.Logo.letter(c, false));
+            int n = 0;
+            for (boolean b : m) if (b) n++;
+            assertTrue(n >= 10 && n <= 29, c + " hits " + n + " of 35");
+        }
     }
 
     @Test void theSameSeedGivesTheSameGameAndOtherSeedsDoNot() {

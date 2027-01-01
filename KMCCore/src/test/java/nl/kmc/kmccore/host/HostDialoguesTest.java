@@ -37,7 +37,7 @@ class HostDialoguesTest {
                 "champion-build", "champion-reveal", "mvp-build", "mvp-reveal", "records-script", "win-outro",
                 "awards-intro", "awards-build-1", "awards-build-2", "awards-build-3", "awards-reveal-1",
                 "awards-reveal-2", "awards-reveal-3", "awards-mvp-build", "awards-mvp-reveal", "awards-outro", "live-goal", "live-puzzle", "live-order",
-                "live-room", "live-boss", "info-about", "info-how", "test-bubble", "idle-touch"}) {
+                "live-boss", "info-about", "info-how", "test-bubble", "idle-touch"}) {
             assertNotNull(parsed.dialogues().get(id), "missing dialogue " + id);
         }
     }

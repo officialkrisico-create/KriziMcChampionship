@@ -68,6 +68,11 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     /** Track weather of this race: CLEAR, RAIN, STORM or NIGHT. */
     private String weather = "CLEAR";
     private int stormTicks;
+    private RaceShow show;
+    private final Map<UUID, Double> far = new HashMap<>();
+    private int liveTicks;
+    /** The race is decided: the lap of honour and the podium. */
+    private boolean wrapping, lastLapTold;
 
     public FormulaGameManagerV2(FormulaMCPlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
@@ -89,7 +94,10 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         raceLive = false;
         phase = Phase.GRID;
 
-        circuit = plugin.getCircuitManager().pick();
+        wrapping = lastLapTold = false;
+        far.clear();
+
+        circuit = plugin.getCircuitManager().pickForRace();
         if (circuit == null) {
             log.severe("[FormulaMC] No ready circuit — aborting.");
             end();
@@ -98,6 +106,14 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
         weather = chooseWeather();
         powerups.begin(circuit);
+        if (show != null) show.clear();
+        show = new RaceShow(plugin, circuit, () -> tournamentPaused(), new RaceShow.Voice() {
+            @Override public void chat(String key, Object... args) { tellKey(key, args); }
+            @Override public void title(String key, Object... args) {
+                for (Player p : Bukkit.getOnlinePlayers()) p.sendTitle(api.tr(p.getUniqueId(), key + ".title", args), api.tr(p.getUniqueId(), key + ".sub", args), 5, 50, 15);
+            }
+        });
+        if (weather.equals("NIGHT") || weather.equals("STORM")) show.lamps();
 
         List<Player> players = new ArrayList<>(Bukkit.getOnlinePlayers());
         for (int i = 0; i < players.size(); i++) {
@@ -106,6 +122,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             var team = api.teams().getTeamByPlayer(p.getUniqueId());
             Racer r = new Racer(p.getUniqueId(), p.getName(), team.map(t -> t.getId()).orElse("none"),
                     team.map(t -> FeetOnlyVisibility.toColor(t.getColor())).orElse(Color.WHITE));
+            team.ifPresent(t -> r.setTeamLook(nl.kmc.kmccore.fx.Boxes.concrete(t.getColor()), t.getColor().toString()));
             racers.put(p.getUniqueId(), r);
             grid.put(p.getUniqueId(), slot);
             gridOrder.add(p.getUniqueId());
@@ -133,6 +150,10 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         visTask = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             view.follow(entries(), hull);
             if (++tick[0] % 10 == 0) refreshView();
+            if (tick[0] % 20 == 0) {
+                List<Racer> rank = ranking();
+                show.standings(rank, rank.isEmpty() ? 1 : rank.get(0).getLapsCompleted() + 1, phase == Phase.RACE);
+            }
         }, 1L, 1L);
 
         List<Player> parts = racers.keySet().stream().map(Bukkit::getPlayer).filter(Objects::nonNull).toList();
@@ -146,7 +167,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
                     @Override public List<String> defaultTutorialMessages() {
                         return List.of("@fmc.tut.1|" + circuit.getLaps(), "@fmc.tut.2", "@fmc.tut.3", "@fmc.tut.4");
                     }
-                    @Override public Location flyoverCenter() { return center; }
+                    @Override public Location flyoverCenter() { return circuit.isIndoor() ? null : center; }     // above a roof there is nothing to see
                     @Override public void onFinished() { beginSession(); }
                 });
         startFlow.prepareAndFreeze();
@@ -204,6 +225,8 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     private void finishQualiLap(Racer r, Player p, long lap) {
         UUID id = p.getUniqueId();
         boolean better = r.recordQualiLap(lap);
+        show.learn(r.getPath());
+        r.getPath().clear();
         int maxLaps = plugin.getConfig().getInt("qualifying.max-laps", 0);
         boolean parked = maxLaps > 0 && r.getQualiLaps() >= maxLaps;
         int pos = 1;
@@ -351,6 +374,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         raceStartMs = System.currentTimeMillis();
         powerups.spawnBoxes();
         passes.start(gridOrder);
+        show.start();
         if (holdTask != null) { holdTask.cancel(); holdTask = null; }
 
         for (Racer r : racers.values()) {
@@ -373,7 +397,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         int max = plugin.getConfig().getInt("game.max-duration-seconds", 900);
         if (max > 0) {
             timeLimitTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (getState().isRunning()) { tellKey("fmc.time-up"); end(); }
+                if (getState().isRunning()) { tellKey("fmc.time-up"); wrapUp(); }
             }, max * 20L);
         }
     }
@@ -388,6 +412,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         holdTask = pollTask = stepTask = visTask = timeLimitTask = graceTask = qualiTask = countdownTask = null;
         phase = Phase.GRID;
         powerups.clear();
+        if (show != null) { show.clear(); show = null; }
         if (startFlow != null) { startFlow.cancel(); startFlow = null; }
         if (bossBar != null) { bossBar.removeAll(); bossBar = null; }
 
@@ -497,9 +522,10 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     /** Everybody who is still driving. */
     private List<RaceView.Entry> entries() {
         List<RaceView.Entry> out = new ArrayList<>();
+        if (wrapping) return out;
         for (Racer r : racers.values()) {
             if (r.isFinished() || Bukkit.getPlayer(r.getUuid()) == null) continue;
-            out.add(new RaceView.Entry(r.getUuid(), r.getName(), r.getColor(), boatOf(r)));
+            out.add(new RaceView.Entry(r.getUuid(), r.getName(), r.getColor(), r.getPaint(), boatOf(r)));
         }
         return out;
     }
@@ -592,6 +618,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
                 continue;
             }
             if (dist > maxStep) continue;              // teleport: never counts for a checkpoint or lap
+            if (phase == Phase.QUALI && show.route() == null && r.getPath().size() < 4000) r.getPath().add(new double[]{cur.getX(), cur.getY(), cur.getZ()});
 
             // Sweep the path since the last poll (fast boats cover several blocks per poll).
             int steps = (int) Math.min(40, Math.max(1, Math.ceil(dist)));
@@ -664,6 +691,7 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         p.sendTitle("", api.tr(p.getUniqueId(), "fmc.lap", r.getLapsCompleted(), circuit.getLaps(), fmt(lap)), 0, 30, 10);
         p.playSound(p.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.8f, 1.5f);
         passed(r, r.getLapsCompleted() * (cps.size() + 1));
+        if (!lastLapTold && r.getLapsCompleted() == circuit.getLaps() - 1) { lastLapTold = true; show.lastLap(r); }
         return true;
     }
 
@@ -702,20 +730,39 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         tellKey("fmc.finished", r.getName(), place, fmt(total));
 
+        show.drive.stop(r.getUuid());
+        show.finish(place == 1);
         removeBoat(r);
         nl.kmc.core.Ghosts.finished(p);
+    }
+
+    /** Everybody is in, or the time is up: the lap of honour and the podium, and then the game ends. */
+    private void wrapUp() {
+        if (wrapping) return;
+        if (finishOrder.isEmpty() || !plugin.getConfig().getBoolean("show.podium", true)) { end(); return; }
+        wrapping = true;
+        raceLive = false;
+        cancelLiveTasks();
+        for (BukkitTask t : new BukkitTask[]{graceTask, timeLimitTask}) if (t != null) t.cancel();
+        graceTask = timeLimitTask = null;
+        show.drive.clear();
+        powerups.clear();
+        racers.values().forEach(this::removeBoat);
+        refreshView();
+        view.clear();
+        show.honours(ranking(), racers.values(), () -> { if (getState().isRunning()) end(); });
     }
 
     /** Ends the race when everybody is in, or starts the grace period after the first. */
     private void afterFinishes() {
         refreshView();
-        if (finishOrder.size() >= racers.size()) { end(); return; }
+        if (finishOrder.size() >= racers.size()) { wrapUp(); return; }
         if (graceTask == null) {
             int grace = plugin.getConfig().getInt("game.finish-grace-seconds", 60);
             if (grace > 0) {
                 tellKey("fmc.grace", grace);
                 graceTask = Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                    if (getState().isRunning()) { tellKey("fmc.time-up-race"); end(); }
+                    if (getState().isRunning()) { tellKey("fmc.time-up-race"); wrapUp(); }
                 }, grace * 20L);
             }
         }
@@ -798,6 +845,12 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         long nowMs = System.currentTimeMillis();
         double drag = weatherDrag();
         stormEffects();
+        boolean second = ++liveTicks % 2 == 0, wet = weather.equals("RAIN") || weather.equals("STORM");
+        if (second && phase == Phase.RACE) {
+            far.clear();
+            for (var e : driving.entrySet()) { double f = show.far(e.getKey(), e.getValue()); if (!Double.isNaN(f)) far.put(e.getKey().getUuid(), f); }
+            if (liveTicks % 10 == 0) show.watch(far, racers, driving.size());
+        }
         for (Racer r : racers.values()) {
             if (r.isFinished()) continue;
             if (phase == Phase.QUALI && r.isQualiDone()) continue;
@@ -806,6 +859,8 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
             Player rp = Bukkit.getPlayer(r.getUuid());
             if (rp == null) continue;
             powerups.tick(r, b, rp, nowMs, drag, driving, phase == Phase.RACE, this::ranking);
+            if (phase == Phase.RACE) show.hold(r, b, far.getOrDefault(r.getUuid(), Double.NaN));
+            if (second) show.drive.drive(r, rp, b.getLocation(), show.route(), wet, circuit.isIndoor());
             if (!stepAssist || b.getLocation().subtract(0, 0.3, 0).getBlock().isPassable()) continue;     // in the air
             Vector v = r.getMotion().velocity();
             liftOverStep(b, rp, v, Math.hypot(v.getX(), v.getZ()));
@@ -827,6 +882,11 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
 
     /** forced weather (config {@code weather.forced}) or a weighted random pick from {@code weather.chance}. */
     private String chooseWeather() {
+        String w = anyWeather();
+        return circuit.isIndoor() && !w.equals("NIGHT") ? "CLEAR" : w;            // it does not rain under a roof
+    }
+
+    private String anyWeather() {
         var cfg = plugin.getConfig();
         String forced = cfg.getString("weather.forced", "auto");
         if (forced != null && WEATHERS.contains(forced.toUpperCase(Locale.ROOT))) return forced.toUpperCase(Locale.ROOT);
@@ -964,7 +1024,8 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
     @Override
     protected void restorePlayerState(Player player, PlayerGameState snapshot) {
         Racer r = racers.get(player.getUniqueId());
-        if (r != null && circuit != null) respawnAtSafe(r, player);
+        if (r != null && wrapping) nl.kmc.core.Ghosts.finished(player);
+        else if (r != null && circuit != null) respawnAtSafe(r, player);
         player.setHealth(Math.min(snapshot.health, snapshot.maxHealth));
     }
 
@@ -1012,11 +1073,26 @@ public final class FormulaGameManagerV2 extends BaseGameManager {
         powerups.use(p, r, ranking(), Bukkit::getPlayer, System.currentTimeMillis());
     }
 
+    /** Right-click on the podium (RaceListener). */
+    public boolean spray(Player p) { return show != null && show.spray(p); }
+
+    /** For a look at it without a race: the planes, or the safety car in front of the leader. @return false when that cannot be done now */
+    public boolean demo(String what) {
+        if (show == null || !getState().isRunning()) return false;
+        switch (what) {
+            case "planes" -> show.planes();
+            case "safety" -> { if (phase != Phase.RACE || wrapping || show.route() == null || show.safetyCarOut()) return false; show.safetyCar(far.isEmpty() ? 0 : Collections.max(far.values())); }
+            default -> { return false; }
+        }
+        return true;
+    }
+
     /** A racer leaves the server: his boat goes with him, he gets a new one when he is back. */
     public void onQuit(Player p) {
         Racer r = racers.get(p.getUniqueId());
         if (r == null) return;
         removeBoat(r);
+        if (show != null) show.drive.stop(r.getUuid());
         r.setLastPoll(null);
     }
 

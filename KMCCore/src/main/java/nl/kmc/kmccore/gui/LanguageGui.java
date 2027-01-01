@@ -53,6 +53,7 @@ public final class LanguageGui extends Gui {
                     active ? t("&a✔ Actief") : t("&7Klik om te kiezen")),
                     p -> {
                         lang.setLanguage(p.getUniqueId(), code);
+                        lang.chosen(p.getUniqueId());
                         p.sendMessage(lang.tr(code, "language.set", lang.displayName(code)));
                         try { plugin.getScoreboardManager().forceRefreshPlayer(p); } catch (Exception ignored) {}
                         try { plugin.getTabListManager().updateTabList(p); } catch (Exception ignored) {}

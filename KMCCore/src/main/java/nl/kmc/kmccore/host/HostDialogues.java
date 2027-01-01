@@ -29,7 +29,7 @@ public final class HostDialogues {
             "seats", "seats_word", "seats_cap",
             "award_name", "award_desc", "award_who", "award_value", "award_index", "award_total", "award_team",
             "mvp_name", "mvp_team", "mvp_count", "record_kills", "record_wins", "record_streak",
-            "record_holder", "record_points",
+            "record_holder", "record_points", "nickname", "nick_why",
             "recap_player", "recap_points", "recap_game", "recap_team", "recap_wins", "recap_climber", "recap_places", "recap_climb_game");
 
     public enum Audience {

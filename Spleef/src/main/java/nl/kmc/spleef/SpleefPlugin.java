@@ -88,6 +88,7 @@ public final class SpleefPlugin extends AbstractGamePlugin {
         var cave = new nl.kmc.spleef.managers.IceCave(a);
         cave.build();
 
+        getConfig().set("arena.palace", true);                // its glass and drapes get another colour every round
         arenaManager.setWorld(w);
         arenaManager.setLayerPos1(cx - half, y, cz - half);
         arenaManager.setLayerPos2(cx + half, y, cz + half);   // also sets the void level to y - 10

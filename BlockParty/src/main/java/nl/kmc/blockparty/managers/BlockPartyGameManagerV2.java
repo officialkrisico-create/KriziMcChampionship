@@ -67,6 +67,8 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     private BukkitTask roundTask;
     private BossBar    bossBar;
     private StandardStartFlow startFlow;
+    private ClubShow show;                                     // everything that moves in the club, during a game
+    private final List<ChaosEvent> bag = new ArrayList<>();   // every chaos event comes by once before one comes back
 
     public BlockPartyGameManagerV2(BlockPartyPlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
@@ -91,6 +93,9 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         // void. startRound() repaints it again for real once round 1 begins.
         paintRound1Floor();
         applyNight();
+        if (show != null) show.clear();
+        show = new ClubShow(plugin, arena, floor, this::alivePlayers, nl.kmc.game.api.BaseGameManager::tournamentPaused);
+        bag.clear();
 
         // Only players currently on an active KMC team take part — matches
         // every other game's participant rule, so a teamless spectator/admin
@@ -163,6 +168,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     protected void onGameEnd() {
         restoreTime();
         removePowerupDrops();
+        if (show != null) { show.clear(); show = null; }
         if (roundTask != null) { roundTask.cancel(); roundTask = null; }
         if (bossBar  != null) { bossBar.removeAll(); bossBar = null; }
         if (startFlow != null) { startFlow.cancel(); startFlow = null; }
@@ -219,17 +225,66 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         if (aliveCount <= 1) { end(); return; }
 
         round++;
-        int phase = phaseFor(round);
         clearChaos();
-
-        // Round 1 uses the captured preset (if any) or the fixed 4-colour
-        // fallback; every round after that is fully random across all 16.
-        FloorGenerator.Result result = (round == 1)
-                ? paintRound1Floor()
-                : floor.generate(Colors.ALL.size(), clusterFor(phase));
-
-        // Decide on a chaos event (may tweak timer/colours/display below).
+        // Decide on a chaos event (may tweak floor/timer/colours/display below).
         chaos = rollChaos(aliveCount);
+
+        // Round 1 uses the captured preset (if any) or the fixed 4-colour fallback, and lies there already;
+        // every round after that is fully random across all 16, and rolls out over the old floor.
+        if (round == 1) { reveal(paintRound1Floor()); return; }
+        int cluster = clusterFor(phaseFor(round));
+        if (chaos == ChaosEvent.CEILING || chaos == ChaosEvent.QUARTER_TURN) cluster = Math.max(cluster, 30);   // these show the whole floor in pieces
+        FloorGenerator.Result result = floor.plan(Colors.ALL.size(), cluster);
+        int every = plugin.getConfig().getInt("block-party.show.dj.moves-every-rounds", 3);
+        show.carpet(() -> { if (every > 0 && round % every == 2 % every) askMove(() -> reveal(result)); else reveal(result); });
+    }
+
+    /** The DJ shows a move: whoever copies it in time starts the round with speed. */
+    private void askMove(Runnable then) {
+        Dj.Move move = Dj.Move.values()[random.nextInt(Dj.Move.values().length)];
+        String key = "bp.move." + move.name().toLowerCase(java.util.Locale.ROOT);
+        for (Player p : alivePlayers()) {
+            p.sendTitle(api.tr(p.getUniqueId(), key), api.tr(p.getUniqueId(), "bp.move.sub"), 2, 40, 6);
+            p.playSound(p.getLocation(), Sound.BLOCK_NOTE_BLOCK_PLING, 1f, 1.2f);
+        }
+        show.demonstrate(move, 60);
+        final int nr = round;
+        Map<UUID, Float> yaw = new HashMap<>();
+        Map<UUID, Double> turned = new HashMap<>();
+        Set<UUID> done = new HashSet<>();
+        int[] age = {0};
+        Bukkit.getScheduler().runTaskTimer(plugin, task -> {
+            if (!getState().isRunning() || round != nr) { task.cancel(); return; }
+            if (tournamentPaused()) return;
+            for (Player p : alivePlayers()) {
+                UUID id = p.getUniqueId();
+                float now = p.getLocation().getYaw();
+                Float was = yaw.put(id, now);
+                if (was != null) turned.merge(id, (double) Math.abs(((now - was) % 360 + 540) % 360 - 180), Double::sum);
+                boolean ok = switch (move) {
+                    case DUCK -> p.isSneaking();
+                    case JUMP -> p.getLocation().getY() > arena.floorY() + 1.35;
+                    case TURN -> turned.getOrDefault(id, 0.0) >= 300;
+                };
+                if (age[0] < 8 || !ok || !done.add(id)) continue;           // a moment to read it: who happened to be in the air does not count
+                p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(id, "bp.move.ok")));
+                p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1f, 1.8f);
+                p.getWorld().spawnParticle(Particle.NOTE, p.getLocation().add(0, 2.2, 0), 4, 0.3, 0.2, 0.3, 1);
+                p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 140, 1, false, false, true));
+            }
+            if ((age[0] += 2) < 60) return;
+            task.cancel();
+            for (Player p : alivePlayers()) if (!done.contains(p.getUniqueId())) p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.move.missed")));
+            then.run();
+        }, 2L, 2L);
+    }
+
+    /** The floor lies there: the colour appears and the clock starts. */
+    private void reveal(FloorGenerator.Result result) {
+        if (!getState().isRunning()) return;
+        long aliveCount = alivePlayers().size();
+        if (aliveCount <= 1) { end(); return; }
+        int phase = phaseFor(round);
 
         // Target needs room for everyone alive AND at least minimum-target-blocks
         // (whichever is bigger), and tries to avoid repeating last round's colour.
@@ -266,11 +321,14 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         lastBaseSeconds = base;
         roundSeconds = base;
         if (chaos == ChaosEvent.RAPID_FIRE) roundSeconds = Math.max(2, roundSeconds - 2);
+        if (chaos != null) roundSeconds = Math.max(roundSeconds, chaos.seconds);
         secondsLeft  = roundSeconds;
         lastTargetColour = target;
 
         players.values().stream().filter(BPPlayer::isAlive).forEach(BPPlayer::beginRound);
         applyChaosEffects();
+        show.reveal(displayColour, chaos != ChaosEvent.COLOR_BLIND && chaos != ChaosEvent.QUARTER_TURN);
+        startSpectacle();
         giveColourItem();
         handOutPowerups();
         announceRound(target);
@@ -281,6 +339,20 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         if (round == 1) outlastBegin((int) aliveCount);
         watchFirst();
         roundTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+    }
+
+    /** The chaos events that are something to see. */
+    private void startSpectacle() {
+        if (chaos == null) return;
+        final int nr = round;
+        switch (chaos) {
+            case DISCO_BALL -> show.breakBall();
+            case LASERS -> show.lasers();
+            case CORK -> show.champagne();
+            case CEILING -> show.ceiling(plugin.getConfig().getDouble("block-party.show.ceiling-height", 8));
+            case QUARTER_TURN -> show.fx.later(30, () -> { if (getState().isRunning() && round == nr && secondsLeft > 2) show.quarter(); });
+            default -> { }
+        }
     }
 
     /** The first three who run to the right colour get something for it; whoever happened to stand there already does not count. */
@@ -489,6 +561,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
                 yield true;
             }
             case FREEZE -> freezeOthers(p);
+            case PAINT_ROLLER -> paintRoller(p);
             default -> false;
         };
         if (!used) return;
@@ -497,23 +570,33 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         p.sendActionBar(net.kyori.adventure.text.Component.text(api.tr(p.getUniqueId(), "bp.powerup.used." + b.configKey())));
     }
 
+    /** Paint Roller: for a few seconds everything you walk over becomes the colour that survives. */
+    private boolean paintRoller(Player p) {
+        Material safe = safeColour();
+        if (safe == null) return false;
+        final int nr = round;
+        show.roller(p, safe, plugin.getConfig().getInt("block-party.powerups.paint-roller-seconds", 3) * 20, (x, z) -> {
+            Material m = floor.at(x, z);
+            if (m != null && m != safe && round == nr && roundTask != null && !show.turning) floor.set(x, z, safe);
+        });
+        return true;
+    }
+
     /** Colour Bomb: the floor around the player (a radius, at floor level) becomes the colour that survives. */
     private boolean colourBomb(Player p) {
         Material safe = safeColour();
         World w = arena.getWorld();
-        if (safe == null || w == null) return false;
+        if (safe == null || w == null || show.turning) return false;
         int r = Math.max(1, plugin.getConfig().getInt("block-party.powerups.color-bomb-radius", 2));
-        int y = arena.floorY();
         int cx = p.getLocation().getBlockX(), cz = p.getLocation().getBlockZ();
         int changed = 0;
         for (int dx = -r; dx <= r; dx++)
             for (int dz = -r; dz <= r; dz++) {
                 if (dx * dx + dz * dz > r * r + 1) continue;
                 int x = cx + dx, z = cz + dz;
-                if (x < arena.minX() || x > arena.maxX() || z < arena.minZ() || z > arena.maxZ()) continue;
-                var b = w.getBlockAt(x, y, z);
-                if (b.getType().isAir() || b.getType() == safe) continue;
-                b.setType(safe, false);
+                Material m = floor.at(x, z);
+                if (m == null || m == safe) continue;
+                floor.set(x, z, safe);
                 changed++;
             }
         w.spawnParticle(Particle.DUST, p.getLocation().add(0, 0.2, 0), 60, r * 0.6, 0.1, r * 0.6, 0,
@@ -532,7 +615,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         double bestD = Double.MAX_VALUE;
         for (int x = arena.minX(); x <= arena.maxX(); x++)
             for (int z = arena.minZ(); z <= arena.maxZ(); z++) {
-                if (!keepColours.contains(w.getBlockAt(x, y, z).getType())) continue;
+                if (!keepColours.contains(floor.at(x, z))) continue;
                 double dx = x + 0.5 - from.getX(), dz = z + 0.5 - from.getZ();
                 double d = dx * dx + dz * dz;
                 if (d >= bestD) continue;
@@ -679,6 +762,7 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         if (roundTask != null) { roundTask.cancel(); roundTask = null; }
         try { var music = nl.kmc.kmccore.KMCCore.getInstance().getMusicManager(); if (music.enabled() && !plugin.getConfig().getStringList("block-party.game.music.round-tracks").isEmpty()) music.stop(); } catch (Throwable ignored) { }
         removePowerupDrops();
+        show.ceilingDown();
 
         for (Player p : alivePlayers()) p.sendTitle(api.tr(p.getUniqueId(), "bp.vanish"), "", 0, 15, 5);
 
@@ -696,7 +780,8 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         }
         clutchWindowArmed = false;
 
-        // Remove every non-surviving colour — droppers fall into the void.
+        // Remove every non-surviving colour — droppers fall into the void, together with the pieces.
+        show.drop(keepColours);
         floor.removeAllExcept(keepColours);
 
         boolean chaosActive = chaos != null;
@@ -731,7 +816,8 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
             tellKey("bp.dropped", dropped.size(), alive);
 
         if (alive <= 1) {
-            Bukkit.getScheduler().runTaskLater(plugin, this::end, 40L);
+            for (Player p : alivePlayers()) show.honour(p);
+            Bukkit.getScheduler().runTaskLater(plugin, this::end, 60L);
             return;
         }
         long delay = Math.max(1, plugin.getConfig().getInt("block-party.game.regen-delay-seconds", 2)) * 20L;
@@ -836,13 +922,14 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
         if (forcedChaos != null) { ChaosEvent f = forcedChaos; forcedChaos = null; return f; }
         var cfg = plugin.getConfig();
         if (!cfg.getBoolean("block-party.chaos.enabled", true)) return null;
-        if (round < cfg.getInt("block-party.chaos.start-round", 5)) return null;
+        if (round < cfg.getInt("block-party.chaos.start-round", 4)) return null;
         double chance = alive < cfg.getInt("block-party.game.endgame-threshold", 8)
-                ? cfg.getDouble("block-party.chaos.endgame-chance", 0.45)
-                : cfg.getDouble("block-party.chaos.base-chance", 0.22);
+                ? cfg.getDouble("block-party.chaos.endgame-chance", 0.7)
+                : cfg.getDouble("block-party.chaos.base-chance", 0.55);
         if (random.nextDouble() > chance) return null;
-        ChaosEvent[] all = ChaosEvent.values();
-        return all[random.nextInt(all.length)];
+        if (bag.isEmpty()) { bag.addAll(List.of(ChaosEvent.values())); Collections.shuffle(bag, random); }
+        ChaosEvent next = bag.removeLast();
+        return next == ChaosEvent.QUARTER_TURN && !floor.square() ? null : next;
     }
 
     private void applyChaosEffects() {
@@ -1004,25 +1091,18 @@ public final class BlockPartyGameManagerV2 extends BaseGameManager {
     }
 
     /**
-     * True if the player is above a surviving colour. Looks at the first solid block under five points of
-     * the hitbox (centre + corners), up to 3 blocks down — so a player who is mid-jump, or straddling two
-     * blocks with one of them correct, is not eliminated while "standing on the right block".
+     * True if the player is above a surviving colour. Looks under five points of the hitbox (centre + corners), up to
+     * 3 blocks down — so a player who is mid-jump, or straddling two blocks with one of them correct, is not eliminated
+     * while "standing on the right block". What counts is the plan of the floor: in some events you cannot see it below you.
      */
     private boolean standsOnKeep(Player p) {
         Location l = p.getLocation();
-        World w = l.getWorld();
-        if (w == null) return false;
+        double up = l.getY() - arena.floorY() - 1;
+        if (l.getWorld() != arena.getWorld() || up < -0.4 || up > 3) return false;
         double[][] offs = {{0, 0}, {0.3, 0.3}, {0.3, -0.3}, {-0.3, 0.3}, {-0.3, -0.3}};
-        int startY = (int) Math.floor(l.getY() - 0.01);
         for (double[] o : offs) {
-            int bx = (int) Math.floor(l.getX() + o[0]);
-            int bz = (int) Math.floor(l.getZ() + o[1]);
-            for (int dy = 0; dy <= 3; dy++) {
-                Material m = w.getBlockAt(bx, startY - dy, bz).getType();
-                if (m.isAir()) continue;
-                if (keepColours.contains(m)) return true;
-                break;
-            }
+            Material m = floor.at((int) Math.floor(l.getX() + o[0]), (int) Math.floor(l.getZ() + o[1]));
+            if (m != null && keepColours.contains(m)) return true;
         }
         return false;
     }

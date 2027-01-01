@@ -18,7 +18,8 @@ public final class PuzzleDraft {
     private final Set<String> walls = new LinkedHashSet<>();
     private final List<String> required = new ArrayList<>();
 
-    private static final Set<String> TYPES = Set.of("EMITTER", "MIRROR", "SPLITTER", "ABSORBER", "FILTER", "RECEIVER", "MIXER", "TELEPORTER");
+    private static final Set<String> TYPES = Set.of("EMITTER", "MIRROR", "SPLITTER", "ABSORBER", "FILTER", "RECEIVER", "MIXER", "TELEPORTER", "PRISM", "GATE");
+    private String view;
 
     public PuzzleDraft(String id, String difficulty, int width, int height) {
         this.id = id;
@@ -50,6 +51,7 @@ public final class PuzzleDraft {
             d.width = a.intValue();
             d.height = b.intValue();
         }
+        if (m.get("view") != null) d.view = String.valueOf(m.get("view"));
         if (m.get("time-limit-seconds") instanceof Number n) d.timeLimitSeconds = n.intValue();
         if (m.get("points") instanceof Number n) d.points = n.intValue();
         if (m.get("walls") instanceof List<?> l) for (Object o : l) d.walls.add(String.valueOf(o).replace(" ", ""));
@@ -79,7 +81,7 @@ public final class PuzzleDraft {
         if (!inside(x, y)) return "Buiten het bord (0.." + (width - 1) + ", 0.." + (height - 1) + ").";
         String t = type.toUpperCase(Locale.ROOT);
         if (t.equals("WALL")) { clear(x, y); walls.add(key(x, y)); return null; }
-        if (!TYPES.contains(t)) return "Onbekend onderdeel '" + type + "' (emitter, mirror, splitter, absorber, filter, receiver, mixer, teleporter of wall).";
+        if (!TYPES.contains(t)) return "Onbekend onderdeel '" + type + "' (emitter, mirror, splitter, absorber, filter, receiver, mixer, teleporter, prism, gate of wall).";
         Map<String, Object> c = new LinkedHashMap<>();
         c.put("type", t);
         c.put("at", List.of(x, y));
@@ -107,6 +109,12 @@ public final class PuzzleDraft {
 
     public void setTimeLimit(int seconds) { this.timeLimitSeconds = Math.max(10, seconds); }
 
+    /** How it stands in the world: FLAT, WALL, FLOORS, or AUTO. Returns an error text, or null. */
+    public String setView(String v) {
+        try { view = PuzzleDef.View.valueOf(v.toUpperCase(Locale.ROOT)).name(); return null; }
+        catch (IllegalArgumentException e) { return "Gebruik FLAT, WALL, FLOORS of AUTO."; }
+    }
+
     public void setPoints(Integer points) { this.points = points; }
 
     // ── Output ────────────────────────────────────────────────────────────────
@@ -118,6 +126,7 @@ public final class PuzzleDraft {
         m.put("difficulty", difficulty);
         m.put("size", List.of(width, height));
         m.put("time-limit-seconds", timeLimitSeconds);
+        if (view != null) m.put("view", view);
         if (points != null) m.put("points", points);
         m.put("components", new ArrayList<>(components.values()));
         if (!walls.isEmpty()) m.put("walls", new ArrayList<>(walls));

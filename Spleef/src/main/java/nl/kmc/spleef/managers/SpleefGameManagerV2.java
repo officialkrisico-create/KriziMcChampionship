@@ -34,6 +34,9 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
     private StandardStartFlow startFlow;
     /** True once the start presentation is over: before that nobody may dig, even though the state is ACTIVE. */
     private volatile boolean floorLive;
+    /** What moves and falls in this round. */
+    private SpleefShow show;
+    public SpleefShow show() { return show; }
 
     public SpleefGameManagerV2(SpleefPlugin plugin, GameRegistration reg, StatisticsService stats) {
         super(plugin, reg, stats);
@@ -48,7 +51,10 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
         lastBreaker.clear();
         lastBreakerMs.clear();
 
+        if (show != null) show.clear();
+        show = null;
         plugin.getArenaManager().restoreFloor();
+        if (plugin.getConfig().getBoolean("arena.palace", false)) PalaceColours.paint(plugin.getArenaManager().getArena(), nl.kmc.core.Series.round(registration.getId()) - 1);
 
         List<Location> spleefSpawns = plugin.getArenaManager().getArena().getPlayerSpawns();
         List<Player> onlinePlayers = new ArrayList<>(Bukkit.getOnlinePlayers());
@@ -122,6 +128,7 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
         }, 20L, 20L);
         voidCheckTask = Bukkit.getScheduler().runTaskTimer(plugin, this::checkVoid, 5L, 5L);
         startStamina();
+        show = new SpleefShow(plugin, this, plugin.getArenaManager().getArena());
         plugin.getPowerupSpawner().start(plugin.getArenaManager().getArena());          // the drops on the floor
     }
 
@@ -210,6 +217,7 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
 
     @Override
     protected void onGameEnd() {
+        if (show != null) { show.clear(); show = null; }
         stopStamina();
         plugin.getPowerupSpawner().stop();
         if (gameTimerTask != null) { gameTimerTask.cancel(); gameTimerTask = null; }
@@ -305,11 +313,14 @@ public final class SpleefGameManagerV2 extends BaseGameManager {
      * Takes floor blocks away for {@code by}: whoever stands on one of them gets the credit of a possible fall to
      * {@code by}. Blocks that need more hits only take one. Returns how many are gone.
      */
-    public int breakCells(Player by, java.util.Collection<org.bukkit.block.Block> blocks) {
+    public int breakCells(Player by, java.util.Collection<org.bukkit.block.Block> blocks) { return breakCells(by, blocks, false); }
+
+    /** {@code force}: also takes blocks that need more hits. {@code by} may be null: then nobody gets the credit. */
+    public int breakCells(Player by, java.util.Collection<org.bukkit.block.Block> blocks, boolean force) {
         int gone = 0;
         for (org.bukkit.block.Block b : blocks) {
-            if (!plugin.getFloorManager().isFloorBlock(b) || !plugin.getFloorManager().hitBlock(b)) continue;
-            undermined(by, b);
+            if (!plugin.getFloorManager().isFloorBlock(b) || !force && !plugin.getFloorManager().hitBlock(b)) continue;
+            if (by != null) undermined(by, b);
             plugin.getFloorManager().unregisterBlock(b);
             b.getWorld().spawnParticle(Particle.SNOWFLAKE, b.getLocation().add(0.5, 0.5, 0.5), 6, 0.3, 0.3, 0.3, 0.02);
             b.setType(Material.AIR, false);

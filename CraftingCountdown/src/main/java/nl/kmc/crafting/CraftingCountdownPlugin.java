@@ -193,11 +193,12 @@ public final class CraftingCountdownPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** The face of a giant clock ({@link ClockTower}): a pile at every hour (six kinds, two of each, opposite each other) and eight stalls between them. */
+    /** The face of a giant clock ({@link ClockTower}): a pile at every hour (six kinds, two of each, opposite each other) and eight counters with a workshop between them. */
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
-        var s = new ClockTower(TestArenaKit.anchor(origin)).build();
+        var tower = new ClockTower(TestArenaKit.anchor(origin));
+        var s = tower.build();
 
         arena.setWorld(w);
         arena.clearLocs("stations");
@@ -206,7 +207,7 @@ public final class CraftingCountdownPlugin extends AbstractGamePlugin {
         for (int i = 0; i < 8; i++) {
             int[] at = ClockTower.stall(i, ClockTower.STALLS), front = ClockTower.stall(i, ClockTower.STALLS - 3.4);
             s.set(at[0], 1, at[1], Material.BARREL);
-            s.set(at[0] + (at[0] < 0 ? 1 : -1), 1, at[1], Material.CRAFTING_TABLE);
+            tower.plot(i).block(-1, 0, 0).setType(Material.CRAFTING_TABLE);
             arena.addLoc("stations", s.at(at[0], 1, at[1]));
             arena.addLoc("spawns", s.stand(front[0], 1, front[1]));
         }

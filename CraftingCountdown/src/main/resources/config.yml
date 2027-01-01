@@ -58,6 +58,19 @@ mobs:
 team-chest:
   enabled: true
 
+# Every order is brought by a customer. When his patience is gone he leaves angry: no points are lost, the streak ends, and what
+# was delivered goes back into the team chest. Villagers wait 25% longer, piglins 20% shorter; a team of one gets 50% more time,
+# a team of two 20%, and every tier above the first adds 10 seconds.
+customers:
+  base-seconds: 60          # 0 = nobody ever leaves
+  seconds-per-line: 25      # added for every different item of the order
+  gold-seconds: 20          # what a gold ingot buys with a piglin
+
+# The machine behind the delivery block, that grows into a factory with every order. It needs 13 blocks wide and 9 deep of free
+# floor behind the block (the side away from the middle of the arena). A team without that room plays without it.
+workshop:
+  enabled: true
+
 # Which block stands for an item inside a mound. Items that are no blocks get a look-alike by default; set any item to
 # any block here, e.g. COBBLESTONE: STONE gives a mound of stone that drops cobblestone.
 mound-blocks: {}

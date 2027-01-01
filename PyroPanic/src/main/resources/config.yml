@@ -69,6 +69,13 @@ patterns:
   fish:      { block: CYAN_CONCRETE,       color: aqua,    effect: flying-fish }
   mine:      { block: LIME_CONCRETE,       color: lime,    effect: crackling }
   curtain:   { block: ORANGE_CONCRETE,     color: orange,  effect: brocade }
+  dragon:    { block: PURPLE_CONCRETE,     color: purple }
+  screamer:  { block: PINK_CONCRETE,       color: pink }
+  crackers:  { block: BROWN_CONCRETE,      color: orange }
+  bloom:     { block: MAGENTA_CONCRETE,    color: magenta }
+  line:      { block: LIGHT_BLUE_CONCRETE, color: aqua }
+  cart:      { block: GREEN_CONCRETE,      color: green }
+  logo:      { block: GREEN_CONCRETE,      color: white,   effect: crackling }   # the tiles get the colour of the team
 
 # The waves. type:
 #   single          one pattern
@@ -78,6 +85,9 @@ patterns:
 #   fake            two patterns shown; one of them fizzles out halfway (Fake Launch)
 #   chain           'hits' patterns after each other, each shown when the one before it hits (Chain Reaction)
 #   barrage         a chain of 'hits' with a shorter warning (Final Barrage)
+#   run             one attack that crosses the roof and hits part after part
+#   midnight        twelve strokes, twelve impacts
+# weight 0 = never; a wave that is missing here comes back with its standard values.
 # from/to = rounds, weight = how often, rare = at most once every 5 rounds. The same wave never comes twice in a row.
 waves:
   shell:         { type: single,    patterns: [ring, fan, rain], from: 1, to: 6, weight: 10 }
@@ -90,10 +100,24 @@ waves:
   school:        { type: chain,     patterns: [fish], from: 6, hits: 3, weight: 3, rare: true }
   colour-storm:  { type: chain,     patterns: [ring, fan, rain], from: 7, hits: 3, weight: 3, rare: true }
   final-barrage: { type: barrage,   patterns: [ring, rain, curtain, mine, crossette], from: 9, hits: 4, weight: 12 }
+  # these run over the roof: 'gap' = how many ticks it takes from the first tiles to the last
+  dragon:        { type: run, patterns: [dragon], from: 2, gap: 32, weight: 9 }
+  screamer:      { type: run, patterns: [screamer], from: 2, gap: 56, weight: 9 }
+  crackers:      { type: run, patterns: [crackers], from: 1, gap: 48, weight: 9 }
+  ground-bloom:  { type: run, patterns: [bloom], from: 1, gap: 40, weight: 9 }
+  long-cracker:  { type: run, patterns: [line], from: 2, gap: 56, weight: 9 }
+  tipping-cart:  { type: run, patterns: [cart], from: 3, gap: 24, weight: 9 }
+  team-logo:     { type: single, patterns: [logo], from: 2, weight: 9 }
+  midnight:      { type: midnight, patterns: [ring], from: 99, to: 99, weight: 1 }   # only for /pyropanic wave; the round is set below
 
 # Every so many rounds a special one: speed (20% less warning), memory (the tiles disappear after 60% of the warning) or
 # gold (surviving pays extra). 0 = never.
 special-rounds:
   every: 4
   kinds: [gold, memory, speed]
+  wind-round: 3        # always special, 0 = never: gusts move every impact after it was shown
+  dark-round: 6        # power cut: the lights of the whole city go out
+  midnight-round: 7    # twelve strokes, twelve impacts
 
+# Patterns drawn in the sky, the dragon and the others, loose roof tiles, residents, wind and the power cut.
+show: true

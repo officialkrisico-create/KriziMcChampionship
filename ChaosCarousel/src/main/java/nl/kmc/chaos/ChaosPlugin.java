@@ -81,7 +81,7 @@ public final class ChaosPlugin extends AbstractGamePlugin {
                     if (!p.getWorld().equals(arena.world())) { err(s, "Je staat niet in de arena-wereld."); return true; }
                     Location l = p.getLocation();
                     disc(p.getWorld(), l.getBlockX(), l.getBlockY(), l.getBlockZ(), r);
-                    ok(s, "Midden gezet waar je staat, straal " + r + ". De vloer komt er bij de start van een game vanzelf; houd " + (r + 5) + " blokken rondom en 25 blokken erboven vrij.");
+                    ok(s, "Midden gezet waar je staat, straal " + r + ". De vloer komt er bij de start van een game vanzelf; houd " + (r + 10) + " blokken rondom en 30 blokken erboven vrij.");
                 }
                 case "rule" -> {
                     Rule r = a.length > 1 ? Rule.of(a[1]) : null;
@@ -105,15 +105,24 @@ public final class ChaosPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
-    /** The floor itself is drawn by the game; round it comes the room of a giant child, see {@link ToyRoom}. */
+    /** The floor itself is drawn by the game; round it comes a fair ({@link Funfair}) or the room of a giant child ({@link ToyRoom}). */
     @Override protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
         Location a = TestArenaKit.anchor(origin);
         int cx = a.getBlockX(), cz = a.getBlockZ(), y = a.getBlockY(), r = 19;   // about 35 blocks per player with 32 players
-        new ToyRoom(a).build();
+        boolean toys = getConfig().getString("arena-look.theme", "fair").equalsIgnoreCase("toys");
+        if (toys) new ToyRoom(a).build(); else new Funfair(a).build();
         arena.setWorld(w);
         disc(w, cx, y + 1, cz, r);
+        arena.setLoc("fair", toys ? null : new Location(w, cx + 0.5, y + 1, cz + 0.5));   // the rides move during a game
         manager.idleFloor();
         return new Location(w, cx + 0.5, y + 1, cz + 0.5);
+    }
+
+    /** The middle of the disc: the config has no places of its own, players are spread over the disc. */
+    @Override protected org.bukkit.Location lookAround() {
+        var c = getConfig().getConfigurationSection("arena.disc");
+        var w = org.bukkit.Bukkit.getWorld(getConfig().getString("arena.world", ""));
+        return c == null || w == null ? null : new org.bukkit.Location(w, (c.getDouble("x1") + c.getDouble("x2")) / 2 + 0.5, Math.max(c.getDouble("y1"), c.getDouble("y2")), (c.getDouble("z1") + c.getDouble("z2")) / 2 + 0.5);
     }
 }

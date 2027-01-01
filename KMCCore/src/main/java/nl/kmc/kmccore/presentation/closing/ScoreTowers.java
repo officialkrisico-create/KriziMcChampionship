@@ -3,13 +3,17 @@ package nl.kmc.kmccore.presentation.closing;
 import nl.kmc.core.Fireworks;
 import nl.kmc.core.domain.KMCTeam;
 import nl.kmc.kmccore.presentation.CeremonyCameras;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Color;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
+import org.bukkit.entity.ItemDisplay;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.util.Transformation;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -20,28 +24,41 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.UUID;
 
-/** One tower of light per team behind the stage. A tower is three displays (body, lamp on top, name), so it costs nothing and grows smoothly. */
+/**
+ * One tower of light per team or player behind the stage. A tower is three displays (body, lamp on top, name), so it costs nothing and
+ * grows smoothly. The tower of a player gets his head on top as soon as he has a name.
+ */
 final class ScoreTowers {
 
     private static final double LAMP = 0.5;
 
+    /** Who a tower is for. @param head the player whose head goes on top, null for a team */
+    record Climber(String id, String name, ChatColor color, int points, UUID head) {
+
+        static Climber of(KMCTeam t) { return new Climber(t.getId(), t.getDisplayName(), t.getColor(), t.getPoints(), null); }
+
+        String label() { return color + "§l" + name; }
+    }
+
     private static final class Tower {
-        final KMCTeam team;
+        final Climber who;
         final int place;
         final Location foot;
         BlockDisplay body, lamp;
         TextDisplay name;
+        ItemDisplay head;
         double height;
 
-        Tower(KMCTeam team, int place, Location foot) { this.team = team; this.place = place; this.foot = foot; }
+        Tower(Climber who, int place, Location foot) { this.who = who; this.place = place; this.foot = foot; }
     }
 
     final TowerPlan plan;
     private final Map<String, Tower> towers = new HashMap<>();
 
-    /** @param standings the teams that played, the best one first; @param stage looks at the audience */
-    ScoreTowers(List<KMCTeam> standings, Location stage, double behind) {
+    /** @param standings who climbs, the best one first; @param stage looks at the audience */
+    ScoreTowers(List<Climber> standings, Location stage, double behind) {
         plan = new TowerPlan(standings.size());
         List<Integer> columns = new ArrayList<>();
         for (int i = 0; i < standings.size(); i++) columns.add(i);
@@ -51,7 +68,7 @@ final class ScoreTowers {
             foot.setPitch(0);
             Tower t = new Tower(standings.get(i), i + 1, foot);
             spawn(t);
-            towers.put(t.team.getId(), t);
+            towers.put(t.who.id(), t);
         }
     }
 
@@ -85,7 +102,9 @@ final class ScoreTowers {
         set(t.body, new Vector3f(-w / 2, 0, -w / 2), new Vector3f(w, h, w), ticks);
         set(t.lamp, new Vector3f(-l / 2, h, -l / 2), new Vector3f(l, (float) LAMP, l), ticks);
         float size = (float) Math.min(1.9, plan.spacing() * 0.55);
-        set(t.name, new Vector3f(0, h + (float) LAMP + 0.3f, 0), new Vector3f(size), ticks);
+        float on = h + (float) LAMP;
+        if (t.head != null) { set(t.head, new Vector3f(0, on + w * 0.5f, 0), new Vector3f(w * 1.9f), ticks); on += w; }
+        set(t.name, new Vector3f(0, on + 0.3f, 0), new Vector3f(size), ticks);
     }
 
     static void set(Display d, Vector3f at, Vector3f size, int ticks) {
@@ -110,25 +129,38 @@ final class ScoreTowers {
     }
 
     /** The tower gets its colours and its name, and a place on the podium gets its own height too. */
-    void reveal(KMCTeam team, boolean fireworks) {
-        Tower t = towers.get(team.getId());
+    void reveal(Climber who, boolean fireworks) {
+        Tower t = towers.get(who.id());
         if (t == null || !t.body.isValid()) return;
         t.body.setGlowing(false);
-        t.body.setBlock(concrete(team.getColor()).createBlockData());
-        t.name.setText((t.place == 1 ? "§6§l★ " : "§f§l" + t.place + ". ") + team.getColor() + "§l" + team.getDisplayName() + (t.place == 1 ? " §6§l★" : "") + "\n§e" + team.getPoints());
+        t.body.setBlock(concrete(who.color()).createBlockData());
+        t.name.setText((t.place == 1 ? "§6§l★ " : "§f§l" + t.place + ". ") + who.label() + (t.place == 1 ? " §6§l★" : "") + "\n§e" + who.points());
+        if (who.head() != null && t.head == null) t.head = head(t.foot, who.head());
         double to = plan.revealed(t.place);
         if (Math.abs(to - t.height) > 0.1) shape(t, to, t.place == 1 ? 50 : 24);
-        if (fireworks) salute(team);
+        else if (t.head != null) shape(t, t.height, 0);
+        if (fireworks) salute(who.id());
     }
 
-    /** One shell in the colour of the team from the top of its tower. */
-    void salute(KMCTeam team) {
-        Tower t = towers.get(team.getId());
-        if (t != null) Fireworks.shell("peony", t.foot.clone().add(0, t.height + 1, 0), 10, 6, Fireworks.hex(List.of(team.getColor())) + ",white");
+    private static ItemDisplay head(Location at, UUID player) {
+        ItemStack it = new ItemStack(Material.PLAYER_HEAD);
+        if (it.getItemMeta() instanceof SkullMeta m) { m.setOwningPlayer(Bukkit.getOfflinePlayer(player)); it.setItemMeta(m); }
+        Location l = at.clone();
+        l.setYaw(at.getYaw() + 180);                                             // a head on display looks backwards
+        return l.getWorld().spawn(l, ItemDisplay.class, d -> { base(d); d.setItemStack(it); });
+    }
+
+    /** Everything sinks into the ground again. */
+    void sink(int ticks) { towers.values().forEach(t -> { t.name.setText(""); shape(t, 0.01, ticks); }); }
+
+    /** One shell in the colour of this tower from its top. */
+    void salute(String id) {
+        Tower t = towers.get(id);
+        if (t != null) Fireworks.shell("peony", t.foot.clone().add(0, t.height + 1, 0), 10, 6, Fireworks.hex(List.of(t.who.color())) + ",white");
     }
 
     void remove() {
-        for (Tower t : towers.values()) { t.body.remove(); t.lamp.remove(); t.name.remove(); }
+        for (Tower t : towers.values()) { t.body.remove(); t.lamp.remove(); t.name.remove(); if (t.head != null) t.head.remove(); }
         towers.clear();
     }
 

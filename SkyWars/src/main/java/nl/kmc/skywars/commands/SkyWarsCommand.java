@@ -217,7 +217,7 @@ public class SkyWarsCommand implements CommandExecutor, TabCompleter {
                     .collect(Collectors.toList());
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("chaos")) {
-            return List.of("restock", "deathmatch", "contract").stream().filter(o -> o.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
+            return List.of("restock", "deathmatch", "contract", "turn", "moon", "collide").stream().filter(o -> o.startsWith(args[1].toLowerCase())).collect(Collectors.toList());
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("setworld")) {
             return Bukkit.getWorlds().stream().map(World::getName)

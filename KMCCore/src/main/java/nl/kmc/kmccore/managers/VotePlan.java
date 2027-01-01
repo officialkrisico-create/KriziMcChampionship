@@ -26,6 +26,17 @@ public final class VotePlan {
         return new ArrayList<>(out.subList(0, count));
     }
 
+    /**
+     * The games that can come next: the unplayed ones with a finished arena; when there are none, any game with a finished arena (it is
+     * played again). Only when no game at all is ready does the list ignore the arenas, so that the usual "nothing is set up" message follows.
+     */
+    public static <T> List<T> playable(List<T> unplayed, List<T> enabled, java.util.function.Predicate<T> ready) {
+        List<T> out = unplayed.stream().filter(ready).toList();
+        if (out.isEmpty()) out = enabled.stream().filter(ready).toList();
+        if (out.isEmpty()) out = unplayed.isEmpty() ? enabled : unplayed;
+        return new ArrayList<>(out);
+    }
+
     /** True when {@code round} (1-based) is one of the rounds in which the weakest team picks the next game. */
     public static boolean weakestPicks(int round, List<Integer> rounds) {
         return rounds != null && rounds.contains(round);

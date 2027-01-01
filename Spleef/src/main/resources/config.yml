@@ -63,6 +63,21 @@ game:
   # Larger = faster placement but more lag during placement
   placement-batch-size: 50
 
+# One floor comes loose and turns a quarter, holes and people and all: the floor with the most people on it.
+turning:
+  enabled: true
+  first-seconds: 35
+  every-seconds: 40
+  seconds: 6
+
+# Icicles break off the ceiling and smash a hole in the floor. Every wave brings one more, up to max.
+icicles:
+  enabled: true
+  first-seconds: 25
+  every-seconds: 12
+  start: 1
+  max: 5
+
 # ================================================================
 # Snowball powerups
 # ================================================================
@@ -95,10 +110,16 @@ powerups:
   #   cross_shovel   special shovel: also digs the 4 blocks beside the one you dig
   #   line_shovel    special shovel: digs 3 blocks in a row, away from you
   #   square_shovel  special shovel: digs a 3x3 patch
-  weights: { snowballs: 40, stamina: 25, free_dig: 15, speed: 12, jump: 8, bomb: 10, cross_shovel: 12, line_shovel: 12, square_shovel: 6 }
+  #   drill          ICE DRILL: right-click and it cuts a straight trench through the floor, the way you look
+  #   flame          FLAMETHROWER: hold right-click to melt the floor in front of you; there is little fuel
+  #   skates         SKATES: fast, but hard to stop
+  weights: { snowballs: 40, stamina: 25, free_dig: 15, speed: 12, jump: 8, bomb: 10, cross_shovel: 12, line_shovel: 12, square_shovel: 6, drill: 12, flame: 9, skates: 12 }
   shovel-uses: { cross: 6, line: 8, square: 4 }     # digs before the normal shovel is back; one dig costs the stamina of one block
   shovel-safe-distance: 0.95 # a special shovel never takes an EXTRA block whose middle is this close to you
   min-player-distance: 4     # powerups do not drop this close to a player (no free gifts)
+  drill-length: 20           # blocks
+  flame-fuel-seconds: 4
+  skates-seconds: 10
   bomb-radius: 1             # 1 = a 3x3 patch
   bomb-range: 14             # how far away you can aim
   bomb-safe-distance: 1.3    # blocks this close to you are never taken (the bomb never drops the thrower)
@@ -122,6 +143,7 @@ arena:
   world: ""
   layers: {}
   player-spawns: []
+  palace: false      # true: light blue and purple glass and concrete around the floors get another colour every round (/kmctest does this)
   void-y: 0
 
 # ── Series: this game is played this many times in a row; every round pays a share, so the whole series is worth one game ──

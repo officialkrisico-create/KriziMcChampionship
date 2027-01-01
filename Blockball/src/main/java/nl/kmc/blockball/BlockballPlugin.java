@@ -69,11 +69,13 @@ public final class BlockballPlugin extends AbstractGamePlugin {
             return manager != null ? manager.getArenaIssues() : List.of("game niet beschikbaar");
         }
 
-        @Override protected List<String> extraSubs() { return List.of("field", "goal", "ball", "fspawn", "info", "reload"); }
+        @Override protected List<String> extraSubs() { return List.of("field", "goal", "ball", "fspawn", "variant", "show", "info", "reload"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
             if (sub.equals("field") && a.length == 2) return List.of("add", "remove", "list", "clear");
+            if (sub.equals("variant") && a.length == 2) return List.of("normal", "mist", "cars", "random");
+            if (sub.equals("show") && a.length == 2) return List.of("season", "dark", "slow", "crowd", "penalties");
             if ((sub.equals("goal") || sub.equals("fspawn")) && a.length == 3) return List.of("a", "b");
             if ((sub.equals("goal") || sub.equals("fspawn") || sub.equals("ball")) && a.length == 2)
                 return new ArrayList<>(arena.regions("fields").keySet());
@@ -89,6 +91,18 @@ public final class BlockballPlugin extends AbstractGamePlugin {
                 case "goal" -> { goal(s, a); return true; }
                 case "ball" -> { ball(s, a); return true; }
                 case "fspawn" -> { fspawn(s, a); return true; }
+                case "variant" -> {
+                    String v = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "";
+                    if (!List.of("normal", "mist", "cars", "random").contains(v)) { err(s, "Gebruik: /blockball variant normal|mist|cars|random"); return true; }
+                    getConfig().set("variants.force", v.equals("random") ? "" : v);
+                    saveConfig();
+                    ok(s, v.equals("random") ? "Elke ronde wordt weer een gewone of een bijzondere ronde geloot." : "Vanaf de volgende ronde altijd: " + v + ".");
+                    return true;
+                }
+                case "show" -> {
+                    if (a.length < 2 || !manager.demo(a[1].toLowerCase(Locale.ROOT))) err(s, "Gebruik tijdens een wedstrijd: /blockball show season|dark|slow|crowd|penalties");
+                    return true;
+                }
                 default -> { return false; }
             }
         }
@@ -169,7 +183,8 @@ public final class BlockballPlugin extends AbstractGamePlugin {
     @Override
     protected Location buildTestArena(Player admin, Location origin) {
         World w = origin.getWorld();
-        var s = new WorldsStadium(TestArenaKit.anchor(origin)).build();
+        var stadium = new WorldsStadium(TestArenaKit.anchor(origin));
+        var s = stadium.build();
 
         for (String k : List.of("fields", "goal_a", "goal_b", "ball", "spawns_a", "spawns_b")) arena.remove(k);
         arena.setWorld(w);
@@ -188,6 +203,8 @@ public final class BlockballPlugin extends AbstractGamePlugin {
             }
         }
         for (Location l : s.spread(8, WorldsStadium.DECK + 1, 4, 6.5)) arena.addLoc("spawns", l);
+        arena.clearLocs("crowd");
+        for (Location l : stadium.seats()) arena.addLoc("crowd", l);
         w.setTime(18000);
         return arena.locs("spawns").get(0);
     }

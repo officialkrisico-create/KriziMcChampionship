@@ -285,7 +285,6 @@ public final class HostManager implements Listener {
         String id = switch (phase) {
             case "opening" -> "opening";
             case "how-it-works" -> "how-it-works";
-            case "tournament-overview" -> "tournament-overview";
             case "team-showcase" -> flag("team-intros.enabled", true) ? "teams-start" : null;
             case "game-lineup" -> "games-lineup";
             case "official-start" -> "official-start";
@@ -357,7 +356,7 @@ public final class HostManager implements Listener {
                 var data = plugin.getPlayerDataManager().get(first.getKey());
                 String name = data != null ? data.getName() : Bukkit.getOfflinePlayer(first.getKey()).getName();
                 if (name != null) {
-                    v.put("top_player", name);
+                    v.put("top_player", plugin.getPlayerStyles().full(first.getKey(), name));
                     v.put("top_player_points", String.valueOf(first.getValue()));
                 }
             }
@@ -377,6 +376,16 @@ public final class HostManager implements Listener {
         int n = breakStories++ % 3 + 1;
         speak("break-story-" + n, HostValues.tournament(plugin, content), "break:" + breakStories, true, null, null, null);
         flair.remark("break");
+    }
+
+    /** The host made up a nickname for somebody who stood out in the game. */
+    public void onNickname(UUID player, String nick) {
+        if (!mayAuto()) return;
+        Map<String, String> v = HostValues.tournament(plugin, content);
+        v.put("player", nl.kmc.kmccore.util.PlayerNames.orShort(player));
+        v.put("nickname", plugin.getLanguageManager().tr("nl", "style.nick." + nick));
+        v.put("nick_why", plugin.getLanguageManager().tr("nl", "style.nick-why." + nick));
+        speak("nickname", v, "nickname:" + player, true, null, null, null);
     }
 
     /** The leaderboard animation is over: the standings are final for this moment. */
@@ -438,6 +447,17 @@ public final class HostManager implements Listener {
         for (String k : new String[]{"recap_player", "recap_team", "recap_climber"}) if (v.containsKey(k)) facts++;
         if (facts == 0) return 0;
         return speak("recap", v, "recap", true, null, null, null) ? 4 + facts * 5 : 0;
+    }
+
+    /** One dialogue of the closing ceremony ({@code closing-open}, {@code top-players}, {@code top-teams}). @return the seconds it takes */
+    public int onClosing(String dialogue, boolean test) {
+        Dialogue d = content.dialogue(dialogue);
+        if (d == null) return 0;
+        boolean said = test ? play(dialogue, null) : mayAuto() && flag("finale.enabled", true)
+                && speak(dialogue, HostValues.tournament(plugin, content), dialogue, true, null, null, null);
+        if (!said) return 0;
+        Speech s = build(d, HostValues.tournament(plugin, content), null, null, null, null, null, false);
+        return s == null ? 0 : (int) (SceneMath.totalTicks(s.lines) / 20);
     }
 
     private String gameName(String id) {
@@ -587,6 +607,27 @@ public final class HostManager implements Listener {
         });
     }
 
+    /**
+     * Says a dialogue of host.yml from where he stands or walks: only the bubble, no camera, and he is not moved. What he was saying and what
+     * still waited is dropped. {@code done} runs once when he has finished, or at once when he can not speak.
+     */
+    public void narrate(String id, Map<String, String> more, Runnable done) {
+        skipAll();
+        Dialogue d = mayAuto() ? content.dialogue(id) : null;
+        Map<String, String> v = demoActive ? demoValues(null) : HostValues.tournament(plugin, content);
+        v.putAll(more);
+        Speech s = d == null ? null : build(d, v, null, null, null, Audience.ALL, HostDialogues.CRITICAL, false);
+        if (s == null) { done.run(); return; }
+        s.staged = false;
+        s.focus = false;
+        s.cutscene = null;
+        s.onDone = done;
+        if (!offer(s)) done.run();
+    }
+
+    /** After the opening on the island: back on the stage of the real lobby, when he presents there. */
+    public void backToWork() { if (demoActive || sm.state() == HostState.ACTIVE) takePodium(); }
+
     /** Short free text from older call sites ({@code presenter.*} language keys). */
     public void autoSay(String legacyText, int seconds) {
         if (!mayAuto() || legacyText == null || legacyText.isBlank()) return;
@@ -648,7 +689,6 @@ public final class HostManager implements Listener {
                 }
                 case PUZZLE_SOLVED -> live("live-puzzle", "puzzle", e.getPlayer(), e.getGameId());
                 case ORDER_COMPLETED -> live("live-order", "order", e.getPlayer(), e.getGameId());
-                case ROOM_CLEARED -> live("live-room", "room", e.getPlayer(), e.getGameId());
                 case BOSS_KILLED -> live("live-boss", "boss", e.getPlayer(), e.getGameId());
                 case CHECKPOINT_HIT -> live("live-checkpoint", "checkpoint", e.getPlayer(), e.getGameId());
                 case LAST_STANDING -> live("live-last-standing", "last-standing", e.getPlayer(), e.getGameId());
@@ -1288,8 +1328,8 @@ public final class HostManager implements Listener {
     }
 
     /** What {@code /kmchost <what>} can play: the parts of a tournament the host presents, for testing. */
-    public static final List<String> DEMOS = List.of("lore", "opening", "rules", "overview", "teams", "lineup", "start",
-            "results", "standings", "third", "second", "champion", "mvp", "podium", "awards", "towers", "farewell");
+    public static final List<String> DEMOS = List.of("lore", "opening", "rules", "teams", "lineup", "start",
+            "results", "standings", "third", "second", "champion", "mvp", "podium", "awards", "players", "towers", "farewell");
 
     /**
      * The host is about to present a test part: it steps onto the podium, where it stands during a real session
@@ -1325,11 +1365,10 @@ public final class HostManager implements Listener {
             return false;
         }
         switch (w) {
-            case "opening", "rules", "overview", "teams", "lineup", "start" -> {
+            case "opening", "rules", "teams", "lineup", "start" -> {
                 String phase = switch (w) {
                     case "opening" -> "opening";
                     case "rules" -> "how-it-works";
-                    case "overview" -> "tournament-overview";
                     case "teams" -> "team-showcase";
                     case "start" -> "official-start";
                     default -> "game-lineup";
@@ -1349,7 +1388,7 @@ public final class HostManager implements Listener {
                 if (!ok) demoEnd();
                 return ok;
             }
-            case "towers", "farewell" -> {
+            case "players", "towers", "farewell" -> {
                 demoBegin();
                 boolean ok = nl.kmc.kmccore.presentation.closing.ClosingStage.demo(plugin, w, this::demoEnd);
                 if (!ok) demoEnd();
@@ -1452,7 +1491,7 @@ public final class HostManager implements Listener {
 
     private List<String> contentIds() {
         List<String> ids = new ArrayList<>();
-        for (String s : List.of("opening", "how-it-works", "tournament-overview", "teams-start", "team-intro",
+        for (String s : List.of("opening", "how-it-works", "teams-start", "team-intro",
                 "games-lineup", "next-game", "results-game", "standings-normal", "standings-close",
                 "standings-new-leader", "standings-runaway", "finale-third", "finale-second",
                 "finale-champion", "finale-awards", "info-about", "info-how", "test-bubble", "kmc-lore")) {

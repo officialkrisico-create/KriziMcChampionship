@@ -11,7 +11,12 @@ depend:
 commands:
   kmctest:
     description: Test a game with its own arena in its own void world (a test arena is generated when it has none)
-    usage: /kmctest <game|all|list> [rebuild] [confirm]
+    usage: /kmctest <game|all|list|lobby> [rebuild] [confirm]
+    permission: kmc.admin
+  kmctp:
+    description: Go to the arena of a game, also when it is not being played
+    usage: /kmctp <game>
+    aliases: [arenatp]
     permission: kmc.admin
   kmcbot:
     description: Add/remove test players (bots) for testing alone

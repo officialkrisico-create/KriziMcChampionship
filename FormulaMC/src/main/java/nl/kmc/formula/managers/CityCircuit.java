@@ -257,6 +257,24 @@ public final class CityCircuit {
         Location reset = s.at(-6, 1, 38);
         reset.setYaw(-90f);
         c.setReset(reset);
+        int first = 0;
+        for (int i = 0; i < line.length; i++) if (Math.abs(line[i][1] - 38) < 3 && Math.abs(line[i][0]) < Math.abs(line[first][0]) || Math.abs(line[first][1] - 38) >= 3) first = i;
+        java.util.List<double[]> route = new java.util.ArrayList<>();
+        double[] last = null;
+        for (int i = 0; i < line.length; i++) {
+            double[] p = line[(first + i) % line.length];
+            if (last != null && Math.hypot(p[0] - last[0], p[1] - last[1]) < 1.9) continue;
+            Location l = s.at(p[0], 1, p[1]);
+            route.add(new double[]{Math.round(l.getX() * 10) / 10.0, l.getY(), Math.round(l.getZ() * 10) / 10.0});
+            last = p;
+        }
+        c.setRoute(route);
+        java.util.List<Location> flags = new java.util.ArrayList<>();
+        for (int x = -36; x <= 20; x += 8) { Location l = s.at(x, 17, 50); l.setYaw(180f); flags.add(l); }
+        c.setFlags(flags);
+        Location screen = s.at(28, 16, 47);
+        screen.setYaw(110f);
+        c.setScreen(screen);
     }
 
     private void pad(Circuit c, int x1, int x2, int z1, int z2) {

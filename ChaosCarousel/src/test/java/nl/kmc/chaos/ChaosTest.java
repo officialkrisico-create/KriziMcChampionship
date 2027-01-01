@@ -120,6 +120,75 @@ class ChaosTest {
         }
     }
 
+    // ── The new floors ──
+
+    private static Disc turned(double a, double b, double c) { Disc d = new Disc(16); d.angle[0] = a; d.angle[1] = a; d.angle[2] = b; d.angle[3] = c; for (int i = 0; i <= 3; i++) d.wanted[i] = d.speed[i] = 0.008; return d; }
+
+    @Test void theSeamsOfTheRingsComeTogether() {
+        Disc d = turned(0.3, 2.1, -1.7);
+        d.lineUp();
+        for (int i = 0; i < 40; i++) { d.keepInLine(); d.tick(); }
+        for (int r = 2; r <= 3; r++) for (int s = 0; s < 16; s++) {
+            int t = Disc.tile(r, s), in = -1;
+            for (int k = 0; k < 16; k++) if (d.step(Disc.tile(1, k)) == d.step(t)) in = Disc.tile(1, k);
+            assertEquals(0, Math.IEEEremainder(d.tileAngle(t) - d.tileAngle(in), Math.PI * 2), 0.01);
+        }
+    }
+
+    @Test void theCakeHasFourSlicesWithAGapYouCanJump() {
+        Disc d = turned(0.3, 2.1, -1.7);
+        d.lineUp();
+        for (int i = 0; i < 60; i++) { d.keepInLine(); d.tick(); }
+        d.split = Trick.Cake.FAR;
+        int[] n = new int[4];
+        for (double x = -20; x <= 20; x += 0.25) for (double z = -20; z <= 20; z += 0.25) { int t = d.tileAt(x, z); if (t > 0) n[d.slice(t)]++; }
+        double slice = Math.PI * (16 * 16 - 4 * 4) / 4 * 16;
+        for (int k : n) assertEquals(slice, k, slice * 0.02);                // nothing is lost and nothing is there twice
+        assertEquals(0, d.tileAt(0, 0));
+        assertEquals(-1, d.tileAt(Math.cos(d.angle[1]) * 10, Math.sin(d.angle[1]) * 10));
+        assertTrue(Trick.Cake.FAR * Math.sqrt(2) < 3.5);                     // a running jump is about four blocks
+    }
+
+    @Test void theCakeIsWholeAtTheStartAndAtTheEnd() {
+        for (int total : new int[]{160, 260}) { assertEquals(0, Trick.Cake.split(0, total)); assertEquals(0, Trick.Cake.split(total, 0)); double most = 0; for (int t = 0; t <= total; t++) { most = Math.max(most, Trick.Cake.split(t, total - t)); assertTrue(Math.abs(Trick.Cake.split(t + 1, total - t - 1) - Trick.Cake.split(t, total - t)) < 0.14); } assertTrue(most > 2); }
+    }
+
+    @Test void theStaircaseGoesUpOneBlockAtATime() {
+        assertEquals(0, Trick.Spiral.top(0));
+        assertEquals(Trick.STAIRS, Trick.Spiral.top(15));
+        for (int i = 1; i < 16; i++) assertTrue(Trick.Spiral.top(i) - Trick.Spiral.top(i - 1) <= 1);
+    }
+
+    @Test void theDonutAlwaysKeepsARing() {
+        for (int rings = 1; rings <= 3; rings++) { int left = 0; for (int t = 0; t < 1 + rings * 16; t++) if (!Trick.Donut.middle(t, rings)) left++; assertTrue(left >= 16); }
+    }
+
+    // ── The fair ──
+
+    @Test void everyRuleComesFromARideAndEveryRideHasRules() {
+        Set<Fair.Ride> used = EnumSet.noneOf(Fair.Ride.class);
+        for (Rule r : Rule.values()) used.add(Fair.of(r));
+        assertEquals(EnumSet.allOf(Fair.Ride.class), used);
+    }
+
+    @Test void theCannonsAimAtTheBusiestPlace() {
+        assertNull(Toys.busiest(List.of(), 4));
+        double[] g = Toys.busiest(List.of(new double[]{10, 0}, new double[]{-5, 0}, new double[]{-6, 1}, new double[]{-5, 2}), 4);
+        assertTrue(g[0] < 0);
+    }
+
+    @Test void aFlipperHitsOnlyWhereItPasses() {
+        assertTrue(Toys.swept(0, 0, 1.0, 0.8, 10, Math.cos(0.9) * 6, Math.sin(0.9) * 6));
+        assertFalse(Toys.swept(0, 0, 1.0, 0.8, 10, Math.cos(2) * 6, Math.sin(2) * 6));
+        assertFalse(Toys.swept(0, 0, 1.0, 0.8, 10, Math.cos(0.9) * 11, Math.sin(0.9) * 11));
+    }
+
+    @Test void theOrganFitsOnTheNoteBlockAndGetsWorse() {
+        assertEquals(Organ.BASS.length * 3, Organ.TUNE.length);
+        for (int n : Organ.TUNE) assertTrue(n >= -1 && n <= 24);
+        for (int k = 1; k < 4; k++) { assertTrue(Organ.pace(k) < Organ.pace(k - 1)); assertTrue(Organ.wrong(k + 1) > Organ.wrong(k)); }
+    }
+
     // ── Movement: a copy of what the client does with a push ──
 
     private static double[] client(double pushX, double walkX, double friction, int ticks) {

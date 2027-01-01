@@ -71,13 +71,13 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
             return manager != null ? manager.getArenaIssues() : List.of("game niet beschikbaar");
         }
 
-        @Override protected List<String> extraSubs() { return List.of("board", "puzzle", "editor", "info", "test", "reload"); }
+        @Override protected List<String> extraSubs() { return List.of("board", "robot", "moon", "prism", "finale", "puzzle", "editor", "info", "test", "reload"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
-            if (sub.equals("board") && a.length == 2) return List.of("add", "clear", "list");
+            if ((sub.equals("board") || sub.equals("robot")) && a.length == 2) return List.of("add", "clear", "list");
             if (sub.equals("editor") && a.length == 2)
-                return List.of("new", "place", "wall", "clear", "required", "time", "points", "show", "check", "save", "load", "delete", "list", "cancel");
+                return List.of("new", "place", "wall", "clear", "required", "time", "points", "view", "show", "check", "save", "load", "delete", "list", "cancel");
             if (sub.equals("editor") && a.length == 3 && a[1].equalsIgnoreCase("place")) return List.of("0");
             if (sub.equals("editor") && a.length == 3 && (a[1].equalsIgnoreCase("load") || a[1].equalsIgnoreCase("delete"))) {
                 List<String> ids = new ArrayList<>();
@@ -99,6 +99,21 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
             switch (sub) {
                 case "reload" -> { reloadConfig(); ok(s, "Config herladen."); return true; }
                 case "board" -> { board(s, a); return true; }
+                case "robot" -> {
+                    String act = a.length > 1 ? a[1].toLowerCase(Locale.ROOT) : "list";
+                    if (act.equals("clear")) { arena.clearLocs("robots"); ok(s, "Robotplekken gewist; elke robot staat weer links naast zijn bord."); }
+                    else if (act.equals("add")) { if (s instanceof Player p) ok(s, "Plek voor robot #" + arena.addLoc("robots", p.getLocation()) + " gezet."); else err(s, "Alleen spelers."); }
+                    else s.sendMessage("§7Eigen robotplekken: §f" + arena.locs("robots").size() + " §7(/" + label + " robot add|clear)");
+                    return true;
+                }
+                case "moon", "prism" -> {
+                    if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return true; }
+                    arena.clearLocs(sub);
+                    arena.addLoc(sub, p.getLocation());
+                    ok(s, sub.equals("moon") ? "Hier hangt de maan in de finale (houd 7 blokken rondom vrij)." : "Hier begint de reuzenstraal in de finale.");
+                    return true;
+                }
+                case "finale" -> { if (manager != null && manager.skipToFinale()) ok(s, "De finale begint nu."); else err(s, "Er is geen game bezig."); return true; }
                 case "puzzle" -> { puzzle(s, a); return true; }
                 case "editor" -> { editor(s, a, label); return true; }
                 case "info" -> { info(s); return true; }
@@ -157,7 +172,7 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
 
         private void show(CommandSender s, PuzzleDraft d) {
             s.sendMessage("§6" + d.id() + " §7— " + d.width() + "x" + d.height()
-                    + " (> emitter, / \\ spiegel, S splitter, F filter, X absorber, R ontvanger, M menger, T teleporter, # muur)");
+                    + " (> emitter, / \\ spiegel, S splitter, F filter, X absorber, R ontvanger, M menger, T teleporter, P prisma, G zakkende muur, # muur)");
             for (String row : d.ascii()) s.sendMessage("§f" + row.replace(' ', ' '));
         }
 
@@ -168,9 +183,9 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
             if (act.equals("help") || (d == null && !act.equals("new") && !act.equals("load") && !act.equals("list") && !act.equals("delete"))) {
                 s.sendMessage("§6=== /" + label + " editor ===");
                 s.sendMessage("§e new <naam> <EASY|MEDIUM|HARD|EXPERT> <breedte> <hoogte> §7— een lege puzzel beginnen");
-                s.sendMessage("§e place <x> <y> <emitter|mirror|splitter|absorber|filter|receiver|mixer|teleporter|wall> [dir=EAST color=RED orient=SLASH id=m1 unlocked-by=r1 rotatable=false need-color=RED need-dir=NORTH pair=a]");
+                s.sendMessage("§e place <x> <y> <emitter|mirror|splitter|absorber|filter|receiver|mixer|teleporter|prism|gate|wall> [dir=EAST color=RED orient=SLASH id=m1 unlocked-by=r1 rotatable=false need-color=RED need-dir=NORTH pair=a]");
                 s.sendMessage("§e wall <x> <y> | clear <x> <y> §7— een muur zetten / een cel leegmaken (x naar het oosten, y naar het zuiden, vanaf 0)");
-                s.sendMessage("§e required <id...> | time <sec> | points <n> §7— welke ontvangers moeten branden, tijdslimiet, punten");
+                s.sendMessage("§e required <id...> | time <sec> | points <n> | view <FLAT|WALL|FLOORS> §7— welke ontvangers moeten branden, tijdslimiet, punten, plat/rechtop/drie verdiepingen");
                 s.sendMessage("§e show | check | save §7— tekening, de controle van het spel (oplosbaar, niet al opgelost), opslaan in puzzles-custom.yml");
                 s.sendMessage("§e load <naam> | delete <naam> | list | cancel");
                 if (d == null) s.sendMessage("§7Je hebt nog geen puzzel in bewerking: begin met §enew§7 of §eload§7.");
@@ -238,6 +253,7 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
                 case "points" -> {
                     try { d.setPoints(Integer.parseInt(a[2])); ok(s, "Punten gezet."); } catch (RuntimeException e) { err(s, "Gebruik: /" + label + " editor points <aantal>"); }
                 }
+                case "view" -> { String e = a.length < 3 ? "Gebruik: /" + label + " editor view <FLAT|WALL|FLOORS|AUTO>" : d.setView(a[2]); if (e != null) err(s, e); else ok(s, "Weergave gezet."); }
                 case "show" -> show(s, d);
                 case "check" -> {
                     List<String> problems = d.check();
@@ -293,6 +309,11 @@ public final class LaserLogicPlugin extends AbstractGamePlugin {
         arena.clearLocs("boards");
         arena.clearLocs("spawns");
         for (int[] b : PrismLab.BOARDS) arena.addLoc("boards", s.block(b[0], 1, b[1]).getLocation());
+        arena.clearLocs("robots");
+        arena.clearLocs("moon");
+        arena.clearLocs("prism");
+        arena.addLoc("moon", s.block(-24, 25, 0).getLocation());
+        arena.addLoc("prism", s.block(0, 23, 0).getLocation().add(0.5, 0, 0.5));
         w.setTime(18000);
         return arena.locs("boards").get(0).clone().add(-2, 0, 4);
     }

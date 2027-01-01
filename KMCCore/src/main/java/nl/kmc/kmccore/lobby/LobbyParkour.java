@@ -69,7 +69,24 @@ public final class LobbyParkour implements Listener {
 
     private String t(Player p, String key, Object... args) { return plugin.getLanguageManager().tr(p, key, args); }
 
-    private World world() { return Bukkit.getWorld(cfg.getString("world", "")); }
+    /** The course of the KMC island, while that is the lobby. */
+    private YamlConfiguration lent;
+
+    private YamlConfiguration course() { return lent != null ? lent : cfg; }
+
+    /** Another course for a while: start, checkpoints, finish (null = the real one again). Times on it are not kept. */
+    public void lend(List<Location> points) {
+        runs.clear();
+        lent = null;
+        if (points == null) return;
+        lent = new YamlConfiguration();
+        lent.set("world", points.get(0).getWorld().getName());
+        lent.set("start", pt(points.get(0)));
+        lent.set("finish", pt(points.get(points.size() - 1)));
+        lent.set("checkpoints", points.subList(1, points.size() - 1).stream().map(LobbyParkour::pt).toList());
+    }
+
+    private World world() { return Bukkit.getWorld(course().getString("world", "")); }
 
     /** What is missing for the parkour to work (empty = ready). */
     public List<String> problems() {
@@ -117,6 +134,7 @@ public final class LobbyParkour implements Listener {
     // ── The run ───────────────────────────────────────────────────────────────
 
     private ParkourRun newRun() {
+        var cfg = course();
         Spot s = spot(cfg.get("start")), f = spot(cfg.get("finish"));
         if (s == null || f == null) return null;
         List<Spot> cps = new ArrayList<>();
@@ -176,7 +194,7 @@ public final class LobbyParkour implements Listener {
         boolean pb = old == null || ticks < old;
         p.sendTitle(t(p, "parkour.finish"), pb ? t(p, "parkour.record", ParkourRun.clock(ticks)) : t(p, "parkour.no-record", ParkourRun.clock(ticks), ParkourRun.clock(old)), 5, 50, 10);
         p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-        if (pb) {
+        if (pb && lent == null) {
             best.put(id, ticks);
             names.put(id, p.getName());
             cfg.set("times." + id + ".ticks", ticks);

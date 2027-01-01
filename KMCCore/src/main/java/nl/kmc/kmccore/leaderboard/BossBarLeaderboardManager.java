@@ -87,6 +87,7 @@ public class BossBarLeaderboardManager implements Listener {
     private void refresh() {
         if (!enabled || bar == null) return;
         if (suppressed) return;
+        bar.setVisible(!plugin.getTournamentManager().resultsSecret());
 
         List<KMCTeam> top = plugin.getTeamManager().getTeamsSortedByPoints();
         StringBuilder sb = new StringBuilder();

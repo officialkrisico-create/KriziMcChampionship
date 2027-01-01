@@ -21,6 +21,7 @@ public class NPCCommand implements CommandExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        if (args.length > 1 && java.util.List.of("rank", "presenter").contains(args[0].toLowerCase()) && sender.hasPermission("kmc.admin") && plugin.getIsland().refuses(sender)) return true;
         if (!sender.hasPermission("kmc.npc.admin")) { sender.sendMessage(MessageUtil.get("no-permission")); return true; }
         if (args.length == 0) { usage(sender); return true; }
 

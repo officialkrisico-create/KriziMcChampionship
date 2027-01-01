@@ -11,7 +11,7 @@ import java.util.Random;
  * The night club in the sky around the dance floor of Block Party. The floor (39 by 39 blocks, about 48 per player with 32
  * players) hangs free; the terraces around it are too far away and too high to jump to. One side is the stage with the DJ
  * booth, walls of speakers and a screen of light, the opposite side the terrace for who is out, left and right stand
- * the equalizers. A glitter ball hangs over the middle from a square of lights, and the city lies far below.
+ * the equalizers. The glitter ball that hangs over the middle belongs to the show ({@link ClubShow}), and the city lies far below.
  */
 public final class SkyClub {
 
@@ -34,7 +34,6 @@ public final class SkyClub {
         stage(s.turn(2));                // north
         equalizer(s.turn(3));
         truss();
-        ball();
         city();
         return s.stand(0, 1, 6);
     }
@@ -132,21 +131,8 @@ public final class SkyClub {
                 if (h == 0 || Math.floorMod(x, 2) == 0) q.set(x, TRUSS + h, EDGE + 2, Material.LIGHT_GRAY_CONCRETE);
             q.box(EDGE + 2, DECK + 1, EDGE + 2, EDGE + 2, TRUSS, EDGE + 2, Material.LIGHT_GRAY_CONCRETE);
             for (int x = -24; x <= 24; x += 6) { q.set(x, TRUSS - 1, EDGE + 2, BLACK); q.set(x, TRUSS - 2, EDGE + 1, BLACK); q.set(x, TRUSS - 3, EDGE + 1, NEON[Math.floorMod(x / 6, 4)]); q.set(x, TRUSS - 2, EDGE, LIGHT); }
-            for (int z = 5; z <= EDGE + 1; z++) q.set(0, TRUSS, z, Material.LIGHT_GRAY_CONCRETE);
+            for (int z = 0; z <= EDGE + 1; z++) q.set(0, TRUSS, z, Material.LIGHT_GRAY_CONCRETE);
         }
-    }
-
-    /** The glitter ball. */
-    private void ball() {
-        int h = 17, n = 4;
-        Material[] mirror = {Material.WHITE_CONCRETE, LIGHT, Material.LIGHT_GRAY_CONCRETE, Material.LIGHT_BLUE_STAINED_GLASS, Material.WHITE_CONCRETE, Material.PINK_STAINED_GLASS};
-        Random r = new Random(5);
-        for (int x = -n; x <= n; x++) for (int y = -n; y <= n; y++) for (int z = -n; z <= n; z++) {
-            double d = Math.sqrt(x * x + y * y + z * z);
-            if (d <= n + 0.4 && d > n - 1) s.set(x, h + y, z, mirror[r.nextInt(mirror.length)]);
-        }
-        s.box(-1, h, -1, 1, h, 1, LIGHT);
-        for (int t = 0; t < 4; t++) s.turn(t).box(0, TRUSS, 0, 0, TRUSS, 5, Material.LIGHT_GRAY_CONCRETE);
     }
 
     /** Roofs with lit windows far below, so you look down on a city between the colours. */

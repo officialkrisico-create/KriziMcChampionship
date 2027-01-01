@@ -1,7 +1,7 @@
 # KMC Tournament — Wiki & Setup Guide
 
 A multi-game tournament system for Paper 26.3 / Java 25. One core plugin
-manages teams, points, and tournament flow; 18 mini-game plugins plug in
+manages teams, points, and tournament flow; 17 mini-game plugins plug in
 as the rotation, and the Pyro Engine draws the fireworks.
 
 KMC is played in Dutch and in English: everybody chooses a language on the first join and can change it with `/kmclanguage`.
@@ -56,7 +56,7 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 - **Points system** — all per-game scoring funnels through a central API; team aggregation automatic
 - **Leaderboards** — `/kmclb teams` and `/kmclb players` (paginated)
 - **Hall of Fame** — top-stat NPCs permanently displayed in lobby (kills / wins / streak)
-- **Achievements** — built-in achievements with server-wide unlock broadcasts
+- **Achievements** — 60 built-in achievements (two for every game) with server-wide unlock broadcasts; the vanilla advancement tabs are hidden
 - **Tutorial hub** — `/tutorial` explains every system (points, teams, voting,
   achievements, your own progress) and links straight into the real GUI for each
 - **Stats GUI** — multi-page per-player stats with `/kmcstats`
@@ -78,7 +78,7 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 - **Server health monitor** — TPS, RAM, online count — `/kmchealth`
 - **Discord integration** — automatic webhook posts for game results and achievements
 
-### The 18 mini-games
+### The 17 mini-games
 
 | Game | Style | Players |
 |---|---|---|
@@ -87,7 +87,7 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 | **Spleef** | Floor-breaking, last alive | Teams |
 | **TGTTOS** | Race to the other side, multi-round | Teams |
 | **TNT Tag** | Hot-potato with TNT | Solo |
-| **Skybound Sprint** | Floating multilevel parkour time trial (checkpoints, shortcuts, launch pads) | Solo with team scoring |
+| **Skybound Sprint** | Wipeout-style obstacle course above a mud pool (bouncing balls, rings, fake doors, rolling logs, trampolines, a 100-block slide) | Solo with team scoring |
 | **Adventure Escape** | Three-lap circuit: launch pads, elytra, trident canal | Teams |
 | **Bingo** | Collect items to complete a bingo card | Teams |
 | **Block Party** | Colour-elimination, last standing | Solo with team scoring |
@@ -97,7 +97,6 @@ The tournament, the ceremonies, the host and the menus follow that choice. The a
 | **Crafting Countdown** | Gather, craft and deliver orders against the clock | Teams |
 | **Laser Logic** | Mirror and laser puzzles | Teams |
 | **Blockball** | Football with a block ball | Teams |
-| **Dungeon Draft** | Clear a dungeon you draft room by room | Teams |
 | **Pyro Panic** | Dodge fireworks that hit a shrinking roof; the colour tells the pattern | Solo with team scoring |
 | **Chaos Carousel** | A turning arena where a wheel keeps changing the rules of the game | Solo with team scoring |
 
@@ -150,7 +149,7 @@ SkyWars/target/SkyWars-*.jar
 bingo/target/bingo-*.jar
 kmc-game-api/target/kmc-game-api-*.jar
 PyroEngine/target/PyroEngine-*.jar
-... (all 18 game JARs)
+... (all 17 game JARs)
 ```
 
 ### 2. Plugin load order
@@ -163,7 +162,7 @@ The order is:
 | 1 | `KMCCore` | Teams, points, lobby, commands, database, statistics and achievements |
 | 2 | `kmc-game-api` | Base game manager and plugin template, `/kmctest`, `/kmcbot` |
 | 3 | `PyroEngine` | Fireworks library, `/pyro`, test arena and shows (optional: Pyro Panic also runs without it) |
-| 4+ | All 18 game plugins | Any order |
+| 4+ | All 17 game plugins | Any order |
 
 `kmc-core` and `kmc-stats` are libraries inside the KMCCore jar, **not** plugins. Coming from an earlier build? Remove the jars
 of `kmc-core`, `kmc-stats` and `kmc-tournament-engine` from `plugins/`; KMCCore reports it in the console and in `/kmcvalidate`
@@ -307,7 +306,7 @@ Available game IDs: `team_skywars`, `quake_craft`, `spleef_teams`,
 `tgttos`, `tnt_tag`, `skybound_sprint`,
 `adventure_escape`, `bingo_teams`, `block_party`,
 `hole_in_the_wall`, `formula_mc`, `knockout_kings`, `crafting_countdown`,
-`laser_logic`, `blockball`, `dungeon_draft`, `chaos_carousel`
+`laser_logic`, `blockball`, `chaos_carousel`
 
 (These are the exact keys from `games.list` in `plugins/KMCCore/config.yml` —
 the source of truth for what `/kmcauto` and `/kmcgame set` actually accept.)
@@ -341,7 +340,7 @@ the validation check below) — this is what console/scripted starts and the
 flow end-to-end:
 
 ```
-Opening ceremony → Team showcase → Tournament overview
+Lore → Opening → Team showcase → How it works → The games → Opening show
    → Voting → Game intro → Arena flyover → Countdown → GAME
    → Winner ceremony → (repeat game if configured) → next game
    → Round-end ceremony → ... → Closing ceremony
@@ -394,6 +393,17 @@ base points/placement scoring:
 | **Game start presentation** | Teleport+freeze → intro title → arena camera flyover (auto-generated around the arena if you haven't recorded one via `/kmccamera`) → tutorial tips → countdown → GO. Rolled out per game — see each game's own `config.yml` → `start-flow` / `start-sequence`. | per-game `config.yml` |
 
 ---
+
+### Between two games
+
+- The next game is announced with a **film poster** at the back of the stage (or at `/kmclobby poster`) and a fact about it from the statistics.
+- The **world folds shut** around every player like a box and opens again in the arena, in the colours of that game.
+- Points you earn **float away as numbers**; after the standings you read how many points you and your team need for the next place.
+- The captain draws the **team logo** (`/kmcteam logo`): on the flag, on everybody's back in the lobby, and as fireworks after a win.
+- Everybody chooses a **victory dance** and a **title** under his name (`/kmcstyle`); the host gives **nicknames** to players who stand out.
+- The **tune of KMC** (five notes) returns at every big moment; listen and choose with `/kmctune`.
+
+Switches: `presentation`, `style`, `kmc-tune` and `host.nicknames` in KMCCore's `config.yml`. Nothing of this gives the ranking away while the results are secret.
 
 ## The tutorial hub
 
@@ -454,7 +464,7 @@ Every game is worth the same: about 8,000 points with 32 players (before the mul
 | Actions | 2000 | What you do during the game: a wall survived, a kill, a checkpoint, a goal ... |
 | Team | 1200 | 270 / 230 / 190 / 160 / 130 / 100 / 70 / 50 |
 
-In a team game (Blockball, Laser Logic, Dungeon Draft, Crafting Countdown, Bingo) one team amount, 1140 for the first down to 420 for
+In a team game (Blockball, Laser Logic, Crafting Countdown, Bingo) one team amount, 1140 for the first down to 420 for
 the eighth, replaces placement and team bonus; the players of the team share it.
 
 Actions are collected during the game and paid when it ends. The pot is fixed (62.5 per player), so if everybody together does more or
@@ -501,6 +511,11 @@ within 10 seconds before a teammate finishes them off, that counts as an assist.
 
 **Run:** `/skywars start`
 
+**The sky (`show.*` in the config):** a storm hides the islands until the fight begins; the rocks with a chest move one place round the middle
+(75 and 205 s); the moon comes closer and breaks into new islands (150 s); all islands slide together into one battlefield (260 s), and only
+then the closing ring starts. Everything on an island rides along: blocks, chests and players. This works on any map where every island
+floats free (at most 9000 blocks each); otherwise the islands stay where they are and the ring closes as before. Try it with `/sw chaos turn|moon|collide`.
+
 ---
 
 ### QuakeCraft
@@ -524,6 +539,10 @@ Kill streaks (×3, ×5, ×7, ×10) and multi-kill bonuses are in
 
 **Run:** `/quakecraft start`
 
+**The hall (`show.*`, `variants.*`):** beams that burn on, players who fall apart into cubes of light, names in neon, weapons that overheat, and once per
+round another colour with another rule, a power cut and a glitch; a train crosses twice. Round 2 is a variant: a new weapon after every hit, or light cycles.
+Start any of it with `/qc event <name>`.
+
 > Also runs the full start presentation (intro → arena flyover → tutorial →
 > countdown) via its own hand-built flow — one of the two games (with TNT
 > Tag) this was modelled on before being generalised for other games.
@@ -533,6 +552,10 @@ Kill streaks (×3, ×5, ×7, ×10) and multi-kill bonuses are in
 ### Spleef
 
 Last alive on a snow floor. Break blocks under opponents.
+
+Now and then the busiest floor turns a quarter, holes and people included (`turning.*`), and icicles smash holes in it (`icicles.*`).
+Pickups include an ice drill, a flamethrower with little fuel and skates (`powerups.weights`). `/kmctest spleef_teams` builds an ice
+palace whose colours change every round (`arena.palace`).
 
 **Setup:**
 ```
@@ -592,6 +615,10 @@ The world border shrinks progressively every round
 (`progressive-shrink-percent`, floored at `progressive-shrink-min-radius`),
 separate from the dedicated Final Showdown shrink once only 2 players remain.
 
+A big clock above the middle counts down the round. Your heart beats faster near a bomb. In rounds with two bombs or more one player gets a
+wire cutter: two of the three wires remove the bomb, the third one gives it to the cutter (`defuse.*`). Some rounds have a fake bomb or an
+invisible one (`variants.*`). Chaos events include a siren and a thunderstorm (`/tnttag chaos <event>`). Pictures: `show.*`.
+
 **Setup:**
 ```
 /tnttag setworld <world-name>
@@ -605,10 +632,10 @@ separate from the dedicated Final Showdown shrink once only 2 players remain.
 
 ### Skybound Sprint
 
-The former Parkour Warrior (same module, new game id `skybound_sprint`): a time trial through a floating, multilevel
-parkour course. Everybody runs the same mandatory checkpoints **in order** (no skipping, no finishing without all of them);
+The former Parkour Warrior (same module, new game id `skybound_sprint`): a time trial over a multilevel
+obstacle course. Everybody runs the same mandatory checkpoints **in order** (no skipping, no finishing without all of them);
 the route is yours to choose: a safe long way, a hard short `shortcut` zone, `bonus` zones, launch pads over big gaps.
-A fall into the void sends you back to your last checkpoint with a time penalty; the feather (hotbar slot 9) takes you back
+A fall into the mud sends you back to your last checkpoint with a time penalty; the feather (hotbar slot 9) takes you back
 yourself. The fastest final time wins; checkpoints, shortcuts and bonuses give extra points. Progress and ranking are plain Java (`RaceLogic` in kmc-game-api, unit-tested).
 
 ```
@@ -621,7 +648,7 @@ yourself. The fastest final time wins; checkpoints, shortcuts and bonuses give e
 /sprint voidy [y]    /sprint info    /sprint validate    /sprint start [dry]
 ```
 
-Test course: `/kmctest skybound_sprint` builds a race round a flying whale (eight checkpoints, a safe and a risky route on both straights, two launch pads, two bonus balloons, eleven obstacles).
+Test course: `/kmctest skybound_sprint` builds a Wipeout-style course above a mud pool between cliffs: red balls, a wall with fists, sweepers, wrecking balls, hanging rings, doors of which some are painted, rolling logs, a conveyor belt, rope bridges, a seesaw, a climbing wall, trampolines and a slide of 100 blocks; 16 checkpoints (`game.paid-checkpoints` of them pay points). During a race everything can turn the other way or fill with foam: `events.*`, or `/sprint event turn|foam`.
 
 ---
 
@@ -655,7 +682,11 @@ their last checkpoint.
 
 Teams race to complete a shared 5×5 bingo card by collecting items.
 
-**Setup:**
+By default the plugin makes a world of 25 lands for every match, laid out like the card: nothing to set up. A cannon in the camp
+shoots players to a land, the card hangs in the sky, seasons change and meteors fall (`lands:` in `config.yml`).
+`/bingo mode template` plays in a copy of your own world instead:
+
+**Setup (own world only):**
 ```
 # 1. Create or designate a survival-style template world
 /bingo settemplate <world-name>
@@ -777,15 +808,17 @@ Look at a wall without playing: `/hitw testwall <type> [degrees]` (harmless demo
 ### Chaos Carousel
 
 Everybody stands on a turning floor. A wheel above it keeps choosing new rules: first one at a time, then two, then three, and in the finale they change every few
-seconds while the outer rings fall away. There are 36 rules (low gravity, reversed controls, trapdoors, a black hole, "do not jump", a lying wheel...). Falling is the only way out;
+seconds while the outer rings fall away. There are 47 rules (low gravity, reversed controls, trapdoors, a cake that splits, a spiral staircase, falling up to a second disc, cannons, copies of players, a lying wheel...).
+The wheel has a face: when nobody falls for two turns (`game.angry-after`) it gets furious and adds a rule. Falling is the only way out;
 whoever is out votes for the next rule with the keys 1, 2 and 3.
 
-**Setup:** `/kmctest chaos_carousel` builds everything. By hand: `/chaos world`, stand in the middle and type `/chaos disc 16` (radius 12-24); keep 5 blocks around and 25 above free.
+**Setup:** `/kmctest chaos_carousel` builds everything. By hand: `/chaos world`, stand in the middle and type `/chaos disc 16` (radius 12-24); keep 10 blocks around and 30 above free.
+The test arena is a fair whose rides send the rules (`arena-look.theme: fair`, or `toys` for the giant bedroom).
 **Try out:** `/chaos rules` lists the rules, `/chaos rule <name>` makes one come at the next turn of the wheel. Switch rules off with `rules-off` in `ChaosCarousel/config.yml`.
 
 - The floor is a picture of block displays on invisible barriers (`Stage`), both driven by `Disc`. Players are carried by a push that is added to their own walking (`Impulse`),
   which uses a server packet: after a new Minecraft version, check that the console does not report "kent de duw van Chaos Carousel niet".
-- A new rule: add it to `Rule` with its locks (what it can not be combined with), make it happen in `RuleEngine`, and add its name to both language files.
+- A new rule: add it to `Rule` with its locks (what it can not be combined with), make it happen in `RuleEngine` (floors: `Trick`, dangers: `Danger`/`Toys`), give it a ride in `Fair`, and add its name to both language files.
 
 Points: turns of the wheel survived, pushing somebody off, still standing at the end, and placement.
 
@@ -793,6 +826,11 @@ Points: turns of the wheel survived, pushing somebody off, still standing at the
 
 A roof of tiles above the city. Marked tiles show where the shells will hit, the colour tells the pattern, and after every round the outer
 ring falls. The last one standing wins. Every wave is checked beforehand: from every tile a safe one can be reached in time.
+
+Every pattern is first drawn in the sky and comes down with the shell. Besides the shells there are attacks that run over the roof (`type: run`): a dragon,
+a screamer, a chain of firecrackers, a ground bloom, a long cracker and a tipping cart, and a rocket with the logo of a team. Round 3 has gusts that move
+the impacts, round 6 a power cut and round 7 is midnight: twelve strokes, twelve impacts (`special-rounds.*-round`, 0 = never).
+For residents on balconies put a `structure_void` block where each of them should stand.
 
 ```
 /pyropanic world          ← the world of the arena
@@ -835,7 +873,7 @@ Setup (stand where it should be, each step is one command):
 /fmc reset                safe reset spot for stuck racers
 /fmc laps <n>             number of laps
 /fmc hazard add           selected gate = rough patch that slows boats down
-/fmc start                run it   (/kmctest formula_mc builds Neon City, a street circuit)
+/fmc start                run it   (/kmctest formula_mc builds Zandvoort, a shopping mall and Neon City)
 ```
 
 Scoring: placement points by finish order (unfinished racers rank by laps → checkpoints → distance),
@@ -1076,9 +1114,8 @@ Routes are matched to tournament moments by their ID:
 | Route ID | Plays during |
 |---|---|
 | `opening` | The opening stage; without a route KMC works out a swoop from the sky to the stage (`cinematic.auto-opening`) |
-| `official-start` | The countdown at the end of the opening; without a route the camera looks up at the fireworks |
+| `official-start` | The countdown and the opening show; without a route the camera looks up at the sky |
 | `team-showcase` | Team introduction |
-| `tournament-overview` | Game lineup reveal |
 | `game-intro-<gameId>` | Before a specific game (e.g. `game-intro-team_skywars`) |
 | `arena-<gameId>` | Arena flyover before that game starts |
 | `winner-<gameId>` | After that game ends |
@@ -1267,7 +1304,10 @@ The automation (`/kmcauto`) is steered from a few places:
 
 **End of the tournament.** After the last game the points table decides who wins; there is no separate finale game.
 
-**Ready check.** After the long mid-tournament break (`automation.ready-check.mode`: `off`,
+**Breaks.** Two short breaks, spread evenly over the rounds (`automation.mid-break.count`); `automation.mid-break.seconds` is all breaks together.
+`/kmcauto skip` ends a break early. With `after-round` you get one long break after that round instead.
+
+**Ready check.** After every break (`automation.ready-check.mode`: `off`,
 `mid-break`, `every-break`) every team gets a clickable "is your team ready?" message. Anyone in the team
 can click it (or type `/kmcready`); the game carries on when every team answered or after the timeout.
 `/kmcready force` ends it.
@@ -1330,6 +1370,9 @@ Formula MC, Adventure Escape, Skybound Sprint and TGTTOS report sector times.
 - **Rough patches** (`/fmc hazard add`, `hazards.max-speed`): cap your speed; a shield protects.
 - **Back on track**: stuck for 8 s or `game.fall-below` blocks under the track puts you back at your last checkpoint.
 - **Track weather** (`weather.*`, `/fmc weather <auto|clear|rain|storm|night>`): changes time of day, rain and the grip (drag).
+- **Circuits**: now and then (`variant-chance`) a race goes to another ready circuit than the selected one.
+- **Show** (`show.*`, `safety-car.*`): speed effects for the driver, flags, big screen, planes, lamps at night, a commentator, one
+  safety car at most per race, and a lap of honour with a podium. `/fmc show planes|safety` shows a part of it during a race.
 - **Track Mastery**: a clickable link to `/kmctrack` after every race.
 
 ### Hole in the Wall: wall names from colours
@@ -1374,24 +1417,33 @@ Common to all of them:
 | Crafting Countdown | `crafting_countdown` | `/craftcountdown` | `station add` (the delivery block you look at, one per team), `pile add <type>` (the block you look at); pile types, recipes (item-pool), orders and points in config |
 | Laser Logic | `laser_logic` | `/laser` (`/ll`) | `board add` (the lowest-x/z corner of a team's puzzle board, one per team); puzzles in config (`puzzle list`/`show`) |
 | Blockball | `blockball` | `/blockball` (`/bb`) | per field: `pos1`+`pos2` then `field add <id>`, `goal <id> a|b` (pos1+pos2 each), `ball <id>`, `fspawn <id> a|b`; `spawn add` = waiting spot |
-| Dungeon Draft | `dungeon_draft` | `/dungeon` (`/dd`) | `lane add` (origin block of a team's lane, one per team); rooms (`rooms:`), health, shop and points in config |
 
 Tuning (times, points, modifiers, kit) is in each game's `config.yml`; points tables follow the spec defaults.
+Every order in Crafting Countdown is brought by a customer (villager, witch or piglin) with his own patience and demands
+(`customers:`), and every finished order adds a part to the team's workshop (`workshop:`; it needs 13x9 blocks of free floor
+behind the delivery block, away from the middle of the arena). Shared effects for all games (shockwaves, cracks, chunks,
+beams, flying items, floors that collapse) live in `nl.kmc.kmccore.fx.Effects`; `Sheet` turns or hangs a whole floor and `Impulse`
+pushes a walking player along.
+
+Block Party's club show (DJ, glitter ball, sound walls) is set in `block-party.show:`. In Knockout Kings every round has another
+weapon (`game.weapons`) and modifier (`game.modifiers`), with events in between (`events:`, or `/knockout event <name>`).
+
 Crafting Countdown is a Build Mart style game where the building is replaced by recipe crafting: teams get orders
 (items to craft), take the raw materials from resource piles, craft with the vanilla crafting table (everybody has a
 portable "Werkbank" item) and hand the result in at their delivery station. Test arena: `/kmctest crafting_countdown`.
 
 The four newest games share the arcade framework and have their rules in a pure, unit-tested logic class
-(`LaserSim`, `BallPhysics`/`MatchLogic`, `DungeonLogic`); their shipped `config.yml` is validated by a test.
-- **Laser Logic** — every team has its own board; turn mirrors (right-click) until the beam reaches the receivers.
+(`LaserSim`, `BallPhysics`/`MatchLogic`); their shipped `config.yml` is validated by a test.
+- **Laser Logic** — every team has its own board; turn mirrors (right-click, or from a distance with the laser pointer) until the beam reaches the receivers. Boards lie flat, stand upright or have three floors (`game.views`); optional spots: `/laser robot add`, `moon`, `prism`.
   Puzzles are validated (solvable, not solved at the start); three hint levels; first-solver and no-hint bonuses.
 - **Blockball** — 4v4 football with a block ball (left-click kick, sneak + left-click charged shot, right-click pass).
+  Tricks (`tricks.*`): header, overhead kick in slow motion, backheel, lob, slide, one-two and a keeper whose arms grow. Still level after
+  overtime = penalties (`match.penalties.*`); the winner gets the normal points for a win. Waves after the first can be in the mist or in
+  small cars (`variants.*`, `/blockball variant`). `/blockball show` shows the season, power cut, crowd or penalties during a match.
   Heats are played in waves when there are fewer fields than matches; a draw goes to a golden goal. Every team has a
   rotating **goalkeeper** (config `keeper:`): in his own area he reaches further, right-click catches a slow ball
   (then left-click throws, right-click rolls), left-click punches it away; a stopped shot is a *save* (`points.save`).
-- **Dungeon Draft** — a lane per team; after every room the team drafts the next from a few options (combat, parkour,
-  trap, treasure, puzzle, boss) with a shared health pool and revives.
-Test arenas: `/kmctest laser_logic`, `blockball`, `dungeon_draft`.
+Test arenas: `/kmctest laser_logic`, `blockball`.
 
 ### The KMC host (presenter NPC, announcer and lore guy)
 
@@ -1458,21 +1510,42 @@ the places, champions and awards all use the same podium and camera. Without a p
 
 ---
 
+## Living lobby
+
+The lobby remembers the tournament: a **camp** per team that grows with its points, a waving **flag** that hangs higher for a better place, a small **monument** for every game played, a **clock of blocks** that counts down to the next game, **northern lights** after a record and a minute of **floating blocks** after Chaos Carousel. Everything is made of displays, so no block of your lobby changes. While the results are secret nothing gives the ranking away.
+
+- **In your own lobby:** stand where it has to come, look at the audience and type `/kmclobby camp`, `/kmclobby monument` or `/kmclobby clock`. `/kmclobby spots` shows what there is, `/kmclobby clear <camp|monument|clock|all>` removes it. Parts go on and off under `living-lobby` in `config.yml`.
+- **Example and test:** `/kmctest lobby` opens a complete lobby on its own island. `stage <n>` shows it after n games, `cameras` flies every camera and reports what blocks the view, `leave` gives your own lobby back. Nothing of your real lobby is changed or saved.
+
+---
+
 ## Opening ceremony
 
-`/kmcauto start` (menu) or `/kmcauto start force` (console) plays, about ten minutes with 18 games:
+`/kmcauto start` (menu) or `/kmcauto start force` (console) plays the **playable opening**, about five minutes. Players keep control; the camera is taken once, when the roof tears open:
+
+1. **The plane** — everybody sits next to the team. Turbulence, lights out, the roof tears open and you fall.
+2. **The beach** — you wake up next to the wreck. A column of light in your colour shows where your team gathers; the flag goes up when it is complete.
+3. **The walk** — the host goes ahead with a torch and tells the story.
+4. **Practice** — jump over the beam, grab gold, see the score rise (these points do not count).
+5. **The games** rise from the sea as small islands along the boardwalk.
+6. **The plates** — the countdown starts when every team stands on its own; at zero the ground launches you, and the opening show begins.
+
+Every part has a time limit and who stays behind is brought along. It is played on an island in its own world (`kmc_lobby_eiland`, built once); afterwards everybody is back in your own lobby. Try it with `/kmctest lobby opening`.
+
+**The camera version** (handy for a stream): `opening.mode: camera` in `config.yml`, or once with `/kmcauto start camera`. About ten minutes with 17 games:
 
 1. **The lore** — the host tells how everybody crashed on the island, with camera work. There is one rescue plane, and only one team gets its seats.
-2. **Team showcase** — every team on the stage, with its colour, members and a shell in the team colour.
-3. **Opening** — the camera swoops from the sky to the stage while the distress flares go up.
-4. **How it works**, **rounds & points** and **the games** — explanation in chat and by the host, one card per game.
-5. **The start** — everybody counts from ten to zero while the show `kmc-start` builds up; the sky opens exactly on zero and the tournament is open.
+2. **Opening** — the camera swoops from the sky to the stage while the distress flares go up.
+3. **Team showcase** — every team on the stage, with its colour, members and a shell in the team colour.
+4. **How it works** and **the games** — rules, points and the rising multiplier, then every game with one line.
+5. **The opening show** — everybody counts from ten to zero, then about a minute and a half of searchlights, light drones that draw a plane, an island, KMC and a cup, and fireworks on the beat of the music. Each part can be switched off under `opening-show` in `config.yml`.
 
 The first vote follows. `/kmcauto skip` jumps to the end of the opening, `/kmcauto stop` ends everything. Try one part without starting a
-tournament with `/kmchost opening|rules|overview|teams|lineup|start`.
+tournament with `/kmchost opening|rules|teams|lineup|start`.
 
 | What | Where |
 |---|---|
+| Playable or camera version | `opening.mode` in `config.yml` |
 | Chat, titles, minimum duration per stage | `plugins/KMCCore/ceremonies.yml` or `/kmcceremonies` |
 | What the host says | `plugins/KMCCore/host.yml` |
 | English versions of both | `plugins/KMCCore/lang/host.en.txt` (`Dutch => English`; your lines go before the built-in ones) |
@@ -1485,8 +1558,8 @@ tournament with `/kmchost opening|rules|overview|teams|lineup|start`.
 | `opening` | `kmc-opening` |
 | `team-showcase` | `kmc-teams` |
 | `game-lineup` | `kmc-games` |
-| `official-start` | `kmc-start`: keep the big shells going off around 10 s, because the countdown is always ten seconds |
-| `how-it-works`, `tournament-overview`, `game-card` | `kmc-kaart`, off by default |
+| `official-start` | `kmc-start`: zero is at 10 s, because the countdown is always ten seconds; after that a bar of music lasts 2 s and the sky is dark from 64 to 66 s |
+| `how-it-works`, `game-card` | `kmc-kaart`, off by default |
 
 A show with `colors: teams` uses the colours of the teams that take part.
 
@@ -1496,18 +1569,20 @@ A show with `colors: teams` uses the colours of the teams that take part.
 
 Starts by itself after the last game:
 
-1. **Night falls** — only for the players; the time of the world does not change. The host looks back on the tournament.
-2. **The score towers** — a tower of light per team climbs behind the stage. From the last place up to the fourth they stop one by one and get their name; the first three stay a secret.
-3. **The podium** — third, second and the champions. Each has its own show in the team colour, and the tower of the champions shoots into the sky.
-4. **Awards**, the wooden spoon and the **credits**, with the camera gliding past the towers.
-5. **The farewell** — the rescue plane takes the champions home with their name on a banner, followed by the last fireworks.
-6. Fan Favorite, feedback, the book and the reset.
+1. **Night falls** — only for the players; the time of the world does not change. From the end of the last game until after the podium nothing shows who is winning: no scoreboard, tab list, menu, NPC or Discord message.
+2. **Awards** — at most ten prizes.
+3. **The ten best players** — a tower with the head of each player; one by one they stop and get their name, the last one is the MVP.
+4. **The teams** — the same with a tower per team, up to the fourth place; then the wooden spoon.
+5. **The podium** — third, second and the champions. Each has its own show in the team colour, and the tower of the champions shoots into the sky.
+6. **The numbers** of the tournament, one at a time.
+7. **The farewell** — the rescue plane takes the champions home with their name on a banner, followed by the last fireworks and the thank-you.
+8. Fan Favorite, feedback, the book and the reset.
 
 | What | Where |
 |---|---|
 | Towers, night, plane or camera on/off | `closing-stage` in `plugins/KMCCore/config.yml` |
 | Which show plays when, on/off, test | `/kmcopeningsceremony`, button "To the closing" |
-| Try a part | `/kmchost towers`, `third`, `second`, `champion`, `awards` or `farewell` |
+| Try a part | `/kmchost players`, `towers`, `third`, `second`, `champion`, `awards` or `farewell` |
 | Skip the current part | `/kmcauto skip` |
 | Your own camera | record a route called `closing`, `credits` or `farewell` with `/kmccamera` |
 
@@ -1597,7 +1672,7 @@ set the lobby spawn. Everything else goes on without fireworks. A player whose p
 
 ### Bingo world doesn't generate
 
-`/bingo settemplate` was never run, or the template world isn't loaded.
+Only with `world.mode: TEMPLATE`; `/bingo mode lands` needs no template. `/bingo settemplate` was never run, or the template world isn't loaded.
 Check `plugins/Bingo/config.yml` for `world.template-name`. If blank, run:
 
 ```

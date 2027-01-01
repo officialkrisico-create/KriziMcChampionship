@@ -128,6 +128,7 @@ public class ChestStocker {
      * loot, the middle uses MIDDLE loot.
      */
     public int stockAll() {
+        chestsBack();
         for (Known k : known.values()) {                    // chests that were looted empty (and broke) last game come back
             Block kb = k.loc().getBlock();
             if (kb.getType().isAir()) kb.setBlockData(k.data(), false);
@@ -213,6 +214,35 @@ public class ChestStocker {
             }
         }
         return filled;
+    }
+
+    /** Where the chests stood before the islands began to move. */
+    private Map<Long, Known> home;
+
+    /** A chest went along with its island. */
+    void moved(Block from, Block to) {
+        if (home == null) home = new LinkedHashMap<>(known);
+        Known k = known.remove(encodePos(from.getX(), from.getY(), from.getZ()));
+        if (k != null) known.put(encodePos(to.getX(), to.getY(), to.getZ()), new Known(to.getLocation(), k.data(), k.tier(), k.island(), k.distance()));
+    }
+
+    /** The map is as it was: the chests are at home again. */
+    public void chestsBack() {
+        if (home == null) return;
+        known.clear();
+        known.putAll(home);
+        home = null;
+    }
+
+    /** A chest that came out of the sky gets things of this kind. It does not join the periodic restock. */
+    void fillOne(Block b, Tier tier) {
+        if (!(b.getState() instanceof Chest chest)) return;
+        List<LootPlan.Option> options = new ArrayList<>();
+        for (LootEntry e : lootTables.get(tier)) options.add(new LootPlan.Option(e.chance(), e.minAmount(), e.maxAmount()));
+        long s = seed * 31 + 77;                                   // every chunk of the moon holds the same
+        Random rng = new Random(s);
+        int slot = 4;
+        for (LootPlan.Drop d : LootPlan.make(options, 1, 3, 5, s)) if (slot < 27) { chest.getBlockInventory().setItem(slot, buildStack(lootTables.get(tier).get(d.entry()), d.amount(), rng)); slot += 4; }
     }
 
     private ItemStack buildStack(LootEntry e, int amount, Random rng) {

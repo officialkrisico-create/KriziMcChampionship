@@ -11,7 +11,7 @@ import java.util.Random;
 public final class FieldPowerups {
 
     public enum Kind {
-        SPEED("speed"), JUMP("jump"), HEAVY("heavy"), PUNCH("punch");
+        SPEED("speed"), JUMP("jump"), HEAVY("heavy"), PUNCH("punch"), FISH("fish");
 
         public final String id;
 

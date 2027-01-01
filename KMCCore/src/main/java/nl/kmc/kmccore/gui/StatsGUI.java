@@ -77,7 +77,8 @@ public class StatsGUI implements Listener {
         switch (page) {
             case 1 -> inv = buildOverviewPage(pd);
             case 2 -> inv = buildGameBreakdownPage(pd);
-            case 3 -> inv = buildAchievementsPage(targetUuid);
+            case 3 -> inv = buildAchievementsPage(targetUuid, false);
+            case 5 -> inv = buildAchievementsPage(targetUuid, true);
             case 4 -> inv = buildHistoryPage(targetUuid);
             default -> { open(viewer, targetUuid, 1); return; }
         }
@@ -176,7 +177,7 @@ public class StatsGUI implements Listener {
         return inv;
     }
 
-    private Inventory buildAchievementsPage(UUID uuid) {
+    private Inventory buildAchievementsPage(UUID uuid, boolean ofGames) {
         Inventory inv = Bukkit.createInventory(new Holder(), 54, t("{0}Achievements", ChatColor.DARK_AQUA));
 
         AchievementManager am = plugin.getAchievementManager();
@@ -184,6 +185,7 @@ public class StatsGUI implements Listener {
 
         // Sort: unlocked legendary, unlocked rare, unlocked common, then locked legendary, rare, common
         List<Achievement> sorted = new ArrayList<>(AchievementRegistry.getAll());
+        sorted.removeIf(a -> nl.kmc.kmccore.achievements.GameAchievements.isGame(a) != ofGames);
         sorted.sort((a, b) -> {
             boolean aUnlocked = unlocked.contains(a.getId());
             boolean bUnlocked = unlocked.contains(b.getId());
@@ -297,8 +299,9 @@ public class StatsGUI implements Listener {
         inv.setItem(46, navButton(Material.PAPER,        t("&ePer Game"),    2, currentPage, targetUuid));
         inv.setItem(47, navButton(Material.FILLED_MAP,   t("&dAchievements"), 3, currentPage, targetUuid));
         inv.setItem(48, navButton(Material.BOOK,         t("&6Historie"),    4, currentPage, targetUuid));
+        inv.setItem(49, navButton(Material.TARGET,       t("&dAchievements per game"), 5, currentPage, targetUuid));
         // Filler glass
-        for (int i = 49; i < 53; i++) {
+        for (int i = 50; i < 53; i++) {
             ItemStack glass = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
             ItemMeta m = glass.getItemMeta();
             m.setDisplayName(" ");

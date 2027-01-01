@@ -61,13 +61,16 @@ public final class WinnerFlyover {
         }
         UUID id = star.getUniqueId();
         var winnersTeam = plugin.getTeamManager().getTeamByPlayer(id);       // the tune of the winner's team plays right after the flyover
-        var shower = Confetti.shower(plugin, () -> { Player p = Bukkit.getPlayer(id); return p == null ? null : p.getLocation(); }, intensity, seconds * 20 + 20);
+        Location where = star.getLocation();                                 // not where he is later: he watches it through the camera himself
+        var shower = Confetti.shower(plugin, () -> where, intensity, seconds * 20 + 20);
+        var party = nl.kmc.kmccore.style.WinMoments.game(plugin, star, winnersTeam, where, seconds * 20);
         boolean started = plugin.getCinematicManager().playRouteInstance("winner-flyover", route, new ArrayList<>(Bukkit.getOnlinePlayers()), false, () -> {
             shower.cancel();
+            party.run();
             if (winnersTeam != null) { try { TeamJingles.playNow(plugin, winnersTeam); } catch (Throwable ignored) { } }
             done.run();
         });
-        if (!started) { shower.cancel(); done.run(); }
+        if (!started) { shower.cancel(); party.run(); done.run(); }
     }
 
     /** Players that take part in the flyover: everybody online. Exposed for tests of the route length. */

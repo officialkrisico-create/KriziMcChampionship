@@ -12,7 +12,7 @@
 #     {team_count}       — aantal actieve teams
 #     {game_name}        — weergavenaam van de huidige game
 #     {game_objective}   — doel van de huidige game (één regel)
-#     {winner}           — naam van het winnende team (alleen slotceremonie)
+#     {edition}          — nummer van dit toernooi (alleen bij closing)
 #     {total_rounds}     — totaal aantal rondes van het toernooi
 #     {games_per_round}  — aantal games per ronde
 #     {game_count}       — aantal beschikbare (ingeschakelde) games
@@ -22,7 +22,8 @@
 #   Zet title of subtitle op "" om deze niet te tonen.
 #
 #   De openingspresentatie (/kmcauto start) speelt deze fases af, in volgorde:
-#     team-showcase → opening → how-it-works → tournament-overview → game-lineup → official-start
+#     opening → team-showcase → how-it-works → game-lineup → official-start
+#   Elk feit wordt één keer verteld: zet iets er dus niet op twee plekken in.
 #   Overslaan tijdens het testen kan met /kmcauto skip.
 # ============================================================
 
@@ -46,15 +47,9 @@ pacing:
 # ── Openingsceremonie (eenmalig bij start van het toernooi) ───────────────────
 opening:
   duration-seconds: 12
-  title: "&6&lKMC TOERNOOI"
+  title: "&6&lWELKOM"
   subtitle: "&eLaat de spelen beginnen!"
-  messages:
-    - "<c>&6&lWelkom bij de &e&l{tournament_name}&6&l!"
-    - ""
-    - "<c>&f{team_count} &7teams  &8•  &f{game_count} &7mini-games  &8•  &f{total_rounds} &7rondes"
-    - ""
-    - "<c>&7Die rode vuurpijl? Zo weet het reddingsvliegtuig waar jullie zijn."
-    - "<c>&7Eerst leggen we rustig uit hoe alles werkt."
+  messages: []
 
 # ── Uitleg van het toernooi-format ────────────────────────────────────────────
 how-it-works:
@@ -62,66 +57,42 @@ how-it-works:
   title: "&b&lZO WERKT HET"
   subtitle: "&7Even de spelregels"
   messages:
-    - " &b&l1. &7Jullie spelen in &fteams&7. Alles wat jij scoort telt mee voor je team."
+    - " &b&l1. &7Alles wat jij scoort telt mee voor je &fteam&7."
     - ""
-    - " &b&l2. &7Het toernooi heeft &f{total_rounds} rondes&7 van elk &f{games_per_round} mini-games&7."
+    - " &b&l2. &7We spelen &f{total_rounds} rondes&7 van elk &f{games_per_round} games&7. Na elke game &fstemmen&7 jullie op de volgende."
     - ""
-    - " &b&l3. &7Na elke game stemmen jullie &fsamen&7 welke game er daarna komt."
+    - " &b&l3. &7Punten krijg je voor je &fplaats&7, voor &fkills&7 en voor het halen van &fdoelen&7."
     - ""
-    - " &b&l4. &7Punten verdien je met &fplaatsingen&7, &fkills&7 en het halen van &fdoelen&7."
-    - ""
-    - " &b&l5. &7Elke ronde telt &fzwaarder&7 mee dan de vorige: de punten worden &fvermenigvuldigd&7."
-    - ""
-    - " &b&l6. &7Het team met de meeste punten na ronde {total_rounds} is &6&lkampioen&7!"
-    - ""
-    - "<c>&7Elke game krijgt vlak voor de start nog een &feigen uitleg&7."
-    - "<c>&8Tip: type &e/tutorial &8om alles op elk moment terug te lezen."
+    - " &b&l4. &7Elke ronde worden de punten &fzwaarder&7:"
+    # Hieronder komt automatisch de multiplier per ronde (uit config.yml).
 
 # ── Team-showcase (toont alle teamnamen) ──────────────────────────────────────
 team-showcase:
   duration-seconds: 15
-  title: "&b&lTEAM-SHOWCASE"
+  title: "&b&lDE TEAMS"
   subtitle: "&7Leer je tegenstanders kennen"
-  messages:
-    - "<c>&7Dit zijn de teams die het tegen elkaar opnemen:"
-    # Hieronder komt automatisch elk team met zijn spelers.
-
-# ── Toernooi-overzicht (onthulling van de game-line-up) ───────────────────────
-tournament-overview:
-  duration-seconds: 10
-  title: "&d&lRONDES & PUNTEN"
-  subtitle: "&7Latere rondes leveren meer op"
-  messages:
-    - "<c>&7Punten worden elke ronde &fvermenigvuldigd&7 — latere rondes leveren meer op!"
-    - ""
-    - "<c>&7Nu: ronde &f{round}&7, multiplier &e&l{multiplier}x"
-    - ""
-    # Hieronder komt automatisch een overzicht van de multiplier per ronde (uit config.yml).
+  messages: []
+  # Automatisch komt elk team met zijn spelers in beeld.
 
 # ── Game-line-up (toont alle games voordat het stemmen begint) ────────────────
 game-lineup:
   duration-seconds: 6
-  # Hoeveel seconden elke game in de schijnwerpers staat (titel + doel)
-  seconds-per-game: 4
-  # Bovengrens per game-kaart (seconden), ook bij veel tekst
-  max-seconds-per-game: 7
+  # Hoeveel seconden elke game in beeld is (naam + doel)
+  seconds-per-game: 2
   title: "&a&lDE GAMES"
-  subtitle: "&7Dit gaan we spelen"
-  messages:
-    - "<c>&7Dit zijn de &f{game_count} &7beschikbare games, met het doel en hoe je punten scoort."
-    - "<c>&e⚠ &7Niet alle games worden gespeeld: per ronde stemmen jullie op &f{games_per_round}&7."
-    # Hieronder komt automatisch een kaart per game.
+  subtitle: "&7Hier kunnen jullie op stemmen"
+  messages: []
+  # Automatisch: hoeveel games er gespeeld worden, en daarna alle games achter elkaar.
 
 # ── De officiële start ────────────────────────────────────────────────────────
 # Na deze tekst en de speech van de host (dialoog official-start in host.yml) telt iedereen af van tien naar nul,
-# terwijl de show "kmc-start" van de Pyro Engine opbouwt en precies op nul opengaat. Daarna is het toernooi open.
+# terwijl de show "kmc-start" van de Pyro Engine opbouwt en precies op nul opengaat. Daarna volgt de grote show met drones,
+# zoeklichten en muziek (config.yml: opening-show).
 official-start:
   duration-seconds: 6
   title: "&c&lHET IS ZOVER"
   subtitle: "&7Kijk naar de lucht"
-  messages:
-    - "<c>&7De noodvuurpijlen staan klaar. Als ze opengaan, is de strijd om de stoelen begonnen."
-    - "<c>&f{team_count} &7teams. &f{total_rounds} &7rondes. Eén vliegtuig."
+  messages: []
 
 # ── Stemfase ──────────────────────────────────────────────────────────────────
 voting:
@@ -158,14 +129,11 @@ round-end:
     - "&6&l▸ EINDE VAN RONDE {round} ◂"
     - "  &7Multiplier volgende ronde: &e{multiplier}x"
 
-# ── Slot- / winnaarsceremonie ─────────────────────────────────────────────────
+# ── Sluiting: na de laatste game, vóór de awards. De uitslag staat hier niet in; die komt op het podium. ──
 closing:
-  duration-seconds: 40
-  title: "&6&l★ TOERNOOI VOLTOOID ★"
-  subtitle: "&eGefeliciteerd!"
+  duration-seconds: 6
+  title: "&6&lKMC #{edition} ZIT EROP"
+  subtitle: "&eDe uitslag komt eraan..."
   messages:
-    - "&8§m                                    "
-    - "  &6&l★ {tournament_name} — VOLTOOID ★"
-    - "  &aGefeliciteerd allemaal! &eDe uitslag komt er zo aan."
-    - "  &7Bedankt allemaal voor het spelen!"
-    - "&8§m                                    "
+    - "&6&l▸ KMC #{edition} ZIT EROP ◂"
+    - "  &7Blijf nog even: wie er heeft gewonnen, hoor je pas op het allerlaatst."

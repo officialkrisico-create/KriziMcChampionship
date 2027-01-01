@@ -69,7 +69,9 @@ public class AutomationCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(MessageUtil.color("&c[KMC] Automatisering draait al."));
                     return true;
                 }
-                boolean force = args.length >= 2 && args[1].equalsIgnoreCase("force");
+                List<String> words = java.util.Arrays.stream(args).skip(1).map(String::toLowerCase).toList();
+                boolean force = words.contains("force");
+                am.nextOpening(words.contains("camera") ? "camera" : words.contains("playable") ? "playable" : null);   // null = opening.mode in config.yml
                 // 'force' is the scripted/no-menu escape hatch (also skips validation);
                 // a plain start from a player opens the setup menu first.
                 if (!force && sender instanceof org.bukkit.entity.Player p) {

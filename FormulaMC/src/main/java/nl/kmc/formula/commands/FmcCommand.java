@@ -33,6 +33,7 @@ import java.util.List;
  * /fmc box add | clear | list  item box (power-up) where you stand
  * /fmc weather <auto|clear|rain|storm|night>  force the track weather
  * /fmc quali <on|off>        qualifying lap before the race
+ * /fmc show <planes|safety>  the planes or the safety car now, during a race
  * /fmc start | stop | status
  * /fmc cam                   flyover camera menu (arena-formula_mc)
  * </pre>
@@ -219,6 +220,12 @@ public final class FmcCommand implements CommandExecutor, TabCompleter {
                 if (gm == null || !gm.start()) s.sendMessage("§c[Formula MC] Start mislukt (circuit niet klaar of er loopt al een game). /" + label + " list");
                 else s.sendMessage("§a[Formula MC] Race gestart!");
             }
+            case "show" -> {
+                var gm = plugin.getGameManagerV2();
+                String what = a.length >= 2 ? a[1].toLowerCase() : "";
+                if (gm == null || !gm.demo(what)) s.sendMessage("§cGebruik: /" + label + " show <planes|safety>  §7(tijdens een race; de safetycar alleen na de start)");
+                else s.sendMessage("§a[Formula MC] Bezig: §e" + what);
+            }
             case "stop" -> {
                 var gm = plugin.getGameManagerV2();
                 if (gm != null && gm.isRunning()) { gm.end(); s.sendMessage("§e[Formula MC] Race gestopt."); }
@@ -253,13 +260,13 @@ public final class FmcCommand implements CommandExecutor, TabCompleter {
     }
 
     private void help(CommandSender s, String l) {
-        s.sendMessage("§b§lFormula MC §7— /" + l + " create|delete|select|list|info|laps|spawn|pos1|pos2|line|cp|reset|pad|hazard|box|weather|quali|start|stop|status|cam");
+        s.sendMessage("§b§lFormula MC §7— /" + l + " create|delete|select|list|info|laps|spawn|pos1|pos2|line|cp|reset|pad|hazard|box|weather|quali|show|start|stop|status|cam");
     }
 
     @Override
     public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
         if (a.length == 1) return Arrays.asList("create", "delete", "select", "list", "info", "laps", "spawn", "pos1",
-                "pos2", "line", "cp", "reset", "pad", "hazard", "box", "weather", "quali", "start", "stop", "status", "cam");
+                "pos2", "line", "cp", "reset", "pad", "hazard", "box", "weather", "quali", "show", "start", "stop", "status", "cam");
         if (a.length == 2 && (a[0].equalsIgnoreCase("select") || a[0].equalsIgnoreCase("delete")))
             return new ArrayList<>(plugin.getCircuitManager().all().keySet());
         if (a.length == 2 && a[0].equalsIgnoreCase("spawn")) return Arrays.asList("add", "clear");
@@ -267,6 +274,7 @@ public final class FmcCommand implements CommandExecutor, TabCompleter {
             return Arrays.asList("add", "clear", "list");
         if (a.length == 2 && a[0].equalsIgnoreCase("weather")) return Arrays.asList("auto", "clear", "rain", "storm", "night");
         if (a.length == 2 && a[0].equalsIgnoreCase("quali")) return Arrays.asList("on", "off");
+        if (a.length == 2 && a[0].equalsIgnoreCase("show")) return Arrays.asList("planes", "safety");
         return List.of();
     }
 }

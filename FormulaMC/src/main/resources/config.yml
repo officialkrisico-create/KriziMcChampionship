@@ -14,6 +14,44 @@
 
 # Which circuit the next race uses ("" = a random ready circuit)
 selected: ""
+# The chance (percent) that a race is held on another ready circuit than the selected one, such as the shopping mall.
+variant-chance: 30
+
+# The show around the race. Everything can be switched off on its own.
+show:
+  # For the driver
+  wide-view: true
+  streaks: true
+  drift: true
+  engine: true
+  # The experience bar is the rev counter, its number the speed.
+  dials: true
+  leaves: true
+  splashes: true
+  # The view shakes a little when you drive on the very edge of the track.
+  rumble: true
+  glow: true
+  exhaust: true
+  # Around the track
+  signs: true
+  screen: true
+  flag-man: true
+  team-flags: true
+  planes: true
+  # Redstone lamps around the track go on in a race at night or in a storm.
+  lamps: true
+  commentator: true
+  # After the race (about 15 seconds)
+  podium: true
+  honour-lap: true
+
+# One chance per race, when the leader begins his second lap: nobody may pass it.
+safety-car:
+  # Percent
+  chance: 50
+  seconds: 12
+  # Blocks per tick
+  speed: 0.6
 
 game:
   # Hard limit for a race (seconds). 0 = no limit.

@@ -128,6 +128,11 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
     @Override
     protected void onGameStart() {
+        if (plugin.getConfig().getBoolean("show.enabled", true) && plugin.getArenaManager().getMiddleSpawn() != null) {
+            show = new SkyShow(plugin, () -> tournamentPaused(), this::living);
+            show.storm();
+        }
+        collided = false;
         startFlow.start();
         var kits = plugin.getKits();
         if (kits != null && kits.enabled()) {             // everybody picks a kit while the intro runs
@@ -140,6 +145,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
 
     private void beginCombat() {
         combatLive = true;
+        if (show != null) show.reveal();
         firstBlood = false;
         openedInMiddle.clear();
         outlastBegin(stats.size());
@@ -159,6 +165,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             remainingSeconds--;
             updateBossBar();
             contracts.second();
+            showSecond();
             // Other plugins (Multiverse world settings) may switch PvP off again — keep it on while we fight.
             var w = plugin.getArenaManager().getWorld();
             if (w != null && !w.getPVP()) w.setPVP(true);
@@ -169,7 +176,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         }, 20L, 20L);
 
         voidCheckTask = Bukkit.getScheduler().runTaskTimer(plugin, this::checkVoidFalls, 5L, 5L);
-        startBorderRing();
+        if (show == null || !show.canCollide() || collideAt() <= 0) startBorderRing(0);      // otherwise it comes when the islands have collided
         contracts.start(teams, plugin.getChestStocker().seed());
 
         // Optional periodic chest restock (0 = off). Pauses during deathmatch.
@@ -187,6 +194,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
     protected void onGameEnd() {
         combatLive = false;
         contracts.stop();
+        if (show != null) { show.clear(); show = null; }
         cancelTasks();
 
         var world = plugin.getArenaManager().getWorld();
@@ -260,6 +268,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         Location mid = plugin.getArenaManager().getMiddleSpawn();
         if (mid != null && mid.getWorld() != null)                // things on the ground would be loot in the next match
             for (var item : mid.getWorld().getEntitiesByClass(org.bukkit.entity.Item.class)) if (item.getLocation().distanceSquared(mid) < 150 * 150) item.remove();
+        plugin.getChestStocker().chestsBack();
         int back = plugin.getMapMemory().restore();               // no bridges and holes in the next match
         if (back > 0) log.info("[SkyWars] " + back + " blocks of the map put back.");
 
@@ -361,6 +370,10 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
         PlayerStats ps = stats.get(victim.getUniqueId());
         if (ps == null || !ps.isAlive()) return;
 
+        if (show != null && "game.reason.void".equals(reason)) {
+            var t = plugin.getKmcCore().getTeamManager().getTeamByPlayer(victim.getUniqueId());
+            show.star(victim.getLocation(), nl.kmc.kmccore.fx.Boxes.concrete(t == null ? ChatColor.WHITE : t.getColor()));
+        }
         final int place = (int) stats.values().stream().filter(PlayerStats::isAlive).count();
         ps.eliminate(eliminationCounter++);
         nl.kmc.core.Ghosts.apply(victim);
@@ -525,8 +538,50 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
                 if (!combatLive) return "§cDe ronde is nog niet begonnen.";
                 return contracts.next(null) ? "§aEr is een nieuw contract." : "§cEr zijn geen contracten ingesteld (contracts.tasks).";
             }
-            default -> { return "§cKies uit: restock, deathmatch, contract"; }
+            case "turn" -> { return show != null && show.turnRing() ? "§aDe ring draait." : "§cDe ring kan nu niet draaien."; }
+            case "moon" -> { if (show == null) return "§cDe show staat uit."; show.moon(0.99); show.breakMoon(); return "§aDe maan breekt."; }
+            case "collide" -> { return collide() ? "§aDe eilanden botsen." : "§cDe eilanden kunnen nu niet botsen."; }
+            default -> { return "§cKies uit: restock, deathmatch, contract, turn, moon, collide"; }
         }
+    }
+
+    // ── The sky: what happens when ────────────────────────────────────────────
+
+    private SkyShow show;
+    private boolean collided;
+
+    private List<Player> living() {
+        List<Player> l = new ArrayList<>();
+        for (PlayerStats ps : stats.values()) { Player p = ps.isAlive() ? Bukkit.getPlayer(ps.getUuid()) : null; if (p != null && !nl.kmc.core.Ghosts.isOut(p)) l.add(p); }
+        return l;
+    }
+
+    /** Where the spawn of this island is now: islands can move. */
+    Location where(Island i) { return show == null ? i.getSpawn() : show.now(i); }
+
+    private int at(String key, int def) { return plugin.getConfig().getInt("show." + key, def); }
+    private int collideAt() { return at("collide-at-seconds", 260); }
+
+    private void showSecond() {
+        if (show == null) return;
+        int now = plugin.getConfig().getInt("game.max-duration-seconds", 600) - remainingSeconds, breaks = at("moon-at-seconds", 150);
+        for (int s : plugin.getConfig().contains("show.ring-at-seconds") ? plugin.getConfig().getIntegerList("show.ring-at-seconds") : List.of(75, 205)) {
+            if (now == s - 5) sky("turn");
+            if (now == s) show.turnRing();
+        }
+        if (breaks > 0 && now < breaks) show.moon(now / (double) breaks);
+        if (breaks > 0 && now == breaks - 8) sky("moon");
+        if (breaks > 0 && now == breaks) show.breakMoon();
+        if (!collided && collideAt() > 0 && now >= collideAt()) { if (show.canCollide() && !show.busy()) collide(); else if (!show.canCollide()) { collided = true; } }
+    }
+
+    private void sky(String key) { titleKey("sw.sky." + key, 6, 60, 14); }
+
+    private boolean collide() {
+        if (collided || show == null || !show.collide(far -> { if (getState().isRunning() && borderRingTask == null) startBorderRing(far + 5); })) return false;
+        collided = true;
+        sky("collide");
+        return true;
     }
 
     private void beginDeathmatch() {
@@ -547,7 +602,7 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
      * The shared closing particle ring (nl.kmc.game.api.ShrinkingBorderRing): it starts at the
      * outer islands and shrinks toward the middle island, damaging anyone outside it.
      */
-    private void startBorderRing() {
+    private void startBorderRing(double from) {
         Location mid = plugin.getArenaManager().getMiddleSpawn();
         if (mid == null) return;
         double far = 0;
@@ -557,7 +612,8 @@ public final class SkyWarsGameManagerV2 extends BaseGameManager {
             far = Math.max(far, Math.hypot(s.getX() - mid.getX(), s.getZ() - mid.getZ()));
         }
         double start = plugin.getConfig().getDouble("game.border-start-radius", 0);
-        if (start <= 0) start = Math.max(30, far + 14);
+        if (from > 0) start = from;
+        else if (start <= 0) start = Math.max(30, far + 14);
         double min = plugin.getConfig().getDouble("game.border-min-radius", 8);
         int shrinkSec = plugin.getConfig().getInt("game.border-shrink-seconds", 0);
         if (shrinkSec <= 0) shrinkSec = Math.max(30, remainingSeconds - 20);

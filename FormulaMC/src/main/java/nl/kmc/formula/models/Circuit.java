@@ -21,6 +21,15 @@ public final class Circuit {
     private final List<Location> itemBoxes = new ArrayList<>();
     private final List<Gate> hazards = new ArrayList<>();
     private Location reset;
+    // what the show around the race needs; a circuit made by hand can do without
+    private List<double[]> route = new ArrayList<>();
+    private final List<Location> flags = new ArrayList<>();
+    private final List<Sign> signs = new ArrayList<>();
+    private Location screen, podium;
+    private boolean indoor;
+
+    /** A name that stands beside or above the road; {@code yaw} of the place is the way it looks. */
+    public record Sign(Location at, double size, String text) { }
 
     public Circuit(String id, String displayName) {
         this.id = id;
@@ -46,6 +55,24 @@ public final class Circuit {
     public List<Location> getItemBoxes() { return itemBoxes; }
     public Location getReset()           { return reset != null ? reset.clone() : null; }
     public void   setReset(Location l)   { this.reset = l != null ? l.clone() : null; }
+
+    /** The middle of the road (x, y, z), starting at the line; empty when it is not known. */
+    public List<double[]> getRoute()     { return route; }
+    public void   setRoute(List<double[]> r) { this.route = new ArrayList<>(r); }
+    /** Where the flags of the teams hang. */
+    public List<Location> getFlags()     { return flags; }
+    public void   setFlags(List<Location> l) { flags.clear(); flags.addAll(l); }
+    public List<Sign> getSigns()         { return signs; }
+    public void   setSigns(List<Sign> l) { signs.clear(); signs.addAll(l); }
+    /** The middle of the big screen, looking the way people see it; or null. */
+    public Location getScreen()          { return screen != null ? screen.clone() : null; }
+    public void   setScreen(Location l)  { this.screen = l != null ? l.clone() : null; }
+    /** Where the winner stands at the prize giving, looking at the people; or null. */
+    public Location getPodium()          { return podium != null ? podium.clone() : null; }
+    public void   setPodium(Location l)  { this.podium = l != null ? l.clone() : null; }
+    /** Under a roof: no planes high in the sky, paper instead of leaves. */
+    public boolean isIndoor()            { return indoor; }
+    public void   setIndoor(boolean b)   { this.indoor = b; }
 
     /** The lowest height a racer has to be at; far below it he has fallen off. */
     public double lowestY() {

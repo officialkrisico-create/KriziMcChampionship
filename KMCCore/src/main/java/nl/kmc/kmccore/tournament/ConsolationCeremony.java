@@ -27,7 +27,7 @@ public final class ConsolationCeremony {
     /** Plays the ritual and calls {@code done} when it is over (immediately when there is nobody to roast). */
     public static void run(KMCCore plugin, Runnable done) {
         if (!plugin.getConfig().getBoolean("consolation.enabled", true)) { done.run(); return; }
-        List<KMCTeam> standings = plugin.getTournamentManager().getFinalStandings();
+        List<KMCTeam> standings = plugin.getTournamentManager().getFinalStandings().stream().filter(t -> !t.getMembers().isEmpty()).toList();
         if (standings.size() < 3) { done.run(); return; }   // with two teams "last" is just "second"
         KMCTeam last = standings.get(standings.size() - 1);
         if (last.getMembers().isEmpty()) { done.run(); return; }

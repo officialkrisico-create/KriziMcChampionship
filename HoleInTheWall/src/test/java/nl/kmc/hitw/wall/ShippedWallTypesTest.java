@@ -51,6 +51,53 @@ class ShippedWallTypesTest {
     }
 
     @Test
+    void noWallIsBlack() {
+        for (String id : types.ids()) for (int seed = 0; seed < 40; seed++) {
+            WallShape w = types.build(id, ctx(seed, List.of("RED", "BLUE", "GREEN", "YELLOW")));
+            assertNotEquals("BLACK_CONCRETE", w.material(), id);
+            assertTrue(w.solidsAt(20).stream().noneMatch(r -> "BLACK_CONCRETE".equals(r.material())), id);
+        }
+        types.register(new WallTypeDef("OLD", "HOLES", "OLD", "BLACK_CONCRETE", 1, 3, 12, 0, 1, 1, 1, Map.of("materials", List.of("BLACK_CONCRETE"))));
+        assertEquals("GRAY_CONCRETE", types.build("OLD", ctx(1, List.of())).material(), "an older config");
+        types = null;
+        load();
+    }
+
+    /** The deep walls can be survived at the highest speeds of a round, on the full and on the smallest platform, without slowing them to a crawl. */
+    @Test
+    void theDeepWallsCanBeSurvived() {
+        WallSolver solver = new WallSolver(new WallSolver.Skill(5.6, 10, 0.3, 1.8, 1.5, 24, 0.2));
+        for (String id : List.of("TUNNEL_5", "SNAKE_TUNNEL", "LONG_TUNNEL", "DOUBLE_WALL", "FAKE_HOLE", "HOURGLASS")) {
+            StringBuilder told = new StringBuilder();
+            for (int radius : new int[]{18, 9}) for (double speed : new double[]{8, 12, 16}) {
+                int ok = 0, all = 80;
+                for (int seed = 0; seed < all; seed++) {
+                    var ctx = new WallBuildContext(22, 0, 5, radius * 0.88, 1.0, new Random(seed), 32, radius, List.of(), Map.of());
+                    WallShape w = types.build(id, ctx);
+                    if (solver.survives(List.of(new WallSolver.Incoming(w, 32, w.speedMult())), speed, 0, 0, radius, null)) ok++;
+                }
+                told.append(" r").append(radius).append('@').append((int) speed).append(' ').append(ok * 100 / all).append('%');
+                if (speed <= 8) assertTrue(ok >= all * 0.9, id + told);
+            }
+            System.out.println("[solver] " + id + told);
+        }
+    }
+
+    @Test
+    void theSnakeAndTheLongTunnelHaveTwoWays() {
+        for (String id : List.of("SNAKE_TUNNEL", "LONG_TUNNEL")) {
+            int two = 0;
+            for (int seed = 0; seed < 100; seed++) {
+                var ctx = new WallBuildContext(22, seed % 11 - 5, 8, 16, 1.0, new Random(seed), 32, 18, List.of(), Map.of());
+                WallShape w = types.build(id, ctx);
+                double front = w.solids().stream().mapToDouble(Rect::s0).min().orElseThrow();
+                if (w.solids().stream().filter(r -> r.s0() == front).count() == 3) two++;
+            }
+            assertTrue(two >= 95, id + " has two ways in " + two + " of 100");
+        }
+    }
+
+    @Test
     void someWallsAreHardButNotMost() {
         int hard = 0, all = 0;
         for (String id : types.ids()) for (int seed = 0; seed < 10; seed++) {

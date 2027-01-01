@@ -170,7 +170,7 @@ public final class CoreValidators {
             ValidationReport r = new ValidationReport();
             var cm = plugin.getCinematicManager();
             // Ceremony routes are optional — missing ones are warnings, not errors.
-            for (String route : new String[]{"opening", "team-showcase", "tournament-overview", "closing"}) {
+            for (String route : new String[]{"opening", "team-showcase", "how-it-works", "closing"}) {
                 if (cm.routeExists(route)) r.ok("Route: " + route, "Aanwezig");
                 else r.warn("Route: " + route, "Niet ingesteld (optioneel)", "/kmccamera create " + route);
             }

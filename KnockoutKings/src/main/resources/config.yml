@@ -31,9 +31,20 @@ game:
   # A hit within this many seconds before a fall counts as the eliminator / an assist.
   attribution-seconds: 6
   assist-window-seconds: 6
-  # Knockback of the stick (horizontal / vertical) and the delay between hits on one player (ticks).
+  # Knockback of the weapon (horizontal / vertical) and the delay between hits on one player (ticks).
   knockback: 1.15
   knockback-vertical: 0.42
+  # Every hit adds to the percentage above your head; the higher it is, the further you fly (it goes back to 0 when you fall).
+  # The knockback is multiplied by at-zero + per-hundred x percentage / 100.
+  percent:
+    at-zero: 0.75
+    per-hundred: 0.8
+    max: 200
+  # From this knockback a hit is a heavy one: everything stands still for a moment before he flies.
+  heavy-hit: 1.9
+  # The weapon of the round. Round 1 has the first one, after that the others come in a random order.
+  # STICK, ROD (pulls people towards you), PAN (scoops them up), HAMMER (slow and terrible), PILLOW (soft and fast)
+  weapons: [STICK, HAMMER, PAN, ROD, PILLOW]
   hit-cooldown-ticks: 8
   # Anti-farming: the same attacker gets at most farm-max-kills points for eliminating the same victim
   # within farm-window-seconds.
@@ -41,17 +52,38 @@ game:
   farm-max-kills: 1
   # Several round winners (equal eliminations and deaths): ALL = everybody gets the full bonus, SHARE = split.
   tie-mode: ALL
-  # One modifier per round (cycles). NONE, LOW_GRAVITY, POWER_KNOCKBACK, VANISHING_PLATFORMS, SHRINKING_ARENA
-  modifiers: [NONE, POWER_KNOCKBACK, SHRINKING_ARENA]
+  # One modifier per round: round 1 has the first one, after that the others come in a random order.
+  # VANISHING_PLATFORMS (the volcano shakes and pieces break off), RECORD_PLAYER (the ring turns and takes you along),
+  # SPLIT (the ring breaks in two), SHRINKING_ARENA (the edge falls off bit by bit), LOW_GRAVITY, POWER_KNOCKBACK, NONE
+  modifiers: [VANISHING_PLATFORMS, RECORD_PLAYER, SPLIT, SHRINKING_ARENA, LOW_GRAVITY, POWER_KNOCKBACK]
+  record-speed: 0.011        # how fast the ring turns, radians per tick (0.011 = round in about 28 seconds)
+  split:
+    gap: 3                   # how wide the gap is, in blocks
   power-knockback-multiplier: 1.6
   vanishing:
-    interval-seconds: 6
+    interval-seconds: 5
     warn-seconds: 2
-    size: 3
+    size: 5
+    rocks: true              # glowing rocks come down as well
   shrinking:
     # The platform shrinks to this fraction of its size during the round...
     final-fraction: 0.4
     min-size: 8
+
+# During every round something happens now and then, announced two seconds before.
+# WIND (a gust to one side), TILT (the floor leans and rocks roll down), SHEEP (a herd runs through), DARK (you only see eyes)
+events:
+  enabled: true
+  first-seconds: 16
+  every-seconds: 14
+  kinds: [WIND, TILT, SHEEP, DARK]
+  wind-seconds: 4
+  tilt-seconds: 10
+  dark-seconds: 9
+
+# Who fell looks down on the ring, chooses where he wants to land by looking there, and is shot back in from a cannon.
+cannon:
+  enabled: true
 
 combat:
   respawn-seconds: 3
@@ -68,13 +100,13 @@ hill:
   move-seconds: 0        # > 0: the hill jumps to a random spot on the (shrinking) platform every this many seconds (0 = it stays in the middle)
 
 # Power-ups on the platform: every spawn-seconds one lands on a random spot (at most max-on-field at a time); walk over it to pick it up.
-# speed = faster, jump = higher jumps, heavy = you are knocked back less, punch = your hits knock back harder (all for duration-seconds).
+# fish = a fish that slaps terribly hard, speed = faster, jump = higher jumps, heavy = you are knocked back less, punch = your hits knock back harder (all for duration-seconds).
 powerups:
   enabled: true
   spawn-seconds: 12
   max-on-field: 2
   duration-seconds: 8
-  kinds: [speed, jump, heavy, punch]
+  kinds: [speed, jump, heavy, punch, fish]
   punch-multiplier: 1.6
   heavy-multiplier: 0.5
 

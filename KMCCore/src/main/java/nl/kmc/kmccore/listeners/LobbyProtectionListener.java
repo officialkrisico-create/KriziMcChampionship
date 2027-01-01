@@ -98,7 +98,7 @@ public class LobbyProtectionListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCreatureSpawn(CreatureSpawnEvent event) {
-        // Allow CUSTOM spawns (plugins spawning mobs for a reason — e.g. Dungeon Draft)
+        // Allow CUSTOM spawns (plugins spawning mobs for a reason — e.g. Crafting Countdown)
         if (event.getSpawnReason() == CreatureSpawnEvent.SpawnReason.CUSTOM) return;
 
         if (isInLobbyZone(event.getLocation())) {

@@ -19,7 +19,7 @@ public final class PointActions {
     }
 
     /** Games where a team plays as one: the end place pays the team, and the members share it. */
-    public static final Set<String> TEAM_GAMES = Set.of("blockball", "laser_logic", "dungeon_draft", "crafting_countdown", "bingo_teams");
+    public static final Set<String> TEAM_GAMES = Set.of("blockball", "laser_logic", "crafting_countdown", "bingo_teams");
 
     private static final Map<String, Action> ALL = new LinkedHashMap<>();
 
@@ -171,17 +171,6 @@ public final class PointActions {
         add("laser_logic", "fast", 8, Reason.BONUS);
         add("laser_logic", "nohint3", 15, Reason.BONUS);
         add("laser_logic", "everyone", 5, Reason.ASSIST);
-
-        add("dungeon_draft", "room", 35, Reason.OBJECTIVE);
-        add("dungeon_draft", "heavy", 45, Reason.OBJECTIVE);
-        add("dungeon_draft", "boss", 70, Reason.OBJECTIVE);
-        add("dungeon_draft", "route", 40, Reason.OBJECTIVE);
-        add("dungeon_draft", "fast", 5, Reason.BONUS);
-        add("dungeon_draft", "lives", 1, Reason.SURVIVAL_BONUS);
-        add("dungeon_draft", "flawless", 5, Reason.SURVIVAL_BONUS);
-        add("dungeon_draft", "hardest", 8, Reason.BONUS);
-        add("dungeon_draft", "chest", 5, Reason.OBJECTIVE);
-        add("dungeon_draft", "first", 6, Reason.BONUS);
 
         add("crafting_countdown", "order", 8, Reason.OBJECTIVE);
         add("crafting_countdown", "value", 1, Reason.OBJECTIVE);

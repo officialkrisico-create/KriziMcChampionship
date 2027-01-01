@@ -214,6 +214,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         @Override
         public void recordSector(String gameId, String trackId, int sector, UUID player, String playerName, long millis) {
             if (player == null || trackId == null || millis <= 0 || nl.kmc.core.DryRun.active()) return;
+            if (sector == 0) plugin.achieve(a -> a.onLap(player, gameId, millis));
             var res = plugin.getTrackRecords().submit(gameId, trackId, sector, player, playerName, millis);
             if (!res.personalBest() && !res.trackRecord()) return;
             String label = sector == 0 ? "" : " §7(S" + sector + ")";
@@ -258,6 +259,7 @@ public final class V1KMCApi implements nl.kmc.core.api.KMCApi {
         public void recordGameParticipation(UUID playerUuid, String playerName, String gameId, boolean won) {
             if (nl.kmc.core.DryRun.active()) return;
             plugin.getApi().recordGameParticipation(playerUuid, playerName, gameId, won);
+            plugin.achieve(a -> a.onGameEnd(playerUuid, gameId, won));
             if (plugin.getAchievementServiceV2() != null) plugin.getAchievementServiceV2().onGamePlayed(playerUuid, gameId, won);
         }
 

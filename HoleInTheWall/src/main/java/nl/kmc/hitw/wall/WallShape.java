@@ -42,8 +42,8 @@ public record WallShape(String typeId, String displayName, String material, List
     /** Speed multiplier of the shape itself at distance {@code s}. */
     public double speedAt(double s) { return motion == null ? 1.0 : motion.speed(s); }
 
-    /** Is the wall drawn at distance {@code s}? */
-    public boolean visibleAt(double s) { return visibility == null || visibility.visible(s); }
+    /** Is the wall drawn at distance {@code s}, {@code age} seconds after it appeared? */
+    public boolean visibleAt(double s, double age) { return visibility == null || visibility.visible(s, age); }
 
     /** The same shape with another visibility. */
     public WallShape withVisibility(WallVisibility v) {

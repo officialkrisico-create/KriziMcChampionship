@@ -8,7 +8,7 @@ import java.util.*;
  * Static catalog of all achievements available in KMC. Loaded once at
  * plugin enable; immutable thereafter.
  *
- * <p>Adding a new achievement: add an entry in {@link #buildCatalog()},
+ * <p>The two of every game are in {@link GameAchievements}. Adding another one: add an entry in {@link #buildCatalog()},
  * then add its evaluation logic to {@link AchievementManager}'s event
  * handlers. Both pieces are needed.
  */
@@ -53,14 +53,14 @@ public final class AchievementRegistry {
         add(m, "regular",         "Regular",         "Speel 25 games",
                 Achievement.Rarity.COMMON, Material.BOOK, 25);
         add(m, "century",         "Century Club",    "Verdien 100 punten in één toernooi",
-                Achievement.Rarity.COMMON, Material.EMERALD, 100);
+                Achievement.Rarity.COMMON, Material.EMERALD, 0);
         add(m, "knockout",        "Knockout",        "Maak 3 kills in één game",
-                Achievement.Rarity.COMMON, Material.NETHERITE_SWORD, 3);
+                Achievement.Rarity.COMMON, Material.NETHERITE_SWORD, 0);
         add(m, "voter",           "Democratic",      "Stem op een game in de vote-GUI",
                 Achievement.Rarity.COMMON, Material.OAK_SIGN, 0);
         add(m, "ready",           "Always Ready",    "Gebruik /kmcready 10 keer",
                 Achievement.Rarity.COMMON, Material.LIME_DYE, 10);
-        add(m, "stylist",         "Stylist",         "Pas je preferences aan via /kmcprefs",
+        add(m, "stylist",         "Stylist",         "Kies zelf je taal",
                 Achievement.Rarity.COMMON, Material.LEATHER_HELMET, 0);
         add(m, "social",          "Social",          "Gebruik team chat (/tc) 25 keer",
                 Achievement.Rarity.COMMON, Material.WRITABLE_BOOK, 25);
@@ -69,17 +69,17 @@ public final class AchievementRegistry {
         // RARE (6) — meaningful effort, broadcast on unlock
         // ============================================================
         add(m, "hat_trick",       "Hat Trick",       "Win 3 games op rij",
-                Achievement.Rarity.RARE, Material.PLAYER_HEAD, 3);
-        add(m, "speedrunner",     "Speedrunner",     "Finish Adventure Escape binnen 60 seconden",
+                Achievement.Rarity.RARE, Material.PLAYER_HEAD, 0);
+        add(m, "speedrunner",     "Speedrunner",     "Loop een ronde van Adventure Escape binnen 60 seconden",
                 Achievement.Rarity.RARE, Material.FEATHER, 0);
-        add(m, "untouchable",     "Untouchable",     "Win een game zonder te sterven",
+        add(m, "untouchable",     "Untouchable",     "Win SkyWars, Quake Craft of Knockout Kings zonder uitgeschakeld te worden",
                 Achievement.Rarity.RARE, Material.SHIELD, 0);
         add(m, "pentakill",       "Pentakill",       "Maak 5 kills in één game",
-                Achievement.Rarity.RARE, Material.DIAMOND_SWORD, 5);
+                Achievement.Rarity.RARE, Material.DIAMOND_SWORD, 0);
         add(m, "veteran",         "Veteran",         "Speel 100 games",
                 Achievement.Rarity.RARE, Material.ENCHANTED_BOOK, 100);
-        add(m, "high_scorer",     "High Scorer",     "Verdien 500 punten in één toernooi",
-                Achievement.Rarity.RARE, Material.DIAMOND, 500);
+        add(m, "high_scorer",     "High Scorer",     "Verdien 2500 punten in één toernooi",
+                Achievement.Rarity.RARE, Material.DIAMOND, 0);
 
         // ============================================================
         // LEGENDARY (4) — exceptional, the goals of an event
@@ -89,7 +89,7 @@ public final class AchievementRegistry {
         add(m, "team_champion",   "Team Champion",   "Win een toernooi met je team",
                 Achievement.Rarity.LEGENDARY, Material.GOLDEN_APPLE, 0);
         add(m, "decathlete",      "Decathlete",      "Win 12 verschillende games",
-                Achievement.Rarity.LEGENDARY, Material.BEACON, 12);
+                Achievement.Rarity.LEGENDARY, Material.BEACON, 0);
         add(m, "legend",          "Legend",          "Speel 500 games en win minstens 50",
                 Achievement.Rarity.LEGENDARY, Material.DRAGON_EGG, 0);
         add(m, "fan_favorite",    "Fan Favorite",    "Gekozen door de spelers als favoriet van het toernooi",
@@ -97,6 +97,7 @@ public final class AchievementRegistry {
         add(m, "easter_egg_hunter", "Easter Egg Hunter", "Vind alle verborgen NPC's in de lobby",
                 Achievement.Rarity.LEGENDARY, Material.MAP, 0);
 
+        m.putAll(GameAchievements.all());
         return m;
     }
 

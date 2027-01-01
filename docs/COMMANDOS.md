@@ -7,7 +7,7 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/kmcteam` | `/kmcteam <list\|info\|invite\|accept\|leave\|captain\|add\|remove\|move\|create\|edit\|delete> [args]` | Manage KMC teams | kmc.team |
+| `/kmcteam` | `/kmcteam <list\|info\|invite\|accept\|leave\|captain\|add\|remove\|move\|create\|edit\|delete\|logo> [args]` | Manage KMC teams; `logo` opens the drawing menu for the captain (admins: `/kmcteam logo <team> [reset]`) | kmc.team |
 | `/kmcregister` (/aanmelden, /register) | `/kmcregister [leave\|list\|open\|close\|clear]` | Sign up for the next tournament | kmc.team |
 | `/kmcstats` | `/kmcstats [player]` | View player statistics | kmc.stats |
 | `/kmctournament` | `/kmctournament <start\|stop\|end\|status\|reset\|hardreset confirm>` | Manage the KMC tournament | kmc.tournament.admin |
@@ -26,7 +26,7 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 | `/kmcpoints` | `/kmcpoints <set\|add\|remove> <team\|player> <n> <amount>` | Manage team and player points | kmc.points.admin |
 | `/tc` | `/tc [message]` | Team chat | kmc.teamchat |
 | `/kmcvote` | `/kmcvote [open\|<number>]` | Vote for the next game (opens GUI) | kmc.vote |
-| `/kmcauto` | `/kmcauto <start\|stop\|skip\|pause\|resume\|status\|endgame\|schedule\|preset\|games\|time\|rerun\|recover\|discard\|discord\|dryrun\|director>` | Control the automation engine | kmc.automation.admin |
+| `/kmcauto` | `/kmcauto <start [force] [camera\|playable]\|stop\|skip\|pause\|resume\|status\|endgame\|schedule\|preset\|games\|time\|rerun\|recover\|discard\|discord\|dryrun\|director>` | Control the automation engine | kmc.automation.admin |
 | `/pause` (/kmcpause) | `/pause [now\|cancel]` | Pause the tournament (between games now, during a game right after it). /pause now = emergency freeze | kmc.automation.admin |
 | `/resume` (/kmcresume) | `/resume` | Resume a paused tournament / lift the emergency freeze | kmc.automation.admin |
 | `/kmcdirector` (/kmcdir, /kmcregie) | `/kmcdirector` | Open the event director panel (skip, pause, rerun, presets) | kmc.automation.admin |
@@ -40,7 +40,9 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 | `/teamprofile` (/kmcteaminfo, /teaminfo) | `/teamprofile [team]` | Team profile: emblem, rank, best game, members | iedereen |
 | `/kmcfeedback` | `/kmcfeedback <1-5> [comment]` | Rate the tournament (1-5 stars) with an optional comment | iedereen |
 | `/kmcarena` | `/kmcarena <list\|info\|validate\|world\|tp\|fly\|create\|use\|remove\|setspawn\|save\|load\|bounds\|autorestore\|sync \| setorigin\|setteamspawn\|addsolospawn\|status\|paste\|reset>` | Manage game arenas — the overview of every game's arena and void world, plus the schematic tools | kmc.arena.admin |
-| `/kmclobby` | `/kmclobby [set\|tp\|tpall]` | Lobby teleport and setup | kmc.lobby |
+| `/kmclobby` | `/kmclobby [set\|tp\|tpall\|camp\|monument\|clock\|poster\|spots\|clear]` | Lobby teleport and setup; camp, monument and clock mark where the living lobby stands, poster where the film poster of the next game comes | kmc.lobby |
+| `/kmcstyle` (`/dansje`, `/dance`, `/titel`) | `/kmcstyle` | Choose your victory dance and the title under your name; the captain finds the team logo here too | everyone |
+| `/kmctune` | `/kmctune [1\|2\|3] [set]` | Listen to the three tunes of KMC; `set` chooses one (kmc.admin) | everyone |
 | `/kmcrandomteams` | `/kmcrandomteams [new\|registered\|all] [confirm]` | Randomly distribute online players across teams | kmc.team.admin |
 | `/kmchof` | `/kmchof [list\|slots\|setnpc\|refresh]` | View the KMC Hall of Fame (all-time best players) | kmc.hof |
 | `/kmcprefs` | `/kmcprefs <list\|set\|reset> [key] [value]` | Manage your personal preferences (sounds, particles, scoreboard, etc.) | kmc.prefs |
@@ -85,13 +87,13 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/bingo` | `/bingo <card\|start\|stop\|settemplate\|setspawn\|status\|reload>` | Bingo control + view your team's card | iedereen |
+| `/bingo` | `/bingo <card\|start\|stop\|mode\|meteor\|season\|settemplate\|setspawn\|status\|reload>` | Bingo control + view your team's card | iedereen |
 
 ## Blockball
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/blockball` (/bb) | `/blockball <start\|stop\|status\|validate\|info\|world\|spawn\|pos1\|pos2\|field\|goal\|ball\|fspawn\|reload>` | Blockball control + setup | blockball.admin |
+| `/blockball` (/bb) | `/blockball <start\|stop\|status\|validate\|info\|world\|spawn\|pos1\|pos2\|field\|goal\|ball\|fspawn\|variant\|show\|reload>` | Blockball control + setup | blockball.admin |
 
 ## BlockParty
 
@@ -111,17 +113,11 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 |---|---|---|---|
 | `/craftcountdown` (/craftingcountdown, /cc) | `/craftcountdown <start\|stop\|status\|validate\|world\|station\|pile\|spawn\|reload>` | Crafting Countdown control + setup | craftcountdown.admin |
 
-## DungeonDraft
-
-| Commando | Gebruik | Wat | Recht |
-|---|---|---|---|
-| `/dungeon` (/dungeondraft, /dd) | `/dungeon <start\|stop\|status\|validate\|info\|test\|world\|lane\|room\|spawn\|reload>` | Dungeon Draft control + setup | dungeondraft.admin |
-
 ## FormulaMC
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/fmc` (/formula, /formulamc) | `/fmc <start\|stop\|status\|list\|create\|select\|laps\|spawn\|pos1\|pos2\|line\|cp\|reset\|info\|cam>` | Formula MC control + circuit setup | formula.admin |
+| `/fmc` (/formula, /formulamc) | `/fmc <start\|stop\|status\|list\|create\|select\|laps\|spawn\|pos1\|pos2\|line\|cp\|reset\|info\|show\|cam>` | Formula MC control + circuit setup | formula.admin |
 
 ## HoleInTheWall
 
@@ -133,6 +129,8 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
+| `/kmctp` | `/kmctp <game>` | Go to the arena of a game without a game running; `/<command of the game> tp` does the same | kmc.admin |
+| `/kmctest lobby` | `/kmctest lobby [stage <n\|off>\|cameras\|opening\|lights\|blocks\|rebuild\|leave]` | A whole test lobby on an island in its own world; your real lobby is not touched | kmc.admin |
 | `/kmctest` | `/kmctest <game\|all\|list> [rebuild] [confirm]` | Test a game with its own arena in its own void world (a test arena is generated when it has none) | kmc.admin |
 | `/kmcbot` | `/kmcbot <add\|remove\|list\|here\|info\|act>` | Add/remove test players (bots) for testing alone | kmc.admin |
 
@@ -140,13 +138,13 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/knockout` (/knockoutkings, /kk) | `/knockout <start\|stop\|status\|validate\|world\|spawn\|respawn\|platform\|killy\|pos1\|pos2>` | Knockout Kings control + setup | knockout.admin |
+| `/knockout` (/knockoutkings, /kk) | `/knockout <start\|stop\|status\|validate\|world\|spawn\|respawn\|platform\|killy\|pos1\|pos2\|chaos <modifier>\|event <wind\|tilt\|sheep\|dark>>` | Knockout Kings control + setup | knockout.admin |
 
 ## LaserLogic
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/laser` (/laserlogic, /ll) | `/laser <start\|stop\|status\|validate\|test\|info\|world\|board\|puzzle\|spawn\|reload>` | Laser Logic control + setup | laserlogic.admin |
+| `/laser` (/laserlogic, /ll) | `/laser <start\|stop\|status\|validate\|test\|info\|world\|board\|robot\|moon\|prism\|finale\|puzzle\|editor\|spawn\|reload>` | Laser Logic control + setup | laserlogic.admin |
 
 ## PyroEngine
 
@@ -164,19 +162,19 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/quakecraft` (/qc, /quake) | `/qc <start\|stop\|setworld\|setspawn\|clearspawns\|setpowerup\|status\|reload>` | QuakeCraft control + setup | quake.admin |
+| `/quakecraft` (/qc, /quake) | `/qc <start\|stop\|event\|setworld\|setspawn\|clearspawns\|setpowerup\|status\|reload>` | QuakeCraft control + setup | quake.admin |
 
 ## SkyboundSprint
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/sprint` (/skybound, /sbs) | `/sprint <start\|stop\|status\|validate\|world\|spawn\|pos1\|pos2\|finish\|checkpoint\|shortcut\|bonus\|pad\|voidy\|info>` | Skybound Sprint control + setup | sprint.admin |
+| `/sprint` (/skybound, /sbs) | `/sprint <start\|stop\|status\|validate\|world\|spawn\|pos1\|pos2\|finish\|checkpoint\|shortcut\|bonus\|pad\|obstacle\|voidy\|info\|event>` | Skybound Sprint control + setup | sprint.admin |
 
 ## SkyWars
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/skywars` (/sw) | `/skywars <start\|stop\|setworld\|addisland\|...>` | SkyWars control + setup | skywars.admin |
+| `/skywars` (/sw) | `/skywars <start\|stop\|setworld\|addisland\|chaos\|...>` | SkyWars control + setup | skywars.admin |
 
 ## Spleef
 
@@ -194,4 +192,4 @@ Een commando zonder recht mag iedereen gebruiken. Rechten op `.admin` heeft stan
 
 | Commando | Gebruik | Wat | Recht |
 |---|---|---|---|
-| `/tnttag` (/tt, /tag) | `/tnttag <start\|stop\|setworld\|addspawn\|...>` | TNT Tag control + setup | tnttag.admin |
+| `/tnttag` (/tt, /tag) | `/tnttag <start\|stop\|setworld\|addspawn\|chaos <event>\|...>` | TNT Tag control + setup | tnttag.admin |

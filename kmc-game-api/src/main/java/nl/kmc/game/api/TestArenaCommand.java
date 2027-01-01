@@ -49,6 +49,8 @@ public final class TestArenaCommand implements CommandExecutor, TabCompleter {
         if (svc() == null) { sender.sendMessage("§cHet arena-systeem is niet beschikbaar."); return true; }
         if (args.length == 0 || args[0].equalsIgnoreCase("list")) { list(sender); return true; }
 
+        if (args[0].equalsIgnoreCase("lobby")) { KMCCore.getInstance().getLobbyLab().command(admin, java.util.Arrays.copyOfRange(args, 1, args.length)); return true; }
+
         boolean rebuild = false, confirm = false;
         for (int i = 1; i < args.length; i++) {
             String a = args[i].toLowerCase(Locale.ROOT);
@@ -217,6 +219,7 @@ public final class TestArenaCommand implements CommandExecutor, TabCompleter {
         sender.sendMessage("§e/kmctest <game> §7— test een game met zíjn arena, in zijn eigen void-wereld (heeft hij er nog geen: dan wordt een testarena gebouwd)");
         sender.sendMessage("§e/kmctest <game> rebuild [confirm] §7— een nieuwe testarena bouwen (een eigen arena wordt eerst als backup bewaard)");
         sender.sendMessage("§e/kmctest all confirm §7— testarena's voor alle games zonder arena");
+        sender.sendMessage("§e/kmctest lobby §7— een complete testlobby op het KMC-eiland, zonder je echte lobby aan te raken (ook: stage <n>, cameras, opening)");
         sender.sendMessage("§7Je mag korte namen gebruiken: §fqc §7voor quake_craft. Beheer: §e/kmcarena");
         sender.sendMessage("§8Games:");
         for (var b : svc.bindings()) {
@@ -234,6 +237,7 @@ public final class TestArenaCommand implements CommandExecutor, TabCompleter {
             for (var b : svc().bindings()) opts.add(b.gameId());
             return opts.stream().filter(o -> o.startsWith(args[0].toLowerCase(Locale.ROOT))).toList();
         }
+        if (args[0].equalsIgnoreCase("lobby")) return args.length > 2 ? List.of() : nl.kmc.kmccore.lobby.living.LobbyLab.WORDS.stream().filter(o -> o.startsWith(args[1].toLowerCase(Locale.ROOT))).toList();
         return List.of("rebuild", "confirm").stream().filter(o -> o.startsWith(args[args.length - 1].toLowerCase(Locale.ROOT))).toList();
     }
 }

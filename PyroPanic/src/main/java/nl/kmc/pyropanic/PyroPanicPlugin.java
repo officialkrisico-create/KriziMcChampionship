@@ -35,7 +35,15 @@ public final class PyroPanicPlugin extends AbstractGamePlugin {
         return manager;
     }
 
+    /** The canal does not freeze over, also not when the lights of the city are out. */
+    private final class NoFrost implements org.bukkit.event.Listener {
+        @org.bukkit.event.EventHandler(ignoreCancelled = true) public void onForm(org.bukkit.event.block.BlockFormEvent e) {
+            if (e.getNewState().getType() == Material.ICE && e.getBlock().getWorld().equals(arena.world())) e.setCancelled(true);
+        }
+    }
+
     @Override protected void onGameEnable() {
+        getServer().getPluginManager().registerEvents(new NoFrost(), this);
         var cmd = new PanicCommand();
         var c = getCommand("pyropanic");
         if (c != null) { c.setExecutor(cmd); c.setTabCompleter(cmd); }
@@ -106,6 +114,13 @@ public final class PyroPanicPlugin extends AbstractGamePlugin {
     // ── /kmctest ──────────────────────────────────────────────────────────────
 
     @Override protected boolean supportsTestArena() { return true; }
+
+    /** The middle of the roof: the config has no places of its own, players are spread over the roof. */
+    @Override protected Location lookAround() {
+        var c = getConfig().getConfigurationSection("arena.roof");
+        World w = org.bukkit.Bukkit.getWorld(getConfig().getString("arena.world", ""));
+        return c == null || w == null ? null : new Location(w, (c.getDouble("x1") + c.getDouble("x2")) / 2 + 0.5, Math.max(c.getDouble("y1"), c.getDouble("y2")), (c.getDouble("z1") + c.getDouble("z2")) / 2 + 0.5);
+    }
 
     /** A 31x31 roof (about 30 tiles per player with 32 players) above an old Dutch city on New Year's Eve, with four launchers around it; see {@link CanalCity}. */
     @Override protected Location buildTestArena(Player admin, Location origin) {

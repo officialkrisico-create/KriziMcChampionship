@@ -49,6 +49,7 @@ public final class HostCommand implements TabExecutor {
         switch (sub) {
             case "info" -> info(sender, host);
             case "spawn" -> {
+                if (plugin.getIsland().refuses(sender)) return true;
                 var pm = plugin.getPresenter();
                 var spot = pm.getSavedSpot();
                 if (spot == null) { msg(sender, "&cDe host heeft nog geen plek. Gebruik &e/kmchost setspawn&c."); return true; }
@@ -57,6 +58,7 @@ public final class HostCommand implements TabExecutor {
             }
             case "setspawn" -> {
                 if (!(sender instanceof Player p)) { msg(sender, "&cAlleen spelers."); return true; }
+                if (plugin.getIsland().refuses(sender)) return true;
                 plugin.getPresenter().setSpot(p.getLocation());
                 msg(sender, "&a[KMC] Host staat nu op jouw positie. &7Hij praat pas na &e/kmcauto start&7.");
             }
@@ -156,8 +158,8 @@ public final class HostCommand implements TabExecutor {
                         + host.contentWarnings().size() + " waarschuwingen.");
                 host.contentWarnings().stream().limit(5).forEach(w -> msg(sender, "&e  ! &7" + w));
             }
-            case "lore", "opening", "rules", "overview", "teams", "lineup", "start", "results", "standings", "third",
-                 "second", "champion", "awards", "podium", "towers", "farewell" -> {
+            case "lore", "opening", "rules", "teams", "lineup", "start", "results", "standings", "third",
+                 "second", "champion", "awards", "podium", "players", "towers", "farewell" -> {
                 boolean ok = host.demo(sub, sender instanceof Player p ? p : null);
                 msg(sender, ok ? "&a[KMC] De host speelt &e" + sub + "&a (testdata waar echte data ontbreekt, camera en podium alleen als die er zijn). &7/kmchost skip stopt hem."
                         : "&cDat lukt niet: onbekend onderdeel, de dialoog ontbreekt in host.yml, of de host staat uit.");

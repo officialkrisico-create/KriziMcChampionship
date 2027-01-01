@@ -53,6 +53,8 @@ public final class BingoPlugin extends AbstractGamePlugin {
         var wm = worldManager;
         java.util.List<nl.kmc.core.setup.SetupStep> s = new java.util.ArrayList<>();
 
+        if (wm.lands()) return java.util.List.of(nl.kmc.core.setup.SetupStep.action("Wereld", "✓ 25 landen (wordt vanzelf gemaakt)", true, org.bukkit.Material.FILLED_MAP,
+                p -> { var l = wm.getDefaultSpawn(); if (l != null) p.teleport(l); }, "Klik: bekijk een voorbeeld van de wereld"));
         boolean tmpl = wm.templateExists();
         s.add(nl.kmc.core.setup.SetupStep.action("Template wereld",
                 tmpl ? "✓ " + wm.getTemplateWorldName() : "ontbreekt", tmpl,
@@ -83,13 +85,19 @@ public final class BingoPlugin extends AbstractGamePlugin {
 
     @Override protected boolean supportsTestArena() { return true; }
 
+    /** Bingo has no arena: the world that is being played in, else the template. */
+    @Override protected org.bukkit.Location lookAround() { return worldManager == null ? null : worldManager.getDefaultSpawn(); }
+
     /**
-     * /kmctest: Bingo plays in a clone of a template world, so the "arena" is a template: a freshly generated
+     * /kmctest: the world of 25 lands, which the plugin makes itself for every match; the admin gets an example to look at.
+     * With world.mode TEMPLATE: Bingo plays in a clone of a template world, so the "arena" is a template: a freshly generated
      * survival world (made once, reused afterwards) that is set as the template with its spawn. The world is
      * saved and unloaded again so every match can copy its files cleanly. The admin stays where they are.
      */
     @Override
     protected org.bukkit.Location buildTestArena(org.bukkit.entity.Player admin, org.bukkit.Location origin) {
+        if (worldManager == null) worldManager = new WorldManager(this);
+        if (worldManager.lands()) return worldManager.getDefaultSpawn();
         org.bukkit.World w = org.bukkit.Bukkit.getWorld(TEST_TEMPLATE);
         if (w == null) {
             admin.sendMessage("§7Bingo: een template-wereld genereren (dit duurt even)...");

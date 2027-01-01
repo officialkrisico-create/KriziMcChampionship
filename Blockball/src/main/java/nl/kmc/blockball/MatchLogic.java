@@ -26,6 +26,22 @@ public final class MatchLogic {
             while (touches.size() > 6) touches.removeFirst();
         }
 
+        /**
+         * A one-two: this player gave the ball to a team mate, and has it back. Call it before his new touch is noted.
+         * @param window how long ago his own pass was at most
+         */
+        public boolean oneTwo(String player, int side, long tick, long window) {
+            Iterator<Touch> it = touches.descendingIterator();
+            String mate = null;
+            while (it.hasNext()) {
+                Touch t = it.next();
+                if (t.side() != side || tick - t.tick() > window) return false;
+                if (mate == null) { if (t.player().equals(player)) return false; mate = t.player(); }
+                else if (!t.player().equals(mate)) return t.player().equals(player);
+            }
+            return false;
+        }
+
         public Touch last() { return touches.peekLast(); }
 
         public void clear() { touches.clear(); }
@@ -67,6 +83,9 @@ public final class MatchLogic {
         public boolean finished() { return finished; }
         public int winner() { return winner; }
         public boolean draw() { return finished && winner < 0; }
+
+        /** A draw was settled with penalties. */
+        public void settle(int side) { if (draw() && side >= 0) winner = side; }
 
         /** @return false when the match is already over (a late goal does not count). */
         public boolean goal(int side) {

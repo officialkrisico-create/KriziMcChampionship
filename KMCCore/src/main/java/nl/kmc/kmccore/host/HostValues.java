@@ -78,7 +78,7 @@ public final class HostValues {
             m.put("games_total", total > 0 ? String.valueOf(total) : "");
         }
         // standings: only when somebody has points (otherwise there is no leader to speak of)
-        boolean anyPoints = teams.stream().anyMatch(t -> t.getPoints() > 0);
+        boolean anyPoints = !plugin.getTournamentManager().resultsSecret() && teams.stream().anyMatch(t -> t.getPoints() > 0);
         if (anyPoints) {
             m.put("leaderboard_leader", colored(teams.get(0)));
             m.put("leader_points", String.valueOf(teams.get(0).getPoints()));

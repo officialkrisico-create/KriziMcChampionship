@@ -31,8 +31,6 @@ public final class GameObjectiveEvent extends Event {
         PUZZLE_SOLVED,
         /** A team completed a production order (removed game). */
         ORDER_COMPLETED,
-        /** A team cleared a room of its dungeon (Dungeon Draft). */
-        ROOM_CLEARED,
         /** Player completed an entire parkour run without dying. */
         PARKOUR_PERFECT_RUN,
         /** Bingo: player completed a line on the card. */

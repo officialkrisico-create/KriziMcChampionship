@@ -42,6 +42,15 @@ class MenuTextsTest {
     }
 
     @Test
+    void everyAchievementIsThereInEnglish() throws Exception {
+        Texts.use(table());
+        var missing = new TreeSet<String>();
+        Texts.inEnglish(() -> nl.kmc.kmccore.achievements.AchievementRegistry.getAll().forEach(a -> { if (Texts.known(a.getDescription()).equals(a.getDescription())) missing.add(a.getDescription()); }));
+        missing.removeIf(d -> d.matches("Win [A-Z].*"));            // "Win Spleef" is the same in both languages
+        assertEquals(new TreeSet<String>(), missing);
+    }
+
+    @Test
     void aTranslationKeepsItsValues() throws Exception {
         for (var e : table().entrySet()) assertEquals(slots(e.getKey()), slots(e.getValue()), e.getKey());
     }

@@ -68,13 +68,15 @@ public class PowerupSpawner {
     private String pickKind() {
         var sec = plugin.getConfig().getConfigurationSection("powerups.weights");
         if (sec == null) return "snowballs";
-        int total = 0;
-        for (String k : sec.getKeys(false)) total += Math.max(0, sec.getInt(k));
+        var weight = new java.util.LinkedHashMap<String, Integer>();
+        for (String k : sec.getKeys(false)) weight.put(k.toLowerCase(java.util.Locale.ROOT), Math.max(0, sec.getInt(k)));
+        for (String k : new String[]{"drill", "flame", "skates"}) weight.putIfAbsent(k, Math.max(0, plugin.getConfig().getInt("powerups.weights." + k)));   // a config from before they existed
+        int total = weight.values().stream().mapToInt(Integer::intValue).sum();
         if (total <= 0) return "snowballs";
         int roll = rng.nextInt(total), sum = 0;
-        for (String k : sec.getKeys(false)) {
-            sum += Math.max(0, sec.getInt(k));
-            if (roll < sum) return k.toLowerCase();
+        for (var e : weight.entrySet()) {
+            sum += e.getValue();
+            if (roll < sum) return e.getKey();
         }
         return "snowballs";
     }
@@ -111,6 +113,9 @@ public class PowerupSpawner {
                 case "square_shovel" -> { stack = new ItemStack(Material.NETHERITE_SHOVEL); label = ChatColor.DARK_PURPLE + "⛏ 3x3 Shovel"; }
                 case "speed"    -> { stack = new ItemStack(Material.SUGAR);        label = ChatColor.AQUA + "Speed"; }
                 case "jump"     -> { stack = new ItemStack(Material.RABBIT_FOOT);  label = ChatColor.LIGHT_PURPLE + "Leap"; }
+                case "drill"    -> { stack = new ItemStack(Material.LIGHTNING_ROD); label = ChatColor.AQUA + "⛏ Ice Drill"; }
+                case "flame"    -> { stack = new ItemStack(Material.BLAZE_ROD);    label = ChatColor.GOLD + "🔥 Flamethrower"; }
+                case "skates"   -> { stack = new ItemStack(Material.IRON_BOOTS);   label = ChatColor.WHITE + "⛸ Skates"; }
                 case "bomb"     -> { stack = new ItemStack(Material.TNT);          label = ChatColor.RED + "\uD83D\uDCA3 Floor Bomb"; }
                 default -> {
                     int snowballCount = plugin.getConfig().getInt("powerups.snowball-count", 4);

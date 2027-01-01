@@ -57,6 +57,22 @@ public class TagListener implements Listener {
         plugin.getPowerupManager().use(event.getPlayer());
     }
 
+    /** The wire cutter on somebody with a bomb opens it. */
+    @EventHandler
+    public void onCutter(org.bukkit.event.player.PlayerInteractEntityEvent event) {
+        if (!live() || event.getHand() != org.bukkit.inventory.EquipmentSlot.HAND || !(event.getRightClicked() instanceof Player on)) return;
+        if (!gm().isCutter(event.getPlayer().getInventory().getItemInMainHand())) return;
+        event.setCancelled(true);
+        gm().openBomb(event.getPlayer(), on);
+    }
+
+    @EventHandler
+    public void onWire(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof nl.kmc.tnttag.models.WireBox box)) return;
+        event.setCancelled(true);
+        if (gm() != null && event.getWhoClicked() instanceof Player p) gm().cut(p, box, event.getRawSlot());
+    }
+
     /** Hitting another player passes the bomb (if you hold it). */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHit(EntityDamageByEntityEvent event) {

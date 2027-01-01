@@ -64,6 +64,16 @@ public final class KMCCore extends JavaPlugin {
     /** Who will win the next game, guessed by the players. */
     public nl.kmc.kmccore.scoring.PredictionManager getPredictions() { return predictions; }
 
+    private nl.kmc.kmccore.style.PlayerStyles playerStyles;
+    /** The dance, the title and the nickname of every player. */
+    public nl.kmc.kmccore.style.PlayerStyles getPlayerStyles() { return playerStyles; }
+    private nl.kmc.kmccore.style.TeamLogos teamLogos;
+    /** The logos that the teams drew. */
+    public nl.kmc.kmccore.style.TeamLogos getTeamLogos() { return teamLogos; }
+    private nl.kmc.kmccore.show.Show show;
+    /** What is shown between two games. */
+    public nl.kmc.kmccore.show.Show getShow() { return show; }
+
     /** Kill-cam / finish-cam. */
     private nl.kmc.kmccore.presentation.CamService camService;
     public nl.kmc.kmccore.presentation.CamService getCamService() { return camService; }
@@ -190,14 +200,18 @@ public final class KMCCore extends JavaPlugin {
         presenter = new nl.kmc.kmccore.npc.PresenterManager(this);
         var vanillaAdv = new nl.kmc.kmccore.achievements.VanillaAdvancements(this);
         getServer().getPluginManager().registerEvents(vanillaAdv, this);
+        getServer().getScheduler().runTask(this, () -> { if (getConfig().getBoolean("achievements.hide-vanilla-tabs", true)) vanillaAdv.hideNow(); });
         getServer().getScheduler().runTaskLater(this, () -> {
             vanillaAdv.writeSnippet();
             if (getConfig().getBoolean("achievements.hide-vanilla-tabs", true)) {
                 String msg = vanillaAdv.applyToSpigot();
-                if (msg != null) getLogger().warning("[Achievements] " + msg);
+                if (msg != null) getLogger().info("[Achievements] " + msg);
             }
         }, 100L);
         podium = new nl.kmc.kmccore.presentation.PodiumManager(this);
+        playerStyles = new nl.kmc.kmccore.style.PlayerStyles(this);
+        teamLogos = new nl.kmc.kmccore.style.TeamLogos(this);
+        show = new nl.kmc.kmccore.show.Show(this);
         checklist = new nl.kmc.kmccore.checklist.Checklist(new java.io.File(getDataFolder(), "checklist.yml"));
         host = new nl.kmc.kmccore.host.HostManager(this);
         getServer().getPluginManager().registerEvents(host, this);   // registered once; gated by the host state
@@ -217,6 +231,7 @@ public final class KMCCore extends JavaPlugin {
         platformPm.registerEvents(clipMarkers, this);
         platformPm.registerEvents(safeTeleportGuard, this);
         platformPm.registerEvents(storyManager, this);
+        platformPm.registerEvents(new nl.kmc.kmccore.presentation.closing.SecretGate(this), this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.SpectatorAutoHook(this), this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.GhostListener(this), this);
         platformPm.registerEvents(new nl.kmc.kmccore.platform.RecipeToastListener(this), this);
@@ -251,6 +266,12 @@ public final class KMCCore extends JavaPlugin {
         lobbyMvpCrown = new nl.kmc.kmccore.lobby.LobbyMvpCrown(this);
         lobbyMvpCrown.start();
 
+        island = new nl.kmc.kmccore.island.Island(this);
+        livingLobby = new nl.kmc.kmccore.lobby.living.LivingLobby(this);
+        lobbyLab = new nl.kmc.kmccore.lobby.living.LobbyLab(this);
+        getApi().onTournamentStart(livingLobby::onTournamentStart);
+        getApi().onTournamentStart(playerStyles::forget);
+
         // Per-game camera setup: "/<game> cam" (see GameApiPlugin) opens this menu; the wand adds waypoints.
         getServer().getPluginManager().registerEvents(new nl.kmc.kmccore.listeners.CameraWandListener(this), this);
         getServer().getPluginManager().registerEvents(new nl.kmc.kmccore.listeners.FireworkSafetyListener(), this);
@@ -259,6 +280,17 @@ public final class KMCCore extends JavaPlugin {
     }
 
     private nl.kmc.kmccore.lobby.LobbyMvpCrown lobbyMvpCrown;
+    private nl.kmc.kmccore.island.Island island;
+    private nl.kmc.kmccore.lobby.living.LivingLobby livingLobby;
+    private nl.kmc.kmccore.lobby.living.LobbyLab lobbyLab;
+
+    /** The KMC island: the scene of the opening and the test lobby. */
+    public nl.kmc.kmccore.island.Island getIsland() { return island; }
+    /** The camps, flags, monuments and the clock in the lobby. */
+    public nl.kmc.kmccore.lobby.living.LivingLobby getLivingLobby() { return livingLobby; }
+    /** /kmctest lobby. */
+    public nl.kmc.kmccore.lobby.living.LobbyLab getLobbyLab() { return lobbyLab; }
+
     private nl.kmc.kmccore.presentation.CeremonyFireworks ceremonyFireworks;
 
     /** Configurable opening-ceremony fireworks (/kmcopeningsceremony). */
@@ -272,8 +304,15 @@ public final class KMCCore extends JavaPlugin {
         nl.kmc.kmccore.lang.Texts.as(admin, () -> new nl.kmc.kmccore.gui.GameCameraGui(this, gameId, gameName, admin).open(admin));
     }
 
+    private AutomationManager automationManagerSafe() { try { return getAutomationManager(); } catch (RuntimeException e) { return null; } }
+
     @Override
     public void onDisable() {
+        if (automationManagerSafe() != null) automationManagerSafe().stopOpening();
+        if (show != null) show.clear();
+        if (teamLogos != null) teamLogos.stop();
+        if (livingLobby != null) livingLobby.stop();
+        if (island != null) island.release();
         if (lobbyMvpCrown != null) lobbyMvpCrown.stop();
         if (rankNpcManager != null) rankNpcManager.shutdown();
         if (liveApi != null) liveApi.stop();
@@ -351,6 +390,9 @@ public final class KMCCore extends JavaPlugin {
         setCmd("kmccamera",          new CameraCommand(this));
         setCmd("kmcopeningsceremony", new nl.kmc.kmccore.commands.OpeningCeremonyCommand(this));
         setCmd("kmcpresentation",    new PresentationCommand(this));
+        var styleCommand = new nl.kmc.kmccore.commands.StyleCommand(this);
+        setCmd("kmcstyle",           styleCommand);
+        setCmd("kmctune",            styleCommand);
         setCmd("kmcsetup",           new SetupCommand(this));
         setCmd("tutorial",           new GuiCommands.TutorialCommand(this));
         setCmd("kmcprofile",         new GuiCommands.ProfileCommand(this));
@@ -465,6 +507,12 @@ public final class KMCCore extends JavaPlugin {
     public HealthMonitor             getHealthMonitor()      { return megapatchModule.getHealthMonitor(); }
 
     // Engagement
+    /** Tells the achievements about something, when they are switched on. */
+    public void achieve(java.util.function.Consumer<AchievementManager> what) {
+        AchievementManager a = engagementModule == null ? null : engagementModule.getAchievementManager();
+        if (a == null) return;
+        try { what.accept(a); } catch (RuntimeException e) { getLogger().warning("[Achievements] " + e); }
+    }
     public AchievementManager       getAchievementManager()       { return engagementModule.getAchievementManager(); }
     public TournamentHistoryManager getTournamentHistoryManager() { return engagementModule.getTournamentHistoryManager(); }
     public HoFNpcManager            getHoFNpcManager()            { return engagementModule.getHoFNpcManager(); }

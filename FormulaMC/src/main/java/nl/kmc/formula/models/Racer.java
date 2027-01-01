@@ -46,6 +46,15 @@ public final class Racer {
     public String getTeamId()    { return teamId; }
 
     public org.bukkit.Color getColor() { return color; }
+    private org.bukkit.Material paint = org.bukkit.Material.WHITE_CONCRETE;
+    private String chat = "§f";
+    private final java.util.List<double[]> path = new java.util.ArrayList<>();
+    /** The colour of his team as a block, and as a colour code for texts. */
+    public org.bukkit.Material getPaint() { return paint; }
+    public String getChat()               { return chat; }
+    public void setTeamLook(org.bukkit.Material block, String code) { paint = block; chat = code; }
+    /** Where he drove in this lap of the qualifying, for a circuit whose road is not known yet. */
+    public java.util.List<double[]> getPath() { return path; }
     /** The measured speed of his boat. */
     public nl.kmc.formula.boat.BoatMotion getMotion() { return motion; }
     public long getMissedToldMs()        { return missedToldMs; }

@@ -88,15 +88,17 @@ public final class TimeBudget {
         // Opening presentation: every stage, the line-up on top.
         int opening = 0;
         var cm = plugin.getCeremonyManager();
-        for (String stage : List.of("opening", "how-it-works", "tournament-overview", "team-showcase", "game-lineup", "official-start")) {
+        for (String stage : List.of("opening", "how-it-works", "team-showcase", "game-lineup", "official-start")) {
             int d = cm != null ? cm.getDuration(stage, 10) : 10;
             opening += Math.max(d, cfg.getInt(tb + "min-stage-seconds", 12));
         }
         opening += nl.kmc.kmccore.managers.AutomationManager.START_SECONDS;
+        boolean playable = nl.kmc.kmccore.managers.AutomationManager.playableOpening(cfg);
         List<KMCGame> enabled = plugin.getGameManager().getEnabledGames();
         int perCard = cm != null ? cm.getSecondsPerGame() : 6;
         opening += enabled.size() * Math.max(2, perCard);
         opening += cfg.getInt(tb + "opening-extra-seconds", 30);   // language screen + team showcase staging
+        if (playable) opening = nl.kmc.kmccore.presentation.opening.crash.CrashOpening.SECONDS + nl.kmc.kmccore.managers.AutomationManager.START_SECONDS;
 
         // Average game length over the games in the rotation.
         double defMin = cfg.getDouble(tb + "default-game-minutes", 7.0);
@@ -105,15 +107,15 @@ public final class TimeBudget {
         int play = (int) Math.round((enabled.isEmpty() ? defMin : sumMin / enabled.size()) * 60);
 
         boolean voting = cfg.getBoolean("games.voting-enabled", true);
-        int midBreak = cfg.getBoolean("automation.mid-break.enabled", true)
-                ? cfg.getInt("automation.mid-break.seconds", 300) : 0;
 
         String readyMode = cfg.getString("automation.ready-check.mode", "mid-break");
         int rounds = (int) Math.ceil(Math.max(0, games) / (double) Math.max(1, gamesPerRound));
+        var breaks = nl.kmc.kmccore.managers.BreakPlan.of(cfg, rounds);
+        int midBreak = breaks.afterRounds().size() * breaks.secondsEach();
         int readyChecks = switch (readyMode.toLowerCase()) {
             case "every-break" -> Math.max(0, games);
             case "off" -> 0;
-            default -> midBreak > 0 && rounds > 1 ? 1 : 0;
+            default -> breaks.afterRounds().size();
         };
 
         return new Params(

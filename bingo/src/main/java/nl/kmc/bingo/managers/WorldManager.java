@@ -35,11 +35,37 @@ public class WorldManager {
 
     public WorldManager(BingoPlugin plugin) { this.plugin = plugin; }
 
+    /** The world of 25 lands (made by the plugin, new for every match), or a copy of an own template world? */
+    public boolean lands() { return !"TEMPLATE".equalsIgnoreCase(plugin.getConfig().getString("world.mode", "LANDS")); }
+
+    private static final String PREVIEW = "bingo_lands";
+    private nl.kmc.bingo.lands.LandsWorld landsWorld;
+
+    /** The lands of the match that is loaded, or null. */
+    public nl.kmc.bingo.lands.LandsWorld landsWorld() { return gameWorld == null ? null : landsWorld; }
+
+    private World makeLands(String name, long seed) {
+        var gen = new nl.kmc.bingo.lands.LandsWorld(new nl.kmc.bingo.lands.LandMap(seed));
+        World w = Bukkit.createWorld(new WorldCreator(name).seed(seed).generator(gen).generateStructures(false));
+        if (w == null) return null;
+        applyGameRules(w);
+        nl.kmc.game.api.WorldRules.set(w, nl.kmc.game.api.WorldRules.Rule.SPAWN_MOBS, false);
+        w.setSpawnLocation(0, nl.kmc.bingo.lands.LandMap.CAMP, 11);
+        w.setTime(2500);
+        w.getWorldBorder().setCenter(0.5, 0.5);
+        w.getWorldBorder().setSize(220);                                  // a stretch of sea around the lands
+        w.getWorldBorder().setWarningDistance(0);
+        nl.kmc.game.api.WorldRules.set(w, nl.kmc.game.api.WorldRules.Rule.ADVANCE_TIME, false);
+        if (!name.equals(PREVIEW)) landsWorld = gen;
+        return w;
+    }
+
     /**
      * Saves the currently-loaded template world name to config.
      * Admin command: /bingo settemplate &lt;worldname&gt;.
      */
     public void setTemplateWorld(String name) {
+        plugin.getConfig().set("world.mode", "TEMPLATE");
         plugin.getConfig().set("world.template-name", name);
         World loadedTemplate = Bukkit.getWorld(name);
         if (loadedTemplate != null) {
@@ -55,6 +81,7 @@ public class WorldManager {
     }
 
     public boolean templateExists() {
+        if (lands()) return true;
         // since Minecraft 26.1 a world is a dimension inside the main level, not a folder next to it: ask the server
         return templateFolder().isDirectory() || nl.kmc.core.WorldFiles.exists(getTemplateWorldName());
     }
@@ -90,6 +117,11 @@ public class WorldManager {
      * exists at all.
      */
     public Location getDefaultSpawn() {
+        if (lands()) {
+            World w = gameWorld != null ? gameWorld : Bukkit.getWorld(PREVIEW);
+            if (w == null) w = makeLands(PREVIEW, 2026);
+            return w == null ? null : new Location(w, 12.5, nl.kmc.bingo.lands.LandMap.CAMP, 6.5, 90, 0);
+        }
         World w = gameWorld != null ? gameWorld : getTemplateWorld();
         if (w == null) return null;
         var sec = plugin.getConfig().getConfigurationSection("world.default-spawn");
@@ -176,6 +208,15 @@ public class WorldManager {
      * keep the template small to avoid a noticeable load hitch.
      */
     public World createGameWorldSync() {
+        if (lands()) {
+            if (gameWorld != null) disposeGameWorld();
+            String name = "bingo_game_" + UUID.randomUUID().toString().substring(0, 8);
+            long t0 = System.currentTimeMillis();
+            gameWorld = makeLands(name, new java.util.Random().nextLong());
+            gameWorldName = name;
+            plugin.getLogger().info("Bingo world with 25 lands made: " + name + " (" + (System.currentTimeMillis() - t0) + "ms)");
+            return gameWorld;
+        }
         if (!templateExists()) {
             plugin.getLogger().severe("Template world '" + getTemplateWorldName() + "' not found!");
             return null;

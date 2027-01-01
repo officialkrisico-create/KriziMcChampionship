@@ -151,6 +151,8 @@ public final class FakePlayerSpawner {
             tickCount++;
             for (Bot bot : new ArrayList<>(BOTS.values())) {
                 try {
+                    // After a teleport to another world a player cannot be hurt until its client has answered; a bot never answers.
+                    if (Boolean.TRUE.equals(call(bot.handle, "isChangingDimension"))) call(bot.handle, "hasChangedDimension");
                     call(bot.handle, "doTick");
                     if (tickCount % 4 == 0 && !Boolean.TRUE.equals(readClientLoaded(bot.handle))) markClientLoaded(bot.handle);
                     if (tickCount % 20 == 0) {

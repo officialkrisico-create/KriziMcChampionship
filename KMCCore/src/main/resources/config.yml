@@ -46,15 +46,16 @@ automation:
   # Set from the /kmcauto start menu or with /kmcauto games <n>. The finale comes on top.
   total-games: 0
 
-  # One long break halfway through the tournament (skippable with /kmcauto skip).
+  # The breaks: a few short ones, spread evenly over the rounds (skippable with /kmcauto skip).
   mid-break:
     enabled: true
-    seconds: 300
-    # after-round: 4        # default: half of the rounds
+    count: 2                # how many breaks
+    seconds: 300            # all breaks TOGETHER: two of 2.5 minutes
+    # after-round: 4        # only when you want one long break after this round instead
 
   # Team ready-check: every team gets a clickable "is your team ready?" message.
   #   off          never
-  #   mid-break    after the long mid-tournament break (default)
+  #   mid-break    after every break of the tournament (default)
   #   every-break  after every intermission
   ready-check:
     mode: mid-break
@@ -297,12 +298,6 @@ games:
       min-players: 2
       repetitions: 1
 
-    dungeon_draft:
-      display-name: "Dungeon Draft"
-      icon: WITHER_SKELETON_SKULL
-      min-players: 1
-      repetitions: 1
-
 # -----------------------------------------------------------------------
 # Points
 # -----------------------------------------------------------------------
@@ -400,7 +395,31 @@ cinematic:
   smooth-camera: true
   auto-opening: true            # flights for the opening and the official start when no route with that name was recorded
 
-# ── End of tournament (podium → awards → credits → fan favorite → feedback → books → reset) ──
+# The opening of the tournament.
+opening:
+  # playable = everybody plays it himself: the plane to the KMC crashes on an island, and you walk, jump and look for your team (about 5 minutes).
+  # camera   = the old one, watched through cameras: the story, the teams, the rules and the games (about 10 minutes). Handy for a stream.
+  # For one time: /kmcauto start camera  or  /kmcauto start playable
+  mode: playable
+
+# The lobby that remembers the tournament. Where everything stands: /kmclobby camp, monument, clock (see /kmclobby spots). An example: /kmctest lobby
+living-lobby:
+  enabled: true
+  camps: true              # a camp per team that grows with its points, and a flag that hangs higher for a better place
+  monuments: true          # a little arena for every game that was played
+  clock: true              # a clock of blocks that counts down to the next game
+  northern-lights: true    # a minute of northern lights after a record
+  chaos-blocks: true       # a minute of floating blocks after Chaos Carousel
+
+# The big show after the countdown of the opening, around the fireworks of the Pyro Engine (show kmc-start): 78 seconds.
+opening-show:
+  enabled: true
+  night: true              # the players see the night fall (the time of the world does not change)
+  beams: true              # searchlights
+  drones: true             # a few hundred light drones that draw four pictures
+  music: true              # note blocks, on the beat of the fireworks
+
+# ── End of tournament (awards → best players → teams → podium → numbers → plane → fan favorite → feedback → books → reset) ──
 end-sequence:
   fan-favorite-seconds: 20
   feedback-seconds: 15
@@ -412,9 +431,10 @@ end-sequence:
 closing-stage:
   enabled: true
   night: true              # the players see the night fall (the time of the world does not change)
+  players: true            # the ten best players climb first, and the best one is named MVP
   towers: true             # places 4 and lower are revealed here, the first three on the podium
   towers-behind: 9         # blocks behind the middle of the stage
-  farewell: true           # the plane and the last fireworks, after the credits
+  farewell: true           # the plane, the last fireworks and the thank-you (credits.thanks)
   cameras: true
 
 awards-ceremony:
@@ -425,7 +445,8 @@ awards-ceremony:
 
 credits:
   enabled: true
-  seconds-per-card: 5
+  seconds-per-card: 4
+  # Said at the very end, under the last fireworks: a title, a subtitle, and any line after that in the chat.
   thanks:
     - "&6&lBedankt voor het spelen!"
     - "&7Tot het volgende KMC-event!"
@@ -446,6 +467,23 @@ chat-gate:
 
 presentation:
   leaderboard-animation: true   # teams rise/fall with arrows after a game
+  poster: true                  # the next game as a film poster, at the back of the stage or at /kmclobby poster
+  facts: true                   # something worth knowing about the next game, and about who just won
+  world-box: true               # the world folds shut around every player and opens in the arena
+  floating-points: true         # every point you earn floats away as a number
+  next-place: true              # after the standings: how many points to the next place (never while the results are secret)
+
+# What players and teams choose themselves: /kmcstyle (dance and title) and /kmcteam logo (the captain)
+style:
+  titles: true                  # a title or nickname under the name
+  back-logo: true               # the logo of the team on everybody's back in the lobby
+  win-dance: true               # the winning team dances after every game and on the podium
+  logo-firework: true           # and its logo appears as fireworks
+
+# The five notes of KMC: 1, 2 or 3. Listen with /kmctune <1-3>, choose with /kmctune <1-3> set
+kmc-tune:
+  enabled: true
+  choice: 1
 
 cams:
   kill-cam:
@@ -471,6 +509,7 @@ presenter:
 # (/kmcauto start ... end). The texts are in host.yml. Admin: /kmchost (or /kmc host).
 # -----------------------------------------------------------------------
 host:
+  nicknames: true               # after a game the host makes up a nickname for who stood out
   # ── Host extras (all optional, none of them changes anything in the tournament) ──
   # personality: a mood for the whole session with its own short remarks (host.yml: personalities) and voice pitch. mood: random | none | an id from host.yml.
   personality:
@@ -629,7 +668,7 @@ arena-worlds:
   mob-spawning: false
 achievements:
   block-vanilla-advancements: true   # no vanilla advancement is ever granted (no toasts, no announcements)
-  hide-vanilla-tabs: true            # on startup the vanilla advancement tabs are added to spigot.yml (backup: spigot.yml.kmc-backup); restart once
+  hide-vanilla-tabs: true            # the vanilla tabs are taken off the advancement screen at every start; also switched off in spigot.yml (backup: spigot.yml.kmc-backup)
 arena-snapshots:
   max-blocks: 4000000         # the biggest arena that can be saved as blocks
   blocks-per-tick: 30000      # reading speed; restoring uses a third of it

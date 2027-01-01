@@ -41,7 +41,14 @@ public final class ArenaSketch {
 
     public void set(int x, int h, int z, Material m) {
         Block b = block(x, h, z);
-        if (b.getType() != m) b.setType(m, false);
+        if (b.getType() != m) b.setBlockData(data(m), false);
+    }
+
+    /** Leaves in a test arena never fall: there is often no tree trunk near them. */
+    private static org.bukkit.block.data.BlockData data(Material m) {
+        var data = m.createBlockData();
+        if (data instanceof org.bukkit.block.data.type.Leaves l) l.setPersistent(true);
+        return data;
     }
 
     public void box(int x1, int h1, int z1, int x2, int h2, int z2, Material m) {

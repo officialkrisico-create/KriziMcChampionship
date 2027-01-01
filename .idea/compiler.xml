@@ -29,7 +29,6 @@
         <module name="PyroEngine" />
         <module name="CraftingCountdown" />
         <module name="TGTTOS" />
-        <module name="DungeonDraft" />
       </profile>
     </annotationProcessing>
     <bytecodeTargetLevel>

@@ -117,7 +117,7 @@ public final class SupplyContracts {
                 } else if (p.isOnGround()) {
                     for (Team other : teams.values()) {
                         Island i = other.getIsland();
-                        if (other != t && within(p.getLocation(), i.getSpawn(), i.getChestSearchRadius())) step(p, i.getId());
+                        if (other != t && within(p.getLocation(), game.where(i), i.getChestSearchRadius())) step(p, i.getId());
                     }
                 }
             }

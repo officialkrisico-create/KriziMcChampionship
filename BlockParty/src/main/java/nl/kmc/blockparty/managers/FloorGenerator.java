@@ -27,60 +27,50 @@ public final class FloorGenerator {
     /** Result of a generation pass: the colours used and how many blocks of each. */
     public record Result(List<Material> palette, Map<Material, Integer> counts) {}
 
-    /**
-     * Repaints the entire floor.
-     *
-     * @param colourCount  how many distinct colours to use
-     * @param clusterSize  average blocks per colour blob (smaller = harder)
-     */
+    /** The floor as it is meant to be, [x][z] from the lowest corner; what stands in the world can differ for a moment. */
+    private Material[][] cells = new Material[0][0];
+
+    // ── The plan ──────────────────────────────────────────────────────────────
+
+    /** Repaints the entire floor with this many random colours; {@code clusterSize} is the average blob (smaller = harder). */
     public Result generate(int colourCount, int clusterSize) {
-        List<Material> palette = new ArrayList<>(Colors.ALL);
-        Collections.shuffle(palette, random);
-        palette = new ArrayList<>(palette.subList(0, Math.max(2, Math.min(colourCount, palette.size()))));
-        return generate(palette, clusterSize);
+        Result r = plan(colourCount, clusterSize);
+        paint();
+        return r;
     }
 
-    /**
-     * Repaints the entire floor using exactly the given colours (in a fixed
-     * order — no random subset picking). Used for round 1's restricted palette.
-     *
-     * @param palette      the exact colours to use
-     * @param clusterSize  average blocks per colour blob (smaller = harder)
-     */
+    /** Repaints the entire floor with exactly these colours. */
     public Result generate(List<Material> palette, int clusterSize) {
-        World world = arena.getWorld();
-        int minX = arena.minX(), maxX = arena.maxX();
-        int minZ = arena.minZ(), maxZ = arena.maxZ();
-        int y    = arena.floorY();
-        int area = arena.area();
+        Result r = plan(palette, clusterSize);
+        paint();
+        return r;
+    }
 
-        // Seeds: enough that the average blob ≈ clusterSize, but at least one per colour.
-        int seedCount = Math.max(palette.size(), Math.min(area / 2, Math.max(1, area / Math.max(1, clusterSize))));
-        int[]      sx = new int[seedCount];
-        int[]      sz = new int[seedCount];
+    /** Thinks up a floor of random colours without putting it down yet. */
+    public Result plan(int colourCount, int clusterSize) {
+        List<Material> palette = new ArrayList<>(Colors.ALL);
+        Collections.shuffle(palette, random);
+        return plan(new ArrayList<>(palette.subList(0, Math.max(2, Math.min(colourCount, palette.size())))), clusterSize);
+    }
+
+    public Result plan(List<Material> palette, int clusterSize) {
+        cells = layout(palette, clusterSize, arena.maxX() - arena.minX() + 1, arena.maxZ() - arena.minZ() + 1, random);
+        return new Result(palette, count());
+    }
+
+    /** Blobs of colour around random seeds; every colour of the palette gets at least one. */
+    static Material[][] layout(List<Material> palette, int clusterSize, int wide, int deep, Random random) {
+        int area = wide * deep, seedCount = Math.max(palette.size(), Math.min(area / 2, Math.max(1, area / Math.max(1, clusterSize))));
+        int[] sx = new int[seedCount], sz = new int[seedCount];
         Material[] sc = new Material[seedCount];
         for (int i = 0; i < seedCount; i++) {
-            sx[i] = minX + random.nextInt(maxX - minX + 1);
-            sz[i] = minZ + random.nextInt(maxZ - minZ + 1);
-            // First N seeds guarantee every palette colour appears at least once.
+            sx[i] = random.nextInt(wide);
+            sz[i] = random.nextInt(deep);
             sc[i] = i < palette.size() ? palette.get(i) : palette.get(random.nextInt(palette.size()));
         }
-
-        Map<Material, Integer> counts = new HashMap<>();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                Material colour = nearestSeedColour(x, z, sx, sz, sc);
-                Block b = world.getBlockAt(x, y, z);
-                b.setType(colour, false);
-                // Clear a little headroom so nothing left over from last round blocks movement.
-                for (int dy = 1; dy <= 2; dy++) {
-                    Block above = world.getBlockAt(x, y + dy, z);
-                    if (above.getType() != Material.AIR) above.setType(Material.AIR, false);
-                }
-                counts.merge(colour, 1, Integer::sum);
-            }
-        }
-        return new Result(palette, counts);
+        Material[][] out = new Material[wide][deep];
+        for (int x = 0; x < wide; x++) for (int z = 0; z < deep; z++) out[x][z] = nearestSeedColour(x, z, sx, sz, sc);
+        return out;
     }
 
     /**
@@ -89,31 +79,80 @@ public final class FloorGenerator {
      * was resized after capture) falls back to the first palette colour.
      */
     public Result generatePreset(Map<String, Material> preset) {
-        World world = arena.getWorld();
-        int minX = arena.minX(), maxX = arena.maxX();
-        int minZ = arena.minZ(), maxZ = arena.maxZ();
-        int y    = arena.floorY();
-        Material fallback = Colors.ALL.get(0);
-
-        List<Material> palette = new ArrayList<>();
-        Map<Material, Integer> counts = new HashMap<>();
-        for (int x = minX; x <= maxX; x++) {
-            for (int z = minZ; z <= maxZ; z++) {
-                Material colour = preset.getOrDefault((x - minX) + "," + (z - minZ), fallback);
-                Block b = world.getBlockAt(x, y, z);
-                b.setType(colour, false);
-                for (int dy = 1; dy <= 2; dy++) {
-                    Block above = world.getBlockAt(x, y + dy, z);
-                    if (above.getType() != Material.AIR) above.setType(Material.AIR, false);
-                }
-                if (!palette.contains(colour)) palette.add(colour);
-                counts.merge(colour, 1, Integer::sum);
-            }
-        }
-        return new Result(palette, counts);
+        cells = new Material[arena.maxX() - arena.minX() + 1][arena.maxZ() - arena.minZ() + 1];
+        for (int x = 0; x < cells.length; x++) for (int z = 0; z < cells[0].length; z++) cells[x][z] = preset.getOrDefault(x + "," + z, Colors.ALL.get(0));
+        paint();
+        Map<Material, Integer> counts = count();
+        return new Result(new ArrayList<>(counts.keySet()), counts);
     }
 
-    private Material nearestSeedColour(int x, int z, int[] sx, int[] sz, Material[] sc) {
+    private Map<Material, Integer> count() {
+        Map<Material, Integer> counts = new HashMap<>();
+        for (Material[] row : cells) for (Material m : row) counts.merge(m, 1, Integer::sum);
+        return counts;
+    }
+
+    /** The colour this spot is meant to have, or null beside the floor. */
+    public Material at(int x, int z) {
+        int i = x - arena.minX(), k = z - arena.minZ();
+        return i < 0 || k < 0 || i >= cells.length || k >= cells[0].length ? null : cells[i][k];
+    }
+
+    /** Gives one spot another colour, in the plan and in the world. */
+    public void set(int x, int z, Material m) {
+        if (at(x, z) == null) return;
+        cells[x - arena.minX()][z - arena.minZ()] = m;
+        arena.getWorld().getBlockAt(x, arena.floorY(), z).setType(m, false);
+    }
+
+    /** The plan in as few rectangles as possible; the kind is the place in {@link Colors#ALL}. Only the colours that pass. */
+    public List<nl.kmc.kmccore.fx.FxMath.Slab> slabs(java.util.function.Predicate<Material> which) { return slabs(cells, which); }
+
+    static List<nl.kmc.kmccore.fx.FxMath.Slab> slabs(Material[][] cells, java.util.function.Predicate<Material> which) {
+        int[][] g = new int[cells.length][cells.length == 0 ? 0 : cells[0].length];
+        for (int x = 0; x < g.length; x++) for (int z = 0; z < g[0].length; z++) g[x][z] = which.test(cells[x][z]) ? Colors.ALL.indexOf(cells[x][z]) : -1;
+        return nl.kmc.kmccore.fx.FxMath.merge(g);
+    }
+
+    /** Only a square floor fits on itself after a quarter turn. */
+    public boolean square() { return cells.length > 0 && cells.length == cells[0].length; }
+
+    /** Turns the plan a quarter, the way a display turns with +90 degrees around the vertical axis. */
+    public void quarter() { cells = quarter(cells); }
+
+    static Material[][] quarter(Material[][] old) {
+        int n = old.length;
+        Material[][] out = new Material[n][n];
+        for (int x = 0; x < n; x++) for (int z = 0; z < n; z++) out[z][n - 1 - x] = old[x][z];
+        return out;
+    }
+
+    // ── The world ─────────────────────────────────────────────────────────────
+
+    /** Puts the whole plan down. */
+    public void paint() { for (int x = 0; x < cells.length; x++) line(true, x); }
+
+    /** Puts one line of the plan down: all blocks with this x (or this z), counted from the lowest corner. */
+    public void line(boolean alongX, int i) {
+        int n = alongX ? cells[0].length : cells.length;
+        for (int k = 0; k < n; k++) put(alongX ? i : k, alongX ? k : i, null);
+    }
+
+    /** Covers the floor with one material while the plan stays what it is. */
+    public void cover(Material m) { for (int x = 0; x < cells.length; x++) for (int z = 0; z < cells[0].length; z++) put(x, z, m); }
+
+    private void put(int i, int k, Material instead) {
+        World world = arena.getWorld();
+        int x = arena.minX() + i, z = arena.minZ() + k, y = arena.floorY();
+        world.getBlockAt(x, y, z).setType(instead != null ? instead : cells[i][k], false);
+        // Clear a little headroom so nothing left over from last round blocks movement.
+        for (int dy = 1; dy <= 2; dy++) {
+            Block above = world.getBlockAt(x, y + dy, z);
+            if (above.getType() != Material.AIR) above.setType(Material.AIR, false);
+        }
+    }
+
+    private static Material nearestSeedColour(int x, int z, int[] sx, int[] sz, Material[] sc) {
         long best = Long.MAX_VALUE;
         Material colour = sc[0];
         for (int i = 0; i < sx.length; i++) {

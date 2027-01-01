@@ -10,7 +10,21 @@ import java.util.*;
  * A puzzle as configured: a board plus its difficulty, point value and time limit. Parsed from plain maps
  * (what the YAML loader gives) so that parsing and validation need no server.
  */
-public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int points, int timeLimitSeconds) {
+public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int points, int timeLimitSeconds, View view) {
+
+    /** How the board stands in the world: AUTO lets the game choose; FLOORS is three boards above each other, kept apart by a row of walls. */
+    public enum View { AUTO, FLAT, WALL, FLOORS }
+
+    public PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int points, int timeLimitSeconds) { this(id, difficulty, board, points, timeLimitSeconds, View.AUTO); }
+
+    /** Rows of one floor of a FLOORS board of this height, or 0 when it cannot be cut in three. */
+    public static int floorRows(int height) { return height >= 11 && (height - 2) % 3 == 0 ? (height - 2) / 3 : 0; }
+
+    /** Fills the rows between the floors: no light goes from one floor to the next, except through a teleporter. */
+    static void separate(LaserBoard b) {
+        int rows = floorRows(b.height());
+        for (int f = 1; f <= 2; f++) for (int x = 0; x < b.width(); x++) { Comp c = new Comp(); c.type = Type.WALL; b.set(x, f * (rows + 1) - 1, c); }
+    }
 
     public enum Difficulty { EASY, MEDIUM, HARD, EXPERT }
 
@@ -30,7 +44,16 @@ public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int 
         }
         if (w < 3 || h < 3 || w > 25 || h > 25) { problems.add(id + ": size moet [breedte, hoogte] zijn (3 t/m 25)"); return null; }
 
+        View view = View.AUTO;
+        if (m.get("view") != null) {
+            try { view = View.valueOf(String.valueOf(m.get("view")).toUpperCase(Locale.ROOT)); }
+            catch (IllegalArgumentException e) { problems.add(id + ": onbekende view " + m.get("view") + " (FLAT, WALL of FLOORS)"); return null; }
+        }
         LaserBoard board = new LaserBoard(w, h);
+        if (view == View.FLOORS) {
+            if (floorRows(h) == 0) { problems.add(id + ": een FLOORS-puzzel heeft 3 keer evenveel rijen plus 2 rijen ertussen (bijvoorbeeld hoogte 23)"); return null; }
+            separate(board);
+        }
         Set<String> ids = new HashSet<>();
         boolean ok = true;
 
@@ -73,7 +96,7 @@ public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int 
         if (!ok) return null;
         int points = defaultPoints;
         int seconds = m.get("time-limit-seconds") instanceof Number n ? n.intValue() : defaultSeconds;
-        return new PuzzleDef(id, diff, board, Math.max(0, points), Math.max(10, seconds));
+        return new PuzzleDef(id, diff, board, Math.max(0, points), Math.max(10, seconds), view);
     }
 
     /** Everything that makes a puzzle unusable: empty list when it is fine. */
@@ -88,6 +111,11 @@ public record PuzzleDef(String id, Difficulty difficulty, LaserBoard board, int 
             Comp c = board.get(mm[0], mm[1]);
             if (c.unlockedBy != null && !receiverIds.contains(c.unlockedBy))
                 p.add(id + ": spiegel " + c.id + " wacht op onbekende receiver '" + c.unlockedBy + "'");
+        }
+        for (int[] g : board.find(Type.GATE)) {
+            Comp c = board.get(g[0], g[1]);
+            if (c.unlockedBy == null || !receiverIds.contains(c.unlockedBy))
+                p.add(id + ": poort op " + g[0] + "," + g[1] + " wacht op onbekende receiver '" + c.unlockedBy + "' (unlocked-by)");
         }
         Map<String, Integer> pairs = new HashMap<>();
         for (int[] tp : board.find(Type.TELEPORTER)) {

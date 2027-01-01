@@ -24,6 +24,8 @@ public class ArenaManager {
 
     private final KMCCore plugin;
     private Location lobby;
+    /** The spawn of the KMC island while that stands in for the lobby. */
+    private Location lent;
 
     public ArenaManager(KMCCore plugin) {
         this.plugin = plugin;
@@ -40,7 +42,13 @@ public class ArenaManager {
     // Lobby
     // ----------------------------------------------------------------
 
-    public Location getLobby() { return lobby; }
+    public Location getLobby() { return lent != null ? lent : lobby; }
+
+    /** Whether an admin set a lobby (the island can stand in for it). */
+    public boolean hasOwnLobby() { return lobby != null && lobby.getWorld() != null; }
+
+    /** Another place is the lobby for a while, without changing or saving the real one (null = the real one again). */
+    public void lend(Location instead) { lent = instead; }
 
     public void setLobby(Location loc) {
         this.lobby = loc.clone();
@@ -49,6 +57,7 @@ public class ArenaManager {
     }
 
     public void teleportAllToLobby() {
+        Location lobby = getLobby();
         if (lobby == null) return;
         for (Player p : Bukkit.getOnlinePlayers()) {
             try {

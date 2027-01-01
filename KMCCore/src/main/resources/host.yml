@@ -188,11 +188,6 @@ dialogues:
         shot: push
         act: stand
         tension: 8
-      - text: "&7&oIn {rounds} rondes valt de beslissing, en elke ronde telt zwaarder dan de vorige."
-        sound: cue:drumroll
-        requires: [rounds]
-        shot: crane
-        tension: 8
       - text: "&7&oHoor je dat? Dat is het vliegtuig, ver weg... of je eigen hartslag."
         sound: cue:plane
         shot: low
@@ -215,17 +210,80 @@ dialogues:
         delay: 1.5
         duration: 3.5
         title: "&c&lOVERLEVEN"
-        subtitle: "&e{tournament_name}"
         sound: cue:thunder
-      - text: "{seats_cap} stoelen. Maak ze jullie eigen."
-        shot: fly
-        act: hop
-        fx: burst
         walk: home
-        tension: 5
-        delay: 0.5
-        sound: cue:launch
+  # ── De opening met de vliegtuigcrash (opening.mode: playable in config.yml) ──
+  # De spelers lopen zelf; de host praat alleen met de tekst boven zijn hoofd, zonder camera. Hij wacht niet langer dan het onderdeel duurt.
+  crash-flight:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "Goedemorgen! Welkom aan boord van KMC-vlucht 001."
+        sound: cue:chime
+      - text: "Jullie zitten naast je eigen team. Kijk maar eens goed wie dat zijn."
+      - text: "Nog geen taal gekozen? Dat kan nu, of straks met /kmclanguage."
+      - text: "We vliegen naar de {tournament_name}. Onder ons ligt niets dan zee."
+        sound: cue:plane
+  crash-trouble:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "Kleine turbulentie. Niets om je zorgen over te maken."
+        sound: cue:rumble
+      - text: "&7&oOké... dat hoort niet."
+        sound: cue:danger
+  crash-beach:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "&7&oRustig... adem in. Jullie leven nog."
+        sound: cue:waves
+      - text: "&7&oHet radiobaken doet het nog. Er komt een vliegtuig, maar met {seats_word} stoelen."
+        sound: cue:radio
+      - text: "Zoek je team! Loop naar de lichtzuil in jullie kleur."
+  crash-path:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "Blijf bij mijn licht. Dit eiland staat op geen enkele kaart."
+        sound: cue:wind
+      - text: "{team_count} groepen overlevenden, en één vliegtuig dat terugkomt."
+        requires: [team_count]
+      - text: "Het eiland test jullie. Elke game is een proef, en elke proef levert punten op."
+        sound: cue:danger
+      - text: "Het team met de meeste punten krijgt de stoelen."
+      - text: "&7&oDe rest blijft hier. Bij mij."
+        sound: cue:heartbeat
+  crash-rules:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "Even oefenen! Spring over de balk."
+        sound: cue:chime
+      - text: "En pak het goud: dat zijn punten, voor jou en voor je team."
+      - text: "Zie je op het bord de score stijgen? Zo werkt elke game."
+      - text: "Hoe later in het toernooi, hoe zwaarder de punten tellen."
+        sound: cue:rise
+      - text: "Sta je achter? Dan kan het dus nog altijd omslaan."
+  crash-arenas:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "Kijk naar het water. Daar komen jullie proeven!"
+        sound: cue:reveal
+      - text: "Niet alle games komen vandaag voorbij: jullie stemmen steeds zelf."
+      - text: "Vlak voor een game leg ik hem uit. Nu hoef je alleen te kijken."
+  crash-plates:
+    priority: CRITICAL
+    max-wait-seconds: 60
+    lines:
+      - text: "Ga op de plaat van jullie team staan. We beginnen pas als iedereen er is."
+        sound: cue:drumroll
+      - text: "Tel straks met mij mee, van tien naar nul!"
+
   # ── Opening: speelt bij /kmcauto start ──────────────────────────────────────
+  # Elk onderdeel van de avond vertelt zijn feiten één keer; de host praat ze aan elkaar en herhaalt ze niet:
+  #   lore = het eiland, de stoelen en het aantal teams · how-it-works (chat) = rondes, punten, stemmen · games-lineup (chat) = de games
   opening:
     only-on-start: true
     staged: true
@@ -239,65 +297,26 @@ dialogues:
         act: wave
         fx: burst
         tension: 3
-      - text: "{team_count} teams gaan de strijd met elkaar aan."
-        requires: [team_count]
-        shot: orbit
-        tension: 3
-      - text: "Verdien punten, help je team en probeer bovenaan het leaderboard te eindigen."
-        shot: push
+      - text: "Zie je die rode vuurpijl? Nu weet het vliegtuig waar we zijn."
+        shot: fly
         act: nod
         tension: 4
-      - text: "Luister goed naar de uitleg van iedere game, want iedere overwinning kan het verschil maken."
-        shot: closeup
-        tension: 5
-      - text: "Zijn jullie klaar? Dan gaan we beginnen!"
-        sound: cue:launch
-        shot: fly
-        act: hop
-        fx: burst
-        tension: 7
 
   how-it-works:
     staged: true
     priority: HIGH
     max-wait-seconds: 40
     lines:
-      - text: "Zo werkt het toernooi: we spelen {rounds} rondes."
-        requires: [rounds]
+      - text: "Even de regels. Ze staan in de chat, dus lees rustig mee."
         shot: push
         act: nod
         tension: 2
-      - text: "Elke game levert punten op voor jou en voor je team."
-        shot: orbit
-        tension: 3
-      - text: "Hoe later de ronde, hoe zwaarder je punten meetellen: de multiplier stijgt."
+      - text: "En ligt je team halverwege achter? Dan is er nog van alles mogelijk."
         sound: cue:rise
         shot: low
         act: crouch
         fx: rise
         tension: 5
-      - text: "Aan het eind is er één team dat de {seats_word} stoelen in het reddingsvliegtuig krijgt."
-        sound: cue:rumble
-        shot: crane
-        act: stand
-        fx: stomp
-        tension: 7
-
-  tournament-overview:
-    staged: true
-    priority: HIGH
-    max-wait-seconds: 40
-    lines:
-      - text: "Elke game heeft zijn eigen puntentelling: ik leg die per game uit."
-        shot: wide
-        walk: right:2
-        act: nod
-        tension: 2
-      - text: "Samenwerken loont, want je team scoort mee met elk punt dat jij verdient."
-        shot: push
-        walk: left:3
-        act: wave
-        tension: 4
 
   teams-start:
     priority: HIGH
@@ -305,21 +324,17 @@ dialogues:
     lines:
       - text: "En nu... de teams!"
         sound: cue:chime
-      - text: "Dit zijn de {team_count} teams die om de titel strijden."
-        requires: [team_count]
 
   # Per team: placeholders {team}, {team_color}, {team_slogan}, {team_members}
   team-intro:
     priority: NORMAL
     max-wait-seconds: 14
     lines:
-      - text: "Dames en heren, maak je klaar voor {team_color}{team}§f!"
+      - text: "{team_color}{team}§f!"
         sound: cue:reveal
         duration: 3
       - text: "{team_color}{team_slogan}"
         requires: [team_slogan]
-        duration: 3
-      - text: "Zijn jullie klaar om de concurrentie te verslaan?"
         duration: 3
 
   games-lineup:
@@ -327,11 +342,11 @@ dialogues:
     priority: HIGH
     max-wait-seconds: 40
     lines:
-      - text: "Dan de games. Ik loop ze nu langs."
+      - text: "En hiermee gaan jullie het uitvechten. Hou je vast!"
         shot: crane
         act: swing
         tension: 3
-      - text: "Per game hoor je het doel en hoe je punten verdient. Kijk goed mee!"
+      - text: "Vlak voor een game leg ik hem rustig uit. Nu alleen even kijken."
         shot: fly
         act: nod
         fx: burst
@@ -508,6 +523,21 @@ dialogues:
         requires: [second]
         tension: 3
 
+  # ── A nickname for who stood out in the game ({nickname} and {nick_why} are in lang/*.yml: style.nick) ──
+  nickname:
+    staged: true
+    priority: NORMAL
+    max-wait-seconds: 30
+    lines:
+      - text: "Even over {player}. {nick_why}"
+        requires: [player, nick_why]
+        act: nod
+        tension: 3
+      - text: "Vanaf nu is het gewoon: {nickname}!"
+        requires: [nickname]
+        fx: burst
+        tension: 6
+
   standings-close:
     staged: true
     priority: NORMAL
@@ -596,12 +626,6 @@ dialogues:
     variants:
       - "De fabriek van {team_color}{team}§f draait op volle toeren!"
       - "{player} levert een bestelling af! Wie houdt dit team nog tegen?"
-  live-room:
-    priority: LOW
-    cooldown-seconds: 20
-    max-wait-seconds: 5
-    variants:
-      - "{team_color}{team}§f heeft weer een kamer overwonnen!"
   live-boss:
     priority: HIGH
     cooldown-seconds: 20
@@ -652,13 +676,13 @@ dialogues:
     staged: true
     priority: CRITICAL
     lines:
-      - text: "Het toernooi is voorbij. Tijd voor de uitslag!"
+      - text: "Drie torens. Drie geheimen."
         sound: cue:roar
         shot: crane
         act: wave
         fx: rise
         tension: 4
-      - text: "We beginnen onderaan het podium."
+      - text: "Wie krijgt de laatste plek op het podium?"
         shot: push
         act: nod
         tension: 5
@@ -848,7 +872,7 @@ dialogues:
     staged: true
     priority: CRITICAL
     lines:
-      - text: "Dames en heren, het moment waar jullie op wachten: de awards!"
+      - text: "We beginnen met de awards!"
         sound: cue:launch
         shot: crane
         act: wave
@@ -995,16 +1019,38 @@ dialogues:
     staged: true
     priority: CRITICAL
     lines:
-      - text: "Dat waren de awards! Een groot applaus voor alle winnaars!"
+      - text: "Een groot applaus voor alle winnaars!"
         shot: wide
         act: wave
         fx: burst
         tension: 4
         sound: cue:rise
-      - text: "Bedankt voor jullie inzet en tot de volgende KMC!"
+
+  # ── De sluiting: tussen de onderdelen door ──
+  closing-open:
+    staged: true
+    priority: CRITICAL
+    lines:
+      - text: "Dat was de laatste game. Het eiland wordt stil."
+        sound: cue:waves
         shot: crane
+        tension: 3
+      - text: "Het scorebord is op zwart. Vanaf nu weet niemand meer hoe het staat."
+        shot: push
         act: nod
-        tension: 2
+        tension: 6
+  top-players:
+    priority: HIGH
+    max-wait-seconds: 10
+    lines:
+      - text: "Nu de beste spelers van het toernooi. Kijk naar de torens!"
+        sound: cue:rise
+  top-teams:
+    priority: HIGH
+    max-wait-seconds: 10
+    lines:
+      - text: "En dan waar het om draait: de teams."
+        sound: cue:heartbeat
 
   # De losse versie (zonder script, bij /kmchost dialogue finale-awards).
   finale-awards:
@@ -1155,8 +1201,9 @@ games:
       - "Elk team heeft zijn eigen bord."
       - "Draai de spiegels tot de laserstraal alle ontvangers raakt."
       - "Een opgelost bord geeft punten, daarna volgt een lastigere puzzel."
+      - "Ben je als eerste klaar, dan stoor je het sterkste andere team."
     controls:
-      - "Rechtsklik op een spiegel om hem te draaien."
+      - "Richt je laserwijzer op een spiegel en rechtsklik om hem te draaien."
       - "Rechtsklik op het papier in je hotbar voor een hint."
     warnings:
       - "Een hint kost je de bonus voor een puzzel zonder hint."
@@ -1175,31 +1222,16 @@ games:
       - "Rechtsklik om de bal door te geven."
     duration: "een wedstrijd duurt ongeveer 3 minuten"
     closing: "Teamwork maakt het verschil!"
-  dungeon_draft:
-    description: "Kies kamer voor kamer je eigen route door een dungeon en versla de eindbaas."
-    objective: "Kom met je team zo ver mogelijk door de dungeon."
-    lore: "Jullie staan aan het begin van een gevaarlijke dungeon, met een route die jullie zelf kiezen."
-    rules:
-      - "Na elke kamer kiest het team de volgende kamer in het draft-menu."
-      - "Schade gaat van de gezamenlijke teamgezondheid af, met één extra leven."
-      - "De laatste kamer is altijd de eindbaas."
-    controls:
-      - "Klik in het draft-menu om te stemmen."
-      - "Vecht met je zwaard en je boog; je pijlen raken nooit op."
-    warnings:
-      - "Is de teamgezondheid op en is er geen extra leven meer, dan is de run voorbij."
-    duration: "ongeveer 12 minuten"
-    closing: "Wie haalt het einde?"
   skybound_sprint:
-    description: "Race zo snel mogelijk door een zwevend parkourparcours in de lucht."
+    description: "Race zo snel mogelijk over een knotsgekke stormbaan boven de modder."
     objective: "Haal alle checkpoints in volgorde en finish met de snelste tijd."
-    lore: "Boven de wolken zweven eilanden vol bruggen, sprongen en launch pads, en jullie hebben haast."
+    lore: "Grote rode ballen, vuisten die uit de muur schieten, slopershamers... en onder jullie alleen maar water."
     rules:
       - "Haal de checkpoints in volgorde: je kunt er geen overslaan."
       - "Kies je route: veilig en lang, of kort en moeilijk met een shortcut."
-      - "Val je in de leegte, dan ga je terug naar je laatste checkpoint met een tijdstraf."
+      - "Val je in het water, dan ga je terug naar je laatste checkpoint met een tijdstraf."
     controls:
-      - "Spring op een launch pad om over grote gaten te vliegen."
+      - "Spring midden op een rode bal en je stuitert door naar de volgende."
       - "Rechtsklik op de veer om zelf naar je laatste checkpoint terug te gaan."
     warnings:
       - "Vallen en terugkeren kosten seconden."
@@ -1214,6 +1246,7 @@ games:
       - "Elke ronde verschijnt een kleur in je hotbar en op het scherm."
       - "Als de tijd om is, verdwijnen alle blokken behalve die kleur."
       - "Elke ronde gaat het sneller, en later komen er rare chaos-events bij."
+      - "De reuzen-DJ wijst de kleur aan. Doet hij een beweging voor, doe hem dan na voor extra snelheid."
       - "Wie in de leegte valt, is eruit."
     controls:
       - "Kijk naar het kleurblok in je hotbar en ren naar dezelfde kleur op de vloer."
@@ -1300,16 +1333,16 @@ games:
   bingo_teams:
     description: "Elk team heeft een bingokaart met items die je in de wereld moet verzamelen of maken."
     objective: "Vul zo veel mogelijk vakjes van je kaart."
-    lore: "Een onbekende wereld, een lijst met opdrachten en een klok die tikt."
+    lore: "Vijfentwintig landen, een kaart zo groot als een flat en een kanon dat je erheen schiet."
     rules:
-      - "Elk team krijgt dezelfde wereld en een eigen kaart."
-      - "Een vakje telt als je het item hebt verzameld of gemaakt."
+      - "Elk vakje van de kaart is een eigen land, op dezelfde plek als in de wereld."
+      - "Een vakje telt zodra je team genoeg van dat item heeft."
       - "Hoe eerder je team iets af heeft, hoe meer punten."
-      - "Er is geen PvP, maar er zijn wel mobs."
+      - "Er is geen PvP en er zijn geen mobs, maar de seizoenen wisselen wel."
     controls:
-      - "Open de kaart om te zien welke items je nog nodig hebt."
+      - "Ga in het kamp op een vakje staan: het kanon schiet je naar dat land."
     warnings:
-      - "Het wordt donker: let op mobs."
+      - "Kijk omhoog: een meteoor brengt iets wat je team nog mist, maar sta er niet onder."
     duration: "15 minuten"
     closing: "Verzamel slim en werk samen!"
   hole_in_the_wall:
@@ -1366,12 +1399,13 @@ games:
     duration: "ongeveer 12 minuten"
     closing: "Start je motoren!"
   knockout_kings:
-    description: "Sla iedereen van het platform met je knockback-stok."
+    description: "Sla iedereen van het platform, elke ronde met een ander wapen."
     objective: "Eindig met de meeste eliminaties en win de meeste rondes."
     lore: "Een platform in de lucht, een stok in je hand en geen genade."
     rules:
-      - "Je raakt tegenstanders met de stok en slaat ze van het platform."
+      - "Je slaat tegenstanders van het platform. Hoe hoger hun percentage, hoe verder ze vliegen."
       - "Een ronde duurt 90 seconden, daarna komt de volgende, en elke ronde heeft een twist."
+      - "Wie valt, kiest zelf waar het kanon hem terugschiet."
       - "In de laatste seconden komt niemand meer terug."
     controls:
       - "Linksklik op een tegenstander om hem weg te slaan."
@@ -1389,6 +1423,8 @@ games:
       - "Bij de Mob-buit staan mobs zonder AI: sla ze voor buskruit, leer, bot, touw of wol."
       - "Je craft met je werkbank en levert in bij het inleverpunt van je team."
       - "Hoe sneller en hoe meer bestellingen op rij, hoe meer punten."
+      - "Klanten hebben niet eeuwig geduld: wacht je te lang, dan lopen ze boos weg."
+      - "Met elke bestelling groeit jullie werkplaats uit tot een fabriek."
     controls:
       - "Mijn de blokken met het juiste gereedschap: dat levert meer op."
       - "Sla de mobs met je zwaard voor extra grondstoffen."

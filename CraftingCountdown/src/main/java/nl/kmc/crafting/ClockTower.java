@@ -10,7 +10,7 @@ import static org.bukkit.Material.*;
 
 /**
  * The arena of Crafting Countdown: inside a clock tower. The floor is the face of a giant clock with a pile at every hour, the
- * eight delivery stalls stand between the hours, and wheels as high as a house turn on the walls and lie under the glass in the
+ * eight counters stand between the hours with the plot of a workshop behind each, and wheels as high as a house turn on the walls and lie under the glass in the
  * middle. The big bell hangs over it all.
  */
 final class ClockTower {
@@ -88,14 +88,19 @@ final class ClockTower {
     private void stall(int i) {
         int[] at = stall(i, STALLS);
         Material a = new Material[]{RED_WOOL, ORANGE_WOOL, YELLOW_WOOL, LIME_WOOL, LIGHT_BLUE_WOOL, BLUE_WOOL, PURPLE_WOOL, PINK_WOOL}[i];
-        for (int x = -2; x <= 2; x++) for (int z = -2; z <= 2; z++) {
-            boolean post = Math.abs(x) == 2 && Math.abs(z) == 2;
-            s.set(at[0] + x, 0, at[1] + z, post ? GOLD_BLOCK : SPRUCE_PLANKS);
-            if (post) s.box(at[0] + x, 1, at[1] + z, at[0] + x, 4, at[1] + z, DARK_OAK_FENCE);
-            s.set(at[0] + x, Math.max(Math.abs(x), Math.abs(z)) == 2 ? 5 : 6, at[1] + z, (x & 1) == 0 ? a : WHITE_WOOL);
+        // the workshop itself is not of blocks: it is built during the game
+        Plot plot = plot(i);
+        for (int x = -8; x <= 8; x++) for (int z = -2; z <= Blueprint.BACK; z++) {
+            boolean yard = z >= Blueprint.FRONT && Math.abs(x) <= Blueprint.HALF;
+            if (!yard && (z >= Blueprint.FRONT || Math.abs(x) > (z == 0 ? 5 : 4) && z != -1)) continue;
+            var b = plot.block(x, -1, z);
+            if (Math.hypot(b.getX() - s.block(0, 0, 0).getX(), b.getZ() - s.block(0, 0, 0).getZ()) > 34.4) continue;
+            b.setType(yard ? (x + z & 1) == 0 ? POLISHED_ANDESITE : SMOOTH_STONE : z == -1 && Math.abs(x) <= 8 ? a : z == 0 && x == 0 ? GOLD_BLOCK : SPRUCE_PLANKS, false);
         }
-        s.set(at[0], 5, at[1], SHROOMLIGHT);
     }
+
+    /** The ground of stall 0 to 7, as the game lays it out. */
+    Plot plot(int i) { int[] at = stall(i, STALLS); return new Plot(s.at(at[0], 1, at[1]), s.at(0, 1, 0)); }
 
     // ── The tower ─────────────────────────────────────────────────────────────
 

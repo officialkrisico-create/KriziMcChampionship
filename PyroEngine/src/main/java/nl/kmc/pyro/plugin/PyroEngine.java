@@ -66,7 +66,7 @@ public final class PyroEngine extends JavaPlugin {
     @Override public void onEnable() {
         saveDefaultConfig();
         for (String s : List.of("voorbeeld", "kmc-opening", "kmc-teams", "kmc-games", "kmc-kaart", "kmc-start", "kmc-winnaar", "kmc-slot", "kmc-derde", "kmc-tweede", "kmc-mvp", "kmc-finale"))
-            if (!new File(getDataFolder(), "shows/" + s + ".yml").exists()) saveResource("shows/" + s + ".yml", false);
+            nl.kmc.core.ShippedFiles.update(this, "shows/" + s + ".yml");
         for (String p : load()) getLogger().warning(p);
         shows = new ShowFiles(this);
         results = new Results(this);

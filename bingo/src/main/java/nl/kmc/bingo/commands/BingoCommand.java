@@ -109,7 +109,28 @@ public class BingoCommand implements CommandExecutor, TabCompleter {
                 sender.sendMessage(ChatColor.GRAY + "Tip: zorg dat je in de template world stond.");
             }
 
+            case "mode" -> {
+                if (!sender.hasPermission("bingo.admin")) { sender.sendMessage(ChatColor.RED + "Geen toestemming."); return true; }
+                String m = args.length > 1 ? args[1].toUpperCase(Locale.ROOT) : "";
+                if (!m.equals("LANDS") && !m.equals("TEMPLATE")) { sender.sendMessage(ChatColor.RED + "Gebruik: /bingo mode <lands|template>"); return true; }
+                plugin.getConfig().set("world.mode", m);
+                plugin.saveConfig();
+                sender.sendMessage(ChatColor.GREEN + (m.equals("LANDS") ? "Bingo speelt in de wereld met 25 landen." : "Bingo speelt in een kopie van de template-wereld."));
+            }
+
+            case "meteor", "season" -> {
+                if (!sender.hasPermission("bingo.admin")) { sender.sendMessage(ChatColor.RED + "Geen toestemming."); return true; }
+                var lands = plugin.getBingoManagerV2() == null ? null : plugin.getBingoManagerV2().lands();
+                if (lands == null || lands.season() == null) { sender.sendMessage(ChatColor.RED + "Dit kan alleen tijdens een game in de wereld met 25 landen."); return true; }
+                if (args[0].equalsIgnoreCase("meteor")) { lands.meteor(); sender.sendMessage(ChatColor.GREEN + "Er valt een meteoor."); return true; }
+                try {
+                    lands.force(nl.kmc.bingo.lands.LandsPlay.Season.valueOf(args.length > 1 ? args[1].toUpperCase(Locale.ROOT) : ""));
+                    sender.sendMessage(ChatColor.GREEN + "Seizoen gewisseld.");
+                } catch (IllegalArgumentException e) { sender.sendMessage(ChatColor.RED + "Gebruik: /bingo season <spring|summer|autumn|winter>"); }
+            }
+
             case "status" -> {
+                sender.sendMessage(ChatColor.GRAY + "Wereld: " + (plugin.getWorldManager().lands() ? "25 landen" : "template"));
                 sender.sendMessage(ChatColor.GOLD + "=== Bingo Status ===");
                 String stateStr = plugin.getBingoManagerV2() != null
                         ? plugin.getBingoManagerV2().getState().toString() : "IDLE";
@@ -146,6 +167,9 @@ public class BingoCommand implements CommandExecutor, TabCompleter {
             s.sendMessage(ChatColor.YELLOW + "/bingo stop " + ChatColor.GRAY + "— stop de game");
             s.sendMessage(ChatColor.YELLOW + "/bingo settemplate <world> " + ChatColor.GRAY + "— stel template world in");
             s.sendMessage(ChatColor.YELLOW + "/bingo setspawn " + ChatColor.GRAY + "— stel spawn in (op huidige plek)");
+            s.sendMessage(ChatColor.YELLOW + "/bingo mode <lands|template> " + ChatColor.GRAY + "— 25 landen of je eigen wereld");
+            s.sendMessage(ChatColor.YELLOW + "/bingo meteor " + ChatColor.GRAY + "— laat nu een meteoor vallen");
+            s.sendMessage(ChatColor.YELLOW + "/bingo season <seizoen> " + ChatColor.GRAY + "— wissel nu van seizoen");
             s.sendMessage(ChatColor.YELLOW + "/bingo status " + ChatColor.GRAY + "— verifieer setup");
             s.sendMessage(ChatColor.YELLOW + "/bingo reload " + ChatColor.GRAY + "— config herladen");
         }
@@ -156,10 +180,12 @@ public class BingoCommand implements CommandExecutor, TabCompleter {
         if (args.length == 1) {
             List<String> opts = new ArrayList<>(List.of("card"));
             if (s.hasPermission("bingo.admin"))
-                opts.addAll(List.of("start", "stop", "settemplate", "setspawn", "status", "reload"));
+                opts.addAll(List.of("start", "stop", "settemplate", "setspawn", "status", "reload", "mode", "meteor", "season"));
             return opts.stream().filter(o -> o.startsWith(args[0].toLowerCase()))
                     .collect(Collectors.toList());
         }
+        if (args.length == 2 && args[0].equalsIgnoreCase("mode")) return List.of("lands", "template");
+        if (args.length == 2 && args[0].equalsIgnoreCase("season")) return List.of("spring", "summer", "autumn", "winter");
         if (args.length == 2 && args[0].equalsIgnoreCase("settemplate")) {
             return Bukkit.getWorlds().stream().map(org.bukkit.World::getName)
                     .filter(n -> n.toLowerCase().startsWith(args[1].toLowerCase()))

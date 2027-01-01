@@ -49,10 +49,57 @@ match:
   overtime:
     enabled: true            # a draw continues as golden goal
     seconds: 60
+  penalties:                 # still level after overtime: the winner of the shoot-out wins the match
+    enabled: true
+    each: 3                  # kicks per team, after that whoever misses first loses
+    most: 5                  # still level after this many kicks each: a draw
+
+# Every wave of matches after the first is an ordinary one, one in the mist, or one in which everybody drives a small car.
+variants:
+  force: ""                  # normal, mist or cars = always that one (/blockball variant)
+  cars-chance: 15            # percent
+  mist-chance: 15
+
+# What players can do with the ball besides kicking and passing.
+tricks:
+  enabled: true              # header (ball at your head), overhead kick (jump, look up), heel kick (ball behind you), lob (look up, right-click)
+  header-power: 15
+  overhead-power: 22
+  slow-motion-ticks: 30      # after an overhead kick this match runs in slow motion
+  slow-motion-speed: 0.3
+  heel-power: 11
+  lob-power: 9
+  lob-lift: 10.5
+  slide: true                # sneak while you sprint
+  slide-power: 15
+  slide-cooldown-ticks: 50
+  one-two: true              # your team mate gives the ball straight back: your next kick is harder
+  one-two-seconds: 3
+  one-two-boost: 1.35
+  dive: true                 # a keeper reaches a shot on his goal from further away: his arms grow
+  dive-reach: 5.2
+  dive-cooldown-ticks: 60
+
+show:
+  ball-trail: true           # a glowing tail in the colour of the team that played the ball
+  trail-from-speed: 12       # blocks per second
+  landing-mark: true         # a yellow ring where a high ball comes down
+  seasons: true              # after every goal the field changes into the next season
+  banners: true
+  entry-lights: true
+  whistle: true
+  crowd: true
+  newspaper: true
+  power-cut-chance: 35       # percent, at most once per match
+  power-cut-seconds: 9
 
 controls:
   range: 2.6                 # how far from the ball a kick still works
   kick-power: 13
+  curl-enabled: true
+  curl-per-degree: 0.12      # turn the camera while you kick
+  curl-per-strafe: 1.1       # walk sideways while you kick
+  curl-dead-zone: 0.15
   kick-lift: 3.0
   pitch-lift: 9              # extra loft when you look up while you hit the ball (down = a low drive)
   kick-cooldown-ticks: 8
@@ -91,7 +138,7 @@ replay:
   enabled: true
   speed: 0.5                  # 1 = real time, 0.5 = half speed
 
-# Curl: flick the camera while you kick (turn right = the ball curls right, turn left = left). Off with curl-enabled: false.
+# Curl: flick the camera while you kick, or walk sideways (right = the ball curls right, left = left). Off with curl-enabled: false.
 # controls.curl-per-degree: how much curl a degree of turning gives (radians per second); the dead zone ignores small turns.
 
 # The ball: big, lively, rolls on and bounces off the floor and the walls (like Rocket League).

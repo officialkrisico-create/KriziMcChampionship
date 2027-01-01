@@ -143,7 +143,8 @@ public class TabListManager {
 
     /** Team rows with the points of the running game (live), or the tournament totals outside a game. */
     private List<String> mccTeamRows(Player viewer, boolean inGame) {
-        var teams = plugin.getTeamManager().getTeamsSortedByPoints();
+        boolean secret = !inGame && plugin.getTournamentManager().resultsSecret();
+        var teams = secret ? plugin.getTeamManager().getTeamsInOrder() : plugin.getTeamManager().getTeamsSortedByPoints();
         Map<String, Integer> gamePts = new HashMap<>();
         if (inGame) {
             var ledger = plugin.getPointsLedger();
@@ -161,8 +162,8 @@ public class TabListManager {
             String c = t.getColor().toString();
             boolean me = mine != null && mine.getId().equals(t.getId());
             // team name centred and bold; the client centres the line itself
-            rows.add((me ? "§e➤ " : "") + "§f" + rank + ". " + c + "◆ §l" + t.getDisplayName()
-                    + " §8— §e" + pts + " §6" + icon);
+            rows.add((me ? "§e➤ " : "") + (secret ? "" : "§f" + rank + ". ") + c + "◆ §l" + t.getDisplayName()
+                    + " §8— §e" + (secret ? "?" : pts) + " §6" + icon);
             List<String> names = new ArrayList<>();
             for (UUID u : t.getMembers()) {
                 Player online = Bukkit.getPlayer(u);
@@ -189,7 +190,7 @@ public class TabListManager {
         sb.append("§c§m").append(ChatLayout.spaces(TAB_W)).append("\n");
         String title = inGame
                 ? "§f§l" + ChatColor.stripColor(active.getDisplayName()) + " §7— " + lang.tr(viewer, "tablist.game-points")
-                : lang.tr(viewer, "tablist.standings-title");
+                : lang.tr(viewer, plugin.getTournamentManager().resultsSecret() ? "tablist.secret" : "tablist.standings-title");
         sb.append(centred(title)).append("\n\n");
         for (String row : mccTeamRows(viewer, inGame)) sb.append(row).append("\n");
         return sb.toString().replace('§', '&');
@@ -249,7 +250,9 @@ public class TabListManager {
         var teams = plugin.getTeamManager().getTeamsSortedByPoints();
         StringBuilder sb = new StringBuilder("\n ").append(lang.tr(viewer, "tablist.standings")).append("\n ");
         String[] medals = {"&6①", "&7②", "&c③"};
-        if (teams.isEmpty()) {
+        if (plugin.getTournamentManager().resultsSecret()) {
+            sb.append(lang.tr(viewer, "tablist.secret"));
+        } else if (teams.isEmpty()) {
             sb.append(lang.tr(viewer, "tablist.no-points"));
         } else {
             for (int i = 0; i < Math.min(3, teams.size()); i++) {

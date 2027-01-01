@@ -323,10 +323,12 @@ public class AdminCommands {
                         p.sendMessage(ChatColor.RED + "Usage: /kmclobbynpc rank set <1-10>");
                         return;
                     }
+                    if (plugin.getIsland().refuses(p)) return;
                     rm.setSlot(n, p.getLocation());
                     p.sendMessage(ChatColor.GREEN + "Rank NPC #" + n + " placed at your position.");
                 }
                 case "own" -> {
+                    if (plugin.getIsland().refuses(p)) return;
                     rm.setOwnSpot(p.getLocation().add(0, 2, 0));
                     p.sendMessage(ChatColor.GREEN + "\"Your position\" display placed (everyone sees their own rank).");
                 }

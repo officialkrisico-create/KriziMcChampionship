@@ -129,6 +129,9 @@ public final class CardGUI {
                     NamedTextColor.YELLOW)
                     .decoration(TextDecoration.ITALIC, false));
         }
+        var world = plugin.getWorldManager().landsWorld();
+        if (world != null) lore.add(Component.text(tr(plugin, viewer, "bingo.lands.where", tr(plugin, viewer, world.map.land(idx).key()), idx / 5 + 1, idx % 5 + 1), NamedTextColor.AQUA)
+                .decoration(TextDecoration.ITALIC, false));
         meta.lore(lore);
 
         stack.setItemMeta(meta);

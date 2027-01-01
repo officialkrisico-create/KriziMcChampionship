@@ -64,12 +64,14 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
         }
 
         @Override protected List<String> problems() { return KnockoutKingsPlugin.this.problems(); }
-        @Override protected List<String> extraSubs() { return List.of("platform", "hill", "respawn", "killy", "chaos"); }
+        @Override protected List<String> extraSubs() { return List.of("platform", "hill", "respawn", "killy", "chaos", "event"); }
 
         @Override
         protected List<String> extraTab(String sub, String[] a) {
             if (sub.equals("chaos") && a.length == 2)
                 return KnockoutKingsManager.MODIFIERS.stream().map(String::toLowerCase).filter(n -> n.startsWith(a[1].toLowerCase())).toList();
+            if (sub.equals("event") && a.length == 2)
+                return KnockoutKingsManager.EVENTS.stream().map(String::toLowerCase).filter(n -> n.startsWith(a[1].toLowerCase())).toList();
             return (sub.equals("respawn") || sub.equals("hill")) && a.length == 2 ? List.of("add", "clear") : List.of();
         }
 
@@ -78,6 +80,11 @@ public final class KnockoutKingsPlugin extends AbstractGamePlugin {
             if (sub.equals("chaos")) {
                 s.sendMessage(KnockoutKingsPlugin.this.manager == null ? "§cNiet beschikbaar."
                         : KnockoutKingsPlugin.this.manager.forceModifier(a.length > 1 ? a[1] : ""));
+                return true;
+            }
+            if (sub.equals("event")) {
+                s.sendMessage(KnockoutKingsPlugin.this.manager == null ? "§cNiet beschikbaar."
+                        : KnockoutKingsPlugin.this.manager.forceEvent(a.length > 1 ? a[1] : ""));
                 return true;
             }
             if (!(s instanceof Player p)) { err(s, "Alleen spelers."); return true; }

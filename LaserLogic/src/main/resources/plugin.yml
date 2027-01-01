@@ -10,7 +10,7 @@ commands:
   laser:
     description: Laser Logic control + setup
     aliases: [laserlogic, ll]
-    usage: /laser <start|stop|status|validate|test|info|world|board|puzzle|spawn|reload>
+    usage: /laser <start|stop|status|validate|test|info|world|board|robot|moon|prism|finale|puzzle|editor|spawn|reload>
     permission: laserlogic.admin
 
 permissions:

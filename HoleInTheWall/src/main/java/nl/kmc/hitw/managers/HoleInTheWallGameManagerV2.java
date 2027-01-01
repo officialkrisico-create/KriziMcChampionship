@@ -554,7 +554,7 @@ public final class HoleInTheWallGameManagerV2 extends BaseGameManager {
             case DARK_PURPLE -> "PURPLE_CONCRETE";
             case GRAY -> "LIGHT_GRAY_CONCRETE";
             case DARK_GRAY -> "GRAY_CONCRETE";
-            case BLACK -> "BLACK_CONCRETE";
+            case BLACK -> "GRAY_CONCRETE";         // no black in the walls
             default -> "WHITE_CONCRETE";
         };
     }
