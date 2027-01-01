@@ -1,0 +1,22 @@
+# Fingerprints (sha1, line ends as LF) of earlier versions of these files. A file on a server that still equals one of them was never edited
+# and gets the new version (ShippedFiles). From now on the plugin remembers this itself; nothing has to be added here.
+7ab30d6afa8486ff9bd8c615606f866928b3c05c host.yml
+acfe4b3b526183a70d91af78d3fee3bd4b42d20f host.yml
+72ea703505c0bfcd7b40773f126205dd31a7ad5c host.yml
+e483f78466d7d7bd34071cf597529d66998a476c host.yml
+f8cdfedaf403e082d073dc6a9cd4968668216395 host.yml
+eefd3315a2f7c50f6baefc46873d580aa172a236 host.yml
+b155eb8d9b954ff1346d82ebadeeb28dee1ec4f1 host.yml
+37a6cd9afa8aec2cf512df1aa5ad1e03dbe13a9d host.yml
+bb8ca4e241daaa70a27568255bd0b3746c220d59 host.yml
+720a1799f3f1048db66c63aecf3274a02ae1dba2 host.yml
+8a6e279ac9b1fba551317b663112ea88fd2af97f host.yml
+cd4833eff02e6a5beaa8256b583db3183fb01198 host.yml
+4967823dd877f8bb4993c0dd35c16a2ecb0a1cf1 host.yml
+4ff48fba955cc09086c7fb22341f50e2a1ab5af1 ceremonies.yml
+7edfe828129b1117fd56a1ff69baf4e0f41eaf61 ceremonies.yml
+7fbd2273ee6f7626d316b6ee7849955cf8b821d5 ceremonies.yml
+1fe70dd50537f01236cacf6bb82a9cc06470e2bf ceremonies.yml
+0e9780b062bf6cee8fd1ca6df8f5cc28415abd8c ceremonies.yml
+30dbc19f216846e53bb59a69912d83fd92573c53 ceremonies.yml
+851bba4da793af148e3c1b049f4823421173b4a2 ceremonies.yml

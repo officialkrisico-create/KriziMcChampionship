@@ -1,0 +1,83 @@
+# Puzzles that always take part, next to the ones in config.yml and puzzles-custom.yml. They ship inside the plugin.
+puzzles:
+  # White light falls apart in a prism: red to the left, green straight on, blue to the right.
+  - id: medium_rainbow
+    difficulty: MEDIUM
+    size: [11, 9]
+    time-limit-seconds: 120
+    components:
+      - { type: EMITTER, at: [0, 4], dir: EAST, color: WHITE }
+      - { type: PRISM, at: [4, 4] }
+      - { type: MIRROR, at: [4, 1], orient: BACKSLASH, id: m1 }
+      - { type: MIRROR, at: [4, 7], orient: SLASH, id: m2 }
+      - { type: MIRROR, at: [7, 4], orient: BACKSLASH, id: m3 }
+      - { type: RECEIVER, at: [9, 1], id: r1, need-color: RED }
+      - { type: RECEIVER, at: [9, 7], id: r2, need-color: BLUE }
+      - { type: RECEIVER, at: [7, 2], id: r3, need-color: GREEN }
+      - { type: ABSORBER, at: [1, 1] }
+      - { type: ABSORBER, at: [1, 7] }
+      - { type: ABSORBER, at: [7, 8] }
+
+  # The red light opens the wall in front of the blue light.
+  - id: medium_gate
+    difficulty: MEDIUM
+    size: [11, 9]
+    time-limit-seconds: 120
+    components:
+      - { type: EMITTER, at: [0, 2], dir: EAST, color: RED }
+      - { type: MIRROR, at: [4, 2], orient: BACKSLASH, id: m1 }
+      - { type: RECEIVER, at: [4, 0], id: r1 }
+      - { type: EMITTER, at: [0, 6], dir: EAST, color: BLUE }
+      - { type: GATE, at: [3, 6], unlocked-by: r1 }
+      - { type: MIRROR, at: [7, 6], orient: BACKSLASH, id: m2 }
+      - { type: MIRROR, at: [7, 3], orient: BACKSLASH, id: m3 }
+      - { type: RECEIVER, at: [10, 3], id: r2, need-color: BLUE }
+      - { type: ABSORBER, at: [4, 5] }
+      - { type: ABSORBER, at: [7, 8] }
+    walls: ["9,5", "2,4"]
+
+  # Three floors: the beam climbs through the teleporters.
+  - id: hard_tower
+    difficulty: HARD
+    view: FLOORS
+    size: [9, 23]
+    time-limit-seconds: 150
+    components:
+      - { type: EMITTER, at: [0, 3], dir: EAST, color: GREEN }
+      - { type: MIRROR, at: [4, 3], orient: BACKSLASH, id: m1 }
+      - { type: MIRROR, at: [4, 1], orient: BACKSLASH, id: m2 }
+      - { type: TELEPORTER, at: [7, 1], pair: a }
+      - { type: ABSORBER, at: [4, 5] }
+      - { type: TELEPORTER, at: [7, 9], pair: a }
+      - { type: MIRROR, at: [8, 9], orient: SLASH, id: m3 }
+      - { type: MIRROR, at: [8, 13], orient: BACKSLASH, id: m4 }
+      - { type: TELEPORTER, at: [2, 13], pair: b }
+      - { type: TELEPORTER, at: [2, 21], pair: b }
+      - { type: MIRROR, at: [0, 21], orient: SLASH, id: m5 }
+      - { type: MIRROR, at: [0, 17], orient: BACKSLASH, id: m6 }
+      - { type: RECEIVER, at: [6, 17], id: r1 }
+    walls: ["6,4", "4,11", "3,19"]
+
+  # Red opens the way for blue, blue opens the way for green.
+  - id: hard_dominoes
+    difficulty: HARD
+    view: WALL
+    size: [11, 10]
+    time-limit-seconds: 150
+    components:
+      - { type: EMITTER, at: [0, 1], dir: EAST, color: RED }
+      - { type: MIRROR, at: [3, 1], orient: SLASH, id: m1 }
+      - { type: MIRROR, at: [3, 4], orient: SLASH, id: m2 }
+      - { type: RECEIVER, at: [5, 4], id: r1, need-color: RED }
+      - { type: EMITTER, at: [0, 8], dir: EAST, color: BLUE }
+      - { type: GATE, at: [2, 8], unlocked-by: r1 }
+      - { type: MIRROR, at: [6, 8], orient: BACKSLASH, id: m3 }
+      - { type: MIRROR, at: [6, 6], orient: BACKSLASH, id: m4 }
+      - { type: RECEIVER, at: [8, 6], id: r2, need-color: BLUE }
+      - { type: EMITTER, at: [10, 0], dir: WEST, color: GREEN }
+      - { type: GATE, at: [8, 0], unlocked-by: r2 }
+      - { type: MIRROR, at: [5, 0], orient: BACKSLASH, id: m5 }
+      - { type: MIRROR, at: [5, 2], orient: SLASH, id: m6 }
+      - { type: RECEIVER, at: [9, 2], id: r3, need-color: GREEN }
+      - { type: ABSORBER, at: [3, 6] }
+      - { type: ABSORBER, at: [1, 4] }

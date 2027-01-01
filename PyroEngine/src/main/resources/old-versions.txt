@@ -1,0 +1,15 @@
+# Fingerprints (sha1, line ends as LF) of earlier versions of these files. A file on a server that still equals one of them was never edited
+# and gets the new version (ShippedFiles). From now on the plugin remembers this itself; nothing has to be added here.
+de56e6003c4d6e02df159552df6e9a3a18c8741d shows/kmc-derde.yml
+2de2a95354cb680b908dffc13ee54d01e66b288f shows/kmc-finale.yml
+d534df5238758d3583f2163b09bc45c31cfdd3e0 shows/kmc-games.yml
+d3e1c3936e706e0e4402af8934213cdb29245305 shows/kmc-kaart.yml
+448ccf991d49c713bb4d15c2bb26235f4cd1c5bb shows/kmc-mvp.yml
+398bc833aabeda54c3379707133772c72b167619 shows/kmc-opening.yml
+58967a014ffd93d82604dc54a3e3b18d54135ba0 shows/kmc-slot.yml
+b1064049c5a787cd7c8c1e87cbeef44e2e9a6e80 shows/kmc-start.yml
+3cb48a93e8c6b13d5878c1e9dc48605c50fdb67a shows/kmc-teams.yml
+87aaa5eb709be95622cf4959cca6f1d90f1f2400 shows/kmc-tweede.yml
+d3df4ac5ab8fd6e1d3b938e0ed4f6e4a695ff43e shows/kmc-winnaar.yml
+acdc47094193082d06da24c51579cf010904c720 shows/kmc-winnaar.yml
+45e69896c703d251558e3d2134de2d9eef10aa84 shows/voorbeeld.yml
